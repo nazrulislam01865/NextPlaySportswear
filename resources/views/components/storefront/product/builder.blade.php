@@ -1113,7 +1113,12 @@ window.productBuilderFabricPricing = function (config = {}) {
                                                     @foreach($group['sizes'] as $size)
                                                         @php $key = $group['id'].':'.$size['code']; @endphp
                                                         <tr>
-                                                            <td class="is-quantity" data-label="Size">{{ $size['label'] }}</td>
+                                                            <td class="is-quantity" data-label="Size">
+                                                                {{ $size['label'] }}
+                                                                @if((float) ($size['price_delta'] ?? 0) > 0)
+                                                                    <x-storefront.product.size-charge-label :amount="$size['price_delta']" class="block text-xs" />
+                                                                @endif
+                                                            </td>
                                                             <td data-label="Sample Image"><img class="np-proto-size-sample np-proto-size-image" src="{{ $product['image'] }}" alt=""></td>
                                                             <td data-label="Your Quantity">
                                                                 <div class="np-size-counter np-proto-size-counter">
@@ -1134,6 +1139,9 @@ window.productBuilderFabricPricing = function (config = {}) {
                                     <div><strong>Order quantity</strong><small>Minimum {{ number_format((int) ($product['minimum_quantity'] ?? 1)) }} piece{{ (int) ($product['minimum_quantity'] ?? 1) === 1 ? '' : 's' }}</small></div>
                                     <div class="np-size-counter"><button type="button" @click="setOrderQuantity(Number(orderQuantity || 0)-1)">−</button><input type="number" min="0" :max="config.maximum_quantity || 999" :value="orderQuantity" @change="setOrderQuantity($event.target.value)" aria-label="Order quantity"><button type="button" @click="setOrderQuantity(Number(orderQuantity || 0)+1)">+</button></div>
                                 </div>
+                            @endif
+                            @if(!empty($sample['available']))
+                                <x-storefront.product.sample-option :sample="$sample" />
                             @endif
                         </div>
 
@@ -1626,6 +1634,11 @@ window.productBuilderFabricPricing = function (config = {}) {
                                             @else
                                                 <div class="np-review-size-matrix">
                                                     <div class="is-total"><strong>Total</strong><span x-text="totalQuantity()"></span></div>
+                                                </div>
+                                            @endif
+                                            @if(!empty($sample['available']))
+                                                <div class="np-review-detail-list">
+                                                    <div><span>Sample request</span><strong x-text="sampleSummary()"></strong></div>
                                                 </div>
                                             @endif
                                         </div>

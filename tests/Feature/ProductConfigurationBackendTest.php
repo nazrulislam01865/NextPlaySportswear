@@ -7,11 +7,32 @@ use App\Services\Cart\CartService;
 use App\Services\Discounts\CouponService;
 use App\Services\Promotions\SaleCampaignService;
 use App\Services\Storefront\ProductCatalogService;
+use Illuminate\Foundation\Testing\RefreshDatabase;
+use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Validator;
 use Tests\TestCase;
 
 class ProductConfigurationBackendTest extends TestCase
 {
+    use RefreshDatabase;
+
+    protected function beforeRefreshingDatabase(): void
+    {
+        // Never allow this test suite to refresh a development or live database.
+        if (! app()->environment('testing')
+            || config('database.default') !== 'sqlite'
+            || config('database.connections.sqlite.driver') !== 'sqlite'
+            || config('database.connections.sqlite.database') !== ':memory:'
+            || filled(config('database.connections.sqlite.url'))) {
+            throw new \RuntimeException('Product configuration tests require an isolated in-memory SQLite database.');
+        }
+
+        $connection = DB::connection();
+        if ($connection->getDriverName() !== 'sqlite' || $connection->getDatabaseName() !== ':memory:') {
+            throw new \RuntimeException('Refusing to refresh a non-memory test database.');
+        }
+    }
+
     public function test_cart_request_accepts_complete_design_summary_longer_than_eighty_characters(): void
     {
         $designSummary = 'Fabric: Pro Performance Mesh; Primary Color: Navy Blue; Secondary Color: White; Collar: V-Neck; Imprint: Front and Back';
@@ -43,8 +64,8 @@ class ProductConfigurationBackendTest extends TestCase
             'name="design_option" :value="(selectionSummary() || \'Configured product\').slice(0, 80)"',
             $builder
         );
-        $this->assertStringContainsString(
-            'name="notes" :value="selectionSummary().slice(0, 1000)"',
+        $this->assertMatchesRegularExpression(
+            '/name="notes" :value="[^"\\r\\n]*selectionSummary\\(\\)[^"\\r\\n]*\\.slice\\(0, 1000\\)"/',
             $builder
         );
     }
@@ -97,7 +118,10 @@ class ProductConfigurationBackendTest extends TestCase
             'quantity' => 2,
         ], $item['customization']['size_breakdown'][0]);
         $this->assertSame('Name', $item['customization']['roster_fields'][0]['label']);
-        $this->assertEqualsWithDelta(5.50, $item['customization_unit_price'], 0.001);
+        // Shipping is accounted for separately from product customization.
+        $this->assertEqualsWithDelta(0.50, $item['customization_unit_price'], 0.001);
+        $this->assertEqualsWithDelta(1.00, $item['customization_total'], 0.001);
+        $this->assertEqualsWithDelta(10.00, $item['product_shipping_total'], 0.001);
         $this->assertEqualsWithDelta(23.00, $item['line_total'], 0.001);
     }
 
@@ -163,8 +187,10 @@ class ProductConfigurationBackendTest extends TestCase
         $this->assertStringContainsString('<x-admin.product-roster-fields :product="$product" />', $form);
         $this->assertStringContainsString('name="product_profile" :value="productProfile"', $form);
         $this->assertStringNotContainsString("rosterEnabled ? 'jersey' : 'standard'", $form);
-        $this->assertStringContainsString('Show roster step to customers', $component);
-        $this->assertStringContainsString('Fields shown for each item', $component);
+        $this->assertStringContainsString('openPersonalizationPicker()', $component);
+        $this->assertStringContainsString('name="personalization_template_ids[]"', $component);
+        $this->assertStringContainsString('name="jersey_roster_enabled" :value="personalizationTemplateIds.length ? 1 : 0"', $component);
+        $this->assertStringContainsString('removePersonalizationTemplate(id)', $component);
     }
 
 
@@ -1167,6 +1193,7 @@ class ProductConfigurationBackendTest extends TestCase
         $builder = file_get_contents(resource_path('views/components/storefront/product/builder.blade.php'));
         $label = file_get_contents(resource_path('views/components/storefront/product/size-charge-label.blade.php'));
         $this->assertStringContainsString('<x-storefront.product.size-charge-label', $builder);
+        $this->assertStringContainsString(':amount="$size[\'price_delta\']"', $builder);
         $this->assertStringContainsString('Included', $label);
         $this->assertStringContainsString('/ piece', $label);
 
@@ -1217,6 +1244,8 @@ class ProductConfigurationBackendTest extends TestCase
         $this->assertEqualsWithDelta(12.50, $item['customization_total'], 0.001);
         $this->assertEqualsWithDelta(24.50, $item['line_total'], 0.001);
 
+        // Start a new cart for the independent unavailable-sample scenario.
+        (new CartService($catalog, new CouponService))->clear();
         $product['sample'] = ['available' => false, 'charge' => 999.00, 'charge_type' => 'fixed_order'];
         $catalogWithoutSample = new class($product) extends ProductCatalogService
         {
@@ -1236,6 +1265,7 @@ class ProductConfigurationBackendTest extends TestCase
             ], JSON_THROW_ON_ERROR),
         ]);
 
+        $this->assertCount(1, $summary['items']);
         $item = $summary['items'][0];
         $this->assertFalse($item['customization']['configuration']['sample_requested']);
         $this->assertEqualsWithDelta(0.0, $item['customization_total'], 0.001);
@@ -1254,7 +1284,10 @@ class ProductConfigurationBackendTest extends TestCase
         $this->assertStringContainsString('<x-admin.product-sample-settings', $form);
         $this->assertStringContainsString('name="sample_available"', $adminSample);
         $this->assertStringContainsString('name="sample_charge"', $adminSample);
-        $this->assertStringContainsString('<x-storefront.product.sample-option', $builder);
+        $this->assertStringContainsString('<x-storefront.product.sample-option :sample="$sample"', $builder);
+        $this->assertStringContainsString('!empty($sample[\'available\'])', $builder);
+        $this->assertStringContainsString('toggleSample($event.target.checked)', $storefrontSample);
+        $this->assertStringContainsString(':checked="sampleRequested"', $storefrontSample);
         $this->assertStringContainsString('Sample Available', $storefrontSample);
         $this->assertStringContainsString('sample_requested', $storefrontJs);
         $this->assertStringContainsString("data_get(\$product, 'sample.charge'", $cartService);
@@ -1315,12 +1348,17 @@ class ProductConfigurationBackendTest extends TestCase
         $this->assertSame(8.10, $item['offer_savings']);
         $this->assertSame('Sale', $item['offer_label']);
 
+        // The two brackets are independent purchases; identical non-sized
+        // configurations otherwise merge into the same cart line.
+        $cart->clear();
         $otherBracket = $cart->store([
             'product_slug' => 'sale-table-jersey',
             'quantity' => 5,
             'configuration_json' => json_encode(['order_quantity' => 5], JSON_THROW_ON_ERROR),
         ]);
+        $this->assertCount(1, $otherBracket['items']);
         $fivePieces = collect($otherBracket['items'])->firstWhere('quantity', 5);
+        $this->assertNotNull($fivePieces);
         $this->assertSame(5.06, $fivePieces['original_unit_price']);
         $this->assertSame(4.05, $fivePieces['unit_price']);
     }
