@@ -502,24 +502,30 @@ window.productBuilderFabricPricing = function (config = {}) {
                 .replace(/^master:/, '')
                 .replace(/^code:/, '')
                 .replace(/\b(\d+(?:\.\d+)?)\s*g(?:sm)?\b/g, '$1gsm')
-                .replace(/\b(\d+(?:\.\d+)?)\s*(?:grams?|grammes?)\s*(?:per\s*(?:square\s*)?(?:meter|metre|m2|m²))?\b/g, '$1gsm')
-                .replace(/\b(?:fabric|material|price|table|code)\b/g, ' ')
+                .replace(/\b(\d+(?:\.\d+)?)\s*(?:grams?|grammes?)\s*(?:per\s*(?:square\s*)?(?:meter|metre|m2))?\b/g, '$1gsm')
+                .replace(/^fabric\s+option(?:\s+\d+)?\s*:\s*/, '')
+                .replace(/\s*\(\s*fabric\s+code\s*:[^)]+\)\s*/g, '')
+                .replace(/\b100\s*%\s*polyester\b/g, ' ')
+                .replace(/\b(?:fabric|material|price|pricing|table|code)\b/g, ' ')
                 .replace(/[^a-z0-9]+/g, '');
         },
+
+        isFabricPriceHeader(header) {
+            const text = String(header || '').toLowerCase().replace(/[^a-z0-9]+/g, ' ').trim();
+            return /^(?:(?:fabric|material)(?: (?:name|type|code|label|option|selection|description))?|fabric material|material fabric|(?:price|pricing) table(?: (?:name|label))?)$/.test(text);
+        },
+
         fabricPriceCellMatchesValue(cell, value) {
             const cellIdentity = this.normalizeFabricPriceIdentity(cell);
-            if (!cellIdentity) return false;
+            if (!cellIdentity || !/[a-z]/.test(cellIdentity)) return false;
 
             const identities = [value?.id, value?.code, value?.label]
-                .map((candidate) => this.normalizeFabricPriceIdentity(candidate))
-                .filter((candidate) => candidate.length >= 2);
+                .map(candidate => this.normalizeFabricPriceIdentity(candidate))
+                .filter(candidate => candidate.length >= 2);
 
-            return identities.some((identity) => (
-                cellIdentity === identity
-                || cellIdentity.includes(identity)
-                || (identity.length >= 5 && identity.includes(cellIdentity))
-            ));
+            return identities.includes(cellIdentity);
         },
+
         derivedFabricPriceTableFromDefault(value) {
             const source = config.price_table || {};
             const headers = Array.isArray(source.headers) ? source.headers.slice() : [];
@@ -528,13 +534,13 @@ window.productBuilderFabricPricing = function (config = {}) {
 
             let fabricColumn = -1;
             let bestMatches = 0;
+            // Only a declared fabric/material column can split a legacy table.
+            // Never infer a fabric from numeric prices, duties or quantity cells.
             headers.forEach((header, columnIndex) => {
+                if (!this.isFabricPriceHeader(header)) return;
                 const matches = rows.reduce((count, row) => count + (this.fabricPriceCellMatchesValue(row?.[columnIndex], value) ? 1 : 0), 0);
-                const headerText = String(header || '').toLowerCase();
-                const looksLikeFabricColumn = /(fabric|material|price\s*table)/i.test(headerText);
-                const weightedMatches = matches + (looksLikeFabricColumn && matches > 0 ? 0.25 : 0);
-                if (weightedMatches > bestMatches) {
-                    bestMatches = weightedMatches;
+                if (matches > bestMatches) {
+                    bestMatches = matches;
                     fabricColumn = columnIndex;
                 }
             });
@@ -586,6 +592,8 @@ window.productBuilderFabricPricing = function (config = {}) {
                 return { label, min: range.min, max: range.max, unit, compare_at: null, savings_label: null };
             }).filter(Boolean);
             const identity = this.normalizeFabricPriceIdentity(value.id || value.code || value.label) || 'selected';
+
+            if (!priceTiers.length) return null;
 
             return {
                 key: `derived:${identity}`,

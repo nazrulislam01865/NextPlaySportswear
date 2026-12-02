@@ -4,6 +4,7 @@ namespace Tests\Unit;
 
 use App\Support\DerivedFabricPriceTable;
 use App\Support\PriceTableUnitPrice;
+use App\Support\PriceTableShipping;
 use PHPUnit\Framework\TestCase;
 
 class PriceTableUnitPriceTest extends TestCase
@@ -52,6 +53,25 @@ class PriceTableUnitPriceTest extends TestCase
         $this->assertCount(2, $selected['rows']);
         $this->assertSame(4.06, PriceTableUnitPrice::forQuantity($selected, 10));
         $this->assertSame(4.06, PriceTableUnitPrice::startingPrice($selected));
+    }
+
+    public function test_standard_table_cannot_be_mistaken_for_a_fabric_table(): void
+    {
+        $fixture = json_decode(file_get_contents(dirname(__DIR__).'/Fixtures/standard-price-table-birdseye.json'), true, flags: JSON_THROW_ON_ERROR);
+        $table = $fixture['table'];
+
+        $this->assertNull(DerivedFabricPriceTable::forValue($table, $fixture['fabric']));
+        $this->assertCount(10, $table['rows']);
+        $this->assertCount(6, $table['headers']);
+        foreach ($table['rows'] as $row) {
+            [$min, $max] = array_map('intval', explode('-', $row[0]));
+            foreach ([$min, $max] as $quantity) {
+                $this->assertSame((float) $row[1], PriceTableUnitPrice::forQuantity($table, $quantity));
+                $this->assertSame((float) $row[2], PriceTableShipping::perUnitRate($table['headers'], $table['rows'], [], $quantity, 'Normal shipment'));
+                $this->assertSame((float) $row[3], PriceTableShipping::perUnitRate($table['headers'], $table['rows'], [], $quantity, 'Urgent shipment'));
+            }
+        }
+        $this->assertSame(3.16, PriceTableUnitPrice::startingPrice($table));
     }
 
     public function test_missing_or_non_price_highlight_cell_falls_back_to_saved_tier(): void

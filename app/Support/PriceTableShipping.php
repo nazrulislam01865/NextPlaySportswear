@@ -35,6 +35,10 @@ class PriceTableShipping
         $methodWords = self::significantWords($methodText);
         if ($methodWords !== []) {
             foreach ($shippingColumns as $index => $header) {
+                $headerCategory = self::methodCategory($header);
+                if ($category !== null && $headerCategory !== null && $category !== $headerCategory) {
+                    continue;
+                }
                 $matchedWords = 0;
                 foreach ($methodWords as $word) {
                     if (str_contains(' '.$header.' ', ' '.$word.' ')) {
@@ -327,7 +331,7 @@ class PriceTableShipping
     /** @return array<int, string> */
     private static function significantWords(string $text): array
     {
-        $ignored = ['shipping', 'delivery', 'method', 'service', 'option', 'est', 'estimated', 'the', 'and'];
+        $ignored = ['shipping', 'shipment', 'delivery', 'freight', 'surcharge', 'method', 'service', 'option', 'est', 'estimated', 'the', 'and'];
 
         return array_values(array_filter(explode(' ', self::normalize($text)), function (string $word) use ($ignored): bool {
             return strlen($word) >= 3 && ! in_array($word, $ignored, true);

@@ -979,22 +979,29 @@ window.productBuilder = (config = {}) => ({
             .toLowerCase()
             .replace(/^master:/, '')
             .replace(/^code:/, '')
+            .replace(/\b(\d+(?:\.\d+)?)\s*g(?:sm)?\b/g, '$1gsm')
+            .replace(/\b(\d+(?:\.\d+)?)\s*(?:grams?|grammes?)\s*(?:per\s*(?:square\s*)?(?:meter|metre|m2))?\b/g, '$1gsm')
+            .replace(/^fabric\s+option(?:\s+\d+)?\s*:\s*/, '')
+            .replace(/\s*\(\s*fabric\s+code\s*:[^)]+\)\s*/g, '')
+            .replace(/\b100\s*%\s*polyester\b/g, ' ')
+            .replace(/\b(?:fabric|material|price|pricing|table|code)\b/g, ' ')
             .replace(/[^a-z0-9]+/g, '');
+    },
+
+    isFabricPriceHeader(header) {
+        const text = String(header || '').toLowerCase().replace(/[^a-z0-9]+/g, ' ').trim();
+        return /^(?:(?:fabric|material)(?: (?:name|type|code|label|option|selection|description))?|fabric material|material fabric|(?:price|pricing) table(?: (?:name|label))?)$/.test(text);
     },
 
     fabricPriceCellMatchesValue(cell, value) {
         const cellIdentity = this.normalizeFabricPriceIdentity(cell);
-        if (!cellIdentity) return false;
+        if (!cellIdentity || !/[a-z]/.test(cellIdentity)) return false;
 
         const identities = [value?.id, value?.code, value?.label]
             .map(candidate => this.normalizeFabricPriceIdentity(candidate))
             .filter(candidate => candidate.length >= 2);
 
-        return identities.some((identity) => (
-            cellIdentity === identity
-            || cellIdentity.includes(identity)
-            || (identity.length >= 5 && identity.includes(cellIdentity))
-        ));
+        return identities.includes(cellIdentity);
     },
 
     derivedFabricPriceTableFromDefault(value) {
@@ -1005,15 +1012,13 @@ window.productBuilder = (config = {}) => ({
 
         let fabricColumn = -1;
         let bestMatches = 0;
-
+        // Only a declared fabric/material column can split a legacy table.
+        // Never infer a fabric from numeric prices, duties or quantity cells.
         headers.forEach((header, columnIndex) => {
+            if (!this.isFabricPriceHeader(header)) return;
             const matches = rows.reduce((count, row) => count + (this.fabricPriceCellMatchesValue(row?.[columnIndex], value) ? 1 : 0), 0);
-            const headerText = this.normalizePriceText(header);
-            const looksLikeFabricColumn = /\b(fabric|material|price table)\b/.test(headerText);
-            const weightedMatches = matches + (looksLikeFabricColumn && matches > 0 ? 0.25 : 0);
-
-            if (weightedMatches > bestMatches) {
-                bestMatches = weightedMatches;
+            if (matches > bestMatches) {
+                bestMatches = matches;
                 fabricColumn = columnIndex;
             }
         });
@@ -1066,6 +1071,8 @@ window.productBuilder = (config = {}) => ({
         }).filter(Boolean);
 
         const identity = this.normalizeFabricPriceIdentity(value.id || value.code || value.label) || 'selected';
+
+        if (!priceTiers.length) return null;
 
         return {
             key: `derived:${identity}`,
@@ -1261,12 +1268,14 @@ window.productBuilder = (config = {}) => ({
         const category = this.shippingMethodCategory(method);
         const methodWords = this.normalizePriceText(`${method?.label || ''} ${method?.id || ''}`)
             .split(' ')
-            .filter(word => word.length >= 3 && !['shipping', 'delivery', 'method', 'service', 'option', 'est', 'estimated', 'and', 'the'].includes(word));
+            .filter(word => word.length >= 3 && !['shipping', 'shipment', 'delivery', 'freight', 'surcharge', 'method', 'service', 'option', 'est', 'estimated', 'and', 'the'].includes(word));
         const columns = headers
             .map((header, index) => ({ index, header: this.normalizePriceText(header) }))
             .filter(item => item.index > 0 && this.isShippingPriceHeader(item.header));
 
         for (const column of columns) {
+            const headerCategory = this.shippingMethodCategory({label: column.header});
+            if (category && headerCategory && category !== headerCategory) continue;
             const matchedWords = methodWords.filter(word => (` ${column.header} `).includes(` ${word} `));
             if (matchedWords.length && (matchedWords.length === methodWords.length || column.header.includes(' shipping') || column.header.includes(' shipment') || column.header.includes(' delivery'))) {
                 return column.index;

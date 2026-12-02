@@ -21,23 +21,23 @@ final class DerivedFabricPriceTable
             return null;
         }
 
+        // A standard price table has no fabric discriminator. Never inspect
+        // quantity, prices, duty or shipping cells as possible fabric names.
         $fabricColumn = null;
         $bestMatches = 0;
         foreach ($headers as $index => $header) {
+            if (! self::isFabricHeader($header)) {
+                continue;
+            }
             $matches = 0;
             foreach ($rows as $row) {
-                $cell = self::identity($row[$index] ?? null);
-                foreach ($identities as $identity) {
-                    if ($cell !== '' && ($cell === $identity || str_contains($cell, $identity) || (strlen($identity) >= 5 && str_contains($identity, $cell)))) {
-                        $matches++;
-                        break;
-                    }
+                if (self::matches($row[$index] ?? null, $identities)) {
+                    $matches++;
                 }
             }
-            $weightedMatches = $matches + ($matches > 0 && preg_match('/fabric|material|price\s*table/i', (string) $header) ? 0.25 : 0);
-            if ($weightedMatches > $bestMatches) {
+            if ($matches > $bestMatches) {
                 $fabricColumn = $index;
-                $bestMatches = $weightedMatches;
+                $bestMatches = $matches;
             }
         }
 
@@ -67,16 +67,9 @@ final class DerivedFabricPriceTable
             return null;
         }
 
-        $selectedRows = array_values(array_filter($rows, function (array $row) use ($fabricColumn, $identities): bool {
-            $cell = self::identity($row[$fabricColumn] ?? null);
-            foreach ($identities as $identity) {
-                if ($cell !== '' && ($cell === $identity || str_contains($cell, $identity) || (strlen($identity) >= 5 && str_contains($identity, $cell)))) {
-                    return true;
-                }
-            }
-
-            return false;
-        }));
+        $selectedRows = array_values(array_filter($rows, fn (array $row): bool =>
+            self::matches($row[$fabricColumn] ?? null, $identities)
+        ));
         if ($selectedRows === []) {
             return null;
         }
@@ -112,13 +105,33 @@ final class DerivedFabricPriceTable
         return $derived['price_tiers'] !== [] ? $derived : null;
     }
 
+    private static function isFabricHeader(mixed $header): bool
+    {
+        $header = trim(strtolower(preg_replace('/[^a-z0-9]+/i', ' ', (string) $header) ?? ''));
+
+        return (bool) preg_match('/^(?:(?:fabric|material)(?: (?:name|type|code|label|option|selection|description))?|fabric material|material fabric|(?:price|pricing) table(?: (?:name|label))?)$/', $header);
+    }
+
+    private static function matches(mixed $cell, array $identities): bool
+    {
+        $identity = self::identity($cell);
+
+        // A numeric fragment (e.g. duty 1) is never a fabric identity, and
+        // substring matches can confuse different fabrics or GSM weights.
+        return $identity !== '' && preg_match('/[a-z]/', $identity)
+            && in_array($identity, $identities, true);
+    }
+
     private static function identity(mixed $value): string
     {
         $value = strtolower(trim((string) $value));
         $value = preg_replace('/^(?:master:|code:)/', '', $value) ?? $value;
         $value = preg_replace('/\b(\d+(?:\.\d+)?)\s*g(?:sm)?\b/', '$1gsm', $value) ?? $value;
         $value = preg_replace('/\b(\d+(?:\.\d+)?)\s*(?:grams?|grammes?)\s*(?:per\s*(?:square\s*)?(?:meter|metre|m2))?\b/', '$1gsm', $value) ?? $value;
-        $value = preg_replace('/\b(?:fabric|material|price|table|code)\b/', ' ', $value) ?? $value;
+        $value = preg_replace('/^fabric\s+option(?:\s+\d+)?\s*:\s*/', '', $value) ?? $value;
+        $value = preg_replace('/\s*\(\s*fabric\s+code\s*:[^)]+\)\s*/', '', $value) ?? $value;
+        $value = preg_replace('/\b100\s*%\s*polyester\b/', ' ', $value) ?? $value;
+        $value = preg_replace('/\b(?:fabric|material|price|pricing|table|code)\b/', ' ', $value) ?? $value;
 
         return preg_replace('/[^a-z0-9]+/', '', $value) ?? '';
     }
