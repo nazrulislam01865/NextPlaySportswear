@@ -2,23 +2,9 @@
 {{-- Shared thumbnail/preview. The loader uses the canonical product-card shimmer behavior. --}}
 <div
     class="np-mg-media {{ $large ? 'np-mg-media--large' : '' }}"
-    x-data="{ currentSrc: '', loaded: false, failed: false }"
-    x-effect="if (currentSrc !== (image?.url || '')) { currentSrc = image?.url || ''; loaded = false; failed = false; }"
 >
     <template x-if="image.type === 'images'">
-        <div class="np-mg-image-wrap" :class="{ 'is-loaded': loaded }">
-            <span class="np-mg-shimmer" aria-hidden="true" x-show="!loaded"></span>
-            <img
-                :src="image.url"
-                :alt="image.alt_text || image.filename || ''"
-                {{ $large ? 'loading=eager' : 'loading=lazy' }}
-                decoding="async"
-                x-on:load="loaded = true"
-                x-on:error="loaded = true; failed = true"
-                x-show="!failed"
-            >
-            <span x-show="failed" class="np-mg-media-fallback">Image unavailable</span>
-        </div>
+        <x-shared.loading-image class="np-mg-image-wrap" src="image.url" alt="image.alt_text || image.filename || ''" :eager="$large" />
     </template>
     <template x-if="image.type === 'videos'">
         <div class="np-mg-file-symbol" :class="{ 'np-mg-file-symbol--large': {{ $large ? 'true' : 'false' }} }">

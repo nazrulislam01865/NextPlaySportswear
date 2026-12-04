@@ -67,6 +67,7 @@ class MediaLibraryController extends Controller
         // image limit. The standalone upload screen sends files[] with metadata.
         $field = $request->hasFile('files') ? 'files' : 'images';
         $isStandaloneUpload = $field === 'files';
+        $isDesign = $request->boolean('is_design');
         $rules = [
             $field => ['required', 'array', 'min:1', 'max:20'],
             $field.'.*' => $isStandaloneUpload
@@ -74,6 +75,11 @@ class MediaLibraryController extends Controller
                 : ['required', 'file', 'mimes:jpg,jpeg,png,webp,avif', 'max:5120'],
             'category' => ['nullable', 'in:general,products,branding,banners'],
         ];
+        if ($isDesign) {
+            $rules[$field.'.*'] = ['required', 'image', 'mimes:jpg,jpeg,png,webp', 'max:20480'];
+            $rules['design_group_id'] = ['nullable','integer','exists:media_design_groups,id'];
+            if ($isStandaloneUpload) $rules['metadata.*.tags'] = ['nullable','string','max:500'];
+        }
         if ($isStandaloneUpload) {
             $rules += [
                 'metadata' => ['sometimes', 'array', 'max:20'],
@@ -89,7 +95,7 @@ class MediaLibraryController extends Controller
         $metadata = $isStandaloneUpload ? ($validated['metadata'] ?? []) : [];
         $savedPaths = [];
         try {
-            $images = DB::transaction(function () use ($uploaded, $metadata, $field, $request, &$savedPaths): array {
+            $images = DB::transaction(function () use ($uploaded, $metadata, $field, $request, $isDesign, &$savedPaths): array {
                 $results = [];
                 $directory = 'media-library/'.now()->format('Y/m');
                 foreach ($uploaded as $index => $file) {
@@ -104,6 +110,8 @@ class MediaLibraryController extends Controller
 
                     $path = StoredPublicImage::replace($file, $directory, null);
                     $savedPaths[] = $path;
+                    $thumbnail = $isDesign ? \App\Support\DesignThumbnail::create($path) : null;
+                    if ($thumbnail) $savedPaths[] = $thumbnail;
                     $image = MediaLibraryImage::query()->create([
                         'path' => $path,
                         'name' => $name,
@@ -117,6 +125,7 @@ class MediaLibraryController extends Controller
                         'height' => $dimensions[1] ?? null,
                         'category' => $request->input('category') ?: ($field === 'images' ? 'products' : 'general'),
                         'source' => 'upload',
+                        ...($isDesign ? ['is_design'=>true,'design_thumbnail_path'=>$thumbnail,'design_published'=>false,'design_tags'=>$details['tags'] ?? null,'design_group_id'=>$request->input('design_group_id'),'design_slug'=>(Str::slug(Str::limit($name,180,'')) ?: 'design').'-'.Str::lower(Str::random(12))] : []),
                         'created_by' => auth('admin')->id(),
                     ]);
                     $results[] = $this->imagePayload($image);
@@ -151,9 +160,9 @@ class MediaLibraryController extends Controller
     public function destroy(MediaLibraryImage $media): JsonResponse
     {
         // Deleting a referenced library record would silently detach product photos.
-        if ($media->productImages()->exists()) {
+        if ($media->is_design || $media->productImages()->exists()) {
             return response()->json([
-                'message' => 'This image is used by a product. Remove it from the product before deleting it from the gallery.',
+                'message' => 'This image is used by a product or the design library. Unpublish a design instead of deleting it.',
             ], 409);
         }
 

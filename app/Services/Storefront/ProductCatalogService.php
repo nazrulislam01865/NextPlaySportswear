@@ -1656,6 +1656,7 @@ class ProductCatalogService
             'attributeValues.attribute',
             'images',
             'optionGroups.values',
+            'sizeGroups' => fn ($query) => $query->select('product_size_groups.*')->addSelect(['pricing_audience' => \App\Models\SizeOptionGroup::query()->select('audience')->whereColumn('size_option_groups.id', 'product_size_groups.size_option_group_id')->limit(1)]),
             'sizeGroups.sizes',
             'priceTiers',
             'fabricPriceTables.tiers',
@@ -2958,6 +2959,7 @@ class ProductCatalogService
             'brand' => $product->brand ?: config('storefront.name'),
             'product_type' => $product->product_type,
             'gender' => $product->gender?->name,
+            'pricing_gender' => $product->gender?->slug,
             'product_profile' => $productProfile,
             'roster' => $rosterSettings,
             // Deprecated alias for existing carts/tests/cached clients.
@@ -2975,6 +2977,8 @@ class ProductCatalogService
             'option_groups' => $optionGroups,
             'size_groups' => $supportsSizeOptions ? $product->sizeGroups->where('is_active', true)->map(fn ($group) => [
                 'id' => $group->code,
+                'master_group_id' => $group->size_option_group_id,
+                'audience' => $group->pricing_audience ?? ($group->relationLoaded('masterGroup') ? $group->masterGroup?->audience?->value : null),
                 'label' => $group->name,
                 'description_html' => $group->description_html,
                 'sizes' => $group->sizes->where('is_active', true)->map(fn ($size) => [
@@ -2992,6 +2996,7 @@ class ProductCatalogService
                     'image' => $group->chartImageUrl(),
                 ],
             ])->values()->all() : [],
+            'existing_designs' => $product->existing_designs ?? [],
             'artwork_upload' => [
                 'enabled' => (bool) $product->artwork_upload_enabled,
                 'required' => (bool) $product->artwork_upload_required,
@@ -3072,6 +3077,8 @@ class ProductCatalogService
             })->values()->all() : [],
             'price_tiers' => $priceTiers,
             'price_table' => $priceTablePayload,
+            'size_price_tables' => \App\Support\SizePriceTable::withMainTable($product->size_price_tables ?? [], $product->main_price_scope, $priceTablePayload),
+            'main_price_scoped' => ! empty($product->main_price_scope['key']),
             'fabric_price_tables' => collect($fabricPriceTables)->unique(fn ($table) => (string) ($table['key'] ?? $table['fabric_code'] ?? $table['label'] ?? ''))->values()->all(),
             'faqs' => $product->faqs->where('is_active', true)->map(fn ($faq) => ['question' => $faq->question, 'answer' => $faq->answer])->values()->all(),
             'meta_title' => $product->meta_title,

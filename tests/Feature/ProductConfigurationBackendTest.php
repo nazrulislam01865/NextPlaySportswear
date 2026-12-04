@@ -1363,6 +1363,60 @@ class ProductConfigurationBackendTest extends TestCase
         $this->assertSame(4.05, $fivePieces['unit_price']);
     }
 
+    public function test_unisex_size_chart_uses_scoped_price_in_cart_without_master_audience(): void
+    {
+        $product = $this->jerseyFixture();
+        $product['slug'] = 'unisex-price-jersey';
+        $product['pricing_gender'] = '';
+        $product['option_groups'] = [];
+        $product['shipping_methods'] = [];
+        $product['jersey_roster']['enabled'] = false;
+        $product['size_groups'] = [
+            ['id' => 'unisex-size-chart', 'label' => 'Unisex Size Chart', 'audience' => null,
+                'sizes' => [['code' => 'xs', 'label' => 'XS', 'price_delta' => 0]]],
+            ['id' => 'youth-size-chart', 'label' => 'Youth Size Chart', 'audience' => 'custom',
+                'sizes' => [['code' => '2t', 'label' => '2T', 'price_delta' => 0]]],
+        ];
+        $product['price_tiers'] = [['min' => 1, 'max' => 4, 'unit' => 4.57], ['min' => 5, 'max' => 11, 'unit' => 4.23]];
+        $product['price_table'] = [
+            'headers' => ['Quantity', 'Product Price'], 'rows' => [['1-4', '4.57'], ['5-11', '4.23']],
+            'highlight_column' => 1, 'price_tiers' => $product['price_tiers'],
+        ];
+        $product['size_price_tables'] = [[
+            'key' => 'gender:9', 'label' => 'Unisex', 'scope_type' => 'gender', 'match_token' => 'unisex',
+            'headers' => ['Quantity', 'Product Price'], 'rows' => [['1-4', '4.55'], ['5-11', '4.55']],
+            'highlight_column' => 1,
+            'price_tiers' => [['min' => 1, 'max' => 4, 'unit' => 4.55], ['min' => 5, 'max' => 11, 'unit' => 4.55]],
+        ]];
+        $catalog = new class($product) extends ProductCatalogService
+        {
+            public function __construct(private readonly array $fixture) {}
+            public function findBySlug(string $slug): ?array
+            {
+                return $slug === $this->fixture['slug'] ? $this->fixture : null;
+            }
+        };
+        $cart = new CartService($catalog, new CouponService);
+        $result = $cart->store([
+            'product_slug' => $product['slug'], 'quantity' => 5,
+            'configuration_json' => json_encode(['quantities' => ['unisex-size-chart:xs' => 5]], JSON_THROW_ON_ERROR),
+        ]);
+        $item = $result['items'][0];
+        $this->assertSame('gender:9', $item['customization']['configuration']['size_price_key']);
+        $this->assertEqualsWithDelta(4.55, $item['unit_price'], 0.001);
+        $this->assertEqualsWithDelta(22.75, $item['line_subtotal'], 0.001);
+
+        $cart->clear();
+        $result = $cart->store([
+            'product_slug' => $product['slug'], 'quantity' => 5,
+            'configuration_json' => json_encode(['quantities' => ['youth-size-chart:2t' => 5], 'size_price_key' => 'gender:9'], JSON_THROW_ON_ERROR),
+        ]);
+        $item = $result['items'][0];
+        $this->assertArrayNotHasKey('size_price_key', $item['customization']['configuration']);
+        $this->assertEqualsWithDelta(4.23, $item['unit_price'], 0.001);
+        $this->assertEqualsWithDelta(21.15, $item['line_subtotal'], 0.001);
+    }
+
     private function jerseyFixture(): array
     {
         return [

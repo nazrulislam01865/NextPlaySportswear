@@ -12,6 +12,7 @@
         <div class="np-mg-breadcrumb"><a href="{{ route('admin.dashboard') }}">Dashboard</a><span>›</span><span>Media</span><span>›</span><strong>Media Gallery</strong></div>
         <div class="np-mg-heading">
             <div><h1>Media Gallery</h1><p>Manage all your images, documents and media files in one place.</p></div>
+            <a class="btn btn-white" href="#gallery-existing-designs">Existing Designs</a>
             @if(auth('admin')->user()?->canAdmin('media.manage'))
                 <a class="btn btn-red np-mg-upload-button" href="{{ route('admin.media-library.upload') }}">
                     <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><path d="M12 16V3m-5 5 5-5 5 5M4 16v4h16v-4"/></svg>
@@ -89,4 +90,5 @@
             </template>
         </div>
     </div>
+    <x-admin.existing-designs />
 </x-layouts.admin>

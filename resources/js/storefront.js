@@ -690,6 +690,7 @@ window.productBuilder = (config = {}) => ({
                         sizeLabel: String(file.sizeLabel || this.formatFileSize(file.size)),
                         existing: true,
                         purpose: file.purpose === 'reference' ? 'reference' : 'artwork',
+                        gallery_design_id: file.gallery_design_id || null,
                         rawFile: null,
                         extension: String(file.extension || this.fileExtension(file.name)),
                         previewable: Boolean(file.previewable ?? this.isArtworkImage(file.name)),
@@ -2005,7 +2006,7 @@ window.productBuilder = (config = {}) => ({
             if (['image', 'swatch', 'buttons', 'select'].includes(group.type) && !this.selections[group.id]) {
                 return { message: `Please select ${group.label}.`, targetId: 'configure-product' };
             }
-            if (group.type === 'file' && !this.artworkFiles.some(file => file.purpose !== 'reference')) {
+            if (group.type === 'file' && !(this.artworkMode === 'existing' && this.chosenDesign) && !this.artworkFiles.some(file => file.purpose !== 'reference')) {
                 return { message: `Please upload ${group.label}.`, targetId: 'artwork-upload' };
             }
             if (!['image', 'swatch', 'buttons', 'select', 'checkbox', 'file'].includes(group.type)
@@ -2022,10 +2023,10 @@ window.productBuilder = (config = {}) => ({
         }
         if (config.artwork_upload?.enabled) {
             const maximumFiles = Math.max(1, Math.min(12, Number(config.artwork_upload?.max_files || 5)));
-            if (config.artwork_upload?.required && this.artworkMode !== 'help' && !this.artworkFiles.some(file => file.purpose !== 'reference')) {
+            if (config.artwork_upload?.required && this.artworkMode !== 'help' && !(this.artworkMode === 'existing' && this.chosenDesign) && !this.artworkFiles.some(file => file.purpose !== 'reference')) {
                 return { message: 'Please upload the required custom artwork.', targetId: 'artwork-upload' };
             }
-            if (this.artworkFiles.filter(file => file.purpose !== 'reference').length > maximumFiles) {
+            if (this.artworkFiles.filter(file => file.purpose !== 'reference' && !(this.artworkMode === 'existing' && this.chosenDesign && file.gallery_design_id)).length + (this.artworkMode === 'existing' && this.chosenDesign ? 1 : 0) > maximumFiles) {
                 return { message: `You can upload a maximum of ${maximumFiles} artwork files.`, targetId: 'artwork-upload' };
             }
         }

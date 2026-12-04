@@ -56,6 +56,13 @@
         </section>
     @endif
 
+    @if(!empty($product['size_price_tables']))
+        <section class="np-custom-order-section np-custom-order-compact-row" x-show="selectedSizePriceTable()" x-cloak>
+            <div><h4>Price category</h4><strong x-text="selectedSizePriceTable()?.label || ''"></strong></div>
+            <button type="button" @click="openCustomizerStep(sizePriceSelection().automatic ? 2 : 1)">Change <span aria-hidden="true">›</span></button>
+        </section>
+    @endif
+
     <section class="np-custom-order-section">
         <div class="np-custom-order-section__title">
             <h4>Selected Sizes &amp; Quantities</h4>
@@ -123,11 +130,7 @@
         <div>
             <span>
                 <strong>Product Price (<span x-text="totalQuantity()"></span> pcs)</strong>
-                <small>
-                    @if($materialGroup)
-                        Based on selected fabric and options
-                    @endif
-                </small>
+                <small x-text="selectedSizePriceTable() ? 'Based on ' + selectedSizePriceTable().label + ' pricing' : (selectedFabricPriceTable() ? 'Based on selected fabric and options' : 'Based on quantity and options')"></small>
             </span>
             <b x-text="money(productPriceAmount())"></b>
         </div>

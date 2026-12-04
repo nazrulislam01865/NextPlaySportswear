@@ -151,6 +151,10 @@ Route::prefix('admin')->name('admin.')->middleware('admin.hidden')->group(functi
             Route::delete('/{personalizationTemplate}', [$controller, 'destroy'])->name('destroy');
         });
 
+        Route::get('/media-library/designs', [\App\Http\Controllers\Admin\ExistingDesignController::class, 'index'])->middleware('admin.permission:media.view')->name('media-library.designs.index');
+        Route::patch('/media-library/designs/images/{media}', [\App\Http\Controllers\Admin\ExistingDesignController::class, 'updateImage'])->middleware('admin.permission:media.manage')->name('media-library.designs.update');
+        Route::post('/media-library/designs/groups', [\App\Http\Controllers\Admin\ExistingDesignController::class, 'storeGroup'])->middleware('admin.permission:media.manage')->name('media-library.designs.store');
+        Route::patch('/media-library/designs/groups/{group}', [\App\Http\Controllers\Admin\ExistingDesignController::class, 'updateGroup'])->middleware('admin.permission:media.manage')->name('media-library.designs.group-update');
         Route::get('/media-library', [\App\Http\Controllers\Admin\MediaLibraryController::class, 'index'])->name('media-library.index');
         Route::get('/media-library/upload', [\App\Http\Controllers\Admin\MediaLibraryController::class, 'upload'])->name('media-library.upload');
         Route::patch('/media-library/{media}', [\App\Http\Controllers\Admin\MediaLibraryController::class, 'update'])->name('media-library.update');
@@ -624,6 +628,7 @@ Route::get('/products', [ProductController::class, 'index'])->name('products.ind
 Route::get('/products/search-suggestions', [ProductController::class, 'suggestions'])
     ->middleware('throttle:60,1')
     ->name('products.suggestions');
+Route::get('/product/{slug}/existing-designs', [\App\Http\Controllers\Storefront\ExistingDesignController::class, 'index'])->middleware('throttle:60,1')->name('products.existing-designs');
 Route::get('/product/{slug}', [ProductController::class, 'show'])->name('products.show');
 Route::get('/products/{slug}', [ProductController::class, 'show'])->name('products.show.legacy');
 

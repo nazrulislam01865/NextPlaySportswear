@@ -58,7 +58,7 @@ class ProductChangeSummaryService
                 'fields' => $this->attributes($product, [
                     'base_price', 'compare_at_price', 'cost_price', 'currency',
                     'minimum_quantity', 'maximum_quantity', 'price_table_headers',
-                    'price_table_rows', 'price_table_highlight_column', 'price_table_note',
+                    'price_table_rows', 'price_table_highlight_column', 'price_table_note', 'size_price_tables', 'main_price_scope',
                 ]),
                 'tiers' => $this->relationRows($product->priceTiers, [
                     'label', 'minimum_quantity', 'maximum_quantity', 'unit_price',

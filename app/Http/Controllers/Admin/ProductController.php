@@ -795,6 +795,10 @@ class ProductController extends Controller
             'sort_order', 'published_at',
         ]);
 
+        if (array_key_exists('existing_designs', $data)) {
+            $payload['existing_designs'] = \App\Support\ExistingDesigns::validateAssignments($data['existing_designs']);
+        }
+
         if (array_key_exists('badge_label', $payload)) {
             $badgeLabel = trim((string) ($payload['badge_label'] ?? ''));
             $payload['badge_label'] = $badgeLabel !== '' ? $badgeLabel : null;
@@ -885,6 +889,31 @@ class ProductController extends Controller
             $cells = collect($row)->take($headerCount ?: 20)->map(fn ($cell) => trim((string) $cell))->values()->all();
             return array_pad($cells, $headerCount, '');
         })->filter(fn ($row) => collect($row)->filter()->isNotEmpty())->values()->all();
+        if (array_key_exists('main_price_scope_key', $data)) {
+            $key = (string) ($data['main_price_scope_key'] ?? '');
+            $payload['main_price_scope'] = $key !== ''
+                ? array_merge($request->sizePriceMasters()[$key], ['key' => $key])
+                : null;
+        }
+        if (array_key_exists('size_price_tables', $data)) {
+            $masters = $request->sizePriceMasters();
+            $payload['size_price_tables'] = collect($data['size_price_tables'])->map(function (array $table) use ($masters): array {
+                $normalized = $this->normalizeFabricPriceTableInput([
+                    'price_table_headers' => array_merge(['Quantity'], $table['headers']),
+                    'price_table_rows' => array_map(fn ($row) => array_merge([(string) $row['minimum_quantity']], $row['cells']), $table['rows']),
+                    'price_table_ranges' => $table['rows'],
+                    'price_table_highlight_column' => $table['highlight_column'],
+                ]);
+                return array_merge($masters[$table['key']], [
+                    'key' => $table['key'], 'headers' => $normalized['headers'], 'rows' => $normalized['rows'],
+                    'highlight_column' => $normalized['highlight_column'], 'note' => $table['note'] ?? null,
+                    'price_tiers' => array_map(fn ($tier) => [
+                        'label' => $tier['label'], 'min' => $tier['minimum_quantity'], 'max' => $tier['maximum_quantity'],
+                        'unit' => $tier['unit_price'], 'compare_at' => null, 'savings_label' => $tier['savings_label'],
+                    ], $normalized['tiers']),
+                ]);
+            })->values()->all() ?: null;
+        }
         $payload['production_table_headers'] = collect($data['production_table_headers'] ?? [])
             ->map(fn ($value) => trim((string) $value))
             ->filter()

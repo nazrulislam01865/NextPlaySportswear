@@ -1010,7 +1010,7 @@ class CartService
         }
 
         foreach (session(self::SESSION_ITEMS_KEY, []) as $item) {
-            $priced = $this->repriceItem((array) $item);
+            $priced = $this->repriceItem((array) $item, allowMissingProductionRule: true);
 
             if ($priced !== []) {
                 $this->persistCartItem($cart, $priced, true);
@@ -1125,9 +1125,14 @@ class CartService
         );
         $configuredQuantity = (int) collect($customization['configuration']['quantities'] ?? [])->sum();
         $quantity = $this->sanitizeQuantity($configuredQuantity > 0 ? $configuredQuantity : (int) ($item['quantity'] ?? 1), $product);
-        $originalUnitPrice = $this->unitPriceForQuantity($product, $quantity, $customization);
+        $scopeBlocked = ! empty($product['main_price_scoped']) && (
+            ! empty($customization['configuration']['size_price_unavailable'])
+            || ! empty($customization['configuration']['size_price_missing_size'])
+            || ! empty($customization['configuration']['size_price_mixed'])
+        );
+        $originalUnitPrice = $scopeBlocked ? 0.0 : $this->unitPriceForQuantity($product, $quantity, $customization);
         $unitPrice = $originalUnitPrice;
-        $tiers = $this->selectedFabricPriceTiers($product, $customization) ?: ($product['price_tiers'] ?? []);
+        $tiers = $this->selectedPriceTiers($product, $customization) ?: ($product['price_tiers'] ?? []);
         $selectedTier = collect($tiers)->first(fn (array $tier): bool =>
             $quantity >= (int) ($tier['min'] ?? 1)
             && (($tier['max'] ?? null) === null || $quantity <= (int) $tier['max'])
@@ -1146,8 +1151,8 @@ class CartService
             $unitPrice = max(0, (float) $campaignPricing['sale_price']);
         }
         $offerApplied = $unitPrice < $originalUnitPrice;
-        $shippingCharge = $this->productShippingCharge($product, $customization, $quantity);
-        $shippingPricingTable = $this->shippingPriceTable($product, $customization);
+        $shippingCharge = $scopeBlocked ? ['total' => 0.0, 'price_status' => 'contact_us'] : $this->productShippingCharge($product, $customization, $quantity);
+        $shippingPricingTable = $scopeBlocked ? [] : $this->shippingPriceTable($product, $customization);
         $shippingPricingMethod = collect($product['shipping_methods'] ?? [])
             ->firstWhere('id', $customization['configuration']['shipping_method'] ?? null);
         $customization = $this->withFulfillmentPricing($customization, $shippingCharge, $quantity);
@@ -1165,9 +1170,15 @@ class CartService
             'quantity' => $quantity,
             'quantity_min' => $this->minimumQuantityForProduct($product),
             'quantity_max' => $this->maximumQuantityForProduct($product),
-            'configuration_error' => $missingProductionRule
-                ? 'No production rule is available for this quantity. Please update your product options or contact us.'
-                : null,
+            'configuration_error' => ! empty($customization['configuration']['size_price_unavailable'])
+                ? 'No price table is available for this size or category. Edit this item to continue.'
+                : (! empty($customization['configuration']['size_price_mixed'])
+                ? 'Sizes with different price tables must be added as separate cart items. Edit this item to continue.'
+                : (! empty($customization['configuration']['size_price_missing_size'])
+                    ? 'Select your sizes and quantities to use the applicable price. Edit this item to continue.'
+                    : ($missingProductionRule
+                        ? 'No production rule is available for this quantity. Please update your product options or contact us.'
+                        : null))),
             'customization' => $customization,
             'unit_price' => $unitPrice,
             'original_unit_price' => $originalUnitPrice,
@@ -1245,6 +1256,7 @@ class CartService
                 'size' => max(0, (int) ($file['size'] ?? 0)),
                 'mime_type' => Str::limit((string) ($file['mime_type'] ?? 'application/octet-stream'), 120, ''),
                 'purpose' => ($file['purpose'] ?? 'artwork') === 'reference' ? 'reference' : 'artwork',
+                ...(!empty($file['gallery_design_id']) ? ['gallery_design_id'=>(int) $file['gallery_design_id']] : []),
             ])
             ->take(12)
             ->values();
@@ -1265,6 +1277,14 @@ class CartService
         $sizeBreakdown = $this->sizeBreakdown($configuration, $product);
         $rosterFields = $this->rosterFieldSnapshot($product);
         $normalizedSizeSummary = $this->resolvedSizeSummary($sizeSummary, $sizeBreakdown);
+        if (filled($configuration['size_price_label'] ?? null)) {
+            if ($sizeBreakdown === []) {
+                $normalizedSizeSummary = $configuration['size_price_label'].' × '.max(1, $fallbackQuantity);
+            } else {
+                $normalizedSizeSummary = $this->resolvedSizeSummary('', $sizeBreakdown);
+                $normalizedSizeSummary .= '; Pricing: '.$configuration['size_price_label'];
+            }
+        }
 
         return [
             'design_option' => $designOption === '' ? 'Configured product' : $designOption,
@@ -1812,11 +1832,28 @@ class CartService
             $chosen[$type] = $helpMode && $match ? $match : null;
         }
 
+        $requestedSizePrice = is_string($raw['size_price_key'] ?? null) ? $raw['size_price_key'] : '';
+        $sizePricing = \App\Support\SizePriceTable::selection($product, $quantities, $requestedSizePrice);
+        if ($sizePricing['mixed'] && ! $allowMissingProductionRule) {
+            throw \Illuminate\Validation\ValidationException::withMessages(['quantity' => 'Sizes with different price tables must be added as separate cart items.']);
+        }
+        if ($sizePricing['missing_size'] && ! $allowMissingProductionRule) {
+            throw \Illuminate\Validation\ValidationException::withMessages(['quantity' => 'Select your sizes and quantities to use the applicable price.']);
+        }
+        if (! empty($sizePricing['unavailable']) && ! $allowMissingProductionRule) {
+            throw \Illuminate\Validation\ValidationException::withMessages(['quantity' => 'No price table is available for this size or category. Select an applicable option.']);
+        }
+        $sizePriceTable = collect($product['size_price_tables'] ?? [])->firstWhere('key', $sizePricing['key']);
+
         return [
             'selections' => $selections,
             'multi_selections' => $multiSelections,
             'inputs' => $inputs,
             'quantities' => $quantities,
+            ...($sizePriceTable ? ['size_price_key' => $sizePricing['key'], 'size_price_label' => $sizePriceTable['label']] : []),
+            ...(! empty($sizePricing['unavailable']) ? ['size_price_unavailable' => true] : []),
+            ...($sizePricing['mixed'] ? ['size_price_mixed' => true] : []),
+            ...($sizePricing['missing_size'] ? ['size_price_missing_size' => true] : []),
             'artwork_help' => [
                 'mode' => $helpMode ? 'help' : 'upload',
                 'notes' => $helpMode ? Str::limit(trim((string) ($raw['artwork_help_notes'] ?? data_get($raw, 'artwork_help.notes', ''))), 500, '') : '',
@@ -1973,7 +2010,7 @@ class CartService
 
     private function unitPriceForQuantity(array $product, int $quantity, ?array $customization = null): float
     {
-        $tiers = $this->selectedFabricPriceTiers($product, $customization ?? []) ?: ($product['price_tiers'] ?? []);
+        $tiers = $this->selectedPriceTiers($product, $customization ?? []) ?: ($product['price_tiers'] ?? []);
         $tier = collect($tiers)->first(function (array $tier) use ($quantity): bool {
             return $quantity >= (int) ($tier['min'] ?? 1)
                 && (($tier['max'] ?? null) === null || $quantity <= (int) $tier['max']);
@@ -1982,7 +2019,7 @@ class CartService
         // The highlighted unit-price cell is what the buyer sees for this
         // quantity/fabric. Saved tier amounts can be stale by a cent or more.
         // Campaign/native offers are applied once, after this original price.
-        $table = $this->selectedFabricPriceTable($product, $customization ?? [])
+        $table = $this->selectedPriceTable($product, $customization ?? [])
             ?? (array) ($product['price_table'] ?? []);
         $tablePrice = PriceTableUnitPrice::forQuantity($table, $quantity);
 
@@ -1992,12 +2029,18 @@ class CartService
     /**
      * @return array<int, array<string, mixed>>
      */
-    private function selectedFabricPriceTiers(array $product, array $customization): array
+    private function selectedPriceTiers(array $product, array $customization): array
     {
-        $table = $this->selectedFabricPriceTable($product, $customization);
+        $table = $this->selectedPriceTable($product, $customization);
         $tiers = data_get($table, 'price_tiers', []);
 
         return is_array($tiers) ? $tiers : [];
+    }
+
+    private function selectedPriceTable(array $product, array $customization): ?array
+    {
+        return \App\Support\SizePriceTable::table($product, (array) ($customization['configuration'] ?? []))
+            ?? $this->selectedFabricPriceTable($product, $customization);
     }
 
     private function selectedFabricPriceTable(array $product, array $customization): ?array
@@ -2036,7 +2079,7 @@ class CartService
 
     private function shippingPriceTable(array $product, array $customization): array
     {
-        $fabricTable = $this->selectedFabricPriceTable($product, $customization);
+        $fabricTable = $this->selectedPriceTable($product, $customization);
         if (is_array($fabricTable)) {
             return [
                 'headers' => (array) ($fabricTable['headers'] ?? []),

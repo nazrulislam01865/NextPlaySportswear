@@ -8,6 +8,8 @@ use App\Models\Category;
 use App\Models\JerseyCustomizationOption;
 use App\Models\WorldCupCustomizationOption;
 use App\Models\Product;
+use App\Support\SizePriceMaster;
+use App\Support\PriceTableUnitPrice;
 use App\Models\ProductionMethod;
 use App\Models\ShippingMethod;
 use App\Support\ProductionTime;
@@ -20,6 +22,13 @@ use Illuminate\Validation\Validator;
 
 class ProductFormRequest extends FormRequest
 {
+    private array $sizePriceMasters = [];
+
+    public function sizePriceMasters(): array
+    {
+        return $this->sizePriceMasters;
+    }
+
     public function authorize(): bool
     {
         return $this->user()?->isAdmin() ?? false;
@@ -97,6 +106,7 @@ class ProductFormRequest extends FormRequest
             'jersey_roster_fields.*.enabled' => ['nullable', 'boolean'],
             'sample_available' => ['nullable', 'boolean'],
             'sample_charge' => ['nullable', 'numeric', 'min:0', 'max:999999999.99'],
+            'existing_designs' => ['nullable', 'json', 'max:20000'],
             'artwork_upload_enabled' => ['nullable', 'boolean'],
             'artwork_upload_required' => ['nullable', 'boolean'],
             'artwork_upload_title' => ['nullable', 'string', 'max:180'],
@@ -155,6 +165,19 @@ class ProductFormRequest extends FormRequest
             'price_table_highlight_column' => ['required', 'integer', 'min:1', 'max:19'],
             'price_table_note' => ['nullable', 'string', 'max:3000'],
 
+            'main_price_scope_key' => ['nullable', 'string', 'regex:/^(?:gender|catalog-size):[1-9][0-9]*$/'],
+            'size_price_tables_json' => ['nullable', 'string', 'max:2000000'],
+            'size_price_tables' => ['sometimes', 'array', 'max:50'],
+            'size_price_tables.*.key' => ['required', 'string', 'regex:/^(?:gender|catalog-size):[1-9][0-9]*$/', 'distinct'],
+            'size_price_tables.*.headers' => ['required', 'array', 'min:1', 'max:19'],
+            'size_price_tables.*.headers.*' => ['required', 'string', 'max:150'],
+            'size_price_tables.*.rows' => ['required', 'array', 'min:1', 'max:200'],
+            'size_price_tables.*.rows.*.minimum_quantity' => ['required', 'integer', 'min:1', 'max:1000000'],
+            'size_price_tables.*.rows.*.maximum_quantity' => ['nullable', 'integer', 'min:1', 'max:1000000'],
+            'size_price_tables.*.rows.*.cells' => ['required', 'array', 'min:1', 'max:19'],
+            'size_price_tables.*.rows.*.cells.*' => ['nullable', 'string', 'max:500'],
+            'size_price_tables.*.highlight_column' => ['required', 'integer', 'min:1', 'max:19'],
+            'size_price_tables.*.note' => ['nullable', 'string', 'max:3000'],
             'fabric_price_tables' => ['nullable', 'array', 'max:200'],
             'fabric_price_tables.*.fabric_key' => ['nullable', 'string', 'max:220'],
             'fabric_price_tables.*.jersey_customization_option_id' => ['nullable', 'integer', 'exists:jersey_customization_options,id'],
@@ -319,6 +342,11 @@ class ProductFormRequest extends FormRequest
 
     protected function prepareForValidation(): void
     {
+        if ($this->has('size_price_tables_json')) {
+            $json = $this->input('size_price_tables_json');
+            $decoded = is_string($json) && strlen($json) <= 2000000 ? json_decode($json, true) : null;
+            $this->merge(['size_price_tables' => is_array($decoded) && array_is_list($decoded) ? $decoded : false]);
+        }
         $routeProduct = $this->route('product');
         $submittedSku = trim((string) $this->input('sku', ''));
         $specificationSku = $this->extractSkuFromSpecificationText($this->input('product_specification_text'));
@@ -626,9 +654,59 @@ class ProductFormRequest extends FormRequest
         return $candidate;
     }
 
+    private function validateSizePriceTables(Validator $validator): void
+    {
+        $tables = $this->input('size_price_tables', []);
+        $mainKey = $this->input('main_price_scope_key');
+        $mainKey = is_string($mainKey) ? $mainKey : '';
+        if (! is_array($tables) || ($tables === [] && $mainKey === '') || collect($validator->errors()->keys())->contains(fn ($key) => str_starts_with($key, 'size_price_tables') || $key === 'main_price_scope_key')) {
+            return;
+        }
+        $requestedKeys = array_column($tables, 'key');
+        if ($mainKey !== '') {
+            if (in_array($mainKey, $requestedKeys, true)) {
+                $validator->errors()->add('main_price_scope_key', 'This size or group already has a price table. Select a different option.');
+            }
+            $requestedKeys[] = $mainKey;
+        }
+        foreach (SizePriceMaster::activeOptions() as $option) {
+            if (in_array($option['key'], $requestedKeys, true)) {
+                $this->sizePriceMasters[$option['key']] = $option;
+            }
+        }
+        if ($mainKey !== '' && ! isset($this->sizePriceMasters[$mainKey])) {
+            $validator->errors()->add('main_price_scope_key', 'Select an active size group or size from Master Data.');
+        }
+        foreach ($tables as $index => $table) {
+            $path = 'size_price_tables.'.$index;
+            if (! isset($this->sizePriceMasters[$table['key']])) {
+                $validator->errors()->add($path.'.key', 'Select an active size group or size from Master Data.');
+            }
+            $headers = $table['headers'];
+            $highlight = (int) $table['highlight_column'];
+            $normalizedHeaders = array_map(fn ($header) => strtolower(trim($header)), $headers);
+            if ($highlight > count($headers) || in_array('', $normalizedHeaders, true) || in_array('quantity', $normalizedHeaders, true) || count(array_unique($normalizedHeaders)) !== count($headers)) {
+                $validator->errors()->add($path.'.highlight_column', 'Use unique headings and select an existing product price column.');
+            }
+            $previousMax = null;
+            foreach ($table['rows'] as $rowIndex => $row) {
+                $min = (int) $row['minimum_quantity'];
+                $max = filled($row['maximum_quantity'] ?? null) ? (int) $row['maximum_quantity'] : null;
+                if (($max !== null && $max < $min) || ($rowIndex > 0 && ($previousMax === null || $min <= $previousMax))) {
+                    $validator->errors()->add($path.'.rows.'.$rowIndex, 'Quantity ranges must be ordered and must not overlap.');
+                }
+                if (count($row['cells']) !== count($headers) || PriceTableUnitPrice::priceInRow(['highlight_column' => $highlight], array_merge([''], $row['cells'])) === null) {
+                    $validator->errors()->add($path.'.rows.'.$rowIndex, 'Enter a valid non-negative product price for every quantity tier.');
+                }
+                $previousMax = $max;
+            }
+        }
+    }
+
     public function withValidator(Validator $validator): void
     {
         $validator->after(function (Validator $validator): void {
+            $this->validateSizePriceTables($validator);
             $discountPrice = $this->input('compare_at_price');
             if (is_numeric($discountPrice) && (float) $discountPrice > 0) {
                 $lastVisibleTier = collect($this->input('price_tiers', []))

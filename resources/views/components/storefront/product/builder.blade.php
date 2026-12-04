@@ -25,6 +25,7 @@
                 'extension' => $extension,
                 'previewable' => $previewable,
                 'purpose' => ($file['purpose'] ?? 'artwork') === 'reference' ? 'reference' : 'artwork',
+                'gallery_design_id' => $file['gallery_design_id'] ?? null,
                 'url' => route('cart.items.artwork.show', [
                     'cartItem' => (string) ($editItem['key'] ?? ''),
                     'artworkIndex' => $index,
@@ -46,6 +47,8 @@
         'size_groups' => $product['size_groups'] ?? [],
         'artwork_upload' => $product['artwork_upload'] ?? ['enabled' => false],
         'artwork_preferences' => $product['artwork_preferences'] ?? [],
+        'existing_design_has_groups' => !empty($product['existing_designs']['groups']),
+        'existing_design_url' => !empty($product['artwork_upload']['enabled']) && \App\Support\ExistingDesigns::hasAssignments($product['existing_designs'] ?? []) ? route('products.existing-designs', $product['slug']) : null,
         'production_methods_enabled' => (bool) ($product['production_methods_enabled'] ?? false),
         'production_speeds' => $product['production_speeds'] ?? [],
         'shipping_methods' => $product['shipping_methods'] ?? [],
@@ -61,6 +64,9 @@
         'price_tiers' => $product['price_tiers'] ?? [],
         'price_table' => $product['price_table'] ?? [],
         'fabric_price_tables' => $product['fabric_price_tables'] ?? [],
+        'size_price_tables' => $product['size_price_tables'] ?? [],
+        'main_price_scoped' => (bool) ($product['main_price_scoped'] ?? false),
+        'pricing_gender' => $product['pricing_gender'] ?? $product['gender'] ?? '',
         'sale_campaigns' => $product['sale_campaigns'] ?? [],
         'compare_at_price' => $product['compare_at_price'] ?? null,
         'social' => $social,
@@ -71,6 +77,7 @@
             'multi_selections' => (array) ($editConfiguration['multi_selections'] ?? []),
             'inputs' => (array) ($editConfiguration['inputs'] ?? []),
             'quantities' => (array) ($editConfiguration['quantities'] ?? []),
+            'size_price_key' => $editConfiguration['size_price_key'] ?? '',
             'order_quantity' => (int) ($editItem['quantity'] ?? ($product['minimum_quantity'] ?? 1)),
             'shipping_method' => $editConfiguration['shipping_method'] ?? null,
             'roster_enabled' => (bool) ($editConfiguration['roster_enabled'] ?? false),
@@ -183,11 +190,18 @@
 
 @once
 <link rel="stylesheet" href="{{ asset('assets/item-personalization-20261027.css') }}?v=12">
+@if($builderConfig['existing_design_url'])
+<link rel="stylesheet" href="{{ asset('css/nextplay-design-gallery.css') }}?v=20261204">
+<script src="{{ asset('js/nextplay-design-gallery.js') }}?v=20261204"></script>
+@endif
 <script>
 window.productBuilderFabricPricing = function (config = {}) {
     const baseFactory = window.productBuilder;
     const builder = baseFactory ? baseFactory(config) : {};
     const baseSync = builder.sync || function () {};
+    builder.artworkLabelBase = builder.artworkLabel || function () { return "No artwork selected"; };
+    const baseValidationIssue = builder.validationIssue;
+    const baseSelectionSummary = builder.selectionSummary;
     const baseSetRosterSameForAll = builder.setRosterSameForAll;
     const baseSetRosterSectionShared = builder.setRosterSectionShared;
     const baseSyncRosterRows = builder.syncRosterRows;
@@ -199,6 +213,23 @@ window.productBuilderFabricPricing = function (config = {}) {
         mobileOrderSummaryOpen: false,
         completedCustomizerStep: Object.keys(config.initial_state || {}).length ? Math.max(0, Number(config.customizer_step_count || 6) - 1) : 0,
         skuCopied: false,
+        designPager: config.existing_design_url ? window.npDesignPager(config.existing_design_url) : null,
+        designQuery: '',
+        designGroup: '',
+        designGroupPager: config.existing_design_url ? window.npDesignPager(config.existing_design_url) : null,
+        loadDesignGroups(append=false) { if (config.existing_design_has_groups) return this.designGroupPager?.load({type:'groups'},append); },
+        chosenDesign: null,
+        designLoaded: false,
+        loadExistingDesigns(append = false) {
+            if (!config.existing_design_url) return;
+            this.designLoaded = true;
+            return this.designPager.load({q:this.designQuery,group:this.designGroup},append);
+        },
+        chooseExistingDesign(item) {
+            this.chosenDesign = item;
+            this.sync();
+        },
+
         personalizationPreviews: {},
         personalizationSharedPreviews: {},
         personalizationSharedNames: {},
@@ -469,6 +500,8 @@ window.productBuilderFabricPricing = function (config = {}) {
         setArtworkMode(mode) {
             if (!['upload', 'existing', 'help'].includes(mode)) return;
             this.artworkMode = mode;
+            if (mode !== 'existing') this.chosenDesign = null;
+            if (mode === 'existing' && !this.designLoaded) { this.loadExistingDesigns(); this.loadDesignGroups(); }
             this.sync();
         },
         clearRosterRow(rowIndex) {
@@ -678,7 +711,139 @@ window.productBuilderFabricPricing = function (config = {}) {
 
             return null;
         },
+        mainPriceScoped: !!config.main_price_scoped,
+        sizePriceKey: String(config.initial_state?.size_price_key || (config.main_price_scoped && !(config.size_groups || []).length && (config.size_price_tables || []).length === 1 ? config.size_price_tables[0].key : '')),
+        sizePricePreviewKey: null,
+        sizePricePreviewQuantities: null,
+        sizePriceToken(value) {
+            const token = String(value ?? '').toLowerCase().replace(/[^a-z0-9]+/g, '-').replace(/^-+|-+$/g, '');
+            const aliases = {male: 'men', man: 'men', mens: 'men', 'men-s': 'men', female: 'women', woman: 'women', womens: 'women', 'women-s': 'women', kid: 'kids', child: 'kids', children: 'kids', young: 'youth', 'young-youth': 'youth', toddlers: 'toddler'};
+            return Object.prototype.hasOwnProperty.call(aliases, token) ? aliases[token] : token;
+        },
+        sizePriceChartCategoryToken(value) {
+            return this.sizePriceToken(this.sizePriceToken(value).replace(/-(?:size-charts?|size-groups?|size-guides?|size-tables?)$/, ''));
+        },
+        sizePriceMatchScore(table, group, size) {
+            if (!table.scope_type) {
+                if (Number(table.group_id || 0) !== Number(group.master_group_id || 0)) return 0;
+                const code = String(table.size_code ?? '');
+                return code === '' ? 2 : (code === String(size.code) ? 4 : 0);
+            }
+            const token = String(table.match_token || '');
+            if (!token) return 0;
+            if (table.scope_type === 'size' && [this.sizePriceToken(size.code), this.sizePriceToken(size.label)].includes(token)) return 4;
+            const chartNames = [group.label, group.id];
+            const identities = chartNames.map(value => this.sizePriceChartCategoryToken(value));
+            if (identities.includes(token) || chartNames.some(value => this.sizePriceToken(value) === token)) return 3;
+            const audience = this.sizePriceToken(group.audience);
+            if (token === audience) return 2;
+            const gender = this.sizePriceToken(config.pricing_gender ?? config.gender);
+            if (table.scope_type === 'gender' && token === gender) {
+                let groupCategory = audience;
+                if (['', 'custom'].includes(groupCategory)) {
+                    groupCategory = identities.find(value => ['men', 'women', 'youth', 'kids', 'toddler', 'unisex'].includes(value)) || groupCategory;
+                }
+                if (['', 'custom', 'unisex'].includes(groupCategory) || (gender === 'unisex' && ['men', 'women'].includes(groupCategory))) return 1;
+            }
+            return 0;
+        },
+        sizePriceSelection() {
+            const tables = config.size_price_tables || [];
+            if (!tables.length) return {key: '', mixed: false, automatic: false, missing_size: false, unavailable: !!config.main_price_scoped};
+            const groups = config.size_groups || [];
+            const keys = new Set();
+            let hasApplicableTable = false;
+            for (const group of groups) {
+                for (const size of group.sizes || []) {
+                    let key = '', best = 0;
+                    for (const table of tables) {
+                        const score = this.sizePriceMatchScore(table, group, size);
+                        if (score > best) { best = score; key = table.key; }
+                    }
+                    if (key) hasApplicableTable = true;
+                    if (Number(this.quantities?.[`${group.id}:${size.code}`] || 0) > 0) keys.add(key);
+                }
+            }
+            if (groups.length) return {key: keys.size === 1 ? [...keys][0] : '', mixed: keys.size > 1, automatic: true, missing_size: (hasApplicableTable || config.main_price_scoped) && !keys.size, unavailable: !!config.main_price_scoped && keys.has('')};
+            const valid = tables.some(table => table.key === this.sizePriceKey);
+            return {key: valid ? this.sizePriceKey : '', mixed: false, automatic: false, missing_size: false, unavailable: !!config.main_price_scoped && !valid};
+        },
+        selectedSizePriceTable() {
+            const key = this.sizePriceSelection().key;
+            return (config.size_price_tables || []).find(table => table.key === key) || null;
+        },
+        sizePriceTabs() {
+            // Display every saved table; eligibility is resolved separately from visibility.
+            return config.size_price_tables || [];
+        },
+        selectSizePriceTab(key) {
+            if (!this.sizePriceTabs().some(table => table.key === key)) return;
+            if (this.sizePriceSelection().automatic) {
+                this.sizePricePreviewKey = key;
+                this.sizePricePreviewQuantities = JSON.stringify(this.quantities || {});
+                return;
+            }
+            this.sizePriceKey = key;
+            this.sync();
+        },
+        selectGeneralPriceTab() {
+            if (config.main_price_scoped) return;
+            if (this.sizePriceSelection().automatic) {
+                this.sizePricePreviewKey = '';
+                this.sizePricePreviewQuantities = JSON.stringify(this.quantities || {});
+                return;
+            }
+            this.clearSizePriceTab();
+        },
+        clearSizePriceTab() {
+            if (config.main_price_scoped && !this.sizePriceSelection().automatic) return;
+            if (this.sizePriceSelection().automatic) {
+                this.sizePricePreviewKey = null;
+                return;
+            }
+            this.sizePriceKey = '';
+            this.sync();
+        },
+        visibleSizePriceKey() {
+            const selection = this.sizePriceSelection();
+            if (config.main_price_scoped && (selection.unavailable || selection.mixed)) return this.sizePricePreviewKey ?? '';
+            return this.sizePricePreviewKey ?? (selection.key || (config.main_price_scoped ? this.sizePriceTabs()[0]?.key || '' : ''));
+        },
+        visiblePriceTable() {
+            if (this.sizePricePreviewKey === null) {
+                if (config.main_price_scoped && !this.sizePriceSelection().key) {
+                    const selection = this.sizePriceSelection();
+                    if (selection.automatic && (selection.unavailable || selection.mixed)) return null;
+                    return this.sizePriceTabs()[0] || null;
+                }
+                return this.activePriceTable();
+            }
+            if (this.sizePricePreviewKey === '' && !config.main_price_scoped) return this.fallbackPriceTable();
+            return this.sizePriceTabs().find(table => table.key === this.sizePricePreviewKey) || this.activePriceTable();
+        },
+        artworkLabel() {
+            if (this.artworkMode === 'existing' && this.chosenDesign) return this.chosenDesign.name;
+            return builder.artworkLabelBase.call(this);
+        },
+        validationIssue() {
+            if (this.artworkMode === 'existing' && config.existing_design_url && !this.chosenDesign && !this.artworkFiles.some(file=>file.existing && file.purpose!=='reference')) return {message:'Choose an existing design or another artwork option.',targetId:'artwork-upload'};
+            const selection = this.sizePriceSelection();
+            if (selection.mixed) return {title: 'Different size prices', message: 'Sizes with different price tables must be added as separate cart items.', targetId: 'size-quantity'};
+            if (selection.unavailable) return {title: 'Select an applicable price', message: 'No price table is available for this size or category. Select an applicable option.', targetId: selection.automatic ? 'size-quantity' : 'configure-product'};
+            if (selection.missing_size) return {title: 'Select sizes', message: 'Select your sizes and quantities to use the applicable price.', targetId: 'size-quantity'};
+            return baseValidationIssue?.call(this) || null;
+        },
+        selectionSummary() {
+            const summary = baseSelectionSummary?.call(this) || '';
+            const table = this.selectedSizePriceTable();
+            return table ? [summary, `Pricing: ${table.label}`].filter(Boolean).join('; ') : summary;
+        },
         activePriceTable() {
+            const sizeTable = this.selectedSizePriceTable();
+            if (sizeTable) return sizeTable;
+            return config.main_price_scoped ? null : this.fallbackPriceTable();
+        },
+        fallbackPriceTable() {
             const fabricTable = typeof this.selectedFabricPriceTable === 'function'
                 ? this.selectedFabricPriceTable()
                 : this.selectedPricedFabricValue()?.fabric_price_table;
@@ -692,6 +857,9 @@ window.productBuilderFabricPricing = function (config = {}) {
             return config.price_table || null;
         },
         activePriceTiers() {
+            const sizeTable = this.selectedSizePriceTable();
+            if (sizeTable) return sizeTable.price_tiers || [];
+            if (config.main_price_scoped) return [];
             const fabricTable = typeof this.selectedFabricPriceTable === 'function'
                 ? this.selectedFabricPriceTable()
                 : this.selectedPricedFabricValue()?.fabric_price_table;
@@ -699,16 +867,18 @@ window.productBuilderFabricPricing = function (config = {}) {
             return config.price_tiers || [];
         },
         priceTableSourceLabel() {
+            const sizeTable = this.selectedSizePriceTable();
+            if (sizeTable) return sizeTable.label;
             const fabricValue = this.selectedPricedFabricValue();
             return fabricValue?.fabric_price_table?.label ? `${fabricValue.fabric_price_table.label} fabric price` : '';
         },
         priceTableSourceKey() {
-            return this.selectedPricedFabricValue()?.fabric_price_table?.key || '';
+            return this.selectedSizePriceTable()?.key || this.selectedPricedFabricValue()?.fabric_price_table?.key || '';
         },
         notifyPriceTableChange() {
             window.dispatchEvent(new CustomEvent('product-price-table-updated', {
                 detail: {
-                    table: this.activePriceTable() || config.price_table || {},
+                    table: this.activePriceTable() || (config.main_price_scoped ? {} : config.price_table || {}),
                     label: this.priceTableSourceLabel(),
                     key: this.priceTableSourceKey(),
                 },
@@ -740,6 +910,7 @@ window.productBuilderFabricPricing = function (config = {}) {
             return Math.min(Math.round((discounted + Number.EPSILON) * 100) / 100, this.campaignPrice(originalPrice));
         },
         tierPrice() {
+            if (config.main_price_scoped && !this.selectedSizePriceTable()) return 0;
             const quantity = Math.max(this.totalQuantity ? this.totalQuantity() : 1, Number(config.minimum_quantity || 1));
             const table = this.activePriceTable();
             const rowIndex = this.priceTableRowIndexForQuantity(table, quantity);
@@ -757,10 +928,10 @@ window.productBuilderFabricPricing = function (config = {}) {
         },
         // Each visible product-price cell carries the exact source price and its
         // non-stacking campaign/native offer. Non-price columns stay untouched.
-        priceTableCellOffer(cell, columnIndex, rowIndex) {
+        priceTableCellOffer(cell, columnIndex, rowIndex, displayTable = null) {
             const input = String(cell ?? '').trim();
             const unchanged = { label: cell ?? '—', originalLabel: '', discounted: false };
-            const table = this.activePriceTable() || {};
+            const table = displayTable || this.activePriceTable() || {};
             if (columnIndex !== Number(table.highlight_column ?? 1)) return unchanged;
             // Mirror PriceTableUnitPrice::priceInRow(), used by the server cart.
             const match = input.match(/^(USD\s*|US\$\s*|[$£€]\s*)?(\d[\d,]*(?:\.\d+)?)(\s*(?:\/|per)\s*(?:pc|pcs|piece|pieces|unit|item))?$/i);
@@ -769,7 +940,7 @@ window.productBuilderFabricPricing = function (config = {}) {
             if (original === null || original <= 0) return unchanged;
             const prefix = match[1] || '';
             const suffix = match[3] || '';
-            const tier = (this.activePriceTiers() || [])[rowIndex] || null;
+            const tier = (displayTable?.price_tiers || this.activePriceTiers() || [])[rowIndex] || null;
             const offered = this.effectiveProductPrice(original, tier);
             if (offered >= original) return unchanged;
             return {
@@ -784,14 +955,14 @@ window.productBuilderFabricPricing = function (config = {}) {
         // The "from" price is the highest-quantity table bracket for the
         // currently selected fabric (not the product's saved base/tier price).
         startingPriceOffer() {
-            const table = this.activePriceTable() || {};
+            const table = (config.main_price_scoped ? this.visiblePriceTable() : this.activePriceTable()) || {};
             const column = Number(table.highlight_column ?? 1);
             const rows = Array.isArray(table.rows) ? table.rows : [];
             for (let index = rows.length - 1; index >= 0; index -= 1) {
                 const raw = rows[index]?.[column];
                 const original = this.parseUnitPriceCell(raw);
                 if (original !== null) {
-                    const offered = this.effectiveProductPrice(original, this.activePriceTiers()?.[index]);
+                    const offered = this.effectiveProductPrice(original, (table.price_tiers || this.activePriceTiers())?.[index]);
                     return {
                         saleLabel: `$${offered.toFixed(2)}`,
                         originalLabel: `$${original.toFixed(2)}`,
@@ -799,6 +970,7 @@ window.productBuilderFabricPricing = function (config = {}) {
                     };
                 }
             }
+            if (config.main_price_scoped && !table.rows?.length) return {saleLabel: '', originalLabel: '', discounted: false};
             const tiers = this.activePriceTiers() || [];
             const lastTier = [...tiers].filter((tier) => tier?.unit !== null && tier?.unit !== undefined
                 && tier?.unit !== '' && Number.isFinite(Number(tier.unit)))
@@ -865,6 +1037,14 @@ window.productBuilderFabricPricing = function (config = {}) {
         },
         sync() {
             baseSync.call(this);
+            // Keep a table preview when changing fabric or other options.
+            // Reset it only when actual size quantities change.
+            if (this.sizePricePreviewKey !== null && this.sizePricePreviewQuantities !== JSON.stringify(this.quantities || {})) {
+                this.sizePricePreviewKey = null;
+                this.sizePricePreviewQuantities = null;
+            }
+            const key = this.sizePriceSelection().key;
+            if (key || (this.artworkMode === 'existing' && this.chosenDesign)) this.configurationJson = JSON.stringify({...JSON.parse(this.configurationJson || '{}'), ...(key ? {size_price_key:key} : {}), ...(this.artworkMode === 'existing' && this.chosenDesign ? {existing_design_id:this.chosenDesign.id} : {})});
             this.notifyPriceTableChange();
         },
     });
@@ -1460,13 +1640,25 @@ window.productBuilderFabricPricing = function (config = {}) {
                             </div>
 
                             <div x-show="artworkMode === 'existing'" x-cloak>
-                                <div class="np-proto-existing-header"><div><h4>My Designs</h4><p>Choose from designs already attached to this saved order.</p></div></div>
+                                @if($builderConfig['existing_design_url'])
+                                    <div class="np-proto-existing-header"><div><h4>Existing Designs</h4><p>Choose a design for this product.</p></div></div>
+                                    <div class="np-design-store-search"><input type="search" maxlength="150" placeholder="Search designs…" aria-label="Search existing designs" x-model="designQuery" @input.debounce.350ms="loadExistingDesigns()"><select x-show="designGroupPager.rows.length" x-model="designGroup" @change="loadExistingDesigns()" aria-label="Design group"><option value="">All designs</option><template x-for="group in designGroupPager.rows" :key="group.id"><option :value="group.id" x-text="group.name"></option></template></select><button type="button" class="btn btn-white" x-show="designGroupPager.next" @click="loadDesignGroups(true)">More groups</button></div>
+                                    <div class="np-proto-design-grid">
+                                        <template x-for="item in designPager.rows" :key="item.id"><button type="button" class="np-proto-design-card np-design-store-card" :class="{'is-selected':chosenDesign?.id===item.id}" :aria-pressed="chosenDesign?.id===item.id" @click="chooseExistingDesign(item)"><x-shared.loading-image src="item.url" alt="item.alt_text || item.name"/><strong x-text="item.name"></strong></button></template>
+                                        <template x-for="n in (designPager.loading ? 3 : 0)" :key="n"><div class="np-image-loading np-design-skeleton" aria-hidden="true"></div></template>
+                                    </div>
+                                    <p class="np-design-error" x-show="designPager.error" x-text="designPager.error" role="alert"></p>
+                                    <p class="np-design-empty" x-show="designLoaded&&!designPager.loading&&!designPager.rows.length&&!designPager.error">No available designs found.</p>
+                                    <div class="np-design-load-more" x-show="designPager.next||designPager.error"><button type="button" class="btn btn-white" :disabled="designPager.loading" @click="loadExistingDesigns(!!designPager.next)" x-text="designPager.error?'Retry':'Load more'"></button></div>
+                                    <div class="np-design-store-selected" x-show="chosenDesign"><div><strong x-text="chosenDesign?.name"></strong><small x-show="chosenDesign?.description" x-text="chosenDesign?.description"></small></div><button type="button" @click="chooseExistingDesign(null)">Remove</button></div>
+                                @endif
+                                <div class="np-proto-existing-header" x-show="artworkFiles.some(file=>file.existing && file.purpose!=='reference')"><div><h4>My Designs</h4><p>Choose from designs already attached to this saved order.</p></div></div>
                                 <div class="np-proto-design-grid" x-show="artworkFiles.filter(file => file.existing && file.purpose !== 'reference').length">
                                     <template x-for="file in artworkFiles.filter(file => file.existing && file.purpose !== 'reference')" :key="file.key">
                                         <article class="np-proto-design-card is-selected"><span class="np-proto-design-check">✓</span><div class="np-proto-design-media"><img x-show="file.url" :src="file.url" alt=""></div><strong x-text="file.name"></strong><small>Saved artwork</small></article>
                                     </template>
                                 </div>
-                                <div class="np-proto-empty-state" x-show="!artworkFiles.filter(file => file.existing && file.purpose !== 'reference').length"><strong>No saved designs are attached to this order yet.</strong><span>Upload artwork to make it available here while editing the cart item.</span></div>
+                                <div class="np-proto-empty-state" x-show="!config.existing_design_url && !artworkFiles.filter(file => file.existing && file.purpose !== 'reference').length"><strong>No saved designs are attached to this order yet.</strong><span>Upload artwork to make it available here while editing the cart item.</span></div>
                             </div>
 
                             <div x-show="artworkMode === 'help'" x-cloak>
@@ -1585,6 +1777,7 @@ window.productBuilderFabricPricing = function (config = {}) {
                                                 @if($materialGroup)
                                                     <small x-text="`Fabric: ${optionValue(@js($materialGroup), selections[@js($materialGroup['id'])])?.label || 'Configured'}`"></small>
                                                 @endif
+                                                <small x-show="selectedSizePriceTable()" x-text="selectedSizePriceTable() ? `Pricing: ${selectedSizePriceTable().label}` : ''"></small>
                                                 <small><span x-text="totalQuantity()"></span> total pieces</small>
                                             </div>
                                         </div>

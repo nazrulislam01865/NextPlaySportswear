@@ -22,13 +22,13 @@ class MediaLibraryImage extends Model
         'width',
         'height',
         'source',
-        'created_by',
+        'created_by', 'is_design', 'design_published', 'design_group_id', 'design_slug', 'design_tags', 'design_thumbnail_path',
     ];
 
     protected function casts(): array
     {
         return [
-            'size_bytes' => 'integer',
+            'size_bytes' => 'integer', 'is_design' => 'boolean', 'design_published' => 'boolean',
             'width' => 'integer',
             'height' => 'integer',
         ];
@@ -73,6 +73,11 @@ class MediaLibraryImage extends Model
     public function productImages(): \Illuminate\Database\Eloquent\Relations\HasMany
     {
         return $this->hasMany(ProductImage::class, 'media_library_image_id');
+    }
+
+    public function designGroup(): BelongsTo
+    {
+        return $this->belongsTo(MediaDesignGroup::class, 'design_group_id');
     }
 
     public function creator(): BelongsTo

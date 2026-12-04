@@ -643,6 +643,20 @@
         'priceRows' => $priceRowValues,
         'priceHighlightColumn' => (int) old('price_table_highlight_column', $product->price_table_highlight_column ?? 1),
         'fabricPriceTables' => $fabricPriceTableValues,
+        'sizePriceOptions' => \App\Support\SizePriceMaster::options($genderOptions, $catalogAttributes),
+        'mainPriceScopeKey' => (string) old('main_price_scope_key', $product->main_price_scope['key'] ?? ''),
+        'mainPriceScopeLabel' => $product->main_price_scope['label'] ?? '',
+        'sizePriceTables' => is_array(old('size_price_tables')) ? old('size_price_tables') : collect($product->size_price_tables ?? [])->map(fn ($table) => [
+            'key' => $table['key'], 'saved_label' => $table['label'],
+            'headers' => array_slice($table['headers'], 1),
+            'rows' => collect($table['rows'])->map(fn ($row, $index) => [
+                'minimum_quantity' => $table['price_tiers'][$index]['min'] ?? 1,
+                'maximum_quantity' => $table['price_tiers'][$index]['max'] ?? null,
+                'maximum_quantity_auto' => false,
+                'cells' => array_slice($row, 1),
+            ])->values()->all(),
+            'highlight_column' => $table['highlight_column'], 'note' => $table['note'] ?? '',
+        ])->values()->all(),
         'fabricCustomizationTypes' => \App\Enums\JerseyCustomizationType::fabricTypeValues(),
         'optionGroups' => $optionValues,
         'optionGroupErrors' => $optionGroupValidationErrors,
@@ -725,6 +739,8 @@
         'maximum_quantity' => 'price_table_ranges.0.maximum_quantity',
         'price_tiers.0.unit_price' => 'price_table_rows.0.1',
         'fabric_price_tables' => 'option_groups',
+        'size_price_tables' => 'size_price_tables_json',
+        'main_price_scope_key' => 'main_price_scope_key',
     ];
 @endphp
 
@@ -746,6 +762,42 @@ window.adminProductFormFabric = function (initial = {}) {
     return Object.assign(form, {
         // The product form also supports previously compiled admin.js assets.
         // Keep the Master Data picker state here so a Vite rebuild is not required.
+        mainPriceScopeKey: String(initial.mainPriceScopeKey || ''),
+        mainPriceScopeLabel: initial.mainPriceScopeLabel || '',
+        sizePriceTables: (initial.sizePriceTables || []).filter(table => table && Array.isArray(table.headers) && Array.isArray(table.rows)).map((table, index) => ({ ...table, client_key: `size-price-${index}` })),
+        sizePriceSequence: (initial.sizePriceTables || []).length,
+        activeSizePriceEditor: (initial.sizePriceTables || []).length ? 'size-price-0' : '',
+        sizePriceOptions: initial.sizePriceOptions || [],
+        addSizePriceTable() {
+            if (this.sizePriceTables.length >= 50) return;
+            const headers = (this.priceHeaders || []).slice();
+            const rows = this.cloneDefaultFabricRows(headers).map(row => ({...row, maximum_quantity_auto: false}));
+            const client_key = `size-price-${this.sizePriceSequence++}`;
+            this.sizePriceTables.push({client_key, key: '', headers: headers.length ? headers : ['Product price'],
+                rows: rows.length ? rows : [{minimum_quantity: 1, maximum_quantity: null, cells: ['']}],
+                highlight_column: Number(this.priceHighlightColumn || 1), note: ''});
+            this.activeSizePriceEditor = client_key;
+        },
+        removeSizePriceTable(index) {
+            const removed = this.sizePriceTables.splice(index, 1)[0];
+            if (this.activeSizePriceEditor === removed?.client_key) this.activeSizePriceEditor = this.sizePriceTables[Math.max(0, index - 1)]?.client_key || '';
+        },
+        sizePriceLabel(table) {
+            return this.sizePriceOptions.find(option => option.key === table.key)?.label || table.saved_label || 'New price table';
+        },
+        sizePricePayload() {
+            return JSON.stringify(this.sizePriceTables.map(table => ({key: table.key,
+                headers: table.headers.map(value => String(value ?? '')),
+                rows: table.rows.map(row => ({minimum_quantity: row.minimum_quantity === '' ? null : row.minimum_quantity,
+                    maximum_quantity: row.maximum_quantity === '' ? null : (row.maximum_quantity ?? null),
+                    cells: row.cells.map(value => String(value ?? ''))})),
+                highlight_column: table.highlight_column, note: table.note || '',
+            })));
+        },
+        importSizePriceTable(event, table) {
+            this.rememberPriceImportTarget(null, '');
+            return this.importPriceTable(event, table, this.sizePriceLabel(table));
+        },
         personalizationTemplateIds: (initial.personalizationTemplateIds || []).map(String),
         personalizationTemplates: Array.isArray(initial.personalizationTemplates) ? initial.personalizationTemplates : [],
         personalizationPickerOpen: false,
@@ -884,7 +936,7 @@ window.adminProductFormFabric = function (initial = {}) {
         },
         priceImportDialogDescription() {
             return this.priceImportTargetTable
-                ? 'Import this spreadsheet into the selected fabric only. It will replace this fabric price table, not the default product price table.'
+                ? 'Import this spreadsheet into the selected table only. The default product price table will not change.'
                 : 'No predefined Excel structure is required. Select how this spreadsheet should become the customer-visible price table.';
         },
         isImportingFabricTable(table) {
@@ -913,6 +965,8 @@ window.adminProductFormFabric = function (initial = {}) {
             return null;
         },
         resolveFabricPriceTableByPosition(groupIndex, valueIndex) {
+            // Null means no fabric target, not fabric group 0 / value 0.
+            if (groupIndex === null || groupIndex === undefined || valueIndex === null || valueIndex === undefined) return null;
             const gIndex = Number(groupIndex);
             const vIndex = Number(valueIndex);
             if (! Number.isInteger(gIndex) || ! Number.isInteger(vIndex)) {
@@ -929,6 +983,10 @@ window.adminProductFormFabric = function (initial = {}) {
         resolvePriceImportTargetTable() {
             if (! this.hasRememberedFabricImportTarget()) {
                 return null;
+            }
+
+            if (this.priceImportTargetTable?.client_key) {
+                return this.sizePriceTables.find(table => table.client_key === this.priceImportTargetTable.client_key) || null;
             }
 
             const positionedTarget = this.resolveFabricPriceTableByPosition(
@@ -1028,7 +1086,7 @@ window.adminProductFormFabric = function (initial = {}) {
             const targetTable = this.resolvePriceImportTargetTable();
             if (! targetTable) {
                 if (this.hasRememberedFabricImportTarget()) {
-                    this.priceImportMappingError = 'The selected fabric price table could not be found. Close this import window and click Import Excel from the fabric row again.';
+                    this.priceImportMappingError = 'The selected price table could not be found. Close this import window and click Import Excel on the intended table again.';
                     return;
                 }
                 if (baseApplyPriceImportMapping) {
@@ -1324,7 +1382,7 @@ window.productFaqSelector = function (initial = {}) {
 @endonce
 
 
-<form method="POST" enctype="multipart/form-data" action="{{ $isEdit ? route('admin.products.update', $product) : route('admin.products.store') }}" class="np-product-form{{ $isEdit ? '' : ' np-product-form--compact' }}" data-validation-errors='@json($validationErrorMessages)' data-validation-field-aliases='@json($validationFieldAliases)' x-data="adminProductFormFabric(@js($initial))" x-init="init()" @submit="syncProductImageInput()" @dragover.window="preventFileDropNavigation($event)" @drop.window="preventFileDropNavigation($event)" @input.debounce.300ms="handleProgressChange(false)" @change.debounce.300ms="handleProgressChange(false)" @admin-rich-editor-updated.window="if ($event.detail.name === 'description_html') { descriptionHtml = $event.detail.value; } handleProgressChange(false);">
+<form method="POST" enctype="multipart/form-data" action="{{ $isEdit ? route('admin.products.update', $product) : route('admin.products.store') }}" class="np-product-form{{ $isEdit ? '' : ' np-product-form--compact' }}" data-validation-errors='@json($validationErrorMessages)' data-validation-field-aliases='@json($validationFieldAliases)' x-data="adminProductFormFabric(@js($initial))" x-init="init()" @submit="syncProductImageInput(); $refs.sizePricePayload.value = sizePricePayload()" @dragover.window="preventFileDropNavigation($event)" @drop.window="preventFileDropNavigation($event)" @input.debounce.300ms="handleProgressChange(false)" @change.debounce.300ms="handleProgressChange(false)" @admin-rich-editor-updated.window="if ($event.detail.name === 'description_html') { descriptionHtml = $event.detail.value; } handleProgressChange(false);">
     @csrf
     @if($isEdit) @method('PUT') @endif
 
@@ -1694,14 +1752,28 @@ Lead Time:"></div>
                     <div>
                         <h2>2. Pricing &amp; Quantity Tiers</h2>
                     </div>
-                    <label class="np-import-button" x-show="!hasCompleteFabricPricing()" x-cloak>
-                        <input x-ref="priceTableImportInput" type="file" accept=".xlsx,.csv" @change="importPriceTable($event)">
-                        <span x-text="priceImportBusy ? 'Importing…' : 'Import Excel'">Import Excel</span>
-                    </label>
+                    <div x-show="!hasCompleteFabricPricing()" x-cloak>
+                        <input x-ref="priceTableImportInput" class="hidden" type="file" accept=".xlsx,.csv" @change="importPriceTable($event)">
+                        <button type="button" class="np-secondary-button np-price-tier-action" :disabled="priceImportBusy" @click="$refs.priceTableImportInput.click()" x-text="priceImportBusy ? 'Importing…' : 'Import Excel'">Import Excel</button>
+                    </div>
                 </header>
 
                 <input type="hidden" name="price_table_headers[0]" value="Quantity">
                 <input type="hidden" name="pricing_mode" value="standard">
+                <div class="mt-4 max-w-xl">
+                    <label class="admin-label">Pricing applies to
+                        <select class="admin-input" name="main_price_scope_key" x-model="mainPriceScopeKey">
+                            <option value="">All sizes / unassigned</option>
+                            <template x-if="mainPriceScopeKey && !sizePriceOptions.some(option => option.key === mainPriceScopeKey)">
+                                <option :value="mainPriceScopeKey" x-text="(mainPriceScopeLabel || mainPriceScopeKey) + ' (unavailable)'"></option>
+                            </template>
+                            <template x-for="option in sizePriceOptions" :key="option.key">
+                                <option :value="option.key" :disabled="sizePriceTables.some(table => table.key === option.key)" x-text="option.label"></option>
+                            </template>
+                        </select>
+                    </label>
+                    @error('main_price_scope_key')<p class="mt-1 text-sm text-red-700">{{ $message }}</p>@enderror
+                </div>
 
                 <div
                     x-show="hasCompleteFabricPricing()"
@@ -1763,6 +1835,7 @@ Lead Time:"></div>
                     <textarea class="admin-textarea np-textarea-sm" name="price_table_note" placeholder="Optional note shown under the price table.">{{ old('price_table_note',$product->price_table_note) }}</textarea>
                 </label>
                 </div>
+                @include('admin.products.partials._size-price-tables')
             </section>
 
             <section id="options" class="np-card">
@@ -1872,7 +1945,11 @@ Lead Time:"></div>
                         @endforeach
                     </div>
                 </div>
-                <div class="grid gap-5 lg:grid-cols-[minmax(0,1fr)_minmax(280px,.7fr)]"><div class="np-field-stack"><div class="grid gap-4 sm:grid-cols-2"><label class="flex items-center gap-3 rounded-2xl border border-slate-200 p-4"><input type="hidden" name="artwork_upload_enabled" :value="artworkUploadEnabled ? 1 : 0"><input type="checkbox" x-model="artworkUploadEnabled"><span><strong class="block text-sm">Show artwork upload step</strong><small class="text-xs text-slate-500">The section disappears when disabled.</small></span></label><label class="flex items-center gap-3 rounded-2xl border border-slate-200 p-4" :class="!artworkUploadEnabled && 'opacity-50'"><input type="hidden" name="artwork_upload_required" :value="artworkUploadRequired ? 1 : 0"><input type="checkbox" x-model="artworkUploadRequired" :disabled="!artworkUploadEnabled"><span><strong class="block text-sm">Artwork is required</strong><small class="text-xs text-slate-500">At least one file must be selected.</small></span></label></div><div x-show="artworkUploadEnabled" class="grid gap-4 sm:grid-cols-2"><label class="admin-label np-emphasis-label sm:col-span-2">Section title<input class="admin-input" name="artwork_upload_title" x-model="artworkUploadTitle" maxlength="180"></label><label class="admin-label np-emphasis-label sm:col-span-2">Upload instructions<textarea class="admin-textarea np-textarea-sm" name="artwork_upload_description" x-model="artworkUploadDescription" maxlength="3000"></textarea></label><label class="admin-label np-emphasis-label">Accepted extensions<input class="admin-input font-mono" name="artwork_upload_accepted_types" x-model="artworkUploadAcceptedTypes" placeholder="pdf,ai,png,jpg,jpeg,eps"></label><label class="admin-label">Maximum file size (MB)<input class="admin-input" type="number" min="1" max="25" name="artwork_upload_max_file_size_mb" x-model.number="artworkUploadMaxFileSizeMb"></label><label class="admin-label sm:col-span-2">Maximum files<input class="admin-input" type="number" min="1" max="12" name="artwork_upload_max_files" x-model.number="artworkUploadMaxFiles"></label></div></div><div x-show="artworkUploadEnabled" class="np-artwork-preview"><span>☁</span><strong>Upload area will appear on product page</strong><small>Drag &amp; drop or click to upload</small></div></div></section>
+                <div class="grid gap-5 lg:grid-cols-[minmax(0,1fr)_minmax(280px,.7fr)]"><div class="np-field-stack"><div class="grid gap-4 sm:grid-cols-2"><label class="flex items-center gap-3 rounded-2xl border border-slate-200 p-4"><input type="hidden" name="artwork_upload_enabled" :value="artworkUploadEnabled ? 1 : 0"><input type="checkbox" x-model="artworkUploadEnabled"><span><strong class="block text-sm">Show artwork upload step</strong><small class="text-xs text-slate-500">The section disappears when disabled.</small></span></label><label class="flex items-center gap-3 rounded-2xl border border-slate-200 p-4" :class="!artworkUploadEnabled && 'opacity-50'"><input type="hidden" name="artwork_upload_required" :value="artworkUploadRequired ? 1 : 0"><input type="checkbox" x-model="artworkUploadRequired" :disabled="!artworkUploadEnabled"><span><strong class="block text-sm">Artwork is required</strong><small class="text-xs text-slate-500">At least one file must be selected.</small></span></label></div><div x-show="artworkUploadEnabled" class="grid gap-4 sm:grid-cols-2"><label class="admin-label np-emphasis-label sm:col-span-2">Section title<input class="admin-input" name="artwork_upload_title" x-model="artworkUploadTitle" maxlength="180"></label><label class="admin-label np-emphasis-label sm:col-span-2">Upload instructions<textarea class="admin-textarea np-textarea-sm" name="artwork_upload_description" x-model="artworkUploadDescription" maxlength="3000"></textarea></label><label class="admin-label np-emphasis-label">Accepted extensions<input class="admin-input font-mono" name="artwork_upload_accepted_types" x-model="artworkUploadAcceptedTypes" placeholder="pdf,ai,png,jpg,jpeg,eps"></label><label class="admin-label">Maximum file size (MB)<input class="admin-input" type="number" min="1" max="25" name="artwork_upload_max_file_size_mb" x-model.number="artworkUploadMaxFileSizeMb"></label><label class="admin-label sm:col-span-2">Maximum files<input class="admin-input" type="number" min="1" max="12" name="artwork_upload_max_files" x-model.number="artworkUploadMaxFiles"></label></div></div><div x-show="artworkUploadEnabled" class="np-artwork-preview"><span>☁</span><strong>Upload area will appear on product page</strong><small>Drag &amp; drop or click to upload</small></div></div>
+                @if(auth('admin')->user()?->canAdmin('media.view'))
+                    <x-admin.existing-designs :product="$product" />
+                @endif
+            </section>
 
             <section id="fulfillment" class="np-card">
                 <header class="np-card__header">
@@ -2484,7 +2561,7 @@ Lead Time:"></div>
 
             <div class="flex flex-col-reverse gap-3 border-t border-slate-200 bg-slate-50 px-5 py-4 sm:flex-row sm:justify-end sm:px-7">
                 <button type="button" class="btn btn-white" @click="closePriceImportMapping()">Cancel</button>
-                <button type="button" class="btn btn-red" @click="applyPriceImportMapping()" x-text="priceImportTargetTable ? 'Generate Fabric Price Table' : 'Generate Price Table'">Generate Price Table</button>
+                <button type="button" class="btn btn-red" @click="applyPriceImportMapping()">Generate Price Table</button>
             </div>
         </div>
     </div>

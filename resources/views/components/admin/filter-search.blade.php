@@ -12,7 +12,7 @@
         <path d="m16 16 4.4 4.4" />
     </svg>
     <input class="admin-input np-admin-filter-search__input" type="search"
-           name="{{ $name }}" value="{{ $value }}" placeholder="{{ $placeholder }}"
-           aria-label="{{ $label }}"
+           @if($name !== null) name="{{ $name }}" @endif value="{{ $value }}" placeholder="{{ $placeholder }}"
+           aria-label="{{ $label }}" {{ $attributes }}
            @if($maxlength !== null) maxlength="{{ $maxlength }}" @endif>
 </div>

@@ -1,0 +1,25 @@
+const fs=require('node:fs'), vm=require('node:vm'), assert=require('node:assert/strict');
+const calls=[];
+const runtime={window:{},location:{origin:'https://example.test'},URL,AbortController,FormData,console,fetch:async(url,options)=>{calls.push({url:String(url),options});const page=Number(new URL(url).searchParams.get('page'));return {ok:true,json:async()=>({data:Array.from({length:9},(_,i)=>({id:(page-1)*9+i+1,name:'Design'})),next_page:page===1?2:null})};}};
+vm.runInNewContext(fs.readFileSync('public/js/nextplay-design-gallery.js','utf8'),runtime);
+(async()=>{
+    const pager=runtime.window.npDesignPager('/designs'); assert.equal(calls.length,0);
+    await pager.load({type:'images',q:'blue'}); assert.equal(pager.rows.length,9); assert.equal(pager.next,2);
+    await pager.load({type:'images',q:'blue'},true); assert.equal(pager.rows.length,18); assert.equal(pager.next,null);
+    await pager.load({type:'images',q:'red'}); assert.equal(pager.rows.length,9);
+    assert.match(calls[2].url,/q=red/);
+    const library=runtime.window.npDesignLibrary({index:'/designs',assignments:{images:[],groups:[]},gallery:false,manage:true});
+    const count=calls.length; await library.load(); assert.equal(calls.length,count);
+    library.picker=true; await library.load(); assert.match(calls.at(-1).url,/type=gallery/);
+    library.assign({id:5,is_design:true},true,'images'); library.assign({id:5,is_design:true},true,'images'); assert.deepEqual(Array.from(library.assignments.images),[5]);
+    library.assign({id:5,is_design:true},false,'images'); assert.equal(library.assignments.images.length,0);
+    library.assign({id:3,is_design:false},true,'images'); assert.equal(library.assignments.images.length,0);
+    const builder=fs.readFileSync('resources/views/components/storefront/product/builder.blade.php','utf8');
+    runtime.window.productBuilder=()=>({sync(){this.configurationJson='{}';},artworkLabel(){return 'No artwork';},validationIssue(){return null;},artworkFiles:[],quantities:{}}); runtime.window.dispatchEvent=()=>{};runtime.CustomEvent=function(){};
+    vm.runInNewContext(builder.split('<script>')[1].split('</script>')[0],runtime);
+    const product=runtime.window.productBuilderFabricPricing({existing_design_url:'/designs'});
+    product.artworkMode='existing';product.chooseExistingDesign({id:6,name:'Blue jersey'});
+    assert.equal(JSON.parse(product.configurationJson).existing_design_id,6);assert.equal(product.artworkLabel(),'Blue jersey');
+    product.setArtworkMode('upload'); assert.equal(JSON.parse(product.configurationJson).existing_design_id,undefined);
+    console.log('Existing design pager, batch loading, search, assignment deduplication, and storefront selection payload passed.');
+})().catch(e=>{console.error(e);process.exitCode=1;});
