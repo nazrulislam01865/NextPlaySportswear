@@ -190,15 +190,16 @@
 
 @once
 <link rel="stylesheet" href="{{ asset('assets/item-personalization-20261027.css') }}?v=12">
-@if($builderConfig['existing_design_url'])
-<link rel="stylesheet" href="{{ asset('css/nextplay-design-gallery.css') }}?v=20261204">
-<script src="{{ asset('js/nextplay-design-gallery.js') }}?v=20261204"></script>
+@if($builderConfig['existing_design_url'] || !empty($existingArtwork))
+<link rel="stylesheet" href="{{ asset('css/nextplay-design-gallery.css') }}?v=20261205-ui7">
+<script src="{{ asset('js/nextplay-design-gallery.js') }}?v=20261205-ui7"></script>
 @endif
 <script>
 window.productBuilderFabricPricing = function (config = {}) {
     const baseFactory = window.productBuilder;
     const builder = baseFactory ? baseFactory(config) : {};
     const baseSync = builder.sync || function () {};
+    const baseInit = builder.init;
     builder.artworkLabelBase = builder.artworkLabel || function () { return "No artwork selected"; };
     const baseValidationIssue = builder.validationIssue;
     const baseSelectionSummary = builder.selectionSummary;
@@ -207,6 +208,14 @@ window.productBuilderFabricPricing = function (config = {}) {
     const baseSyncRosterRows = builder.syncRosterRows;
 
     return Object.assign(builder, {
+        init() {
+            if (this.initialized) return;
+            baseInit?.call(this);
+            if (this.artworkFiles.some(file=>file.existing && file.gallery_design_id)) {
+                this.artworkMode = 'existing';
+                this.sync();
+            }
+        },
         activeCustomizerStep: 1,
         maxCustomizerStep: Number(config.customizer_step_count || 6),
         openCustomizerSteps: Object.fromEntries(Array.from({ length: Number(config.customizer_step_count || 6) }, (_, index) => [index + 1, true])),
@@ -220,13 +229,32 @@ window.productBuilderFabricPricing = function (config = {}) {
         loadDesignGroups(append=false) { if (config.existing_design_has_groups) return this.designGroupPager?.load({type:'groups'},append); },
         chosenDesign: null,
         designLoaded: false,
+        observeExistingDesigns(el) {
+            const load = () => {
+                if (!this.designLoaded && this.artworkMode === 'existing') { this.loadExistingDesigns(); this.loadDesignGroups(); }
+            };
+            if (!('IntersectionObserver' in window)) { load(); return; }
+            const observer = new IntersectionObserver(entries => {
+                if (entries.some(entry => entry.isIntersecting) && this.artworkMode === 'existing') { load(); observer.disconnect(); }
+            }, {rootMargin:'150px'});
+            observer.observe(el);
+        },
         loadExistingDesigns(append = false) {
             if (!config.existing_design_url) return;
             this.designLoaded = true;
             return this.designPager.load({q:this.designQuery,group:this.designGroup},append);
         },
+        isExistingDesignSelected(item) {
+            return Number(this.chosenDesign?.id || 0) === Number(item.id) || (!this.chosenDesign && this.artworkFiles.some(file=>file.existing && Number(file.gallery_design_id || 0) === Number(item.id)));
+        },
+        savedExistingArtwork() {
+            return this.artworkFiles.filter(file=>file.existing && file.purpose!=='reference' && !(file.gallery_design_id && this.designPager?.rows.some(item=>Number(item.id)===Number(file.gallery_design_id))));
+        },
         chooseExistingDesign(item) {
-            this.chosenDesign = item;
+            const deselect = !item || this.isExistingDesignSelected(item);
+            // Drop only retained gallery artwork; leave other uploaded artwork untouched.
+            this.artworkFiles = this.artworkFiles.filter(file=>!file.gallery_design_id);
+            this.chosenDesign = deselect ? null : item;
             this.sync();
         },
 
@@ -1044,7 +1072,13 @@ window.productBuilderFabricPricing = function (config = {}) {
                 this.sizePricePreviewQuantities = null;
             }
             const key = this.sizePriceSelection().key;
-            if (key || (this.artworkMode === 'existing' && this.chosenDesign)) this.configurationJson = JSON.stringify({...JSON.parse(this.configurationJson || '{}'), ...(key ? {size_price_key:key} : {}), ...(this.artworkMode === 'existing' && this.chosenDesign ? {existing_design_id:this.chosenDesign.id} : {})});
+            // baseSync rebuilds the configuration, so deselected designs are never retained.
+            if (key || (this.artworkMode === 'existing' && this.chosenDesign)) {
+                const configuration = JSON.parse(this.configurationJson || '{}');
+                if (key) configuration.size_price_key = key;
+                if (this.artworkMode === 'existing' && this.chosenDesign) configuration.existing_design_id = this.chosenDesign.id;
+                this.configurationJson = JSON.stringify(configuration);
+            }
             this.notifyPriceTableChange();
         },
     });
@@ -1639,23 +1673,23 @@ window.productBuilderFabricPricing = function (config = {}) {
                                 <div class="np-proto-info-panel"><x-storefront.product.ui-icon :src="$ui['artwork_info_icon']" name="info" /><div><strong>{{ $ui['artwork_next_title'] }}</strong><ul>@foreach(\App\Support\ProductStorefrontUi::lines($ui['artwork_next_lines']) as $line)<li>{{ $line }}</li>@endforeach</ul></div></div>
                             </div>
 
-                            <div x-show="artworkMode === 'existing'" x-cloak>
+                            <div x-show="artworkMode === 'existing'" x-cloak @if($builderConfig['existing_design_url']) x-init="observeExistingDesigns($el)" @endif>
                                 @if($builderConfig['existing_design_url'])
                                     <div class="np-proto-existing-header"><div><h4>Existing Designs</h4><p>Choose a design for this product.</p></div></div>
                                     <div class="np-design-store-search"><input type="search" maxlength="150" placeholder="Search designs…" aria-label="Search existing designs" x-model="designQuery" @input.debounce.350ms="loadExistingDesigns()"><select x-show="designGroupPager.rows.length" x-model="designGroup" @change="loadExistingDesigns()" aria-label="Design group"><option value="">All designs</option><template x-for="group in designGroupPager.rows" :key="group.id"><option :value="group.id" x-text="group.name"></option></template></select><button type="button" class="btn btn-white" x-show="designGroupPager.next" @click="loadDesignGroups(true)">More groups</button></div>
                                     <div class="np-proto-design-grid">
-                                        <template x-for="item in designPager.rows" :key="item.id"><button type="button" class="np-proto-design-card np-design-store-card" :class="{'is-selected':chosenDesign?.id===item.id}" :aria-pressed="chosenDesign?.id===item.id" @click="chooseExistingDesign(item)"><x-shared.loading-image src="item.url" alt="item.alt_text || item.name"/><strong x-text="item.name"></strong></button></template>
+                                        <template x-for="item in designPager.rows" :key="item.id"><button type="button" class="np-proto-design-card np-design-store-card" :class="{'is-selected':isExistingDesignSelected(item)}" :aria-pressed="isExistingDesignSelected(item)" :aria-label="item.alt_text || item.name" :title="item.name" @click="chooseExistingDesign(item)"><x-shared.loading-image src="item.url" alt="item.alt_text || item.name"/><span class="np-design-store-check" x-show="isExistingDesignSelected(item)" x-cloak aria-hidden="true"><svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="3"><path d="m4 12 5 5 11-11"/></svg></span></button></template>
                                         <template x-for="n in (designPager.loading ? 3 : 0)" :key="n"><div class="np-image-loading np-design-skeleton" aria-hidden="true"></div></template>
                                     </div>
                                     <p class="np-design-error" x-show="designPager.error" x-text="designPager.error" role="alert"></p>
                                     <p class="np-design-empty" x-show="designLoaded&&!designPager.loading&&!designPager.rows.length&&!designPager.error">No available designs found.</p>
                                     <div class="np-design-load-more" x-show="designPager.next||designPager.error"><button type="button" class="btn btn-white" :disabled="designPager.loading" @click="loadExistingDesigns(!!designPager.next)" x-text="designPager.error?'Retry':'Load more'"></button></div>
-                                    <div class="np-design-store-selected" x-show="chosenDesign"><div><strong x-text="chosenDesign?.name"></strong><small x-show="chosenDesign?.description" x-text="chosenDesign?.description"></small></div><button type="button" @click="chooseExistingDesign(null)">Remove</button></div>
+
                                 @endif
-                                <div class="np-proto-existing-header" x-show="artworkFiles.some(file=>file.existing && file.purpose!=='reference')"><div><h4>My Designs</h4><p>Choose from designs already attached to this saved order.</p></div></div>
-                                <div class="np-proto-design-grid" x-show="artworkFiles.filter(file => file.existing && file.purpose !== 'reference').length">
-                                    <template x-for="file in artworkFiles.filter(file => file.existing && file.purpose !== 'reference')" :key="file.key">
-                                        <article class="np-proto-design-card is-selected"><span class="np-proto-design-check">✓</span><div class="np-proto-design-media"><img x-show="file.url" :src="file.url" alt=""></div><strong x-text="file.name"></strong><small>Saved artwork</small></article>
+                                <div class="np-proto-existing-header" x-show="savedExistingArtwork().length"><div><h4>My Designs</h4><p>Choose from designs already attached to this saved order.</p></div></div>
+                                <div class="np-proto-design-grid" x-show="savedExistingArtwork().length">
+                                    <template x-for="file in savedExistingArtwork()" :key="file.key">
+                                        <button type="button" class="np-proto-design-card np-design-store-card is-selected" aria-pressed="true" :aria-label="'Remove saved artwork: '+file.name" @click="removeArtworkFile(artworkFiles.findIndex(item=>item.key===file.key))"><div class="np-proto-design-media"><img x-show="file.url" :src="file.url" :alt="file.name"></div><span class="np-design-store-check" aria-hidden="true"><svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="3"><path d="m4 12 5 5 11-11"/></svg></span><span x-show="!file.previewable" x-text="file.name"></span></button>
                                     </template>
                                 </div>
                                 <div class="np-proto-empty-state" x-show="!config.existing_design_url && !artworkFiles.filter(file => file.existing && file.purpose !== 'reference').length"><strong>No saved designs are attached to this order yet.</strong><span>Upload artwork to make it available here while editing the cart item.</span></div>

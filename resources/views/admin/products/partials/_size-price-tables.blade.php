@@ -16,8 +16,8 @@
         </div>
         <template x-for="(table, tableIndex) in sizePriceTables" :key="table.client_key">
             <div x-show="activeSizePriceEditor === table.client_key" class="mt-4 rounded-xl border border-slate-200 p-4">
-                <div class="flex flex-wrap items-end justify-between gap-3">
-                    <label class="admin-label min-w-0 flex-1">Pricing applies to
+                <div class="np-price-import-toolbar flex flex-wrap items-end justify-between gap-3">
+                    <label class="admin-label np-price-import-scope min-w-0 flex-1">Pricing applies to
                         <select class="admin-input" x-model="table.key" :aria-label="`Pricing applies to table ${tableIndex + 1}`">
                             <option value="">Select size or category</option>
                             <template x-if="table.key && !sizePriceOptions.some(option => option.key === table.key)"><option :value="table.key" x-text="sizePriceLabel(table) + ' (unavailable)' "></option></template>
@@ -26,8 +26,8 @@
                             </template>
                         </select>
                     </label>
-                    <div class="flex shrink-0 flex-wrap items-end gap-3">
-                        <input type="file" class="hidden" accept=".xlsx,.csv" @change="importSizePriceTable($event, table)">
+                    <div class="np-price-import-actions flex flex-wrap items-end gap-3">
+                        <input type="file" class="hidden" hidden accept=".xlsx,.csv" @change="importSizePriceTable($event, table)">
                         <button type="button" class="np-secondary-button np-price-tier-action" :disabled="priceImportBusy" @click="$el.previousElementSibling.click()" x-text="isImportingFabricTable(table) ? 'Importing…' : 'Import Excel'">Import Excel</button>
                         <button type="button" class="np-secondary-button np-price-tier-action text-red-700" @click="removeSizePriceTable(tableIndex)">Remove table</button>
                     </div>

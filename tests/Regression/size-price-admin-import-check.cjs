@@ -33,3 +33,13 @@ assert.ok(partial.indexOf('@click="addSizePriceTable()"') > partial.indexOf('_ad
 assert.match(partial, /class="np-secondary-button np-price-tier-action"[^>]+previousElementSibling\.click\(\)/);
 assert.match(partial, /class="np-secondary-button np-price-tier-action text-red-700"/);
 console.log('Admin pricing import isolation, saved JSON, standard buttons and bottom placement passed.');
+
+// The shared admin stylesheet forces file inputs to display:block !important.
+// The pricing-only override must hide both button-triggered native inputs.
+const pricingCss = fs.readFileSync('public/css/nextplay-catalog-focused-fixes-20261113.css', 'utf8');
+assert.match(form, /x-ref="priceTableImportInput" class="hidden" hidden type="file"[^>]+importPriceTable\(\$event\)/);
+assert.match(partial, /type="file" class="hidden" hidden[^>]+importSizePriceTable\(\$event, table\)/);
+assert.match(pricingCss, /#pricing \.np-price-import-actions > input\[type="file"\]\[hidden\]\s*\{\s*display: none !important;/);
+assert.match(form, /np-card__header np-price-import-header/);
+assert.match(partial, /np-price-import-toolbar/);
+console.log('Pricing import visibility and responsive toolbar scope passed.');

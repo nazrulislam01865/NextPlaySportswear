@@ -1601,8 +1601,7 @@ Lead Time:"></div>
                         </div>
 
                         <label class="admin-label np-emphasis-label">Tags
-                            <textarea class="admin-textarea np-tags-textarea" name="tags_text" rows="3" placeholder="Add tags separated by commas">{{ old('tags_text',implode(', ',$product->tags ?? [])) }}</textarea>
-                            <small class="np-field-help">Separate multiple tags with commas. The field wraps to new lines automatically.</small>
+                            <x-admin.tags-field name="tags_text" :value="old('tags_text',implode(', ',$product->tags ?? []))" />
                         </label>
                     </div>
 
@@ -1748,12 +1747,12 @@ Lead Time:"></div>
             </section>
 
             <section id="pricing" class="np-card">
-                <header class="np-card__header">
+                <header class="np-card__header np-price-import-header">
                     <div>
                         <h2>2. Pricing &amp; Quantity Tiers</h2>
                     </div>
-                    <div x-show="!hasCompleteFabricPricing()" x-cloak>
-                        <input x-ref="priceTableImportInput" class="hidden" type="file" accept=".xlsx,.csv" @change="importPriceTable($event)">
+                    <div class="np-price-import-actions" x-show="!hasCompleteFabricPricing()" x-cloak>
+                        <input x-ref="priceTableImportInput" class="hidden" hidden type="file" accept=".xlsx,.csv" @change="importPriceTable($event)">
                         <button type="button" class="np-secondary-button np-price-tier-action" :disabled="priceImportBusy" @click="$refs.priceTableImportInput.click()" x-text="priceImportBusy ? 'Importing…' : 'Import Excel'">Import Excel</button>
                     </div>
                 </header>

@@ -1,0 +1,12 @@
+# Existing Designs: browsing and publication refinement
+
+- Product editor defaults to Assigned; choose Images or Groups within it. Individual designs and Design groups browse the reusable design library. Media Gallery explicitly includes eligible ordinary images; records whose local originals are missing are excluded from that picker only. No media is deleted. Existing design records remain visible for maintenance, even if their original or thumbnail is missing.
+- Gallery pages use the existing nine-record simple pagination. Missing ordinary records are filtered after each page using bounded local filesystem checks (no additional SQL); a short/empty batch may still have Load more. No gallery-wide file scan.
+- Case-insensitive, parameterized search covers image name, alt text, tags, description, caption, original filename and group names/tags. Group search also matches member image metadata. Results search the database, not just the loaded cards. A query persists when switching tabs; group drill-down starts with an empty query.
+- Clicking Assign or the publication switch does not open the editor. Only Edit details / Set up design opens the inline details panel; Close hides it. Product assignments are saved when the product is saved, as before.
+- Publication sends a status-only PATCH to the existing authorized endpoint, preserves metadata, and updates the card in place. Failed publication restores its previous state and shows the error in the browser area. No list fetch or image refresh is required for a successful toggle. Image publication retains the original-file validation; group publication semantics are unchanged.
+- Results scroll in a bounded region; Load more appends nine records without increasing the page section height. Existing upload queue, image skeleton, lazy loading, pricing, storefront availability and database schema are unchanged.
+
+## Verification
+
+Run `node tests/Regression/existing-design-browse-check.cjs`, `node tests/Regression/existing-design-gallery-check.cjs`, `node tests/Regression/existing-design-upload-ui-check.cjs` and `php artisan test --filter=ExistingDesignGalleryTest` in a local test environment. The first three JavaScript checks and existing pricing regressions passed in the patch environment. PHP syntax passed. The Laravel integration tests are supplied but not run because vendor/database dependencies are absent. Chromium layout checks used isolated sample markup and the project's compiled CSS at 1350, 900 and 390px.

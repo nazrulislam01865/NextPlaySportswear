@@ -6,6 +6,7 @@ use App\Http\Controllers\Controller;
 use App\Models\MediaLibraryImage;
 use App\Services\Catalog\StoredPublicImage;
 use App\Support\PublicMedia;
+use App\Support\ExistingDesigns;
 use Illuminate\Database\Eloquent\Builder;
 use Illuminate\Http\JsonResponse;
 use Illuminate\Http\Request;
@@ -77,6 +78,7 @@ class MediaLibraryController extends Controller
         ];
         if ($isDesign) {
             $rules[$field.'.*'] = ['required', 'image', 'mimes:jpg,jpeg,png,webp', 'max:20480'];
+            $rules['design_published'] = ['sometimes','boolean'];
             $rules['design_group_id'] = ['nullable','integer','exists:media_design_groups,id'];
             if ($isStandaloneUpload) $rules['metadata.*.tags'] = ['nullable','string','max:500'];
         }
@@ -125,7 +127,7 @@ class MediaLibraryController extends Controller
                         'height' => $dimensions[1] ?? null,
                         'category' => $request->input('category') ?: ($field === 'images' ? 'products' : 'general'),
                         'source' => 'upload',
-                        ...($isDesign ? ['is_design'=>true,'design_thumbnail_path'=>$thumbnail,'design_published'=>false,'design_tags'=>$details['tags'] ?? null,'design_group_id'=>$request->input('design_group_id'),'design_slug'=>(Str::slug(Str::limit($name,180,'')) ?: 'design').'-'.Str::lower(Str::random(12))] : []),
+                        ...($isDesign ? ['is_design'=>true,'design_thumbnail_path'=>$thumbnail,'design_published'=>$request->boolean('design_published'),'design_tags'=>$details['tags'] ?? null,'design_group_id'=>$request->input('design_group_id'),'design_slug'=>ExistingDesigns::newSlug($name)] : []),
                         'created_by' => auth('admin')->id(),
                     ]);
                     $results[] = $this->imagePayload($image);

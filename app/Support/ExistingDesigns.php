@@ -5,11 +5,17 @@ use App\Models\MediaLibraryImage;
 use App\Models\MediaDesignGroup;
 use Illuminate\Database\Eloquent\Builder;
 use Illuminate\Support\Facades\Validator;
+use Illuminate\Support\Str;
 use Illuminate\Validation\ValidationException;
 
 final class ExistingDesigns
 {
     public const MIMES = ['image/jpeg','image/png','image/webp'];
+
+    public static function newSlug(string $name): string
+    {
+        return (rtrim(Str::limit(Str::slug($name), 180, ''), '-') ?: 'design').'-'.Str::lower(Str::random(12));
+    }
     public static function validateAssignments(?string $json): array
     {
         $data = json_decode($json ?? '{}', true);
@@ -22,13 +28,16 @@ final class ExistingDesigns
         ])->validate();
         $images = array_values(array_map('intval',$valid['images'] ?? []));
         $groups = array_values(array_map('intval',$valid['groups'] ?? []));
-        if ($images && self::images()->where('is_design',true)->whereIn('id',$images)->count() !== count($images)) {
+        $selected = $images ? self::images()->where('is_design',true)->whereIn('id',$images)->get(['id','design_group_id']) : collect();
+        if ($selected->count() !== count($images)) {
             throw ValidationException::withMessages(['existing_designs'=>'One or more selected designs are no longer available.']);
         }
         if ($groups && MediaDesignGroup::query()->whereIn('id',$groups)->count() !== count($groups)) {
             throw ValidationException::withMessages(['existing_designs'=>'One or more selected design groups are no longer available.']);
         }
-        return ['images'=>$images, 'groups'=>$groups];
+        // A group assignment owns its members, even if submitted twice by an older client.
+        $covered = $selected->filter(fn ($image) => in_array((int) $image->design_group_id, $groups, true))->pluck('id')->map(fn ($id) => (int) $id)->all();
+        return ['images'=>array_values(array_diff($images, $covered)), 'groups'=>$groups];
     }
     public static function hasAssignments(array $assignments): bool
     { return !empty($assignments['images']) || !empty($assignments['groups']); }
@@ -38,13 +47,18 @@ final class ExistingDesigns
     {
         return self::images()->where('is_design',true)->where('design_published',true)
             ->where(function (Builder $q) use ($assignments) {
-                $q->whereIn('id',$assignments['images'] ?? [])->orWhereIn('design_group_id',
-                    MediaDesignGroup::query()->select('id')->where('published',true)->whereIn('id',$assignments['groups'] ?? []));
+                $groups = $assignments['groups'] ?? [];
+                // Also protect existing products saved before assignment normalization.
+                $q->where(function (Builder $individual) use ($assignments, $groups) {
+                    $individual->whereIn('id', $assignments['images'] ?? []);
+                    if ($groups) $individual->where(fn (Builder $scope) => $scope->whereNull('design_group_id')->orWhereNotIn('design_group_id', $groups));
+                })->orWhereIn('design_group_id',
+                    MediaDesignGroup::query()->select('id')->where('published',true)->whereIn('id',$groups));
             });
     }
     public static function payload(MediaLibraryImage $image): array
     {
-        return ['id'=>$image->id,'name'=>$image->name,'description'=>$image->description,'alt_text'=>$image->alt_text,'caption'=>$image->caption,
+        return ['id'=>$image->id,'filename'=>$image->filename(),'size_label'=>$image->sizeLabel(),'type_label'=>strtoupper(pathinfo($image->filename(),PATHINFO_EXTENSION)),'name'=>$image->name,'description'=>$image->description,'alt_text'=>$image->alt_text,'caption'=>$image->caption,
             'slug'=>$image->design_slug,'tags'=>$image->design_tags,'group_id'=>$image->design_group_id,
             'published'=>(bool)$image->design_published,'is_design'=>(bool)$image->is_design,'url'=>$image->publicUrl(),
             'thumbnail_url'=>$image->design_thumbnail_path ? PublicMedia::storedPathUrl($image->design_thumbnail_path) : $image->publicUrl(),

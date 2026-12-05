@@ -9,11 +9,13 @@ vm.runInNewContext(fs.readFileSync('public/js/nextplay-design-gallery.js','utf8'
     await pager.load({type:'images',q:'red'}); assert.equal(pager.rows.length,9);
     assert.match(calls[2].url,/q=red/);
     const library=runtime.window.npDesignLibrary({index:'/designs',assignments:{images:[],groups:[]},gallery:false,manage:true});
-    const count=calls.length; await library.load(); assert.equal(calls.length,count);
-    library.picker=true; await library.load(); assert.match(calls.at(-1).url,/type=gallery/);
-    library.assign({id:5,is_design:true},true,'images'); library.assign({id:5,is_design:true},true,'images'); assert.deepEqual(Array.from(library.assignments.images),[5]);
-    library.assign({id:5,is_design:true},false,'images'); assert.equal(library.assignments.images.length,0);
-    library.assign({id:3,is_design:false},true,'images'); assert.equal(library.assignments.images.length,0);
+    await library.load(); assert.match(calls.at(-1).url,/type=mixed/);
+    library.showAssigned(); const count=calls.length; await library.load(); assert.equal(calls.length,count);
+    library.assignedOnly=false;
+    library.request=async()=>({data:{id:5,published:true,is_design:true}});
+    await library.assign({id:5,is_design:true,published:true},true,'images'); await library.assign({id:5,is_design:true,published:true},true,'images'); assert.deepEqual(Array.from(library.assignments.images),[5]);
+    await library.assign({id:5,is_design:true,published:true},false,'images'); assert.equal(library.assignments.images.length,0);
+    await library.assign({id:3,is_design:false,assignable:false},true,'images'); assert.equal(library.assignments.images.length,0);
     const builder=fs.readFileSync('resources/views/components/storefront/product/builder.blade.php','utf8');
     runtime.window.productBuilder=()=>({sync(){this.configurationJson='{}';},artworkLabel(){return 'No artwork';},validationIssue(){return null;},artworkFiles:[],quantities:{}}); runtime.window.dispatchEvent=()=>{};runtime.CustomEvent=function(){};
     vm.runInNewContext(builder.split('<script>')[1].split('</script>')[0],runtime);

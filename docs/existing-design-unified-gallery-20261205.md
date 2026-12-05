@@ -1,0 +1,9 @@
+# Existing Designs: unified Media Gallery presentation
+
+- All designs and Assigned tabs use the same mixed image/group result stream, nine entries per request. Type-prefixed IDs prevent collisions; search matches image and group metadata case-insensitively, including group members.
+- The media-card appearance, assignment checkbox and overflow actions replace the old card footer. Edit details opens only from the action menu. Scroll chaining is allowed at the gallery boundary.
+- Ordinary gallery images are shown alongside designs. Existing missing originals or unsupported types are not selectable for new artwork assignments; existing records are not removed. Order artwork supports stored JPG/PNG/WebP (20 MB maximum).
+- Selecting an available unpublished image publishes it before adding its ID to the product's pending assignments. Selecting a group explicitly publishes its valid draft members. Upload with assignment selected publishes the new uploads. These are global gallery publication actions, clearly indicated by the assignment hint; unassigning a product does not unpublish an asset used elsewhere. Save Product persists product assignments.
+- Existing saved drafts remain drafts: use Publish on those cards. For previously published groups whose members were created as drafts, use Publish all group images once. Missing originals remain drafts and are reported. Moving an individual image to draft still hides it even when its group is published.
+- Existing storefront Use Existing Design tab loads only assigned published eligible images in batches. Existing uploads and artwork-help paths are unchanged. No schema changes or build are needed.
+- Checks: JS gallery/browse/upload regression scripts, PHP syntax, existing pricing regression scripts, isolated Chromium layout and scroll chaining. Laravel feature tests are provided, but cannot run without vendor dependencies and configured isolated test database.

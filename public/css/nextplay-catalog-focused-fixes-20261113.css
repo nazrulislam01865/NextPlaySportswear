@@ -345,3 +345,45 @@ body.admin-ui-compact.admin-clean-ui.np-catalog-system #admin-main-content .cate
         width: 100% !important;
     }
 }
+
+/* Pricing & Quantity Tiers only: keep button-triggered imports out of the
+   layout even when the global admin file-input rule forces display:block. */
+body.np-catalog-system #admin-main-content #pricing .np-price-import-actions > input[type="file"][hidden] {
+    display: none !important;
+}
+body.np-catalog-system #admin-main-content #pricing .np-price-import-header {
+    flex-direction: row;
+    flex-wrap: wrap;
+    align-items: center;
+    justify-content: space-between;
+}
+body.np-catalog-system #admin-main-content #pricing .np-price-import-header > div:first-child {
+    flex: 1 1 200px;
+    min-width: 0;
+}
+body.np-catalog-system #admin-main-content #pricing .np-price-import-toolbar {
+    align-items: flex-end;
+}
+body.np-catalog-system #admin-main-content #pricing .np-price-import-scope {
+    flex: 1 1 240px;
+    min-width: 0;
+    margin: 0;
+}
+body.np-catalog-system #admin-main-content #pricing .np-price-import-actions {
+    display: flex;
+    flex: 0 1 auto;
+    flex-wrap: wrap;
+    align-items: center;
+    justify-content: flex-end;
+    gap: .75rem;
+    max-width: 100%;
+    margin-inline-start: auto;
+}
+body.np-catalog-system #admin-main-content #pricing .np-price-import-actions .np-price-tier-action {
+    box-sizing: border-box;
+    min-height: var(--np-catalog-control-height, 48px) !important;
+    height: auto !important;
+    max-width: 100%;
+    white-space: normal;
+    margin: 0;
+}

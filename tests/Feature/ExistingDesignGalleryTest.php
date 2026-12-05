@@ -58,9 +58,126 @@ class ExistingDesignGalleryTest extends TestCase
         $this->getJson(route('admin.media-library.designs.index',['type'=>'groups']))->assertOk()->assertJsonCount(3,'data.0.covers')->assertJsonPath('data.0.count',11);
         $this->getJson(route('admin.media-library.designs.index',['type'=>'images']))->assertOk()->assertJsonCount(9,'data');
         $this->getJson(route('admin.media-library.designs.index',['type'=>'groups','summary'=>1]))->assertOk()->assertJsonMissingPath('data.0.covers');
-        $this->assertSame(['images'=>[$image->id],'groups'=>[$group]],ExistingDesigns::validateAssignments(json_encode(['images'=>[$image->id],'groups'=>[$group]])));
+        $this->assertSame(['images'=>[],'groups'=>[$group]],ExistingDesigns::validateAssignments(json_encode(['images'=>[$image->id],'groups'=>[$group]])));
         $this->expectException(ValidationException::class); ExistingDesigns::validateAssignments('{"images":[999999]}');
     }
+    public function test_admin_design_search_is_case_insensitive_and_matches_group_members(): void
+    {
+        $this->actingAs(User::factory()->create(['role'=>'super_admin','is_active'=>true]),'admin');
+        $group=MediaDesignGroup::create(['name'=>'Team Collection','slug'=>'team-collection','published'=>true]);
+        $image=$this->image(100,$group->id);
+        $image->update(['name'=>'Blue Lightning','alt_text'=>'Ocean Jersey','design_tags'=>'Sports, 100% Cotton','original_filename'=>'BLUE-file.png']);
+        $this->image(101);
+        foreach (['bLuE LiGhT','OCEAN','100% cotton','BLUE-FILE','TEAM COLLECTION'] as $search) {
+            $this->getJson(route('admin.media-library.designs.index',['type'=>'images','q'=>$search]))->assertOk()->assertJsonCount(1,'data')->assertJsonPath('data.0.id',$image->id);
+        }
+        $this->getJson(route('admin.media-library.designs.index',['type'=>'groups','q'=>'bLuE LiGhT']))->assertOk()->assertJsonCount(1,'data')->assertJsonPath('data.0.id',$group->id);
+        $this->getJson(route('admin.media-library.designs.index',['type'=>'images','q'=>'100_ cotton']))->assertOk()->assertJsonCount(0,'data');
+        $this->getJson(route('admin.media-library.designs.index',['type'=>'images','q'=>'blue','ids'=>[999999]]))->assertOk()->assertJsonCount(0,'data');
+    }
+
+    public function test_gallery_picker_excludes_missing_ordinary_images_without_deleting_records(): void
+    {
+        Storage::fake('public');
+        $this->actingAs(User::factory()->create(['role'=>'super_admin','is_active'=>true]),'admin');
+        $valid=$this->image(110); $valid->update(['is_design'=>false]);
+        $missing=$this->image(111); $missing->update(['is_design'=>false]);
+        $design=$this->image(112,null,false);
+        Storage::disk('public')->put($valid->path,'example');
+        $this->getJson(route('admin.media-library.designs.index',['type'=>'images']))->assertOk()->assertJsonCount(1,'data')->assertJsonPath('data.0.id',$design->id);
+        $result=$this->getJson(route('admin.media-library.designs.index',['type'=>'gallery']))->assertOk()->assertJsonCount(2,'data');
+        $this->assertEqualsCanonicalizing([$valid->id,$design->id],array_column($result->json('data'),'id'));
+        $this->assertDatabaseHas('media_library_images',['id'=>$missing->id]);
+    }
+
+    public function test_mixed_library_contains_media_and_groups_with_one_shared_page_and_assigned_filter(): void
+    {
+        Storage::fake('public');
+        $this->actingAs(User::factory()->create(['role'=>'super_admin','is_active'=>true]),'admin');
+        $group=MediaDesignGroup::create(['name'=>'Blue Collection','slug'=>'mixed-blue','published'=>false]);
+        $member=$this->image(130,$group->id,false);
+        $member->update(['name'=>'Ocean Jersey']);
+        $ordinary=$this->image(131,null,false);
+        $ordinary->update(['name'=>'Blue Gallery Image','is_design'=>false]);
+        Storage::disk('public')->put($ordinary->path,'media bytes');
+        $missing=$this->image(132,null,false);$missing->update(['is_design'=>false]);
+        $unsupported=$this->image(133,null,false);$unsupported->update(['is_design'=>false,'mime_type'=>'image/gif']);
+        foreach(range(140,151) as $n) $this->image($n);
+        $url=route('admin.media-library.designs.index');
+        $first=$this->getJson($url.'?type=mixed')->assertOk()->assertJsonCount(9,'data')->assertJsonPath('next_page',2);
+        $second=$this->getJson($url.'?type=mixed&page=2')->assertOk();
+        $entries=collect($first->json('data'))->merge($second->json('data'));
+        $this->assertCount($entries->count(),$entries->map(fn($e)=>$e['kind'].'-'.$e['id'])->unique());
+        $assigned=$this->getJson(route('admin.media-library.designs.index',['type'=>'mixed','assigned'=>1,'image_ids'=>[$ordinary->id],'group_ids'=>[$group->id]]))->assertOk()->assertJsonCount(2,'data');
+        $this->assertEqualsCanonicalizing(['images-'.$ordinary->id,'groups-'.$group->id],collect($assigned->json('data'))->map(fn($e)=>$e['kind'].'-'.$e['id'])->all());
+        $matches=$this->getJson(route('admin.media-library.designs.index',['type'=>'mixed','q'=>'oCeAn jErSeY']))->assertOk()->assertJsonCount(2,'data');
+        $this->assertEqualsCanonicalizing(['images','groups'],array_column($matches->json('data'),'kind'));
+        $this->getJson(route('admin.media-library.designs.index',['type'=>'mixed','assigned'=>1]))->assertOk()->assertJsonCount(0,'data');
+        $unavailable=$this->getJson(route('admin.media-library.designs.index',['type'=>'mixed','assigned'=>1,'image_ids'=>[$missing->id,$unsupported->id]]))->assertOk()->assertJsonCount(2,'data');
+        $this->assertSame([false,false],array_column($unavailable->json('data'),'assignable'));
+    }
+
+    public function test_assignable_gallery_image_and_published_group_members_reach_storefront(): void
+    {
+        Storage::fake('public');
+        $this->actingAs(User::factory()->create(['role'=>'super_admin','is_active'=>true]),'admin');
+        $group=MediaDesignGroup::create(['name'=>'Team group','slug'=>'repair-team','published'=>true]);
+        $member=$this->image(160,$group->id,false);
+        $missing=$this->image(161,$group->id,false);
+        $ordinary=$this->image(162,null,false);$ordinary->update(['is_design'=>false,'design_slug'=>null]);
+        $unrelated=$this->image(163,null,false);
+        Storage::disk('public')->put($member->path,'member image bytes');
+        Storage::disk('public')->put($ordinary->path,'ordinary gallery bytes');
+        $this->patchJson(route('admin.media-library.designs.update',$ordinary),['published'=>true])->assertOk()->assertJsonPath('data.is_design',true);
+        $assignments=ExistingDesigns::validateAssignments(json_encode(['images'=>[$ordinary->id],'groups'=>[$group->id]]));
+        $product=$this->product($assignments);
+        $url=route('products.existing-designs',$product->slug);
+        $this->getJson($url)->assertOk()->assertJsonCount(1,'data')->assertJsonPath('data.0.id',$ordinary->id);
+        $this->patchJson(route('admin.media-library.designs.group-update',$group),['published'=>true,'publish_members'=>true])->assertOk()->assertJsonPath('data.skipped_count',1);
+        $visible=$this->getJson($url)->assertOk()->assertJsonCount(2,'data');
+        $this->assertEqualsCanonicalizing([$member->id,$ordinary->id],array_column($visible->json('data'),'id'));
+        $this->assertDatabaseHas('media_library_images',['id'=>$missing->id,'design_published'=>false]);
+        $this->assertDatabaseHas('media_library_images',['id'=>$unrelated->id,'design_published'=>false]);
+        $this->patchJson(route('admin.media-library.designs.update',$member),['published'=>false])->assertOk();
+        $this->getJson($url)->assertOk()->assertJsonCount(1,'data')->assertJsonPath('data.0.id',$ordinary->id);
+    }
+
+    public function test_status_only_update_preserves_metadata_and_validates_original(): void
+    {
+        Storage::fake('public');
+        $this->actingAs(User::factory()->create(['role'=>'super_admin','is_active'=>true]),'admin');
+        $group=MediaDesignGroup::create(['name'=>'Team','slug'=>'team','description'=>'Keep description','published'=>false]);
+        $image=$this->image(120,$group->id,false);
+        $image->update(['description'=>'Keep image description','design_tags'=>'Team']);
+        $url=route('admin.media-library.designs.update',$image);
+        $this->patchJson($url,['published'=>true])->assertUnprocessable();
+        Storage::disk('public')->put($image->path,'example');
+        $this->patchJson($url,['published'=>true])->assertOk()->assertJsonPath('data.published',true);
+        $this->assertDatabaseHas('media_library_images',['id'=>$image->id,'name'=>$image->name,'description'=>'Keep image description','design_tags'=>'Team','design_group_id'=>$group->id]);
+        $this->patchJson($url,['published'=>false])->assertOk()->assertJsonPath('data.published',false);
+        $this->patchJson(route('admin.media-library.designs.group-update',$group),['published'=>true])->assertOk()->assertJsonPath('data.published',true);
+        $this->assertDatabaseHas('media_design_groups',['id'=>$group->id,'slug'=>'team','description'=>'Keep description']);
+    }
+
+    public function test_slugs_are_generated_by_backend_and_preserved_when_editing(): void
+    {
+        $this->actingAs(User::factory()->create(['role'=>'super_admin','is_active'=>true]),'admin');
+        $payload=['name'=>'Blue Jersey','tags'=>'Jersey, Teamwear','published'=>false];
+        $first=$this->postJson(route('admin.media-library.designs.store'),$payload)->assertOk()->json('data');
+        $second=$this->postJson(route('admin.media-library.designs.store'),$payload+['slug'=>'client-controlled'])->assertOk()->json('data');
+        $this->assertMatchesRegularExpression('/^blue-jersey-[a-z0-9]{12}$/',$first['slug']);
+        $this->assertMatchesRegularExpression('/^blue-jersey-[a-z0-9]{12}$/',$second['slug']);
+        $this->assertNotSame($first['slug'],$second['slug']);
+        $this->patchJson(route('admin.media-library.designs.group-update',$first['id']),['name'=>'Renamed collection','published'=>false,'tags'=>'Blue, Jersey','slug'=>'client-controlled'])->assertOk()->assertJsonPath('data.slug',$first['slug']);
+        Storage::fake('public');
+        $image=$this->image(90,null,false);
+        $image->update(['design_slug'=>null,'is_design'=>false]);
+        $imagePayload=['name'=>'Ocean Jersey','alt_text'=>'Ocean blue jersey','published'=>false,'tags'=>'Jersey, Blue'];
+        $created=$this->patchJson(route('admin.media-library.designs.update',$image),$imagePayload)->assertOk()->json('data');
+        $this->assertMatchesRegularExpression('/^ocean-jersey-[a-z0-9]{12}$/',$created['slug']);
+        $this->patchJson(route('admin.media-library.designs.update',$image),array_replace($imagePayload,['name'=>'New image name','slug'=>'client-controlled']))->assertOk()->assertJsonPath('data.slug',$created['slug']);
+    }
+
     public function test_design_upload_stores_per_image_metadata_and_group_membership(): void
     {
         Storage::fake('public');
@@ -78,6 +195,49 @@ class ExistingDesignGalleryTest extends TestCase
         $this->patchJson(route('admin.media-library.designs.update',$image),['name'=>'Blue jersey','alt_text'=>'Blue team jersey','slug'=>$image->design_slug,'published'=>false,'caption'=>'Updated caption','group_id'=>$group->id])->assertOk()->assertJsonPath('data.caption','Updated caption');
         $this->assertDatabaseHas('media_library_images',['id'=>$image->id,'caption'=>'Updated caption']);
     }
+    public function test_group_assignment_takes_precedence_over_direct_assignment(): void
+    {
+        $group=MediaDesignGroup::create(['name'=>'Team group','slug'=>'team-precedence','published'=>true]);
+        $member=$this->image(180,$group->id);
+        $other=$this->image(181);
+        $assignments=['images'=>[$member->id,$other->id],'groups'=>[$group->id]];
+        $this->assertSame(['images'=>[$other->id],'groups'=>[$group->id]],ExistingDesigns::validateAssignments(json_encode($assignments)));
+        $this->assertEqualsCanonicalizing([$member->id,$other->id],ExistingDesigns::available($assignments)->pluck('id')->all());
+        $group->update(['published'=>false]);
+        // Legacy overlaps cannot bypass the group publication state.
+        $this->assertSame([$other->id],ExistingDesigns::available($assignments)->pluck('id')->all());
+        $this->assertSame([$member->id],ExistingDesigns::available(['images'=>[$member->id],'groups'=>[]])->pluck('id')->all());
+    }
+
+    public function test_grouped_selection_is_retained_in_order_artwork_snapshot(): void
+    {
+        Storage::fake('public'); Storage::fake('local');
+        $group=MediaDesignGroup::create(['name'=>'Order group','slug'=>'order-group','published'=>true]);
+        $image=$this->image(182,$group->id);
+        Storage::disk('public')->put($image->path,'group artwork bytes');
+        $product=['artwork_upload'=>['enabled'=>true,'required'=>true,'max_files'=>1],'existing_designs'=>['images'=>[],'groups'=>[$group->id]]];
+        $request=Request::create('/cart/items','POST',['configuration_json'=>json_encode(['artwork_mode'=>'existing','existing_design_id'=>$image->id])]);
+        $request->setLaravelSession(app('session')->driver());
+        $method=new \ReflectionMethod(CartController::class,'prepareArtworkPayload');
+        $result=$method->invoke(app(CartController::class),$request,$product);
+        $this->assertCount(1,$result['files']);
+        $file=$result['files'][0];
+        $this->assertSame($image->id,$file['gallery_design_id']);
+        $sanitize=new \ReflectionMethod(\App\Services\Cart\CartService::class,'sanitizeCustomization');
+        $customization=$sanitize->invoke(app(\App\Services\Cart\CartService::class),['configuration_json'=>$request->input('configuration_json'),'artwork_files'=>$result['files']],$product);
+        $this->assertSame($file,$customization['artwork_files'][0]);
+        $snapshot=app(\App\Services\Order\OrderProductSnapshotFactory::class)->makeFallback($product,$customization);
+        $this->assertSame($file,data_get($snapshot,'selected_configuration.artwork.files.0'));
+        $this->assertSame('group artwork bytes',Storage::disk('local')->get($file['path']));
+        $group->update(['published'=>false]);
+        $request->merge(['configuration_json'=>json_encode(['artwork_mode'=>'existing']),'retained_artwork_json'=>json_encode([$file['path']])]);
+        $retained=$method->invoke(app(CartController::class),$request,$product,$result['files']);
+        $this->assertSame($file,$retained['files'][0]);
+        $request->merge(['retained_artwork_json'=>'[]']);
+        $this->expectException(ValidationException::class);
+        $method->invoke(app(CartController::class),$request,$product,$result['files']);
+    }
+
     public function test_cart_copies_only_assigned_published_designs_to_private_artwork_storage(): void
     {
         Storage::fake('public'); Storage::fake('local');

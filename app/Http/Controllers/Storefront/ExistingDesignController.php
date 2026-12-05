@@ -19,7 +19,13 @@ class ExistingDesignController extends Controller
         }
         $query=ExistingDesigns::available($assignments);
         if (!empty($data['group'])) $query->where('design_group_id',$data['group']);
-        if (!empty($data['q'])) { $like='%'.addcslashes(trim($data['q']),'%_\\').'%'; $query->where(fn($q)=>$q->where('name','like',$like)->orWhere('design_tags','like',$like)->orWhere('alt_text','like',$like)); }
+        if (trim($data['q'] ?? '') !== '') {
+            $like='%'.str_replace(['!', '%', '_'], ['!!', '!%', '!_'], mb_strtolower(trim($data['q']), 'UTF-8')).'%';
+            $query->where(function ($q) use ($like) {
+                foreach (['name','design_tags','alt_text','description','caption','original_filename'] as $column) $q->orWhereRaw("LOWER({$column}) LIKE ? ESCAPE '!'",[$like]);
+                $q->orWhereHas('designGroup',fn($group)=>$group->whereRaw("LOWER(name) LIKE ? ESCAPE '!'",[$like]));
+            });
+        }
         $page=$query->orderByDesc('id')->simplePaginate(9);
         return response()->json(['data'=>$page->getCollection()->map(fn($image)=>['id'=>$image->id,'name'=>$image->name,'alt_text'=>$image->alt_text,'url'=>$image->design_thumbnail_path ? \App\Support\PublicMedia::storedPathUrl($image->design_thumbnail_path) : $image->publicUrl(),'description'=>$image->description,'group_id'=>$image->design_group_id]),'next_page'=>$page->hasMorePages()?$page->currentPage()+1:null]);
     }
