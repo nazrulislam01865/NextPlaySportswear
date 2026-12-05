@@ -20,8 +20,7 @@
                     <label class="admin-label np-price-import-scope min-w-0 flex-1">Pricing applies to
                         <select class="admin-input" x-model="table.key" :aria-label="`Pricing applies to table ${tableIndex + 1}`">
                             <option value="">Select size or category</option>
-                            <template x-if="table.key && !sizePriceOptions.some(option => option.key === table.key)"><option :value="table.key" x-text="sizePriceLabel(table) + ' (unavailable)' "></option></template>
-                            <template x-for="option in sizePriceOptions" :key="option.key">
+                            <template x-for="option in availableSizePriceOptions()" :key="option.key">
                                 <option :value="option.key" :disabled="mainPriceScopeKey === option.key || sizePriceTables.some(other => other !== table && other.key === option.key)" x-text="option.label"></option>
                             </template>
                         </select>
@@ -32,6 +31,7 @@
                         <button type="button" class="np-secondary-button np-price-tier-action text-red-700" @click="removeSizePriceTable(tableIndex)">Remove table</button>
                     </div>
                 </div>
+                <p x-show="table.key && !availableSizePriceOptions().some(option => option.key === table.key)" x-cloak class="mt-2 text-sm text-red-700">The saved price scope is no longer assigned. Choose an available size or category, or remove this table.</p>
                 <p class="mt-2 text-xs text-emerald-700" x-show="table.import_status" x-text="table.import_status"></p>
                 <p class="mt-2 text-xs text-red-700" x-show="table.import_error" x-text="table.import_error"></p>
                 @include('admin.products.partials._additional-price-table-editor')
@@ -39,6 +39,6 @@
         </template>
     </div>
     <div class="mt-4 flex flex-wrap items-center justify-end gap-3">
-        <button type="button" class="np-secondary-button np-price-tier-action" @click="addSizePriceTable()" :disabled="sizePriceTables.length >= 50">＋ Add price table</button>
+        <button type="button" class="np-secondary-button np-price-tier-action" @click="addSizePriceTable()" :disabled="sizePriceTables.length >= 50 || !hasUnusedSizePriceOption()">＋ Add price table</button>
     </div>
 </div>

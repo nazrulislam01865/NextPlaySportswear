@@ -46,6 +46,43 @@ class ExistingDesignGalleryTest extends TestCase
         $product->update(['artwork_upload_enabled'=>false]);
         $this->getJson(route('products.existing-designs',$product->slug))->assertNotFound();
     }
+    public function test_existing_design_visibility_can_be_disabled_without_deleting_assignments(): void
+    {
+        $image = $this->image(203);
+        $assignments = ['images'=>[$image->id], 'groups'=>[]];
+        $product = $this->product($assignments);
+        $this->getJson(route('products.existing-designs',$product->slug))->assertOk();
+        $product->update(['existing_design_enabled'=>false]);
+        $this->getJson(route('products.existing-designs',$product->slug))->assertNotFound();
+        $this->getJson(route('products.existing-designs',['slug'=>$product->slug,'type'=>'groups']))->assertNotFound();
+        $this->assertSame($assignments,$product->fresh()->existing_designs);
+        $product->update(['existing_design_enabled'=>true]);
+        $this->getJson(route('products.existing-designs',$product->slug))->assertOk()->assertJsonPath('data.0.id',$image->id);
+    }
+
+    public function test_disabled_existing_design_rejects_new_cart_selection(): void
+    {
+        Storage::fake('public'); Storage::fake('local');
+        $image = $this->image(204);
+        Storage::disk('public')->put($image->path,'original artwork');
+        $product = ['artwork_upload'=>['enabled'=>true,'required'=>false,'max_files'=>1], 'existing_design_enabled'=>false, 'existing_designs'=>['images'=>[$image->id],'groups'=>[]]];
+        $request = Request::create('/cart/items','POST',['configuration_json'=>json_encode(['artwork_mode'=>'existing','existing_design_id'=>$image->id])]);
+        $request->setLaravelSession(app('session')->driver());
+        $method = new \ReflectionMethod(CartController::class,'prepareArtworkPayload');
+        $this->expectException(ValidationException::class);
+        $method->invoke(app(CartController::class),$request,$product);
+    }
+
+    public function test_storefront_design_preview_uses_original_and_grid_uses_thumbnail(): void
+    {
+        $image = $this->image(200);
+        $image->update(['design_thumbnail_path' => 'media-library/test/thumb-200.webp']);
+        $product = $this->product(['images' => [$image->id], 'groups' => []]);
+        $this->getJson(route('products.existing-designs', $product->slug))->assertOk()
+            ->assertJsonPath('data.0.url', \App\Support\PublicMedia::storedPathUrl($image->design_thumbnail_path))
+            ->assertJsonPath('data.0.preview_url', $image->publicUrl());
+    }
+
     public function test_admin_updates_central_records_and_limits_group_covers(): void
     {
         $this->actingAs(User::factory()->create(['role'=>'super_admin','is_active'=>true]),'admin');
@@ -150,7 +187,9 @@ class ExistingDesignGalleryTest extends TestCase
         $image=$this->image(120,$group->id,false);
         $image->update(['description'=>'Keep image description','design_tags'=>'Team']);
         $url=route('admin.media-library.designs.update',$image);
-        $this->patchJson($url,['published'=>true])->assertUnprocessable();
+        $this->patchJson($url,['published'=>true])->assertUnprocessable()
+            ->assertJsonValidationErrors('published');
+        $this->assertDatabaseHas('media_library_images',['id'=>$image->id,'design_published'=>false]);
         Storage::disk('public')->put($image->path,'example');
         $this->patchJson($url,['published'=>true])->assertOk()->assertJsonPath('data.published',true);
         $this->assertDatabaseHas('media_library_images',['id'=>$image->id,'name'=>$image->name,'description'=>'Keep image description','design_tags'=>'Team','design_group_id'=>$group->id]);

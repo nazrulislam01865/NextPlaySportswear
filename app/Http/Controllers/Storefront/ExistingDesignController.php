@@ -9,7 +9,7 @@ class ExistingDesignController extends Controller
     public function index(Request $request,string $slug)
     {
         $data=$request->validate(['q'=>'nullable|string|max:150','page'=>'nullable|integer|min:1','group'=>'nullable|integer|min:1','type'=>'nullable|in:images,groups']);
-        $product=Product::query()->published()->where('slug',$slug)->where('artwork_upload_enabled',true)->firstOrFail(['id','existing_designs']);
+        $product=Product::query()->published()->where('slug',$slug)->where('artwork_upload_enabled',true)->where('existing_design_enabled',true)->firstOrFail(['id','existing_designs']);
         $assignments=$product->existing_designs ?? [];
         if (($data['type'] ?? 'images') === 'groups') {
             $page=\App\Models\MediaDesignGroup::query()->where('published',true)->whereIn('id',$assignments['groups'] ?? [])
@@ -27,6 +27,6 @@ class ExistingDesignController extends Controller
             });
         }
         $page=$query->orderByDesc('id')->simplePaginate(9);
-        return response()->json(['data'=>$page->getCollection()->map(fn($image)=>['id'=>$image->id,'name'=>$image->name,'alt_text'=>$image->alt_text,'url'=>$image->design_thumbnail_path ? \App\Support\PublicMedia::storedPathUrl($image->design_thumbnail_path) : $image->publicUrl(),'description'=>$image->description,'group_id'=>$image->design_group_id]),'next_page'=>$page->hasMorePages()?$page->currentPage()+1:null]);
+        return response()->json(['data'=>$page->getCollection()->map(fn($image)=>['id'=>$image->id,'name'=>$image->name,'alt_text'=>$image->alt_text,'url'=>$image->design_thumbnail_path ? \App\Support\PublicMedia::storedPathUrl($image->design_thumbnail_path) : $image->publicUrl(),'preview_url'=>$image->publicUrl(),'description'=>$image->description,'group_id'=>$image->design_group_id]),'next_page'=>$page->hasMorePages()?$page->currentPage()+1:null]);
     }
 }

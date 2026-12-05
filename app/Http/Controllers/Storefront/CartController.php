@@ -407,6 +407,9 @@ class CartController extends Controller
         $existingMode = data_get($configuration, 'artwork_mode') === 'existing';
         $designId = data_get($configuration, 'existing_design_id');
         $design = null;
+        if (($product['existing_design_enabled'] ?? true) === false && ($existingMode || ($designId !== null && $designId !== ''))) {
+            throw ValidationException::withMessages(['artwork_files' => 'Existing designs are disabled for this product. Choose another artwork option.']);
+        }
         if ($designId !== null && $designId !== '') {
             if (!$enabled || !$existingMode || !is_scalar($designId) || !ctype_digit((string) $designId)) {
                 throw ValidationException::withMessages(['artwork_files' => 'Invalid existing design selection.']);

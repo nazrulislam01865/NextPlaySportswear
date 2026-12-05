@@ -2997,6 +2997,7 @@ class ProductCatalogService
                 ],
             ])->values()->all() : [],
             'existing_designs' => $product->existing_designs ?? [],
+            'existing_design_enabled' => (bool) ($product->existing_design_enabled ?? true),
             'artwork_upload' => [
                 'enabled' => (bool) $product->artwork_upload_enabled,
                 'required' => (bool) $product->artwork_upload_required,

@@ -47,8 +47,9 @@
         'size_groups' => $product['size_groups'] ?? [],
         'artwork_upload' => $product['artwork_upload'] ?? ['enabled' => false],
         'artwork_preferences' => $product['artwork_preferences'] ?? [],
+        'existing_design_enabled' => (bool) ($product['existing_design_enabled'] ?? true),
         'existing_design_has_groups' => !empty($product['existing_designs']['groups']),
-        'existing_design_url' => !empty($product['artwork_upload']['enabled']) && \App\Support\ExistingDesigns::hasAssignments($product['existing_designs'] ?? []) ? route('products.existing-designs', $product['slug']) : null,
+        'existing_design_url' => ($product['existing_design_enabled'] ?? true) && !empty($product['artwork_upload']['enabled']) && \App\Support\ExistingDesigns::hasAssignments($product['existing_designs'] ?? []) ? route('products.existing-designs', $product['slug']) : null,
         'production_methods_enabled' => (bool) ($product['production_methods_enabled'] ?? false),
         'production_speeds' => $product['production_speeds'] ?? [],
         'shipping_methods' => $product['shipping_methods'] ?? [],
@@ -191,8 +192,8 @@
 @once
 <link rel="stylesheet" href="{{ asset('assets/item-personalization-20261027.css') }}?v=12">
 @if($builderConfig['existing_design_url'] || !empty($existingArtwork))
-<link rel="stylesheet" href="{{ asset('css/nextplay-design-gallery.css') }}?v=20261205-ui7">
-<script src="{{ asset('js/nextplay-design-gallery.js') }}?v=20261205-ui7"></script>
+<link rel="stylesheet" href="{{ asset('css/nextplay-design-gallery.css') }}?v=20261205-ui10">
+<script src="{{ asset('js/nextplay-design-gallery.js') }}?v=20261205-ui8"></script>
 @endif
 <script>
 window.productBuilderFabricPricing = function (config = {}) {
@@ -208,10 +209,12 @@ window.productBuilderFabricPricing = function (config = {}) {
     const baseSyncRosterRows = builder.syncRosterRows;
 
     return Object.assign(builder, {
+        // Prefer the design library on new orders when the product has assignments.
+        artworkMode: config.existing_design_enabled !== false && config.existing_design_url ? 'existing' : 'upload',
         init() {
             if (this.initialized) return;
             baseInit?.call(this);
-            if (this.artworkFiles.some(file=>file.existing && file.gallery_design_id)) {
+            if (config.existing_design_enabled !== false && this.artworkFiles.some(file=>file.existing && file.gallery_design_id)) {
                 this.artworkMode = 'existing';
                 this.sync();
             }
@@ -222,11 +225,10 @@ window.productBuilderFabricPricing = function (config = {}) {
         mobileOrderSummaryOpen: false,
         completedCustomizerStep: Object.keys(config.initial_state || {}).length ? Math.max(0, Number(config.customizer_step_count || 6) - 1) : 0,
         skuCopied: false,
-        designPager: config.existing_design_url ? window.npDesignPager(config.existing_design_url) : null,
-        designQuery: '',
+        designPager: config.existing_design_enabled !== false && config.existing_design_url ? window.npDesignPager(config.existing_design_url) : null,
         designGroup: '',
-        designGroupPager: config.existing_design_url ? window.npDesignPager(config.existing_design_url) : null,
-        loadDesignGroups(append=false) { if (config.existing_design_has_groups) return this.designGroupPager?.load({type:'groups'},append); },
+        designGroupPager: config.existing_design_enabled !== false && config.existing_design_url ? window.npDesignPager(config.existing_design_url) : null,
+        loadDesignGroups(append=false) { if (config.existing_design_enabled !== false && config.existing_design_has_groups) return this.designGroupPager?.load({type:'groups'},append); },
         chosenDesign: null,
         designLoaded: false,
         observeExistingDesigns(el) {
@@ -240,9 +242,9 @@ window.productBuilderFabricPricing = function (config = {}) {
             observer.observe(el);
         },
         loadExistingDesigns(append = false) {
-            if (!config.existing_design_url) return;
+            if (config.existing_design_enabled === false || !config.existing_design_url) return;
             this.designLoaded = true;
-            return this.designPager.load({q:this.designQuery,group:this.designGroup},append);
+            return this.designPager.load({group:this.designGroup},append);
         },
         isExistingDesignSelected(item) {
             return Number(this.chosenDesign?.id || 0) === Number(item.id) || (!this.chosenDesign && this.artworkFiles.some(file=>file.existing && Number(file.gallery_design_id || 0) === Number(item.id)));
@@ -251,6 +253,7 @@ window.productBuilderFabricPricing = function (config = {}) {
             return this.artworkFiles.filter(file=>file.existing && file.purpose!=='reference' && !(file.gallery_design_id && this.designPager?.rows.some(item=>Number(item.id)===Number(file.gallery_design_id))));
         },
         chooseExistingDesign(item) {
+            if (config.existing_design_enabled === false) return;
             const deselect = !item || this.isExistingDesignSelected(item);
             // Drop only retained gallery artwork; leave other uploaded artwork untouched.
             this.artworkFiles = this.artworkFiles.filter(file=>!file.gallery_design_id);
@@ -526,7 +529,7 @@ window.productBuilderFabricPricing = function (config = {}) {
             this.openCustomizerStep(next);
         },
         setArtworkMode(mode) {
-            if (!['upload', 'existing', 'help'].includes(mode)) return;
+            if (!['upload', 'existing', 'help'].includes(mode) || (mode === 'existing' && config.existing_design_enabled === false)) return;
             this.artworkMode = mode;
             if (mode !== 'existing') this.chosenDesign = null;
             if (mode === 'existing' && !this.designLoaded) { this.loadExistingDesigns(); this.loadDesignGroups(); }
@@ -1634,9 +1637,11 @@ window.productBuilderFabricPricing = function (config = {}) {
 
                         <div id="np-product-step-panel-{{ $artworkStep }}" class="np-proto-step-expanded" x-show="isCustomizerStepOpen({{ $artworkStep }})" x-cloak>
                             <div class="np-proto-step-content">
-                            <div class="np-proto-artwork-tabs" role="tablist" aria-label="Artwork options">
-                                <button type="button" :class="artworkMode === 'upload' ? 'is-active' : ''" @click="setArtworkMode('upload')"><x-storefront.product.ui-icon :src="$ui['artwork_upload_tab_icon']" name="upload" /><span><strong>{{ $ui['artwork_upload_tab_title'] }}</strong><small>{{ $ui['artwork_upload_tab_description'] }}</small></span></button>
+                            <div class="np-proto-artwork-tabs" role="tablist" aria-label="Artwork options" @unless($builderConfig['existing_design_enabled']) style="--np-artwork-tab-count: 2" @endunless>
+                                @if($builderConfig['existing_design_enabled'])
                                 <button type="button" :class="artworkMode === 'existing' ? 'is-active' : ''" @click="setArtworkMode('existing')"><x-storefront.product.ui-icon :src="$ui['artwork_existing_tab_icon']" name="image" /><span><strong>{{ $ui['artwork_existing_tab_title'] }}</strong><small>{{ $ui['artwork_existing_tab_description'] }}</small></span></button>
+                                @endif
+                                <button type="button" :class="artworkMode === 'upload' ? 'is-active' : ''" @click="setArtworkMode('upload')"><x-storefront.product.ui-icon :src="$ui['artwork_upload_tab_icon']" name="upload" /><span><strong>{{ $ui['artwork_upload_tab_title'] }}</strong><small>{{ $ui['artwork_upload_tab_description'] }}</small></span></button>
                                 <button type="button" :class="artworkMode === 'help' ? 'is-active' : ''" @click="setArtworkMode('help')"><x-storefront.product.ui-icon :src="$ui['artwork_help_tab_icon']" name="message" /><span><strong>{{ $ui['artwork_help_tab_title'] }}</strong><small>{{ $ui['artwork_help_tab_description'] }}</small></span></button>
                             </div>
 
@@ -1673,12 +1678,20 @@ window.productBuilderFabricPricing = function (config = {}) {
                                 <div class="np-proto-info-panel"><x-storefront.product.ui-icon :src="$ui['artwork_info_icon']" name="info" /><div><strong>{{ $ui['artwork_next_title'] }}</strong><ul>@foreach(\App\Support\ProductStorefrontUi::lines($ui['artwork_next_lines']) as $line)<li>{{ $line }}</li>@endforeach</ul></div></div>
                             </div>
 
+                            @if($builderConfig['existing_design_enabled'])
                             <div x-show="artworkMode === 'existing'" x-cloak @if($builderConfig['existing_design_url']) x-init="observeExistingDesigns($el)" @endif>
                                 @if($builderConfig['existing_design_url'])
                                     <div class="np-proto-existing-header"><div><h4>Existing Designs</h4><p>Choose a design for this product.</p></div></div>
-                                    <div class="np-design-store-search"><input type="search" maxlength="150" placeholder="Search designs…" aria-label="Search existing designs" x-model="designQuery" @input.debounce.350ms="loadExistingDesigns()"><select x-show="designGroupPager.rows.length" x-model="designGroup" @change="loadExistingDesigns()" aria-label="Design group"><option value="">All designs</option><template x-for="group in designGroupPager.rows" :key="group.id"><option :value="group.id" x-text="group.name"></option></template></select><button type="button" class="btn btn-white" x-show="designGroupPager.next" @click="loadDesignGroups(true)">More groups</button></div>
+                                    <div class="np-design-store-filter" x-show="designGroupPager.rows.length || designGroupPager.next" x-cloak><select x-show="designGroupPager.rows.length" x-model="designGroup" @change="loadExistingDesigns()" aria-label="Design group"><option value="">All designs</option><template x-for="group in designGroupPager.rows" :key="group.id"><option :value="group.id" x-text="group.name"></option></template></select><button type="button" class="btn btn-white" x-show="designGroupPager.next" @click="loadDesignGroups(true)">More groups</button></div>
                                     <div class="np-proto-design-grid">
-                                        <template x-for="item in designPager.rows" :key="item.id"><button type="button" class="np-proto-design-card np-design-store-card" :class="{'is-selected':isExistingDesignSelected(item)}" :aria-pressed="isExistingDesignSelected(item)" :aria-label="item.alt_text || item.name" :title="item.name" @click="chooseExistingDesign(item)"><x-shared.loading-image src="item.url" alt="item.alt_text || item.name"/><span class="np-design-store-check" x-show="isExistingDesignSelected(item)" x-cloak aria-hidden="true"><svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="3"><path d="m4 12 5 5 11-11"/></svg></span></button></template>
+                                        <template x-for="item in designPager.rows" :key="item.id">
+                                            <div class="np-proto-design-card np-design-store-card" :class="{'is-selected':isExistingDesignSelected(item)}">
+                                                <button type="button" class="np-design-store-preview" :aria-label="'Enlarge ' + (item.alt_text || item.name)" @click="$dispatch('open-product-image', {url: item.preview_url || item.url, alt: item.alt_text || item.name})">
+                                                    <x-shared.loading-image src="item.url" alt="item.alt_text || item.name"/>
+                                                </button>
+                                                <button type="button" class="btn np-design-store-select" :class="isExistingDesignSelected(item) ? 'btn-secondary' : 'btn-outline'" :aria-pressed="isExistingDesignSelected(item)" :aria-label="(isExistingDesignSelected(item) ? 'Deselect ' : 'Select ') + item.name" @click="chooseExistingDesign(item)" x-text="isExistingDesignSelected(item) ? 'Selected' : 'Select'"></button>
+                                            </div>
+                                        </template>
                                         <template x-for="n in (designPager.loading ? 3 : 0)" :key="n"><div class="np-image-loading np-design-skeleton" aria-hidden="true"></div></template>
                                     </div>
                                     <p class="np-design-error" x-show="designPager.error" x-text="designPager.error" role="alert"></p>
@@ -1689,12 +1702,19 @@ window.productBuilderFabricPricing = function (config = {}) {
                                 <div class="np-proto-existing-header" x-show="savedExistingArtwork().length"><div><h4>My Designs</h4><p>Choose from designs already attached to this saved order.</p></div></div>
                                 <div class="np-proto-design-grid" x-show="savedExistingArtwork().length">
                                     <template x-for="file in savedExistingArtwork()" :key="file.key">
-                                        <button type="button" class="np-proto-design-card np-design-store-card is-selected" aria-pressed="true" :aria-label="'Remove saved artwork: '+file.name" @click="removeArtworkFile(artworkFiles.findIndex(item=>item.key===file.key))"><div class="np-proto-design-media"><img x-show="file.url" :src="file.url" :alt="file.name"></div><span class="np-design-store-check" aria-hidden="true"><svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="3"><path d="m4 12 5 5 11-11"/></svg></span><span x-show="!file.previewable" x-text="file.name"></span></button>
+                                        <div class="np-proto-design-card np-design-store-card is-selected">
+                                            <button type="button" class="np-design-store-preview" x-show="file.previewable && file.url" :aria-label="'Enlarge ' + file.name" @click="$dispatch('open-product-image', {url: file.url, alt: file.name})">
+                                                <x-shared.loading-image src="file.previewable ? file.url : null" alt="file.name"/>
+                                            </button>
+                                            <div class="np-design-store-file" x-show="!file.previewable || !file.url" x-text="file.name"></div>
+                                            <button type="button" class="btn btn-secondary np-design-store-select" aria-pressed="true" :aria-label="'Deselect saved artwork: ' + file.name" @click="removeArtworkFile(artworkFiles.findIndex(item=>item.key===file.key))">Selected</button>
+                                        </div>
                                     </template>
                                 </div>
                                 <div class="np-proto-empty-state" x-show="!config.existing_design_url && !artworkFiles.filter(file => file.existing && file.purpose !== 'reference').length"><strong>No saved designs are attached to this order yet.</strong><span>Upload artwork to make it available here while editing the cart item.</span></div>
                             </div>
 
+                            @endif
                             <div x-show="artworkMode === 'help'" x-cloak>
                                 <div class="np-proto-help-grid">
                                     <div class="np-proto-help-form">

@@ -789,7 +789,7 @@ class ProductController extends Controller
             'jersey_roster_optional', 'jersey_roster_title', 'personalization_template_id', 'sample_available', 'sample_charge', 'artwork_upload_enabled',
             'artwork_upload_required', 'artwork_upload_title', 'artwork_upload_description',
             'artwork_upload_max_files', 'artwork_upload_max_file_size_mb',
-            'artwork_upload_accepted_types', 'tax_class', 'price_table_highlight_column',
+            'artwork_upload_accepted_types', 'existing_design_enabled', 'tax_class', 'price_table_highlight_column',
             'price_table_note', 'production_table_headers', 'production_table_rows', 'meta_title', 'meta_description', 'meta_keywords', 'canonical_url',
             'og_title', 'og_description', 'og_image_url', 'robots_index', 'robots_follow',
             'sort_order', 'published_at',
@@ -1539,11 +1539,7 @@ class ProductController extends Controller
         );
 
         $submittedSizeGroups = collect($data['size_groups'] ?? [])->values();
-        $sizeMasters = SizeOptionGroup::query()
-            ->with(['sizes' => fn ($query) => $query->where('is_active', true)->orderBy('sort_order')])
-            ->whereIn('id', $submittedSizeGroups->pluck('size_option_group_id')->filter()->map(fn ($id) => (int) $id)->unique())
-            ->get()
-            ->keyBy('id');
+        $sizeMasters = $request->submittedSizeMasters();
 
         $existingSizeMedia = $product->sizeGroups()
             ->get(['id', 'chart_image_path', 'chart_image_url'])

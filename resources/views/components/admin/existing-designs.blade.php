@@ -22,6 +22,9 @@
         <div class="np-design-main">
             <div class="np-design-head np-design-main-head">
                 <div><h3>Existing Designs</h3><p class="np-design-note">{{ $galleryMode ? 'Manage reusable designs and groups.' : 'Add reusable artwork for this product from Media Gallery.' }}</p></div>
+                @unless($galleryMode)
+                    @include('admin.products._existing-design-toggle', ['product' => $product])
+                @endunless
             </div>
             @if($canManage)
             <div class="np-design-upload-workspace">

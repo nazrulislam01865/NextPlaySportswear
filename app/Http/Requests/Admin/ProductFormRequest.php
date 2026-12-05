@@ -23,6 +23,15 @@ use Illuminate\Validation\Validator;
 class ProductFormRequest extends FormRequest
 {
     private array $sizePriceMasters = [];
+    private ?\Illuminate\Support\Collection $submittedSizeMasters = null;
+
+    public function submittedSizeMasters(): \Illuminate\Support\Collection
+    {
+        return $this->submittedSizeMasters ??= \App\Models\SizeOptionGroup::query()
+            ->with(['sizes' => fn ($query) => $query->where('is_active', true)->orderBy('sort_order')])
+            ->whereIn('id', collect($this->input('size_groups', []))->pluck('size_option_group_id')->filter()->map(fn ($id) => (int) $id)->unique())
+            ->get()->keyBy('id');
+    }
 
     public function sizePriceMasters(): array
     {
@@ -107,6 +116,7 @@ class ProductFormRequest extends FormRequest
             'sample_available' => ['nullable', 'boolean'],
             'sample_charge' => ['nullable', 'numeric', 'min:0', 'max:999999999.99'],
             'existing_designs' => ['nullable', 'json', 'max:20000'],
+            'existing_design_enabled' => ['sometimes', 'required', 'boolean'],
             'artwork_upload_enabled' => ['nullable', 'boolean'],
             'artwork_upload_required' => ['nullable', 'boolean'],
             'artwork_upload_title' => ['nullable', 'string', 'max:180'],
@@ -669,18 +679,34 @@ class ProductFormRequest extends FormRequest
             }
             $requestedKeys[] = $mainKey;
         }
-        foreach (SizePriceMaster::activeOptions() as $option) {
-            if (in_array($option['key'], $requestedKeys, true)) {
+        if (collect($validator->errors()->keys())->contains(fn ($key) => str_starts_with($key, 'size_groups'))) return;
+        $options = SizePriceMaster::activeOptions();
+        $masters = $this->submittedSizeMasters();
+        $allowed = [];
+        foreach ($this->input('size_groups', []) as $group) {
+            $masterId = (int) ($group['size_option_group_id'] ?? 0);
+            if ($masterId) {
+                $master = $masters->get($masterId);
+                if (! $master || ! $master->is_active || ! ProductSizing::supportsMasterDataSizeOptions($master->customization_group)) continue;
+                $chart = SizePriceMaster::masterChart($master);
+            } else {
+                if (! ($group['is_active'] ?? true) || ! filled($group['name'] ?? null) || ! filled($group['code'] ?? null)) continue;
+                $chart = SizePriceMaster::legacyChart($group);
+            }
+            foreach (SizePriceMaster::chartKeys($options, $chart) as $key) $allowed[$key] = true;
+        }
+        foreach ($options as $option) {
+            if (isset($allowed[$option['key']]) && in_array($option['key'], $requestedKeys, true)) {
                 $this->sizePriceMasters[$option['key']] = $option;
             }
         }
         if ($mainKey !== '' && ! isset($this->sizePriceMasters[$mainKey])) {
-            $validator->errors()->add('main_price_scope_key', 'Select an active size group or size from Master Data.');
+            $validator->errors()->add('main_price_scope_key', 'Select a size or category from the size charts assigned to this product.');
         }
         foreach ($tables as $index => $table) {
             $path = 'size_price_tables.'.$index;
             if (! isset($this->sizePriceMasters[$table['key']])) {
-                $validator->errors()->add($path.'.key', 'Select an active size group or size from Master Data.');
+                $validator->errors()->add($path.'.key', 'Select a size or category from the size charts assigned to this product.');
             }
             $headers = $table['headers'];
             $highlight = (int) $table['highlight_column'];

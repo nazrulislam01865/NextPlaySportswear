@@ -320,6 +320,18 @@
             'chart_image_preview' => $group->chartImageUrl(),
             'is_active' => true,
         ])->values()->all() : []);
+    $priceScopeOptions = \App\Support\SizePriceMaster::options($genderOptions, $catalogAttributes);
+    $sizeOptionGroups = array_map(function ($group) use ($priceScopeOptions) {
+        $chart = ['id' => $group['slug'], 'label' => $group['name'], 'audience' => $group['audience'],
+            'sizes' => array_map(fn ($label) => ['label' => $label, 'code' => $group['size_codes'][$label] ?? $label], $group['sizes'])];
+        $group['price_scope_keys'] = \App\Support\SizePriceMaster::chartKeys($priceScopeOptions, $chart);
+        return $group;
+    }, $sizeOptionGroups);
+    $sizeValues = array_map(function ($group) use ($priceScopeOptions) {
+        $group['price_scope_keys'] = empty($group['size_option_group_id'])
+            ? \App\Support\SizePriceMaster::chartKeys($priceScopeOptions, \App\Support\SizePriceMaster::legacyChart($group)) : [];
+        return $group;
+    }, $sizeValues);
     $storedSpeedValues = collect($product->relationLoaded('productionSpeeds')
         ? $product->productionSpeeds->where('is_active', true)->map(fn($speed) => $speed->only([
             'name', 'code', 'description', 'price_adjustment', 'minimum_quantity', 'maximum_quantity',
@@ -643,7 +655,7 @@
         'priceRows' => $priceRowValues,
         'priceHighlightColumn' => (int) old('price_table_highlight_column', $product->price_table_highlight_column ?? 1),
         'fabricPriceTables' => $fabricPriceTableValues,
-        'sizePriceOptions' => \App\Support\SizePriceMaster::options($genderOptions, $catalogAttributes),
+        'sizePriceOptions' => $priceScopeOptions,
         'mainPriceScopeKey' => (string) old('main_price_scope_key', $product->main_price_scope['key'] ?? ''),
         'mainPriceScopeLabel' => $product->main_price_scope['label'] ?? '',
         'sizePriceTables' => is_array(old('size_price_tables')) ? old('size_price_tables') : collect($product->size_price_tables ?? [])->map(fn ($table) => [
@@ -767,9 +779,23 @@ window.adminProductFormFabric = function (initial = {}) {
         sizePriceTables: (initial.sizePriceTables || []).filter(table => table && Array.isArray(table.headers) && Array.isArray(table.rows)).map((table, index) => ({ ...table, client_key: `size-price-${index}` })),
         sizePriceSequence: (initial.sizePriceTables || []).length,
         activeSizePriceEditor: (initial.sizePriceTables || []).length ? 'size-price-0' : '',
-        sizePriceOptions: initial.sizePriceOptions || [],
+        allSizePriceOptions: initial.sizePriceOptions || [],
+        availableSizePriceOptions() {
+            const keys = new Set((this.sizeGroups || []).flatMap(group => {
+                if (group.is_active === false || group.is_active === 0 || group.is_active === '0') return [];
+                if (group.size_option_group_id) {
+                    const master = (initial.sizeOptionGroups || []).find(item => Number(item.id) === Number(group.size_option_group_id));
+                    return master?.price_scope_keys || [];
+                }
+                return group.price_scope_keys || [];
+            }));
+            return this.allSizePriceOptions.filter(option => keys.has(option.key));
+        },
+        hasUnusedSizePriceOption() {
+            return this.availableSizePriceOptions().some(option => option.key !== this.mainPriceScopeKey && !this.sizePriceTables.some(table => table.key === option.key));
+        },
         addSizePriceTable() {
-            if (this.sizePriceTables.length >= 50) return;
+            if (this.sizePriceTables.length >= 50 || !this.hasUnusedSizePriceOption()) return;
             const headers = (this.priceHeaders || []).slice();
             const rows = this.cloneDefaultFabricRows(headers).map(row => ({...row, maximum_quantity_auto: false}));
             const client_key = `size-price-${this.sizePriceSequence++}`;
@@ -783,7 +809,7 @@ window.adminProductFormFabric = function (initial = {}) {
             if (this.activeSizePriceEditor === removed?.client_key) this.activeSizePriceEditor = this.sizePriceTables[Math.max(0, index - 1)]?.client_key || '';
         },
         sizePriceLabel(table) {
-            return this.sizePriceOptions.find(option => option.key === table.key)?.label || table.saved_label || 'New price table';
+            return this.allSizePriceOptions.find(option => option.key === table.key)?.label || table.saved_label || 'New price table';
         },
         sizePricePayload() {
             return JSON.stringify(this.sizePriceTables.map(table => ({key: table.key,
@@ -1761,16 +1787,17 @@ Lead Time:"></div>
                 <input type="hidden" name="pricing_mode" value="standard">
                 <div class="mt-4 max-w-xl">
                     <label class="admin-label">Pricing applies to
-                        <select class="admin-input" name="main_price_scope_key" x-model="mainPriceScopeKey">
+                        <select class="admin-input" x-model="mainPriceScopeKey">
                             <option value="">All sizes / unassigned</option>
-                            <template x-if="mainPriceScopeKey && !sizePriceOptions.some(option => option.key === mainPriceScopeKey)">
-                                <option :value="mainPriceScopeKey" x-text="(mainPriceScopeLabel || mainPriceScopeKey) + ' (unavailable)'"></option>
-                            </template>
-                            <template x-for="option in sizePriceOptions" :key="option.key">
+                            <template x-for="option in availableSizePriceOptions()" :key="option.key">
                                 <option :value="option.key" :disabled="sizePriceTables.some(table => table.key === option.key)" x-text="option.label"></option>
                             </template>
                         </select>
                     </label>
+                    <input type="hidden" name="main_price_scope_key" :value="mainPriceScopeKey">
+                    <div x-show="mainPriceScopeKey && !availableSizePriceOptions().some(option => option.key === mainPriceScopeKey)" x-cloak class="mt-2 text-sm text-red-700">
+                        The saved price scope is no longer assigned to this product. Choose an available size or category, or <button type="button" class="underline" @click="mainPriceScopeKey = ''">use all sizes</button>.
+                    </div>
                     @error('main_price_scope_key')<p class="mt-1 text-sm text-red-700">{{ $message }}</p>@enderror
                 </div>
 
@@ -1947,7 +1974,13 @@ Lead Time:"></div>
                 <div class="grid gap-5 lg:grid-cols-[minmax(0,1fr)_minmax(280px,.7fr)]"><div class="np-field-stack"><div class="grid gap-4 sm:grid-cols-2"><label class="flex items-center gap-3 rounded-2xl border border-slate-200 p-4"><input type="hidden" name="artwork_upload_enabled" :value="artworkUploadEnabled ? 1 : 0"><input type="checkbox" x-model="artworkUploadEnabled"><span><strong class="block text-sm">Show artwork upload step</strong><small class="text-xs text-slate-500">The section disappears when disabled.</small></span></label><label class="flex items-center gap-3 rounded-2xl border border-slate-200 p-4" :class="!artworkUploadEnabled && 'opacity-50'"><input type="hidden" name="artwork_upload_required" :value="artworkUploadRequired ? 1 : 0"><input type="checkbox" x-model="artworkUploadRequired" :disabled="!artworkUploadEnabled"><span><strong class="block text-sm">Artwork is required</strong><small class="text-xs text-slate-500">At least one file must be selected.</small></span></label></div><div x-show="artworkUploadEnabled" class="grid gap-4 sm:grid-cols-2"><label class="admin-label np-emphasis-label sm:col-span-2">Section title<input class="admin-input" name="artwork_upload_title" x-model="artworkUploadTitle" maxlength="180"></label><label class="admin-label np-emphasis-label sm:col-span-2">Upload instructions<textarea class="admin-textarea np-textarea-sm" name="artwork_upload_description" x-model="artworkUploadDescription" maxlength="3000"></textarea></label><label class="admin-label np-emphasis-label">Accepted extensions<input class="admin-input font-mono" name="artwork_upload_accepted_types" x-model="artworkUploadAcceptedTypes" placeholder="pdf,ai,png,jpg,jpeg,eps"></label><label class="admin-label">Maximum file size (MB)<input class="admin-input" type="number" min="1" max="25" name="artwork_upload_max_file_size_mb" x-model.number="artworkUploadMaxFileSizeMb"></label><label class="admin-label sm:col-span-2">Maximum files<input class="admin-input" type="number" min="1" max="12" name="artwork_upload_max_files" x-model.number="artworkUploadMaxFiles"></label></div></div><div x-show="artworkUploadEnabled" class="np-artwork-preview"><span>☁</span><strong>Upload area will appear on product page</strong><small>Drag &amp; drop or click to upload</small></div></div>
                 @if(auth('admin')->user()?->canAdmin('media.view'))
                     <x-admin.existing-designs :product="$product" />
+                @else
+                    <div class="mt-5 flex flex-wrap items-center justify-between gap-3">
+                        <div><strong class="block text-sm text-brand-ink">Existing Designs</strong><small class="text-xs text-slate-500">Hide the storefront design tab without removing assigned designs.</small></div>
+                        @include('admin.products._existing-design-toggle', ['product' => $product])
+                    </div>
                 @endif
+                @error('existing_design_enabled')<p class="text-sm text-red-700">{{ $message }}</p>@enderror
             </section>
 
             <section id="fulfillment" class="np-card">
