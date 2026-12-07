@@ -67,6 +67,31 @@ class PersonalizationTemplateTest extends TestCase
         $this->assertSame('Custom Text', $roster['fields'][0]['label']);
     }
 
+    public function test_additional_fields_are_configured_and_required_fields_remain_primary(): void
+    {
+        $admin = User::factory()->create(['role' => 'super_admin', 'is_active' => true]);
+        $leaf = $this->category('Jerseys');
+        $this->actingAs($admin, 'admin')->post(route('admin.personalization-templates.store'), $this->basic($leaf))->assertRedirect();
+        $template = PersonalizationTemplate::query()->firstOrFail();
+        $this->put(route('admin.personalization-templates.fields.update', $template), ['fields' => [
+            ['key' => 'name', 'label' => 'Player Name', 'type' => 'text', 'max_length' => 60, 'required' => 1, 'enabled' => 1, 'additional' => 1],
+            ['key' => 'notes', 'label' => 'Individual Design Instructions', 'type' => 'textarea', 'max_length' => 250, 'required' => 0, 'enabled' => 1, 'additional' => 1],
+            ['key' => 'logo', 'label' => 'Individual Artwork / Logo', 'type' => 'file', 'required' => 0, 'enabled' => 1, 'additional' => 1],
+        ]])->assertRedirect(route('admin.personalization-templates.preview', $template));
+        $template->refresh();
+        $this->assertFalse($template->fields[0]['additional']);
+        $this->assertTrue($template->fields[1]['additional']);
+        $this->assertSame('textarea', $template->fields[1]['type']);
+        $this->assertTrue($template->fields[2]['additional']);
+        $this->post(route('admin.personalization-templates.publish', $template))->assertRedirect();
+        $product = new Product(['jersey_roster_enabled' => true, 'jersey_roster_optional' => false]);
+        $product->setRelation('personalizationTemplate', $template->refresh());
+        $roster = ProductRoster::forProduct($product);
+        $this->assertTrue($roster['optional']);
+        $this->assertTrue($roster['fields'][0]['required']);
+        $this->assertTrue($roster['fields'][1]['additional']);
+    }
+
     public function test_multiple_selected_templates_keep_distinct_customer_section_titles_and_field_keys(): void
     {
         $product = new Product(['jersey_roster_enabled' => true, 'jersey_roster_optional' => false]);
@@ -253,6 +278,131 @@ class PersonalizationTemplateTest extends TestCase
             'color_options' => json_encode([999999]),
         ])]])->assertSessionHasErrors('fields.0.color_options');
         $this->assertSame($pantone->id, $template->fresh()->fields[0]['color_options'][0]['id']);
+    }
+
+    public function test_artwork_field_group_is_saved_independently_and_uses_existing_category_assignment(): void
+    {
+        $admin = User::factory()->create(['role' => 'super_admin', 'is_active' => true]);
+        $category = $this->category('Custom Jerseys');
+        $individual = [['key' => 'player_name', 'label' => 'Player name', 'type' => 'text', 'max_length' => 60, 'required' => false, 'enabled' => true]];
+        $template = PersonalizationTemplate::query()->create($this->basic($category) + ['is_published' => true, 'fields' => $individual]);
+        $artworkUrl = route('admin.personalization-templates.fields.update', ['personalizationTemplate' => $template, 'group' => 'artwork']);
+        $artworkEditor = route('admin.personalization-templates.fields', ['personalizationTemplate' => $template, 'group' => 'artwork']);
+        $fields = [
+            ['key' => 'team', 'label' => 'Club name', 'type' => 'text', 'placeholder' => 'Your team', 'max_length' => 80, 'required' => 1, 'enabled' => 1, 'group_label' => 'Shared details', 'width' => 'full'],
+            ['key' => 'logo', 'label' => 'Club logo', 'type' => 'image', 'required' => 0, 'enabled' => 1, 'group_label' => 'Files', 'width' => 'half', 'accepted_types' => 'png,jpeg,png', 'max_files' => 3, 'max_file_size_mb' => 8, 'help_text' => 'Upload clear images'],
+            ['key' => 'notes', 'label' => 'Instructions', 'type' => 'textarea', 'max_length' => 200, 'required' => 0, 'enabled' => 1, 'width' => 'full'],
+        ];
+        $this->actingAs($admin, 'admin')->get($artworkEditor)->assertOk()->assertSee('Artwork &amp; Design Fields', false)->assertSee('Maximum files');
+        $this->put($artworkUrl, ['field_group' => 'artwork', 'fields' => $fields])->assertRedirect(route('admin.personalization-templates.preview', $template));
+        $template->refresh();
+        $this->assertSame($individual, $template->fields);
+        $this->assertSame($category->id, $template->category_id);
+        $this->assertTrue($template->is_published);
+        $this->assertSame(['team', 'logo', 'notes'], array_column($template->artwork_fields, 'key'));
+        $this->assertSame(['png', 'jpeg'], $template->artwork_fields[1]['accepted_types']);
+        $this->assertSame(8, $template->artwork_fields[1]['max_file_size_mb']);
+        $this->assertSame(3, $template->artwork_fields[1]['max_files']);
+        $this->assertSame('half', $template->artwork_fields[1]['width']);
+        $this->assertSame('Files', $template->artwork_fields[1]['group_label']);
+        $this->assertSame('Upload clear images', $template->artwork_fields[1]['help_text']);
+        $savedArtwork = $template->artwork_fields;
+        $this->get(route('admin.personalization-templates.preview', $template))->assertOk()->assertSee('Club logo');
+        $this->get(route('admin.personalization-templates.index', ['q' => 'Club logo']))->assertOk()->assertSee('Club logo');
+        $this->put(route('admin.personalization-templates.fields.update', $template), ['fields' => $individual])->assertRedirect();
+        $this->assertSame($savedArtwork, $template->fresh()->artwork_fields);
+        $product = new Product(['jersey_roster_enabled' => true]);
+        $product->setRelation('personalizationTemplate', $template->fresh());
+        $this->assertSame(['player_name'], array_column(ProductRoster::forProduct($product)['fields'], 'key'));
+        $this->post(route('admin.personalization-templates.duplicate', $template))->assertRedirect();
+        $this->assertSame($savedArtwork, PersonalizationTemplate::query()->latest('id')->firstOrFail()->artwork_fields);
+    }
+
+    public function test_artwork_field_limits_and_scope_are_validated_and_failed_saves_keep_both_groups(): void
+    {
+        $admin = User::factory()->create(['role' => 'super_admin', 'is_active' => true]);
+        $template = PersonalizationTemplate::query()->create($this->basic($this->category('Custom Towels')) + ['is_published' => false, 'fields' => [], 'artwork_fields' => []]);
+        $url = route('admin.personalization-templates.fields.update', ['personalizationTemplate' => $template, 'group' => 'artwork']);
+        $field = ['key' => 'logo', 'label' => 'Logo', 'type' => 'image', 'required' => 0, 'enabled' => 1, 'accepted_types' => 'png', 'max_files' => 2, 'max_file_size_mb' => 5];
+        $this->actingAs($admin, 'admin')->put($url, ['field_group' => 'artwork', 'fields' => [$field]])->assertRedirect(route('admin.personalization-templates.preview', $template));
+        $saved = $template->fresh()->artwork_fields;
+        foreach ([['accepted_types' => 'exe'], ['accepted_types' => 'pdf'], ['accepted_types' => ''], ['max_files' => 13], ['max_file_size_mb' => 26], ['width' => 'arbitrary']] as $invalid) {
+            $property = array_key_first($invalid);
+            $this->put($url, ['field_group' => 'artwork', 'fields' => [array_replace($field, $invalid)]])->assertSessionHasErrors('fields.0.'.$property);
+            $this->assertSame($saved, $template->fresh()->artwork_fields);
+        }
+        $this->put($url, ['field_group' => 'artwork', 'fields' => [$field, $field]])->assertSessionHasErrors('fields');
+        $this->put($url, ['field_group' => 'individual', 'fields' => [$field]])->assertStatus(422);
+        $this->put($url, ['field_group' => 'artwork'])->assertSessionHasErrors('fields');
+        $this->assertSame($saved, $template->fresh()->artwork_fields);
+        $this->assertSame([], $template->fresh()->fields);
+        $this->get(route('admin.personalization-templates.preview', $template))->assertOk()->assertSee('This template contains shared artwork fields only');
+        $this->post(route('admin.personalization-templates.publish', $template))->assertRedirect(route('admin.personalization-templates.index'));
+        $this->assertTrue($template->fresh()->artwork_usable);
+        $this->assertFalse($template->fresh()->usable);
+        $this->put($url, ['field_group' => 'artwork', 'fields_ready' => '1'])->assertRedirect();
+        $this->assertSame([], $template->fresh()->artwork_fields);
+    }
+
+    public function test_both_field_groups_save_together_and_invalid_group_cannot_partially_write(): void
+    {
+        $admin = User::factory()->create(['role' => 'super_admin', 'is_active' => true]);
+        $template = PersonalizationTemplate::query()->create($this->basic($this->category('Shared customisation')) + ['is_published' => false, 'fields' => [], 'artwork_fields' => []]);
+        $url = route('admin.personalization-templates.fields.update', $template);
+        $individual = ['key' => 'notes', 'label' => 'Item notes', 'type' => 'text', 'max_length' => 60, 'required' => false, 'enabled' => true];
+        $artwork = ['key' => 'logo', 'label' => 'Team logo', 'type' => 'image', 'required' => true, 'enabled' => true, 'accepted_types' => 'png', 'max_files' => 2, 'max_file_size_mb' => 5, 'width' => 'half'];
+        $groups = ['individual' => [$individual], 'artwork' => [$artwork]];
+        $this->actingAs($admin, 'admin')->put($url, ['field_group' => 'individual', 'active_field_group' => 'artwork', 'field_groups_json' => json_encode($groups)])->assertRedirect(route('admin.personalization-templates.preview', $template));
+        $template->refresh();
+        $this->assertTrue($template->fields[0]['additional']);
+        $this->assertSame('half', $template->artwork_fields[0]['width']);
+        $before = [$template->fields, $template->artwork_fields];
+        $groups['individual'][0]['label'] = 'Changed';
+        $groups['artwork'][0]['accepted_types'] = 'exe';
+        $this->put($url, ['field_group' => 'individual', 'field_groups_json' => json_encode($groups)])->assertSessionHasErrors('artwork.fields.0.accepted_types');
+        $template->refresh();
+        $this->assertSame($before, [$template->fields, $template->artwork_fields]);
+    }
+
+    public function test_text_and_multiline_character_limits_can_exceed_250_in_both_groups(): void
+    {
+        $admin = User::factory()->create(['role' => 'super_admin', 'is_active' => true]);
+        $template = PersonalizationTemplate::query()->create($this->basic($this->category('Long customisation text')) + ['is_published' => false, 'fields' => [], 'artwork_fields' => []]);
+        $url = route('admin.personalization-templates.fields.update', $template);
+        $fields = [
+            ['key' => 'text', 'label' => 'Long text', 'type' => 'text', 'max_length' => 1000, 'required' => false, 'enabled' => true],
+            ['key' => 'notes', 'label' => 'Long notes', 'type' => 'textarea', 'max_length' => 5000, 'required' => false, 'enabled' => true],
+        ];
+        $groups = ['individual' => $fields, 'artwork' => $fields];
+        $this->actingAs($admin, 'admin')->put($url, ['field_groups_json' => json_encode($groups)])->assertRedirect(route('admin.personalization-templates.preview', $template));
+        $template->refresh();
+        $this->assertSame([1000, 5000], array_column($template->fields, 'max_length'));
+        $this->assertSame([1000, 5000], array_column($template->artwork_fields, 'max_length'));
+        $this->assertSame(str_repeat('a', 1000), \App\Support\ArtworkFieldSettings::normalizeValue($template->artwork_fields[0], str_repeat('a', 1000)));
+        $this->assertNull(\App\Support\ArtworkFieldSettings::normalizeValue($template->artwork_fields[0], str_repeat('a', 1001)));
+        $groups['artwork'][1]['max_length'] = 0;
+        $this->put($url, ['field_groups_json' => json_encode($groups)])->assertSessionHasErrors('artwork.fields.1.max_length');
+        $this->assertSame([1000, 5000], array_column($template->fresh()->artwork_fields, 'max_length'));
+    }
+
+    public function test_multiple_artwork_templates_keep_same_named_fields_and_legacy_snapshots_distinct(): void
+    {
+        $product = new Product;
+        $templates = collect([11, 22])->map(function ($id) {
+            $template = new PersonalizationTemplate(['name' => 'Artwork '.$id, 'is_active' => true, 'is_published' => true, 'artwork_fields' => [['key' => 'logo', 'label' => 'Logo '.$id, 'type' => 'image', 'enabled' => true]]]);
+            $template->id = $id;
+            return $template;
+        });
+        $product->setRelation('artworkTemplates', $templates);
+        $settings = \App\Support\ArtworkFieldSettings::forProduct($product);
+        $this->assertSame(['t11__logo', 't22__logo'], array_column($settings['fields'], 'key'));
+        $files = [['artwork_template_id' => 11, 'artwork_field_key' => 'logo', 'original_name' => 'first.png'], ['artwork_template_id' => 22, 'artwork_field_key' => 'logo', 'original_name' => 'second.png']];
+        $snapshot = \App\Support\ArtworkFieldSettings::snapshot($settings, [], $files);
+        $this->assertSame(['first.png'], $snapshot['fields']['t11__logo']['value']);
+        $this->assertSame(['second.png'], $snapshot['fields']['t22__logo']['value']);
+        $legacy = ['template_id' => 22, 'fields' => ['logo' => ['value' => ['old.png']]]];
+        $this->assertSame(['old.png'], \App\Support\ArtworkFieldSettings::savedValue($settings, $settings['fields'][1], $legacy));
+        $this->assertNull(\App\Support\ArtworkFieldSettings::savedValue($settings, $settings['fields'][0], $legacy));
     }
 
     private function basic(Category $category): array

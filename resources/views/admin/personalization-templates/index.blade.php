@@ -24,15 +24,20 @@
                     <td><a class="pt-strong" href="{{ route('admin.personalization-templates.edit', $template) }}">{{ $template->name }}</a></td>
                     <td class="pt-category-name">{{ $template->category ? $template->category->ancestors->pluck('name')->push($template->category->name)->implode(' / ') : 'Category unavailable' }}</td>
                     <td>
-                        <div class="pt-tags">
+                        <small>Individual</small><div class="pt-tags">
                             @forelse(collect($template->fields)->filter(fn ($field) => $field['enabled'] ?? true) as $field)
                                 <span>{{ $field['label'] }}</span>
                             @empty
                                 <span>Not configured</span>
                             @endforelse
                         </div>
+                        <small>Artwork &amp; Design</small><div class="pt-tags">
+                            @forelse(collect($template->artwork_fields)->filter(fn ($field) => $field['enabled'] ?? true) as $field)
+                                <span>{{ $field['label'] }}</span>
+                            @empty<span>Not configured</span>@endforelse
+                        </div>
                     </td>
-                    <td><strong>{{ $template->products_count }}</strong> {{ $template->products_count === 1 ? 'product' : 'products' }}</td>
+                    <td><strong>{{ $template->products_count }}</strong> individual<br><strong>{{ $template->artwork_products_count }}</strong> artwork</td>
                     <td>
                         @if(!$template->is_published)
                             <span class="pt-pill pt-pill-gray">Draft</span>
@@ -53,10 +58,11 @@
                                 <button type="button" class="pt-menu-trigger" data-pt-action-trigger aria-label="More actions for {{ $template->name }}" aria-haspopup="true" aria-expanded="false" aria-controls="pt-actions-{{ $template->id }}">⋯</button>
                                 <div class="pt-menu-panel" id="pt-actions-{{ $template->id }}" hidden>
                                     <a href="{{ route('admin.personalization-templates.fields', $template) }}">Configure fields</a>
-                                    @if($template->fields)
+                                    <a href="{{ route('admin.personalization-templates.fields', ['personalizationTemplate' => $template, 'group' => 'artwork']) }}">Configure artwork fields</a>
+                                    @if($template->fields || $template->artwork_fields)
                                         <a href="{{ route('admin.personalization-templates.preview', $template) }}">Preview</a>
                                     @endif
-                                    @if(!$template->products_count)
+                                    @if(!$template->products_count && !$template->artwork_products_count)
                                         <form method="POST" action="{{ route('admin.personalization-templates.destroy', $template) }}" onsubmit="return confirm('Delete this unassigned template?');">
                                             @csrf
                                             @method('DELETE')

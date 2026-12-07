@@ -280,7 +280,7 @@
             })
             ->all();
     }
-    $submittedSizeValues = old('size_groups');
+    $submittedSizeValues = old('size_groups_present') ? old('size_groups', []) : old('size_groups');
     $sizeValues = is_array($submittedSizeValues)
         ? collect($submittedSizeValues)->map(fn ($group) => array_merge([
             'existing_id' => '', 'size_option_group_id' => '', 'name' => '', 'code' => '',
@@ -706,6 +706,7 @@
         'productionRows' => $productionRowValues->all(),
         'shippingMethods' => $shippingValues,
         'rosterFields' => $rosterFieldValues,
+        'artworkTemplateIds' => old('artwork_template_ids', $product->exists ? ($product->artworkTemplates->isNotEmpty() ? $product->artworkTemplates->pluck('id')->all() : array_values(array_filter([$product->artwork_template_id]))) : []),
         'personalizationTemplateIds' => old('personalization_template_ids', $product->exists ? $product->personalizationTemplates->pluck('id')->all() : []),
         'personalizationTemplates' => collect($personalizationTemplates ?? [])->map(fn ($t) => [
             'id' => $t->id,
@@ -718,6 +719,9 @@
             'fields' => collect($t->fields ?? [])->filter(fn ($field) => is_array($field) && ($field['enabled'] ?? true))
                 ->map(fn ($field) => trim((string) ($field['label'] ?? 'Field')).' · '.(['text' => 'Text', 'number' => 'Number', 'color' => 'Color', 'image' => 'Image upload', 'file' => 'File upload'][$field['type'] ?? 'text'] ?? 'Text'))
                 ->take(6)->values()->all(),
+            'artwork_fields' => collect($t->artwork_fields ?? [])->filter(fn ($field) => is_array($field) && ($field['enabled'] ?? true))->map(fn ($field) => array_replace($field, ['enabled' => true, 'type_label' => \App\Models\PersonalizationTemplate::FIELD_TYPES[$field['type'] ?? 'text'] ?? 'Text']))->values()->all(),
+            'artwork_available' => $t->artwork_usable,
+            'artwork_status' => ! $t->is_published ? 'Draft' : (! $t->is_active ? 'Inactive' : ($t->artwork_usable ? 'Active' : 'Needs fields')),
             'color_fields' => collect($t->fields ?? [])->where('type', 'color')
                 ->filter(fn ($field) => (bool) ($field['enabled'] ?? true))
                 ->map(fn ($field) => ['label' => $field['label'], 'colors' => $field['color_options'] ?? []])->values()->all(),
@@ -762,6 +766,7 @@ window.adminProductFormFabric = function (initial = {}) {
     const baseFactory = window.adminProductForm;
     const form = baseFactory ? baseFactory(initial) : {};
     const baseInit = form.init || function () {};
+    const baseIsStepComplete = form.isStepComplete || (() => false);
     const baseSelectMasterItem = form.selectMasterItem || null;
     const baseAddOptionValue = form.addOptionValue || null;
     const baseImportPriceTable = form.importPriceTable || null;
@@ -769,7 +774,6 @@ window.adminProductFormFabric = function (initial = {}) {
     const baseClosePriceImportMapping = form.closePriceImportMapping || null;
     const baseApplyPriceImportMapping = form.applyPriceImportMapping || null;
     const baseConfirmNewFeature = form.confirmNewFeature || null;
-    const baseOpenSizeGroupPicker = form.openSizeGroupPicker || null;
 
     return Object.assign(form, {
         // The product form also supports previously compiled admin.js assets.
@@ -780,8 +784,8 @@ window.adminProductFormFabric = function (initial = {}) {
         sizePriceSequence: (initial.sizePriceTables || []).length,
         activeSizePriceEditor: (initial.sizePriceTables || []).length ? 'size-price-0' : '',
         allSizePriceOptions: initial.sizePriceOptions || [],
-        availableSizePriceOptions() {
-            const keys = new Set((this.sizeGroups || []).flatMap(group => {
+        availableSizePriceOptions(groups = this.sizeGroups || []) {
+            const keys = new Set(groups.flatMap(group => {
                 if (group.is_active === false || group.is_active === 0 || group.is_active === '0') return [];
                 if (group.size_option_group_id) {
                     const master = (initial.sizeOptionGroups || []).find(item => Number(item.id) === Number(group.size_option_group_id));
@@ -790,6 +794,122 @@ window.adminProductFormFabric = function (initial = {}) {
                 return group.price_scope_keys || [];
             }));
             return this.allSizePriceOptions.filter(option => keys.has(option.key));
+        },
+        // A scope can be shared by more than one chart. Only scopes that actually
+        // disappear are affected by removing a chart.
+        missingSizePriceScopes(groups = this.sizeGroups || []) {
+            const available = new Set(this.availableSizePriceOptions(groups).map(option => option.key));
+            return {
+                main: Boolean(this.mainPriceScopeKey && !available.has(this.mainPriceScopeKey)),
+                tables: this.sizePriceTables.filter(table => table.key && !available.has(table.key)),
+            };
+        },
+        removeProductSizeGroup(index) {
+            const group = this.sizeGroups[index];
+            if (!group) return;
+            const remaining = this.sizeGroups.filter((_, i) => i !== index);
+            const before = this.missingSizePriceScopes();
+            const after = this.missingSizePriceScopes(remaining);
+            const mainLost = after.main && !before.main;
+            const lost = after.tables.filter(table => !before.tables.includes(table));
+            if (mainLost || lost.length) {
+                const effects = [];
+                if (mainLost) effects.push(`The main price table (${this.allSizePriceOptions.find(option => option.key === this.mainPriceScopeKey)?.label || this.mainPriceScopeLabel || this.mainPriceScopeKey}) will become All sizes / unassigned. Its quantities and prices will be retained.`);
+                if (lost.length) effects.push(`Remove ${lost.length} affected additional price table(s): ${lost.map(table => this.sizePriceLabel(table)).join(', ')}.`);
+                if (!window.confirm([`Remove size group "${group.name}"?`, ...effects, 'Continue only if these pricing changes are intended. Cancel to keep the chart and review the pricing first.'].join('\n\n'))) {
+                    return;
+                }
+                if (mainLost) this.mainPriceScopeKey = '';
+                // Keep every unaffected table, including any unsaved edits.
+                for (let i = this.sizePriceTables.length - 1; i >= 0; i--) {
+                    if (lost.includes(this.sizePriceTables[i])) this.removeSizePriceTable(i);
+                }
+            }
+            this.sizeGroups.splice(index, 1);
+            this.handleProgressChange(false);
+        },
+        templateCategoryApprovals: {},
+        categoryMismatch(template) {
+            return Boolean(this.categoryId && template?.category_id && String(template.category_id) !== String(this.categoryId));
+        },
+        templateApprovalKey(scope, template) {
+            return `${scope}:${this.categoryId}:${template.id}:${template.category_id}`;
+        },
+        templateCategoryMessage(template) {
+            return `${template.name || template.section_title}: ${template.category_label || 'Different category'}`;
+        },
+        confirmation: {title: '', message: '', details: [], confirmLabel: 'Proceed', onConfirm: null, onCancel: null},
+        openConfirmation({title, message, details = [], confirmLabel = 'Proceed', onConfirm, onCancel = null}) {
+            if (this.$refs.adminConfirmationDialog.open) return;
+            this.confirmation = {title, message, details, confirmLabel, onConfirm, onCancel};
+            this.$refs.adminConfirmationDialog.showModal();
+            this.$nextTick(() => this.$refs.adminConfirmationCancel?.focus());
+        },
+        resolveConfirmation(accepted) {
+            if (!this.$refs.adminConfirmationDialog.open) return;
+            const callback = accepted ? this.confirmation.onConfirm : this.confirmation.onCancel;
+            this.$refs.adminConfirmationDialog.close();
+            this.confirmation = {title: '', message: '', details: [], confirmLabel: 'Proceed', onConfirm: null, onCancel: null};
+            if (callback) callback();
+        },
+        confirmTemplateCategory(template, scope, onConfirm) {
+            const key = this.templateApprovalKey(scope, template);
+            if (!this.categoryMismatch(template) || this.templateCategoryApprovals[key]) {
+                onConfirm();
+                return;
+            }
+            this.openConfirmation({
+                title: 'Category mismatch',
+                message: 'This template belongs to a different category. Do you want to proceed with this selection?',
+                details: [
+                    {label: 'Product category', value: this.selectedCategoryName?.() || this.categoryName || this.categoryId},
+                    {label: 'Selected template', value: template.name || template.section_title},
+                    {label: 'Selected template category', value: template.category_label || 'Different category'},
+                ],
+                onConfirm: () => { this.templateCategoryApprovals[key] = true; onConfirm(); },
+            });
+        },
+        pendingTemplateCategoryMismatches() {
+            return [
+                ...this.personalizationTemplateIds.map(id => ({scope: 'individual', template: this.personalizationTemplateById(id)})),
+                ...this.artworkTemplateIds.map(id => ({scope: 'artwork', template: this.personalizationTemplateById(id)})),
+            ].filter(({scope, template}) => this.categoryMismatch(template) && !this.templateCategoryApprovals[this.templateApprovalKey(scope, template)]);
+        },
+        submitProductForm(event) {
+            const missing = this.missingSizePriceScopes();
+            if (missing.main || missing.tables.length) {
+                event.preventDefault();
+                if (missing.tables.length && !missing.main) this.activeSizePriceEditor = missing.tables[0].client_key;
+                this.goToStep('pricing');
+                window.alert('A price table refers to a size or category that is no longer assigned. Choose an available scope, explicitly use all sizes for the main table, or remove the affected additional table before saving.');
+                return;
+            }
+            const mismatches = this.pendingTemplateCategoryMismatches();
+            if (mismatches.length) {
+                event.preventDefault();
+                const form = event.currentTarget || event.target;
+                const submitter = event.submitter;
+                this.openConfirmation({
+                    title: 'Category mismatch',
+                    message: 'The listed templates belong to a different category. Do you want to proceed and save this product?',
+                    details: [
+                        {label: 'Product category', value: this.selectedCategoryName?.() || this.categoryName || this.categoryId},
+                        ...mismatches.map(({scope, template}) => ({label: scope === 'artwork' ? 'Artwork & Design' : 'Item Personalisation', value: this.templateCategoryMessage(template)})),
+                    ],
+                    confirmLabel: 'Proceed & save',
+                    onConfirm: () => {
+                        mismatches.forEach(({scope, template}) => { this.templateCategoryApprovals[this.templateApprovalKey(scope, template)] = true; });
+                        this.$nextTick(() => submitter ? form.requestSubmit(submitter) : form.requestSubmit());
+                    },
+                    onCancel: () => {
+                        const section = mismatches[0].scope === 'artwork' ? 'artwork' : 'item-personalization';
+                        this.$nextTick(() => document.getElementById(section)?.scrollIntoView({behavior: 'smooth', block: 'center'}));
+                    },
+                });
+                return;
+            }
+            this.syncProductImageInput();
+            this.$refs.sizePricePayload.value = this.sizePricePayload();
         },
         hasUnusedSizePriceOption() {
             return this.availableSizePriceOptions().some(option => option.key !== this.mainPriceScopeKey && !this.sizePriceTables.some(table => table.key === option.key));
@@ -826,16 +946,59 @@ window.adminProductFormFabric = function (initial = {}) {
         },
         personalizationTemplateIds: (initial.personalizationTemplateIds || []).map(String),
         personalizationTemplates: Array.isArray(initial.personalizationTemplates) ? initial.personalizationTemplates : [],
+        artworkTemplateIds: (initial.artworkTemplateIds || (initial.artworkTemplateId ? [initial.artworkTemplateId] : [])).map(String),
+        personalizationPickerScope: 'individual',
         personalizationPickerOpen: false,
         personalizationPickerSearch: '',
         personalizationPickerCategoryId: '',
         personalizationTemplateById(id) {
             return this.personalizationTemplates.find(template => String(template.id) === String(id));
         },
+        selectedArtworkTemplates() {
+            return this.artworkTemplateIds.map(id=>this.personalizationTemplateById(id) || {id,name:'Artwork template',artwork_available:false,artwork_fields:[]});
+        },
+        hasUsableArtworkTemplate() {
+            return this.selectedArtworkTemplates().some(template=>template.artwork_available);
+        },
+        isStepComplete(stepId) {
+            return (stepId === 'artwork' && this.hasUsableArtworkTemplate()) || baseIsStepComplete.call(this, stepId);
+        },
+        pickerTemplates() {
+            if (this.personalizationPickerScope !== 'artwork') return this.personalizationTemplates;
+            return this.personalizationTemplates.map(template => ({...template,
+                fields: (template.artwork_fields || []).map(field => `${field.label} · ${field.type_label}`),
+                available: template.artwork_available,
+                status: template.artwork_status,
+            }));
+        },
+        pickerTemplateSelected(id) {
+            return this.personalizationPickerScope === 'artwork'
+                ? this.artworkTemplateIds.includes(String(id)) : this.isPersonalizationTemplateSelected(id);
+        },
+        pickerSelectionCount() {
+            return this.personalizationPickerScope === 'artwork' ? this.artworkTemplateIds.length : this.personalizationTemplateIds.length;
+        },
+        pickerSelectionLimitReached() {
+            return this.pickerSelectionCount() >= 10;
+        },
+        selectPickerTemplate(template) {
+            if (this.personalizationPickerScope !== 'artwork') return this.addPersonalizationTemplate(template);
+            if (!this.personalizationTemplateById(template?.id)?.artwork_available || this.pickerTemplateSelected(template.id) || this.pickerSelectionLimitReached()) return;
+            this.confirmTemplateCategory(template, 'artwork', () => {
+                this.artworkTemplateIds.push(String(template.id));
+                this.handleProgressChange(false);
+            });
+        },
+        removeArtworkTemplate(id) {
+            const template = this.personalizationTemplateById(id);
+            if (template) delete this.templateCategoryApprovals[this.templateApprovalKey('artwork', template)];
+            this.artworkTemplateIds = this.artworkTemplateIds.filter(value=>value !== String(id));
+            this.handleProgressChange(false);
+        },
         filteredPersonalizationTemplates() {
             const query = String(this.personalizationPickerSearch || '').trim().toLowerCase();
             const category = String(this.personalizationPickerCategoryId || '');
-            return this.personalizationTemplates.filter(template =>
+            return this.pickerTemplates().filter(template =>
                 (!category || String(template.category_id) === category) &&
                 (!query || [template.name, template.section_title, template.category_label, ...(template.fields || [])]
                     .some(text => String(text || '').toLowerCase().includes(query)))
@@ -846,14 +1009,15 @@ window.adminProductFormFabric = function (initial = {}) {
         },
         personalizationPickerCategories() {
             const categories = new Map();
-            this.personalizationTemplates.forEach(template => {
+            this.pickerTemplates().forEach(template => {
                 if (template.category_id && !categories.has(String(template.category_id))) {
                     categories.set(String(template.category_id), template.category_label);
                 }
             });
             return [...categories].map(([id, label]) => ({id, label})).sort((a, b) => a.label.localeCompare(b.label));
         },
-        openPersonalizationPicker() {
+        openPersonalizationPicker(scope = 'individual') {
+            this.personalizationPickerScope = scope;
             this.personalizationPickerSearch = '';
             this.personalizationPickerCategoryId = String(this.categoryId || '');
             this.personalizationPickerOpen = true;
@@ -866,18 +1030,24 @@ window.adminProductFormFabric = function (initial = {}) {
         addPersonalizationTemplate(template) {
             if (!template?.available || this.isPersonalizationTemplateSelected(template.id)
                 || this.personalizationTemplateIds.length >= 10) return;
-            this.personalizationTemplateIds.push(String(template.id));
-            this.rosterEnabled = true;
-            this.handleProgressChange(false);
+            this.confirmTemplateCategory(template, 'individual', () => {
+                this.personalizationTemplateIds.push(String(template.id));
+                this.rosterEnabled = true;
+                this.handleProgressChange(false);
+            });
         },
         removePersonalizationTemplate(id) {
+            const template = this.personalizationTemplateById(id);
+            if (template) delete this.templateCategoryApprovals[this.templateApprovalKey('individual', template)];
             this.personalizationTemplateIds = this.personalizationTemplateIds.filter(value => value !== String(id));
             this.rosterEnabled = this.personalizationTemplateIds.length > 0;
             this.handleProgressChange(false);
         },
-        // Only templates from the product's selected last-level category can be assigned.
+        // Cross-category templates are allowed after explicit confirmation.
         selectCategory(id, label = '') {
-            this.categoryId = id === '' || id === null ? '' : String(id);
+            const next = id === '' || id === null ? '' : String(id);
+            if (String(this.categoryId || '') !== next) this.templateCategoryApprovals = {};
+            this.categoryId = next;
             this.categoryName = label || this.selectedCategoryName();
             this.closeCategoryDropdown();
             this.handleProgressChange();
@@ -900,17 +1070,23 @@ window.adminProductFormFabric = function (initial = {}) {
                 return baseConfirmNewFeature.call(this);
             }
         },
+        sizePickerContexts() {
+            // Use the registry's size-enabled sections, and actual available groups
+            // instead of inferring a section from unrelated product option choices.
+            const contexts = new Map((this.customizationTypeGroups || [])
+                .filter(group => group.size_options_enabled !== false)
+                .map(group => [String(group.key || group.types?.[0]?.group || ''), group.label])
+                .filter(([key]) => key));
+            (this.sizeOptionGroups || []).forEach(group => {
+                const key = String(group.customization_group || '');
+                if (key && !contexts.has(key)) contexts.set(key, group.customization_group_label || key);
+            });
+            return [...contexts].map(([key, label]) => ({key, label}));
+        },
         openSizeGroupPicker(preferredContext = '') {
             const explicitContext = String(preferredContext || '').trim();
-            if (!explicitContext && baseOpenSizeGroupPicker) {
-                return baseOpenSizeGroupPicker.call(this);
-            }
-
             this.sizeGroupPickerSearch = '';
-            const validContexts = new Set((this.customizationTypeGroups || [])
-                .map(group => String(group.key || group.types?.[0]?.group || '').trim())
-                .filter(Boolean));
-            this.sizeGroupPickerContext = validContexts.has(explicitContext) ? explicitContext : '';
+            this.sizeGroupPickerContext = explicitContext && (this.sizeOptionGroups || []).some(group => String(group.customization_group || '') === explicitContext) ? explicitContext : '';
             this.sizeGroupPickerOpen = true;
             document.documentElement.classList.add('overflow-hidden');
         },
@@ -1408,7 +1584,7 @@ window.productFaqSelector = function (initial = {}) {
 @endonce
 
 
-<form method="POST" enctype="multipart/form-data" action="{{ $isEdit ? route('admin.products.update', $product) : route('admin.products.store') }}" class="np-product-form{{ $isEdit ? '' : ' np-product-form--compact' }}" data-validation-errors='@json($validationErrorMessages)' data-validation-field-aliases='@json($validationFieldAliases)' x-data="adminProductFormFabric(@js($initial))" x-init="init()" @submit="syncProductImageInput(); $refs.sizePricePayload.value = sizePricePayload()" @dragover.window="preventFileDropNavigation($event)" @drop.window="preventFileDropNavigation($event)" @input.debounce.300ms="handleProgressChange(false)" @change.debounce.300ms="handleProgressChange(false)" @admin-rich-editor-updated.window="if ($event.detail.name === 'description_html') { descriptionHtml = $event.detail.value; } handleProgressChange(false);">
+<form method="POST" enctype="multipart/form-data" action="{{ $isEdit ? route('admin.products.update', $product) : route('admin.products.store') }}" class="np-product-form{{ $isEdit ? '' : ' np-product-form--compact' }}" data-validation-errors='@json($validationErrorMessages)' data-validation-field-aliases='@json($validationFieldAliases)' x-data="adminProductFormFabric(@js($initial))" x-init="init()" @submit="submitProductForm($event)" @dragover.window="preventFileDropNavigation($event)" @drop.window="preventFileDropNavigation($event)" @input.debounce.300ms="handleProgressChange(false)" @change.debounce.300ms="handleProgressChange(false)" @admin-rich-editor-updated.window="if ($event.detail.name === 'description_html') { descriptionHtml = $event.detail.value; } handleProgressChange(false);">
     @csrf
     @if($isEdit) @method('PUT') @endif
 
@@ -1789,6 +1965,9 @@ Lead Time:"></div>
                     <label class="admin-label">Pricing applies to
                         <select class="admin-input" x-model="mainPriceScopeKey">
                             <option value="">All sizes / unassigned</option>
+                            <template x-if="mainPriceScopeKey && !availableSizePriceOptions().some(option => option.key === mainPriceScopeKey)">
+                                <option :value="mainPriceScopeKey" x-text="`${mainPriceScopeLabel || mainPriceScopeKey} (not assigned)`"></option>
+                            </template>
                             <template x-for="option in availableSizePriceOptions()" :key="option.key">
                                 <option :value="option.key" :disabled="sizePriceTables.some(table => table.key === option.key)" x-text="option.label"></option>
                             </template>
@@ -1890,6 +2069,7 @@ Lead Time:"></div>
                     </div>
 
                     <div class="grid gap-3">
+                        <input type="hidden" name="size_groups_present" value="1">
                         <div class="np-option-tiles">
                             <article><span class="np-option-tiles__icon amber">✎</span><div><strong>Sizes &amp; Quantities</strong><small>Define available sizes and quantity rules.</small></div><button type="button" class="np-secondary-button" @click="openSizeGroupPicker()">＋ Add size option</button></article>
                         </div>
@@ -1971,7 +2151,10 @@ Lead Time:"></div>
                         @endforeach
                     </div>
                 </div>
-                <div class="grid gap-5 lg:grid-cols-[minmax(0,1fr)_minmax(280px,.7fr)]"><div class="np-field-stack"><div class="grid gap-4 sm:grid-cols-2"><label class="flex items-center gap-3 rounded-2xl border border-slate-200 p-4"><input type="hidden" name="artwork_upload_enabled" :value="artworkUploadEnabled ? 1 : 0"><input type="checkbox" x-model="artworkUploadEnabled"><span><strong class="block text-sm">Show artwork upload step</strong><small class="text-xs text-slate-500">The section disappears when disabled.</small></span></label><label class="flex items-center gap-3 rounded-2xl border border-slate-200 p-4" :class="!artworkUploadEnabled && 'opacity-50'"><input type="hidden" name="artwork_upload_required" :value="artworkUploadRequired ? 1 : 0"><input type="checkbox" x-model="artworkUploadRequired" :disabled="!artworkUploadEnabled"><span><strong class="block text-sm">Artwork is required</strong><small class="text-xs text-slate-500">At least one file must be selected.</small></span></label></div><div x-show="artworkUploadEnabled" class="grid gap-4 sm:grid-cols-2"><label class="admin-label np-emphasis-label sm:col-span-2">Section title<input class="admin-input" name="artwork_upload_title" x-model="artworkUploadTitle" maxlength="180"></label><label class="admin-label np-emphasis-label sm:col-span-2">Upload instructions<textarea class="admin-textarea np-textarea-sm" name="artwork_upload_description" x-model="artworkUploadDescription" maxlength="3000"></textarea></label><label class="admin-label np-emphasis-label">Accepted extensions<input class="admin-input font-mono" name="artwork_upload_accepted_types" x-model="artworkUploadAcceptedTypes" placeholder="pdf,ai,png,jpg,jpeg,eps"></label><label class="admin-label">Maximum file size (MB)<input class="admin-input" type="number" min="1" max="25" name="artwork_upload_max_file_size_mb" x-model.number="artworkUploadMaxFileSizeMb"></label><label class="admin-label sm:col-span-2">Maximum files<input class="admin-input" type="number" min="1" max="12" name="artwork_upload_max_files" x-model.number="artworkUploadMaxFiles"></label></div></div><div x-show="artworkUploadEnabled" class="np-artwork-preview"><span>☁</span><strong>Upload area will appear on product page</strong><small>Drag &amp; drop or click to upload</small></div></div>
+                <input type="hidden" name="artwork_template_ids_present" value="1">
+                <template x-for="id in artworkTemplateIds" :key="id"><input type="hidden" name="artwork_template_ids[]" :value="id"></template>
+                @include('admin.products.partials._artwork-template-selection')
+                <div x-show="!hasUsableArtworkTemplate()" x-cloak data-legacy-artwork-settings class="grid gap-5 lg:grid-cols-[minmax(0,1fr)_minmax(280px,.7fr)]"><div class="np-field-stack"><div class="grid gap-4 sm:grid-cols-2"><label class="flex items-center gap-3 rounded-2xl border border-slate-200 p-4"><input type="hidden" name="artwork_upload_enabled" :value="artworkUploadEnabled ? 1 : 0"><input type="checkbox" x-model="artworkUploadEnabled"><span><strong class="block text-sm">Show artwork upload step</strong><small class="text-xs text-slate-500">The section disappears when disabled.</small></span></label><label class="flex items-center gap-3 rounded-2xl border border-slate-200 p-4" :class="!artworkUploadEnabled && 'opacity-50'"><input type="hidden" name="artwork_upload_required" :value="artworkUploadRequired ? 1 : 0"><input type="checkbox" x-model="artworkUploadRequired" :disabled="!artworkUploadEnabled"><span><strong class="block text-sm">Artwork is required</strong><small class="text-xs text-slate-500">At least one file must be selected.</small></span></label></div><div x-show="artworkUploadEnabled" class="grid gap-4 sm:grid-cols-2"><label class="admin-label np-emphasis-label sm:col-span-2">Section title<input class="admin-input" name="artwork_upload_title" x-model="artworkUploadTitle" maxlength="180"></label><label class="admin-label np-emphasis-label sm:col-span-2">Upload instructions<textarea class="admin-textarea np-textarea-sm" name="artwork_upload_description" x-model="artworkUploadDescription" maxlength="3000"></textarea></label><label class="admin-label np-emphasis-label">Accepted extensions<input class="admin-input font-mono" name="artwork_upload_accepted_types" x-model="artworkUploadAcceptedTypes" placeholder="pdf,ai,png,jpg,jpeg,eps"></label><label class="admin-label">Maximum file size (MB)<input class="admin-input" type="number" min="1" max="25" name="artwork_upload_max_file_size_mb" x-model.number="artworkUploadMaxFileSizeMb"></label><label class="admin-label sm:col-span-2">Maximum files<input class="admin-input" type="number" min="1" max="12" name="artwork_upload_max_files" x-model.number="artworkUploadMaxFiles"></label></div></div><div x-show="artworkUploadEnabled" class="np-artwork-preview"><span>☁</span><strong>Upload area will appear on product page</strong><small>Drag &amp; drop or click to upload</small></div></div>
                 @if(auth('admin')->user()?->canAdmin('media.view'))
                     <x-admin.existing-designs :product="$product" />
                 @else
@@ -2697,8 +2880,8 @@ Lead Time:"></div>
                 <div class="grid gap-3 border-b border-slate-200 p-4 sm:grid-cols-[220px_minmax(0,1fr)] sm:px-7">
                     <select class="admin-input mt-0" x-model="sizeGroupPickerContext">
                         <option value="">All clothing sections</option>
-                        <template x-for="group in customizationTypeGroups" :key="group.label">
-                            <option :value="group.key || (group.types[0] && group.types[0].group) || ''" x-text="group.label"></option>
+                        <template x-for="group in sizePickerContexts()" :key="group.key">
+                            <option :value="group.key" x-text="group.label"></option>
                         </template>
                     </select>
                     <input class="admin-input mt-0" x-model="sizeGroupPickerSearch" placeholder="Search by group, type, or size">
@@ -2725,9 +2908,10 @@ Lead Time:"></div>
                     </div>
 
                     <div x-show="filteredSizeOptionGroups().length === 0" class="rounded-2xl border-2 border-dashed border-slate-200 p-10 text-center">
-                        <p class="font-black text-brand-ink">No size option is available.</p>
-                        <p class="mt-2 text-sm text-slate-500">Create one under Master Data → the required clothing section → Size Options first.</p>
-                        <a href="{{ route('admin.size-option-groups.index', ['customization' => 'jersey']) }}" class="btn btn-white mt-5">Open Size Options</a>
+                        <p class="font-black text-brand-ink" x-text="sizeOptionGroups.length ? 'No size options match the selected section or search.' : 'No active size options are available.'"></p>
+                        <p class="mt-2 text-sm text-slate-500" x-show="!sizeOptionGroups.length">Create an active size group with at least one active size under Master Data → Size Options.</p>
+                        <button type="button" class="btn btn-white mt-5" x-show="sizeGroupPickerContext || sizeGroupPickerSearch" @click="sizeGroupPickerContext = ''; sizeGroupPickerSearch = ''">Show all size options</button>
+                        <a href="{{ route('admin.size-option-groups.index') }}" :href="@js(route('admin.size-option-groups.index')) + '?customization=' + encodeURIComponent(sizeGroupPickerContext || sizePickerContexts()[0]?.key || '')" class="btn btn-white mt-5" target="_blank" rel="noopener">Open Size Options</a>
                     </div>
                 </div>
 
@@ -2740,16 +2924,16 @@ Lead Time:"></div>
         {{-- Reuse the Add Size Option modal presentation for Master Data personalization. --}}
         <div x-cloak x-show="personalizationPickerOpen" x-transition.opacity
             class="np-personalization-template-modal fixed inset-0 z-[100] flex items-center justify-center bg-slate-950/55 p-4"
-            @keydown.escape.window="closePersonalizationPicker()" role="presentation">
+            @keydown.escape.window="if (!$refs.adminConfirmationDialog?.open) closePersonalizationPicker()" role="presentation">
             <div role="dialog" aria-modal="true" aria-labelledby="personalization-picker-title"
                 class="flex max-h-[88vh] w-full max-w-5xl flex-col overflow-hidden bg-white shadow-2xl"
                 style="border-radius: 20px;"
-                @click.outside="if (!$event.target.closest('.np-personalization-template-category-menu')) closePersonalizationPicker()">
+                @click.outside="if (!$refs.adminConfirmationDialog?.open && !$event.target.closest('.np-personalization-template-category-menu, [data-admin-confirmation]')) closePersonalizationPicker()">
                 <div class="flex items-start justify-between gap-4 border-b border-slate-200 px-5 py-5 sm:px-7">
                     <div>
                         <p class="text-[10px] font-black uppercase tracking-[.14em] text-brand-blue">Master Data</p>
-                        <h3 id="personalization-picker-title" class="mt-1 text-xl font-black text-brand-ink">Add Personalization Template</h3>
-                        <p class="mt-2 text-sm text-slate-500">Choose the templates customers can complete for this product.</p>
+                        <h3 id="personalization-picker-title" class="mt-1 text-xl font-black text-brand-ink"><span x-show="personalizationPickerScope === 'individual'">Add Personalization Template</span><span x-show="personalizationPickerScope === 'artwork'">Choose Artwork &amp; Design Template</span></h3>
+                        <p class="mt-2 text-sm text-slate-500"><span x-show="personalizationPickerScope === 'individual'">Choose the templates customers can complete for this product.</span><span x-show="personalizationPickerScope === 'artwork'">Choose the templates for shared artwork fields.</span></p>
                     </div>
                     <button type="button" class="grid h-10 w-10 place-items-center rounded-full border border-slate-200 text-xl text-slate-500"
                         @click="closePersonalizationPicker()" aria-label="Close">×</button>
@@ -2804,7 +2988,7 @@ Lead Time:"></div>
                         </template>
                     </div>
                     <input class="admin-input mt-0" type="search" x-model="personalizationPickerSearch"
-                        placeholder="Search by template, section title, or field" aria-label="Search personalization templates">
+                        placeholder="Search by template, section title, or field" aria-label="Search templates">
                 </div>
 
                 <div class="min-h-0 flex-1 overflow-y-auto p-4 sm:p-7">
@@ -2813,8 +2997,8 @@ Lead Time:"></div>
                             <article class="flex flex-col rounded-2xl border border-slate-200 p-4">
                                 <div class="flex items-start justify-between gap-3">
                                     <div class="min-w-0">
-                                        <h4 class="font-black text-brand-ink" x-text="template.section_title"></h4>
-                                        <p class="mt-1 text-xs font-bold text-brand-blue" x-text="template.name"></p>
+                                        <h4 class="font-black text-brand-ink" x-text="personalizationPickerScope === 'artwork' ? template.name : template.section_title"></h4>
+                                        <p class="mt-1 text-xs font-bold text-brand-blue" x-show="personalizationPickerScope === 'individual'" x-text="template.name"></p>
                                     </div>
                                     <span class="rounded-full px-2 py-1 text-[10px] font-black"
                                         :class="template.available ? 'bg-emerald-50 text-emerald-700' : 'bg-slate-100 text-slate-600'"
@@ -2827,9 +3011,9 @@ Lead Time:"></div>
                                     </template>
                                 </div>
                                 <button type="button" class="btn btn-white mt-4 w-full"
-                                    :disabled="!template.available || isPersonalizationTemplateSelected(template.id) || personalizationTemplateIds.length >= 10"
-                                    @click="addPersonalizationTemplate(template)"
-                                    x-text="!template.available ? 'Not available' : isPersonalizationTemplateSelected(template.id) ? 'Already selected' : 'Add template'"></button>
+                                    :disabled="!template.available || pickerTemplateSelected(template.id) || pickerSelectionLimitReached()"
+                                    @click="selectPickerTemplate(template)"
+                                    x-text="!template.available ? 'Not available' : pickerTemplateSelected(template.id) ? 'Already selected' : 'Add template'"></button>
                             </article>
                         </template>
                     </div>
@@ -2843,11 +3027,13 @@ Lead Time:"></div>
                     </div>
                 </div>
                 <div class="flex items-center justify-between gap-4 border-t border-slate-200 bg-slate-50 p-4 sm:px-7">
-                    <span class="text-xs text-slate-500" x-text="`${personalizationTemplateIds.length} of 10 selected`"></span>
+                    <span class="text-xs text-slate-500" x-text="`${pickerSelectionCount()} of 10 selected`"></span>
                     <button type="button" class="btn btn-white" @click="closePersonalizationPicker()">Done</button>
                 </div>
             </div>
         </div>
+
+    <x-admin.confirmation-dialog />
 
     @if($errors->any())
         <script>

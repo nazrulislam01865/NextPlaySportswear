@@ -1,5 +1,5 @@
-@once
-<link rel="stylesheet" href="{{ asset('assets/personalization-color-options-20261027.css') }}?v=1">
+@once('personalization-preview-styles')
+<link rel="stylesheet" href="{{ asset('assets/personalization-color-options-20261027.css') }}?v=3">
 @endonce
 @props(['heading', 'eyebrow', 'description' => null, 'step' => null, 'template' => null])
 <div class="pt-page">

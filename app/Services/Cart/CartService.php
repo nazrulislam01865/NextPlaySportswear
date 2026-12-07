@@ -1257,6 +1257,7 @@ class CartService
                 'mime_type' => Str::limit((string) ($file['mime_type'] ?? 'application/octet-stream'), 120, ''),
                 'purpose' => ($file['purpose'] ?? 'artwork') === 'reference' ? 'reference' : 'artwork',
                 ...(!empty($file['gallery_design_id']) ? ['gallery_design_id'=>(int) $file['gallery_design_id']] : []),
+                ...(!empty($file['artwork_field_key']) ? ['artwork_field_key' => (string) $file['artwork_field_key'], 'artwork_template_id' => (int) $file['artwork_template_id'], 'artwork_field_label' => (string) ($file['artwork_field_label'] ?? $file['artwork_field_key'])] : []),
             ])
             ->take(12)
             ->values();
@@ -1270,6 +1271,12 @@ class CartService
             ]);
         }
 
+        // On cart refresh, retain the saved field snapshot rather than reinterpret old values against a changed template.
+        if (!isset($payload['configuration_json']) && isset($rawConfiguration['shared_artwork'])) {
+            $configuration['shared_artwork'] = $rawConfiguration['shared_artwork'];
+        } elseif (isset($payload['configuration_json'], $product['artwork_template']) && data_get($configuration, 'artwork_help.mode') !== 'help') {
+            $configuration['shared_artwork'] = \App\Support\ArtworkFieldSettings::snapshot($product['artwork_template'], (array) ($rawConfiguration['shared_artwork_values'] ?? []), $artworkFiles->all());
+        }
         $personalizationFiles = collect((array) ($payload['personalization_files'] ?? []))
             ->filter(fn ($file) => is_array($file) && str_starts_with((string) ($file['path'] ?? ''), 'customer-personalization/'))
             ->take(20)->values()->all();
@@ -1855,7 +1862,7 @@ class CartService
             ...($sizePricing['mixed'] ? ['size_price_mixed' => true] : []),
             ...($sizePricing['missing_size'] ? ['size_price_missing_size' => true] : []),
             'artwork_help' => [
-                'mode' => $helpMode ? 'help' : 'upload',
+                'mode' => $helpMode ? 'help' : (($raw['artwork_mode'] ?? data_get($raw, 'artwork_help.mode')) === 'existing' ? 'existing' : 'upload'),
                 'notes' => $helpMode ? Str::limit(trim((string) ($raw['artwork_help_notes'] ?? data_get($raw, 'artwork_help.notes', ''))), 500, '') : '',
                 'pantone' => $chosen['pantone'],
                 'style' => $chosen['style'],
@@ -1906,6 +1913,11 @@ class CartService
             abort(422, 'Too many custom artwork files were uploaded.');
         }
 
+        if (!$helpRequested && !empty($product['artwork_template'])) {
+            foreach ($product['artwork_template']['fields'] as $field) {
+                if ($field['required'] ?? false) abort_unless(filled(\App\Support\ArtworkFieldSettings::savedValue($product['artwork_template'], $field, (array) ($configuration['shared_artwork'] ?? []))), 422, 'Complete '.$field['label'].'.');
+            }
+        }
         $rosterSettings = ProductRoster::settings($product);
         if ($rosterSettings['enabled'] ?? false) {
             if (! ($rosterSettings['optional'] ?? true)) {

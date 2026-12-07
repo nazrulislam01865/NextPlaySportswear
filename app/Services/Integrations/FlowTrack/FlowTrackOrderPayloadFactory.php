@@ -159,6 +159,7 @@ final class FlowTrackOrderPayloadFactory
                     'mime_type' => (string) ($file['mime_type'] ?? 'application/octet-stream'),
                     'purpose' => ($file['purpose'] ?? 'artwork') === 'reference' ? 'reference' : 'artwork',
                     'checksum_sha256' => $checksum,
+                    ...(!empty($file['artwork_field_key']) ? ['artwork_field_key' => $file['artwork_field_key'], 'artwork_template_id' => $file['artwork_template_id'], 'artwork_field_label' => $file['artwork_field_label'] ?? $file['artwork_field_key']] : []),
                 ];
             })
             ->all();

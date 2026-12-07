@@ -33,7 +33,7 @@ $expect(str_contains($builder, 'activeCustomizerStep: 1'), 'Configurator owns on
 $expect(str_contains($builder, 'startCustomizing()'), 'Configurator exposes the hero-to-builder transition without a second state object.');
 
 $stepSources = $builder.$stepper;
-foreach (['Price & Fabric', 'Sizes & Quantities', 'Player Names & Numbers', 'Upload Artwork', 'Production & Shipping', 'Review & Add to Cart'] as $label) {
+foreach (['Price & Fabric', 'Size & Quantity', 'Player Names & Numbers', 'Upload Artwork', 'Production & Shipping', 'Review & Add to Cart'] as $label) {
     $expect(str_contains($stepSources, $label), "Six-step configurator includes {$label}.");
 }
 

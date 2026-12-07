@@ -586,6 +586,8 @@ Route::middleware(['not.admin', 'auth:web', 'customer', 'verified'])->prefix('ac
     Route::get('/orders', [\App\Http\Controllers\Storefront\Account\OrderCenterController::class, 'dashboard'])->name('orders.dashboard');
     Route::get('/orders/history', [\App\Http\Controllers\Storefront\Account\OrderCenterController::class, 'index'])->name('orders.index');
     Route::get('/orders/{order}', [\App\Http\Controllers\Storefront\Account\OrderCenterController::class, 'show'])->name('orders.show');
+    Route::get('/orders/{order}/items/{orderItem}/files/{kind}/{fileIndex}', [\App\Http\Controllers\Storefront\Account\OrderCenterController::class, 'configurationFile'])
+        ->whereIn('kind', ['artwork', 'personalisation'])->whereNumber('fileIndex')->name('orders.configuration-file');
     Route::get('/orders/{order}/pay', [\App\Http\Controllers\Storefront\Account\OrderCenterController::class, 'pay'])->name('orders.pay');
     Route::post('/orders/{order}/pay', [\App\Http\Controllers\Storefront\Account\OrderCenterController::class, 'storePayment'])->middleware('throttle:5,1')->name('orders.pay.store');
     Route::get('/orders/{order}/retry-payment', [\App\Http\Controllers\Storefront\Account\OrderCenterController::class, 'retry'])->name('orders.payment.retry');

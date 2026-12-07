@@ -9,11 +9,44 @@ use Illuminate\Validation\ValidationException;
 /** Private, per-item personalization uploads. Never accept paths from client JSON. */
 class PersonalizationUploadService
 {
-    public function prepare(Request $request, array $product, array $existing = []): array
+    public function prepare(Request $request, array $product, array $existing = [], ?array $existingRows = null): array
     {
         $config = json_decode((string) $request->input('configuration_json', '{}'), true);
         $config = is_array($config) ? $config : [];
+        // Optional individual details must not submit stale names or private files.
+        if (data_get($product, 'roster.optional', false) && array_key_exists('roster_enabled', $config)
+            && !filter_var($config['roster_enabled'], FILTER_VALIDATE_BOOL)) {
+            $config['roster'] = [];
+            $config['roster_same_for_all'] = false;
+            $config['roster_section_same_for_all'] = [];
+            return ['configuration_json' => json_encode($config, JSON_THROW_ON_ERROR), 'files' => [], 'new_paths' => []];
+        }
         $rows = array_values((array) ($config['roster'] ?? []));
+        // Existing files are indexed by the old cart row. Remap by size and
+        // occurrence before retaining; inserting an earlier size must never
+        // attach a file to a different individual item.
+        if ($existingRows !== null) {
+            $identities = static function (array $items): array {
+                $counts = [];
+                $keys = [];
+                foreach (array_values($items) as $index => $item) {
+                    $size = (string) ($item['size_key'] ?? 'item');
+                    $counts[$size] = ($counts[$size] ?? 0) + 1;
+                    $keys[$index] = $size.':'.$counts[$size];
+                }
+                return $keys;
+            };
+            $previous = $identities($existingRows);
+            $next = array_flip($identities($rows));
+            $existing = array_values(array_filter(array_map(static function ($file) use ($previous, $next) {
+                $row = (int) ($file['row'] ?? -1);
+                if ($row === -1) return $file;
+                $identity = $previous[$row] ?? null;
+                if ($identity === null || !isset($next[$identity])) return null;
+                $file['row'] = $next[$identity];
+                return $file;
+            }, $existing)));
+        }
         $fields = collect((array) data_get($product, 'roster.fields', []))
             ->filter(fn ($f) => is_array($f) && ($f['enabled'] ?? true))
             ->keyBy('key');

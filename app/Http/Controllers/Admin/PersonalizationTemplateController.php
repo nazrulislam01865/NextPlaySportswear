@@ -7,6 +7,7 @@ use App\Models\Category;
 use App\Models\PersonalizationTemplate;
 use App\Models\ArtworkPreference;
 use App\Services\Storefront\ProductCatalogCacheService;
+use App\Support\ArtworkFieldSettings;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
 use Illuminate\Support\Str;
@@ -28,12 +29,13 @@ class PersonalizationTemplateController extends Controller
             'status' => ['nullable', Rule::in(['active', 'inactive', 'draft'])],
         ]);
         $query = PersonalizationTemplate::query()->with('category.ancestors')
-            ->withCount('products')->latest('id');
+            ->withCount(['products', 'artworkProducts'])->latest('id');
         if ($term = trim((string) ($filters['q'] ?? ''))) {
             $escaped = str_replace(['%', '_'], ['\\%', '\\_'], $term);
             $query->where(fn ($q) => $q->where('name', 'like', '%'.$escaped.'%')
                 ->orWhere('section_title', 'like', '%'.$escaped.'%')
-                ->orWhere('fields', 'like', '%'.$escaped.'%'));
+                ->orWhere('fields', 'like', '%'.$escaped.'%')
+                ->orWhere('artwork_fields', 'like', '%'.$escaped.'%'));
         }
         if (! empty($filters['category'])) {
             $query->where('category_id', (int) $filters['category']);
@@ -90,11 +92,29 @@ class PersonalizationTemplateController extends Controller
         return redirect()->route('admin.personalization-templates.fields', $personalizationTemplate);
     }
 
-    public function fields(PersonalizationTemplate $personalizationTemplate): View
+    public function fields(Request $request, PersonalizationTemplate $personalizationTemplate): View
     {
+        $group = $this->fieldGroup($request);
+        $groups = [];
+        $oldPayload = old('field_groups_json', '');
+        $oldGroups = is_string($oldPayload) ? json_decode($oldPayload, true) : null;
+        foreach (PersonalizationTemplate::FIELD_GROUPS as $key => $definition) {
+            $fields = is_array($oldGroups) && array_key_exists($key, $oldGroups)
+                ? $oldGroups[$key] : $personalizationTemplate->fieldDefinitions($key);
+            if (!is_array($oldGroups) && ($key === old('field_group') || ($key === 'individual' && old('field_group') === null)) && old('fields') !== null) {
+                $fields = old('fields');
+            }
+            $groups[$key] = is_array($fields) ? array_values(array_filter($fields, 'is_array')) : [];
+        }
+        $group = old('active_field_group', $group);
+        if (!is_string($group) || !isset($groups[$group])) $group = 'individual';
         return view('admin.personalization-templates.fields', [
             'template' => $personalizationTemplate->load('category.ancestors'),
-            'existingPantones' => $this->existingPantones($personalizationTemplate),
+            'existingPantones' => $this->existingPantones(array_merge(...array_values($groups))),
+            'fieldGroup' => $group,
+            'editorFields' => $groups[$group],
+            'editorGroups' => $groups,
+            'artworkOptions' => ArtworkFieldSettings::editorOptions(),
         ]);
     }
 
@@ -126,33 +146,89 @@ class PersonalizationTemplateController extends Controller
 
     public function saveFields(Request $request, PersonalizationTemplate $personalizationTemplate): RedirectResponse
     {
-        $data = $request->validate([
-            'fields' => ['required', 'array', 'min:1', 'max:20'],
+        $group = $this->fieldGroup($request);
+        $artwork = $group === 'artwork';
+        abort_if($request->has('field_group') && $request->input('field_group') !== $group, 422);
+        if ($artwork && $request->input('field_group') === 'artwork' && $request->input('fields_ready') === '1' && ! $request->has('fields')) {
+            $request->merge(['fields' => []]);
+        }
+        if ($request->has('field_groups_json')) {
+            $request->validate(['field_groups_json' => ['required', 'string', 'max:700000']]);
+            $groups = json_decode($request->input('field_groups_json'), true);
+            if (!is_array($groups) || count($groups) !== count(PersonalizationTemplate::FIELD_GROUPS) || array_diff_key(PersonalizationTemplate::FIELD_GROUPS, $groups)) {
+                throw ValidationException::withMessages(['fields' => 'Invalid field groups. Reload the editor and try again.']);
+            }
+            $changes = [];
+            $errors = [];
+            foreach (PersonalizationTemplate::FIELD_GROUPS as $key => $definition) {
+                try {
+                    $changes[$definition['column']] = $this->normalizeFields($groups[$key], $key === 'artwork', true);
+                } catch (ValidationException $exception) {
+                    foreach ($exception->errors() as $path => $messages) $errors[$key.'.'.$path] = $messages;
+                }
+            }
+            if ($errors) throw ValidationException::withMessages($errors);
+            if (!collect($changes['fields'])->concat($changes['artwork_fields'])->contains(fn ($field) => $field['enabled'])) {
+                throw ValidationException::withMessages(['fields' => 'Enable at least one individual or artwork field.']);
+            }
+            // Validate both groups before a single write; neither group can partially save.
+            $personalizationTemplate->update($changes);
+            $this->flushIfAssigned($personalizationTemplate);
+            return redirect()->route('admin.personalization-templates.preview', $personalizationTemplate);
+        }
+        $fields = $this->normalizeFields($request->input('fields'), $artwork);
+        $personalizationTemplate->update([PersonalizationTemplate::FIELD_GROUPS[$group]['column'] => $fields]);
+        $this->flushIfAssigned($personalizationTemplate);
+        if ($artwork && ! $fields && ! $personalizationTemplate->fields) {
+            return redirect()->route('admin.personalization-templates.fields', ['personalizationTemplate' => $personalizationTemplate, 'group' => 'artwork'])->with('status', 'Artwork fields saved.');
+        }
+        return redirect()->route('admin.personalization-templates.preview', $personalizationTemplate);
+    }
+
+    private function normalizeFields(mixed $input, bool $artwork, bool $allowEmpty = false): array
+    {
+        $rules = [
+            'fields' => ($artwork || $allowEmpty) ? ['present', 'array', 'max:20'] : ['required', 'array', 'min:1', 'max:20'],
             'fields.*.key' => ['nullable', 'string', 'max:80', 'regex:/^[a-z0-9_]+$/'],
             'fields.*.label' => ['required', 'string', 'max:120'],
-            'fields.*.type' => ['required', Rule::in(['text', 'number', 'color', 'image', 'file'])],
+            'fields.*.type' => ['required', Rule::in(array_keys(PersonalizationTemplate::FIELD_TYPES))],
             'fields.*.placeholder' => ['nullable', 'string', 'max:160'],
-            'fields.*.max_length' => ['nullable', 'integer', 'min:0', 'max:250'],
+            'fields.*.max_length' => ['nullable', 'integer', 'min:0'],
             'fields.*.color_options' => ['nullable', 'string', 'max:15000'],
+            'fields.*.additional' => ['sometimes', 'boolean'],
             'fields.*.required' => ['required', 'boolean'],
             'fields.*.enabled' => ['required', 'boolean'],
-        ]);
+        ];
+        if ($artwork) {
+            $rules += [
+                'fields.*.group_label' => ['nullable', 'string', 'max:120'],
+                'fields.*.width' => ['nullable', Rule::in(array_keys(ArtworkFieldSettings::WIDTHS))],
+                'fields.*.help_text' => ['nullable', 'string', 'max:250'],
+                'fields.*.accepted_types' => ['required_if:fields.*.type,image,file', 'nullable', 'string', 'max:120'],
+                'fields.*.max_file_size_mb' => ['required_if:fields.*.type,image,file', 'nullable', 'integer', 'min:1', 'max:'.ArtworkFieldSettings::MAX_FILE_SIZE_MB],
+                'fields.*.max_files' => ['required_if:fields.*.type,image,file', 'nullable', 'integer', 'min:1', 'max:'.ArtworkFieldSettings::MAX_FILES],
+            ];
+        }
+        $data = \Illuminate\Support\Facades\Validator::make(['fields' => $input], $rules)->validate();
         $requestedIds = collect($data['fields'])->filter(fn ($field) => $field['type'] === 'color')
             ->flatMap(function ($field) {
                 $ids = json_decode((string) ($field['color_options'] ?? '[]'), true);
                 return is_array($ids) ? $ids : [];
             })->filter(fn ($id) => is_scalar($id) && ctype_digit((string) $id))
             ->map(fn ($id) => (int) $id)->unique()->values()->all();
-        $masterColors = ArtworkPreference::query()->where('type', ArtworkPreference::PANTONE)
-            ->active()->whereIn('id', $requestedIds)->get()->keyBy('id');
+        $masterColors = $requestedIds ? ArtworkPreference::query()->where('type', ArtworkPreference::PANTONE)
+            ->active()->whereIn('id', $requestedIds)->get()->keyBy('id') : collect();
         $used = [];
         $fields = [];
         foreach ($data['fields'] as $position => $field) {
-            if (in_array($field['type'], ['text', 'number'], true) && (int) ($field['max_length'] ?? 0) < 1) {
-                throw ValidationException::withMessages(['fields.'.$position.'.max_length' => 'Enter a maximum character count between 1 and 250.']);
+            if (in_array($field['type'], ['text', 'number', 'textarea'], true) && (int) ($field['max_length'] ?? 0) < 1) {
+                throw ValidationException::withMessages(['fields.'.$position.'.max_length' => 'Enter a positive whole number for the maximum character count.']);
+            }
+            if ($field['type'] === 'number' && (int) ($field['max_length'] ?? 0) > 250) {
+                throw ValidationException::withMessages(['fields.'.$position.'.max_length' => 'Enter a maximum of 250 characters for a number field.']);
             }
             $key = (string) (($field['key'] ?? '') ?: Str::slug($field['label'], '_'));
-            if ($key === '' || isset($used[$key])) {
+            if ($key === '' || strlen($key) > 80 || ! preg_match('/^[a-z0-9_]+$/', $key) || isset($used[$key])) {
                 throw ValidationException::withMessages(['fields' => 'Each field needs a distinct name and key. Please check field '.($position + 1).'.']);
             }
             $used[$key] = true;
@@ -177,25 +253,47 @@ class PersonalizationTemplateController extends Controller
                     throw ValidationException::withMessages(['fields.'.$position.'.color_options' => 'Select at least one available color.']);
                 }
             }
-            $fields[] = [
+            $definition = [
                 'key' => $key, 'label' => trim($field['label']), 'type' => $field['type'],
                 'placeholder' => trim((string) ($field['placeholder'] ?? '')),
-                'max_length' => in_array($field['type'], ['text', 'number'], true) ? (int) ($field['max_length'] ?? 60) : 0,
+                'max_length' => in_array($field['type'], ['text', 'number', 'textarea'], true) ? (int) ($field['max_length'] ?? 60) : 0,
+                'additional' => ! $artwork && ! (bool) $field['required'],
                 'required' => (bool) $field['required'], 'enabled' => (bool) $field['enabled'],
                 'color_options' => array_values($chosenColors),
             ];
+            if ($artwork) {
+                $definition += [
+                    'group_label' => trim((string) ($field['group_label'] ?? '')),
+                    'width' => $field['width'] ?? 'full',
+                    'help_text' => trim((string) ($field['help_text'] ?? '')),
+                ];
+                if (in_array($field['type'], ['file', 'image'], true)) {
+                    $defaults = ArtworkFieldSettings::defaultsFor($field['type']);
+                    $types = array_values(array_unique(array_filter(array_map(
+                        fn ($type) => strtolower(trim($type)),
+                        explode(',', (string) ($field['accepted_types'] ?? implode(',', $defaults['accepted_types'])))
+                    ), fn ($type) => $type !== '')));
+                    if (! $types || array_diff($types, ArtworkFieldSettings::typesFor($field['type']))) {
+                        throw ValidationException::withMessages(['fields.'.$position.'.accepted_types' => 'Choose at least one supported file extension for this field type.']);
+                    }
+                    $definition += [
+                        'accepted_types' => $types,
+                        'max_file_size_mb' => (int) ($field['max_file_size_mb'] ?? $defaults['max_file_size_mb']),
+                        'max_files' => (int) ($field['max_files'] ?? $defaults['max_files']),
+                    ];
+                }
+            }
+            $fields[] = $definition;
         }
-        if (! collect($fields)->contains(fn ($field) => $field['enabled'])) {
+        if (! $artwork && ! $allowEmpty && ! collect($fields)->contains(fn ($field) => $field['enabled'])) {
             throw ValidationException::withMessages(['fields' => 'Enable at least one field before continuing.']);
         }
-        $personalizationTemplate->update(['fields' => $fields]);
-        $this->flushIfAssigned($personalizationTemplate);
-        return redirect()->route('admin.personalization-templates.preview', $personalizationTemplate);
+        return $fields;
     }
 
     public function preview(PersonalizationTemplate $personalizationTemplate): View|RedirectResponse
     {
-        if (collect($personalizationTemplate->fields)->isEmpty()) {
+        if (collect($personalizationTemplate->fields)->isEmpty() && collect($personalizationTemplate->artwork_fields)->isEmpty()) {
             return redirect()->route('admin.personalization-templates.fields', $personalizationTemplate)
                 ->with('status', 'Add the customer fields before previewing.');
         }
@@ -206,8 +304,8 @@ class PersonalizationTemplateController extends Controller
 
     public function publish(PersonalizationTemplate $personalizationTemplate): RedirectResponse
     {
-        if (! collect($personalizationTemplate->fields)->contains(fn ($field) => ($field['enabled'] ?? true))) {
-            throw ValidationException::withMessages(['fields' => 'Configure at least one enabled field before publishing.']);
+        if (! collect($personalizationTemplate->fields)->concat($personalizationTemplate->artwork_fields ?? [])->contains(fn ($field) => ($field['enabled'] ?? true))) {
+            throw ValidationException::withMessages(['fields' => 'Configure at least one enabled individual or artwork field before publishing.']);
         }
         $personalizationTemplate->update(['is_published' => true]);
         $this->flushIfAssigned($personalizationTemplate);
@@ -225,7 +323,7 @@ class PersonalizationTemplateController extends Controller
 
     public function destroy(PersonalizationTemplate $personalizationTemplate): RedirectResponse
     {
-        if ($personalizationTemplate->products()->exists()) {
+        if ($personalizationTemplate->products()->exists() || $personalizationTemplate->artworkProducts()->exists()) {
             return back()->withErrors(['template' => 'This template is assigned to products. Unassign it from those products before deleting.']);
         }
         $personalizationTemplate->delete();
@@ -233,10 +331,16 @@ class PersonalizationTemplateController extends Controller
     }
 
     /** Resolve only previously chosen colors so editing retains existing choices. */
-    private function existingPantones(PersonalizationTemplate $template): array
+    private function fieldGroup(Request $request): string
     {
-        $existing = old('fields', $template->fields ?: []);
-        if (! is_array($existing)) return [];
+        $group = $request->query('group', 'individual');
+        abort_unless(is_string($group) && isset(PersonalizationTemplate::FIELD_GROUPS[$group]), 404);
+
+        return $group;
+    }
+
+    private function existingPantones(array $existing): array
+    {
         $ids = [];
         $hexes = [];
         foreach ($existing as $field) {
@@ -305,7 +409,7 @@ class PersonalizationTemplateController extends Controller
 
     private function flushIfAssigned(PersonalizationTemplate $template): void
     {
-        if ($template->products()->exists()) {
+        if ($template->products()->exists() || $template->artworkProducts()->exists()) {
             $this->catalogCache->flush();
         }
     }
@@ -331,10 +435,10 @@ class PersonalizationTemplateController extends Controller
                 'category_id' => 'Personalization has already been added for this category. Edit the existing setup instead.',
             ]);
         }
-        if ($template?->exists && ! $data['is_active'] && $template->is_active && $template->products()->exists()) {
+        if ($template?->exists && ! $data['is_active'] && $template->is_active && ($template->products()->exists() || $template->artworkProducts()->exists())) {
             throw ValidationException::withMessages(['is_active' => 'Unassign this template from its products before deactivating it.']);
         }
-        if ($template?->exists && (int) $template->category_id !== $category->id && $template->products()->exists()) {
+        if ($template?->exists && (int) $template->category_id !== $category->id && ($template->products()->exists() || $template->artworkProducts()->exists())) {
             throw ValidationException::withMessages(['category_id' => 'Unassign this template from its products before changing the category.']);
         }
         return $data;

@@ -27,7 +27,7 @@
         </div>
         <div class="flex shrink-0 items-start gap-3">
             <img x-show="group.chart_image_preview" :src="group.chart_image_preview" :alt="`${group.name} size chart`" class="h-20 w-20 rounded-xl border border-slate-200 bg-slate-50 object-contain">
-            <button type="button" class="np-danger-button" @click="sizeGroups.splice(index,1)">Remove</button>
+            <button type="button" class="np-danger-button" @click="removeProductSizeGroup(index)">Remove</button>
         </div>
     </div>
 

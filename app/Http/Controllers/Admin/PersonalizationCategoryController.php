@@ -23,7 +23,7 @@ class PersonalizationCategoryController extends Controller
             ->with([
                 'ancestors:id,name',
                 'personalizationTemplates' => fn ($builder) => $builder
-                    ->withCount('products')
+                    ->withCount(['products', 'artworkProducts'])
                     ->orderBy('id'),
             ]);
 
@@ -35,7 +35,8 @@ class PersonalizationCategoryController extends Controller
                 ->orWhereHas('personalizationTemplates', fn ($templates) => $templates
                     ->where('name', 'like', $pattern)
                     ->orWhere('section_title', 'like', $pattern)
-                    ->orWhere('fields', 'like', $pattern)));
+                    ->orWhere('fields', 'like', $pattern)
+                    ->orWhere('artwork_fields', 'like', $pattern)));
         }
 
         return view('admin.personalization-templates.categories', [

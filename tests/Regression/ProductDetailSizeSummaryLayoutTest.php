@@ -5,19 +5,14 @@ $blade = (string) file_get_contents($root.'/resources/views/components/storefron
 $css = (string) file_get_contents($root.'/resources/css/storefront.css');
 $icon = (string) file_get_contents($root.'/resources/views/components/storefront/product/ui-icon.blade.php');
 
+$start = strpos($blade, '{{-- STEP 2: SIZES & QUANTITIES --}}');
+$end = strpos($blade, '{{-- PLAYER NAMES & NUMBERS', $start);
+$section = substr($blade, $start, $end - $start);
 $checks = [
-    'The size summary has its own inline-size query container.' => str_contains($blade, 'class="np-proto-size-summary-layout"') && str_contains($css, 'container: np-size-summary / inline-size;'),
-    'Four summary cells have equal widths on large panels.' => str_contains($css, 'grid-template-columns: repeat(4, minmax(0, 1fr));'),
-    'Three-cell summaries without fabric remain equally sized.' => str_contains($blade, 'np-proto-size-summary-row--no-fabric') && str_contains($css, 'grid-template-columns: repeat(3, minmax(0, 1fr));'),
-    'A desktop separator remains between Sizes Available and Minimum Order Quantity.' => str_contains($css, '.np-proto-size-summary-row > .np-proto-size-summary-fact:nth-last-child(3)') && str_contains($css, 'border-right: 1px solid #e6ebf1;'),
-    'The divider does not create a stray line at two- or one-column sizes.' => str_contains($css, '.np-proto-size-summary-row:not(.np-proto-size-summary-row--no-fabric) > .np-proto-size-summary-fact:nth-last-child(3)') && str_contains($css, '@container np-size-summary (max-width: 520px)'),
-    'Medium panels display two equal columns.' => str_contains($css, '@container np-size-summary (max-width: 860px)') && str_contains($css, 'grid-template-columns: repeat(2, minmax(0, 1fr));'),
-    'Small panels display one column.' => str_contains($css, '@container np-size-summary (max-width: 520px)'),
-    'Long size descriptions can wrap without forcing narrow grid columns.' => str_contains($css, 'overflow-wrap: anywhere;'),
-    'Unavailable fabric thumbnails are hidden, instead of drawing empty gray placeholders.' => str_contains($blade, 'is-image-empty') && str_contains($blade, 'class="np-custom-order-fabric-preview" x-show='),
-    'Uploaded configurable icons have a transparent, frameless presentation.' => str_contains($icon, 'background: transparent;') && str_contains($icon, 'border: 0;') && str_contains($icon, 'box-shadow: none;'),
-    'Product summary uses the same 64px x 56px media size as the fabric thumbnail.' => str_contains($css, 'width: 64px;') && str_contains($css, 'height: 56px;') && str_contains($icon, 'width: 64px;'),
-    'Shipping-method image/icon backgrounds are removed.' => str_contains($css, '/* Shipping-method image/icon previews use the uploaded artwork, not a tinted tile. */'),
+    'The redundant summary strip is absent from Size & Quantity.' => !str_contains($section, 'np-proto-size-summary-layout') && !str_contains($section, 'np-proto-size-summary-row'),
+    'The centralized size guide remains.' => str_contains($section, 'openSizeChart(') && str_contains($section, 'size_guide_label'),
+    'Quantity cards and totals remain.' => str_contains($section, 'customizer.quantity-card') && str_contains($section, 'totalQuantity()'),
+    'Other product summary components remain.' => str_contains($blade, 'customizer.order-summary') && str_contains($blade, '$sizeRangeLabel'),
 ];
 
 $errors = array_keys(array_filter($checks, static fn (bool $passed): bool => ! $passed));

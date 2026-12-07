@@ -73,4 +73,31 @@ class SharedPersonalizationUploadTest extends TestCase
         $this->assertSame($existing, $result['files']);
         $this->assertSame([], $result['new_paths']);
     }
+    public function test_skipped_personalisation_does_not_retain_uploads(): void
+    {
+        $product = $this->product();
+        $product['roster']['optional'] = true;
+        $result = app(PersonalizationUploadService::class)->prepare($this->requestFor([
+            'roster_enabled' => false, 'roster_same_for_all' => true,
+            'roster' => [['values' => ['sample' => 'old.png']]],
+        ]), $product, [['row' => 0, 'key' => 'sample', 'path' => 'old.png']]);
+        $this->assertSame([], $result['files']);
+        $this->assertSame([], json_decode($result['configuration_json'], true)['roster']);
+    }
+
+    public function test_existing_file_follows_its_size_when_an_earlier_size_is_added(): void
+    {
+        Storage::fake('local');
+        Storage::disk('local')->put('customer-personalization/old/item.png', 'image-content');
+        $previous = [['size_key' => 'kids:S', 'values' => ['sample' => 'item.png']]];
+        $next = [['size_key' => 'adult:S', 'values' => ['sample' => '']], $previous[0]];
+        $existing = [['row' => 0, 'key' => 'sample', 'path' => 'customer-personalization/old/item.png',
+            'original_name' => 'item.png', 'mime_type' => 'image/png', 'size' => 13, 'type' => 'image']];
+        $result = app(PersonalizationUploadService::class)->prepare($this->requestFor([
+            'roster_enabled' => true, 'roster' => $next,
+        ]), $this->product(), $existing, $previous);
+        $this->assertSame(1, $result['files'][0]['row']);
+        $this->assertSame('item.png', json_decode($result['configuration_json'], true)['roster'][1]['values']['sample']);
+    }
+
 }

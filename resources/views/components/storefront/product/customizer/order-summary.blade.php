@@ -108,8 +108,8 @@
     <section class="np-custom-order-section np-custom-order-compact-row">
         <div>
             <h4>Artwork</h4>
-            <strong x-text="artworkFiles.length ? `${artworkFiles.length} file${artworkFiles.length === 1 ? '' : 's'} uploaded` : 'Not selected yet'"></strong>
-            <small x-text="artworkFiles.length ? 'Design ready for production review' : 'Add artwork in Step {{ $artworkStep }}'"></small>
+            <strong x-text="artworkMode === 'help' ? 'Design assistance requested' : artworkLabel()"></strong>
+            <small x-text="currentArtworkFiles().length || chosenDesign ? 'Design ready for production review' : 'Add artwork in Step {{ $artworkStep }}'"></small>
         </div>
         <button type="button" @click="openCustomizerStep({{ $artworkStep }})">Change <span aria-hidden="true">›</span></button>
     </section>

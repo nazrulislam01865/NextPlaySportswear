@@ -144,6 +144,71 @@ class OrderManagementTest extends TestCase
             ->assertHeader('content-disposition', 'inline; filename="team-logo.png"');
     }
 
+    public function test_order_customisation_is_visible_and_attachments_are_private(): void
+    {
+        Storage::fake('local');
+        $owner = $this->customer();
+        $other = $this->customer();
+        $order = $this->orderFor($owner);
+        $otherOrder = $this->orderFor($owner);
+        $item = $order->items->first();
+        $artworkPath = 'customer-artwork/test/team-logo.pdf';
+        $personalPath = 'customer-personalization/test/player-logo.pdf';
+        Storage::disk('local')->put($artworkPath, 'team logo');
+        Storage::disk('local')->put($personalPath, 'player logo');
+        $item->update([
+            'customization' => [
+                'size_breakdown' => [['group_label' => 'Adult', 'size_label' => 'Medium', 'quantity' => 2]],
+                'roster_fields' => [
+                    ['key' => 'name', 'label' => 'Player Name', 'type' => 'text'],
+                    ['key' => 'extra', 'label' => 'Additional Text', 'type' => 'textarea'],
+                    ['key' => 'logo', 'label' => 'Individual Logo', 'type' => 'file'],
+                ],
+                'configuration' => [
+                    'roster_enabled' => true,
+                    'roster' => [
+                        ['size_group_label' => 'Adult', 'size_label' => 'Medium', 'values' => ['name' => 'Alex Morgan', 'extra' => 'Captain instructions', 'logo' => 'player-logo.pdf']],
+                        ['size_group_label' => 'Adult', 'size_label' => 'Medium', 'values' => ['name' => 'Sam Lee']],
+                    ],
+                    'artwork_help' => ['mode' => 'existing'],
+                    'shared_artwork' => ['fields' => [
+                        'team' => ['label' => 'Team Name', 'type' => 'text', 'value' => 'Northside Club'],
+                        'notes' => ['label' => 'General Instructions', 'type' => 'textarea', 'value' => 'Print instructions for the team'],
+                    ]],
+                ],
+                'artwork_files' => [['path' => $artworkPath, 'original_name' => 'team-logo.pdf', 'artwork_field_key' => 'team_logo', 'artwork_template_id' => 4, 'artwork_field_label' => 'Team Logo', 'gallery_design_id' => 19]],
+                'personalization_files' => [['path' => $personalPath, 'original_name' => 'player-logo.pdf', 'row' => 0, 'key' => 'logo']],
+            ],
+            'resolved_customization' => ['options' => [['group_label' => 'Fabric', 'selected_values' => [['label' => 'Pro Mesh']]]]],
+        ]);
+        $customerPage = $this->actingAsCurrentCustomer($owner)->get(route('account.orders.show', $order));
+        $customerPage->assertOk()->assertSee('Alex Morgan')->assertSee('Sam Lee')->assertSee('Captain instructions')
+            ->assertSee('Northside Club')->assertSee('Print instructions for the team')->assertSee('Team Logo')
+            ->assertSee('team-logo.pdf')->assertSee('player-logo.pdf')->assertSee('Use Existing Design')->assertSee('Pro Mesh')->assertSee('Medium')
+            ->assertDontSee($artworkPath)->assertDontSee($personalPath);
+        $artworkUrl = route('account.orders.configuration-file', [$order, $item, 'artwork', 0]);
+        $personalUrl = route('account.orders.configuration-file', [$order, $item, 'personalisation', 0]);
+        $this->get($artworkUrl)->assertDownload('team-logo.pdf');
+        $this->get($personalUrl)->assertDownload('player-logo.pdf');
+        $this->get(route('account.orders.configuration-file', [$otherOrder, $item, 'artwork', 0]))->assertNotFound();
+        $this->actingAsCurrentCustomer($other)->get($artworkUrl)->assertForbidden();
+        $this->actingAsCurrentCustomer($other)->get($personalUrl)->assertForbidden();
+
+        $admin = User::factory()->create(['role' => 'admin', 'is_active' => true]);
+        $this->actingAs($admin, 'admin')->get(route('admin.orders.show', $order))->assertOk()
+            ->assertSee('Alex Morgan')->assertSee('Captain instructions')->assertSee('Northside Club')
+            ->assertSee('Print instructions for the team')->assertSee('team-logo.pdf')->assertSee('player-logo.pdf')->assertSee('Pro Mesh');
+
+        $experience = app(\App\Services\Order\OrderExperienceService::class);
+        $snapshot = $experience->normalizeOrder($experience->orderSnapshot($order->fresh('items')));
+        $this->assertSame('Alex Morgan', data_get($snapshot, 'items.0.customization.configuration.roster.0.values.name'));
+        $this->assertSame('Northside Club', data_get($snapshot, 'items.0.customization.configuration.shared_artwork.fields.team.value'));
+        $this->assertSame('player-logo.pdf', data_get($snapshot, 'items.0.customization.personalization_files.0.original_name'));
+        $this->assertSame(19, data_get($snapshot, 'items.0.customization.artwork_files.0.gallery_design_id'));
+        $this->assertArrayNotHasKey('path', $snapshot['items'][0]['customization']['personalization_files'][0]);
+        $this->assertArrayNotHasKey('path', $snapshot['items'][0]['customization']['artwork_files'][0]);
+    }
+
     public function test_paid_order_can_be_approved_for_design_review(): void
     {
         $admin = User::factory()->create(['role' => 'admin', 'is_active' => true]);

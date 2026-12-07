@@ -42,6 +42,7 @@
                 @endif
             </div>
 
+            <x-shared.order-product-options :options="$item->selectedOptions()" :sample="(array) ($customization['sample'] ?? [])" />
             @if(($artworkHelp['mode'] ?? null) === 'help')
                 <div class="mt-3 rounded-xl border border-blue-100 bg-blue-50 p-3 text-xs leading-5 text-slate-700">
                     <strong class="text-slate-900">Artwork design assistance requested</strong>
@@ -84,10 +85,12 @@
 
         <section class="rounded-2xl border border-slate-200 bg-slate-50/70 p-4">
             <div class="flex items-center justify-between gap-3">
-                <h5 class="font-black text-brand-ink">Uploaded Artwork</h5>
+                <h5 class="font-black text-brand-ink">{{ \App\Support\ArtworkFieldSettings::SECTION_TITLE }}</h5>
                 <span class="rounded-full bg-white px-2.5 py-1 text-[11px] font-black text-slate-500">{{ $artworkFiles->count() }} file(s)</span>
             </div>
 
+            @if(($artworkHelp['mode'] ?? null) === 'existing')<p class="mt-2 text-sm font-bold">Use Existing Design</p>@endif
+            <x-shared.artwork-field-values :fields="data_get($customization, 'configuration.shared_artwork.fields', [])" />
             @if($artworkFiles->isNotEmpty())
                 <div class="mt-3 grid gap-3">
                     @foreach($artworkFiles as $artwork)
@@ -109,7 +112,7 @@
                             @endif
                             <div class="min-w-0 flex-1">
                                 <p class="truncate text-sm font-black text-slate-900">{{ data_get($artwork, 'original_name', 'Artwork file') }}</p>
-                                <p class="mt-0.5 text-xs text-slate-500">{{ ($artwork['purpose'] ?? 'artwork') === 'reference' ? 'Reference image · ' : 'Artwork · ' }}{{ $extension ? strtoupper($extension) : ($mimeType ?: 'File') }} · {{ $sizeLabel }}</p>
+                                <p class="mt-0.5 text-xs text-slate-500">{{ ($artwork['purpose'] ?? 'artwork') === 'reference' ? 'Reference image · ' : (($artwork['artwork_field_label'] ?? (!empty($artwork['gallery_design_id']) ? 'Existing design' : 'Artwork')).' · ') }}{{ $extension ? strtoupper($extension) : ($mimeType ?: 'File') }} · {{ $sizeLabel }}</p>
                                 <div class="mt-2 flex flex-wrap gap-2">
                                     <a href="{{ $viewUrl }}" target="_blank" rel="noopener" class="text-xs font-black text-brand-red hover:underline">View</a>
                                     <a href="{{ $viewUrl }}?download=1" class="text-xs font-black text-slate-700 hover:underline">Download</a>
@@ -158,9 +161,9 @@
                                         </td>
                                     @endif
                                     @foreach($rosterFields as $field)
-                                        @php($value = data_get($row, 'values.'.data_get($field, 'key')))
-                                        @php($personalizationUpload = $personalizationFiles->get($personalizationRowIndex.':'.data_get($field, 'key')))
-                                        <td class="px-4 py-3 font-semibold text-slate-700">
+                                        @php($value = $row['values'][$field['key']] ?? null)
+                                        @php($personalizationUpload = $personalizationFiles->get($personalizationRowIndex.':'.data_get($field, 'key')) ?? $personalizationFiles->get('-1:'.data_get($field, 'key')))
+                                        <td class="px-4 py-3 font-semibold text-slate-700 whitespace-pre-wrap break-words">
                                             @if($personalizationUpload)
                                                 <a class="text-brand-blue underline" href="{{ route('admin.orders.personalization.show', ['order' => $order, 'orderItem' => $item, 'fileIndex' => $personalizationUpload['index']]) }}">{{ $personalizationUpload['name'] }}</a>
                                             @elseif(data_get($field, 'type') === 'color' && preg_match('/^#[0-9a-fA-F]{6}$/', (string) $value))
@@ -178,6 +181,11 @@
             @else
                 <p class="mt-4 rounded-xl bg-amber-50 p-3 text-sm text-amber-800">Roster was enabled, but no roster rows were captured for this item.</p>
             @endif
+        </section>
+    @elseif($rosterFields->isNotEmpty())
+        <section class="border-t border-slate-200 p-4 sm:p-5">
+            <h5 class="font-black text-brand-ink">Individual Item Personalisation</h5>
+            <p class="mt-2 text-sm text-slate-500">No individual personalisation.</p>
         </section>
     @endif
 </article>

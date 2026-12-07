@@ -9,7 +9,11 @@ class ExistingDesignController extends Controller
     public function index(Request $request,string $slug)
     {
         $data=$request->validate(['q'=>'nullable|string|max:150','page'=>'nullable|integer|min:1','group'=>'nullable|integer|min:1','type'=>'nullable|in:images,groups']);
-        $product=Product::query()->published()->where('slug',$slug)->where('artwork_upload_enabled',true)->where('existing_design_enabled',true)->firstOrFail(['id','existing_designs']);
+        $product=Product::query()->published()->where('slug',$slug)->where('existing_design_enabled',true)->firstOrFail(['id','existing_designs','artwork_upload_enabled','artwork_template_id']);
+        if (!$product->artwork_upload_enabled) {
+            $product->loadMissing(['artworkTemplates', 'artworkTemplate']);
+            abort_unless(\App\Support\ArtworkFieldSettings::forProduct($product), 404);
+        }
         $assignments=$product->existing_designs ?? [];
         if (($data['type'] ?? 'images') === 'groups') {
             $page=\App\Models\MediaDesignGroup::query()->where('published',true)->whereIn('id',$assignments['groups'] ?? [])

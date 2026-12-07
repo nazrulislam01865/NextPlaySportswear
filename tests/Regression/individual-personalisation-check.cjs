@@ -1,0 +1,76 @@
+const fs = require('node:fs');
+const vm = require('node:vm');
+const assert = require('node:assert/strict');
+const source = fs.readFileSync('resources/js/storefront.js', 'utf8');
+const builder = fs.readFileSync('resources/views/components/storefront/product/builder.blade.php', 'utf8');
+const runtime = {window:{dispatchEvent(){}}, CustomEvent:function(){}, createProductSocialActions:()=>({}), URL, document:{querySelectorAll:()=>[]}};
+vm.runInNewContext(source.slice(source.indexOf('const productRosterSettings'),source.indexOf('\n});',source.indexOf('window.productBuilder ='))+4), runtime);
+vm.runInNewContext(builder.split('<script>')[1].split('</script>')[0],runtime);
+const config = {roster:{enabled:true,optional:true,fields:[{key:'name',type:'text',enabled:true,required:true},{key:'notes',type:'textarea',additional:true,enabled:true}]},size_groups:[{id:'adult',label:'Adult',sizes:[{code:'S',label:'S'},{code:'M',label:'M'}]},{id:'kids',label:'Kids',sizes:[{code:'S',label:'S'}]}],initial_state:null};
+const item = runtime.window.productBuilderFabricPricing(config);
+item.quantities={'kids:S':1,'adult:M':2}; item.syncRosterRows();
+assert.equal(item.rosterEnabled,true);
+assert.deepEqual(Array.from(item.rosterRows,r=>r.personalizationKey),['adult:M:1','adult:M:2','kids:S:1']);
+item.rosterRows[2].values.name='Kids player'; item.rosterRows[2].values.notes='Separate design';
+item.quantities['adult:S']=1; item.syncRosterRows();
+assert.equal(item.rosterRows[3].values.name,'Kids player');
+assert.equal(item.rosterRows[3].values.notes,'Separate design');
+assert.equal(item.rosterRows[3].size_group_label,'Kids');
+assert.deepEqual(Object.keys(JSON.parse(item.configurationJson).quantities),['adult:S','adult:M','kids:S']);
+item.setPersonalizationMode(false);
+let payload=JSON.parse(item.configurationJson);
+assert.equal(payload.roster_enabled,false); assert.equal(payload.roster.length,0);
+item.quantities['adult:S']=2; item.syncRosterRows();
+assert.equal(JSON.parse(item.configurationJson).roster_enabled,false);
+item.setPersonalizationMode(true);
+assert.equal(item.rosterRows.length,5); assert.equal(item.rosterRows[4].values.name,'Kids player');
+const edited=runtime.window.productBuilderFabricPricing({...config,initial_state:{roster_enabled:false}});
+edited.quantities={'adult:S':1}; edited.syncRosterRows(); assert.equal(edited.rosterEnabled,false);
+const mandatory=runtime.window.productBuilderFabricPricing({...config,roster:{...config.roster,optional:false}});
+mandatory.quantities={'adult:S':1}; mandatory.syncRosterRows(); mandatory.setPersonalizationMode(false); assert.equal(mandatory.rosterEnabled,true);
+const cards=fs.readFileSync('resources/views/components/storefront/product/customizer/personalization-cards.blade.php','utf8');
+const field=fs.readFileSync('resources/views/components/storefront/product/customizer/personalization-field.blade.php','utf8');
+assert.match(cards,/Additional personalisation \(optional\)/); assert.match(cards,/row\.size_group_label, row\.size_label/); assert.match(cards,/row\.personalizationKey/); assert.match(field,/textarea/); assert.match(field,/personalization_files/);
+console.log('Individual personalisation: size identities, quantity changes, skip persistence, cart payload, edit restore, required mode and reusable cards passed.');
+
+// The artwork and personalisation dropzones use the same visual component.
+const dropzone = fs.readFileSync('resources/views/components/storefront/product/customizer/upload-dropzone-content.blade.php','utf8');
+assert.match(dropzone,/artwork_drop_icon/); assert.match(dropzone,/artwork_drop_title/); assert.match(dropzone,/artwork_browse_text/);
+assert.match(field,/<label class="np-proto-upload-dropzone" @dragover.prevent @drop.prevent="dropPersonalizationUpload/);
+assert.match(field,/upload-dropzone-content :ui="\$ui"/);
+assert.match(field,/@change="setPersonalizationUpload/); assert.match(field,/@click="clearPersonalizationUpload/);
+assert.equal((builder.match(/upload-dropzone-content :ui="\$ui"/g)||[]).length,3);
+assert.match(cards,/:field="\$field" :shared="\$shared" :ui="\$ui"/);
+// Exercise existing handlers against the same input contract used by the new dropzone.
+let alertMessage=''; runtime.window.alert=message=>{alertMessage=message;};
+runtime.DataTransfer=class { constructor(){this.files=[];this.items={add:file=>this.files.push(file)};} };
+const uploadField={key:'sample',type:'file',enabled:true};
+const uploads=runtime.window.productBuilderFabricPricing({...config,roster:{...config.roster,fields:[uploadField]}});
+uploads.quantities={'adult:S':2}; uploads.syncRosterRows();
+const pdf={name:'sample.pdf',type:'application/pdf',size:1024};
+const input={files:[pdf],disabled:false,value:'sample.pdf'};
+uploads.setPersonalizationUpload(0,uploadField,{target:input});
+assert.equal(uploads.rosterRows[0].values.sample,'sample.pdf');
+const secondInput={files:[],disabled:false,value:''};
+uploads.dropPersonalizationUpload(1,uploadField,{dataTransfer:{files:[{...pdf,name:'second.pdf'}]},currentTarget:{querySelector:()=>secondInput}});
+assert.equal(uploads.rosterRows[1].values.sample,'second.pdf');
+assert.equal(secondInput.files[0].name,'second.pdf');
+assert.equal(uploads.rosterRows[0].values.sample,'sample.pdf');
+secondInput.disabled=true;
+uploads.dropPersonalizationUpload(1,uploadField,{dataTransfer:{files:[pdf]},currentTarget:{querySelector:()=>secondInput}});
+assert.equal(uploads.rosterRows[1].values.sample,'second.pdf');
+uploads.clearPersonalizationUpload(0,uploadField,{currentTarget:{closest:()=>({querySelector:()=>input})}});
+assert.equal(uploads.rosterRows[0].values.sample,''); assert.equal(input.value,'');
+assert.equal(uploads.rosterRows[1].values.sample,'second.pdf');
+uploads.setPersonalizationUpload(0,uploadField,{target:{files:[{name:'bad.exe',type:'application/octet-stream',size:1}],disabled:false,value:'bad.exe'}});
+assert.ok(alertMessage); assert.equal(uploads.rosterRows[0].values.sample,'');
+console.log('Shared artwork dropzone markup, file selection, drop, disabled guard, item isolation, removal and invalid file rejection passed.');
+
+// The storefront no longer offers a shared-entry toggle. Only saved legacy
+// shared cart configurations may render their old shared editor.
+assert.doesNotMatch(builder, /np-roster-same-toggle|Enter the shared details once|@change="setRosterSameForAll|@change="setRosterSectionShared/);
+assert.ok(builder.includes("$isEditing && !empty($editConfiguration['roster_same_for_all'])"));
+assert.ok(builder.includes("$isEditing && !empty($editConfiguration['roster_section_same_for_all'][(string) $section['id']])"));
+assert.equal(item.rosterSameForAll,false);
+assert.equal(Object.keys(item.rosterSectionShared).length,0);
+console.log('Shared entry option removed for new configurations; legacy saved shared editors guarded.');

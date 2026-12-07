@@ -277,20 +277,45 @@ class OrderExperienceService
             $lineTotal = (float) ($item['line_total'] ?? (($item['unit_price'] ?? 0) * $quantity));
 
             return [
-                'title' => (string) ($product['title'] ?? $product['short_title'] ?? 'Custom Product'),
-                'image' => (string) ($product['image'] ?? asset('storage/storefront/home/football.webp')),
-                'alt' => (string) ($product['alt'] ?? $product['title'] ?? 'Custom sportswear product'),
+                'title' => (string) ($product['title'] ?? $product['short_title'] ?? $item['title'] ?? 'Custom Product'),
+                'image' => (string) ($product['image'] ?? $item['image'] ?? asset('storage/storefront/home/football.webp')),
+                'alt' => (string) ($product['alt'] ?? $product['title'] ?? $item['alt'] ?? 'Custom sportswear product'),
                 'quantity' => $quantity,
                 'unit_price' => round((float) ($item['unit_price'] ?? 0), 2),
                 'line_total' => round($lineTotal, 2),
+                'selected_options' => collect((array) ($item['selected_options'] ?? []))->map(fn ($option) => [
+                    'group_label' => $option['group_label'] ?? 'Option',
+                    'selected_values' => collect($option['selected_values'] ?? [])->map(fn ($value) => ['label' => $value['label'] ?? ''])->all(),
+                    'input_value' => $option['input_value'] ?? null,
+                ])->all(),
                 'customization' => [
                     'design_option' => (string) ($customization['design_option'] ?? 'Default Team Style'),
                     'size_summary' => (string) ($customization['size_summary'] ?? 'Sizes confirmed during proof review'),
                     'artwork_status' => (string) ($customization['artwork_status'] ?? 'Artwork/logo can be sent now or later'),
-                    'artwork_files' => collect((array) ($customization['artwork_files'] ?? []))
+                    // Keep the verified customer view self-contained across repeated normalization.
+                    'configuration' => [
+                        'shared_artwork' => data_get($customization, 'configuration.shared_artwork'),
+                        'artwork_help' => data_get($customization, 'configuration.artwork_help'),
+                        'roster_enabled' => (bool) data_get($customization, 'configuration.roster_enabled', false),
+                        'roster' => (array) data_get($customization, 'configuration.roster', []),
+                    ],
+                    'roster_fields' => (array) ($customization['roster_fields'] ?? []),
+                    'size_breakdown' => (array) ($customization['size_breakdown'] ?? []),
+                    'sample' => (array) ($customization['sample'] ?? []),
+                    'personalization_files' => collect((array) ($customization['personalization_files'] ?? []))
+                        ->filter(fn ($file) => is_array($file) && filled($file['original_name'] ?? null))
+                        ->map(fn ($file) => [
+                            'row' => $file['row'] ?? null,
+                            'key' => $file['key'] ?? null,
+                            'original_name' => basename((string) $file['original_name']),
+                        ])->values()->all(),
+                    'artwork_files' => collect(!empty($customization['artwork_files']) ? (array) $customization['artwork_files'] : (filled($customization['artwork_original_name'] ?? null) ? [['original_name' => $customization['artwork_original_name']]] : []))
                         ->filter(fn ($file) => is_array($file) && filled($file['original_name'] ?? null))
                         ->map(fn ($file) => [
                             'original_name' => (string) $file['original_name'],
+                            'artwork_field_label' => $file['artwork_field_label'] ?? null,
+                            'gallery_design_id' => $file['gallery_design_id'] ?? null,
+                            'purpose' => $file['purpose'] ?? 'artwork',
                             'size' => max(0, (int) ($file['size'] ?? 0)),
                             'mime_type' => (string) ($file['mime_type'] ?? 'application/octet-stream'),
                         ])->values()->all(),
@@ -609,6 +634,7 @@ class OrderExperienceService
                 'customization_unit_price' => (float) $item->customization_unit_price,
                 'line_total' => (float) $item->line_total,
                 'customization' => (array) ($item->customization ?? []),
+                'selected_options' => $item->selectedOptions(),
             ])->all(),
             'totals' => [
                 'subtotal' => (float) $order->subtotal,

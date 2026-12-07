@@ -24,7 +24,7 @@ $expect(str_contains($css, '.np-proto-step-card { border-radius: 0;'), 'Customiz
 $expect(str_contains($css, '.np-custom-order-mobile-capsule'), 'Mobile bottom capsule has dedicated responsive styling.');
 $expect(str_contains($css, 'min-height: 44px;') && str_contains($css, 'align-items: center;') && str_contains($css, 'align-self: center;'), 'Mobile capsule subtotal group and chevron are vertically centered.');
 $expect(str_contains($css, 'position: fixed;') && str_contains($css, 'bottom: calc(10px + env(safe-area-inset-bottom));'), 'Mobile Custom Order capsule is fixed to the bottom safe area.');
-$expect(str_contains($css, '.np-proto-size-table thead') && str_contains($css, 'display: none;'), 'Mobile size table no longer requires a horizontal header/table scroll.');
+$expect(str_contains($css, '.np-quantity-selection__cards') && str_contains($css, 'flex-wrap: wrap;'), 'Mobile quantity cards wrap instead of using a horizontal table.');
 $expect(str_contains($css, '.np-proto-roster-table thead') && str_contains($css, 'display: none;'), 'Mobile roster table becomes a card layout instead of horizontal scroll.');
 $expect(str_contains($css, '.np-product-information .np-product-detail-tabs') && str_contains($css, 'grid-template-columns: repeat(2, minmax(0, 1fr));'), 'Product information tabs wrap on mobile without horizontal scrolling.');
 $expect(str_contains($css, '.np-product-review-pricing .btn-secondary') && str_contains($css, 'display: inline-flex !important;'), 'Review Add to Cart remains visible on mobile.');

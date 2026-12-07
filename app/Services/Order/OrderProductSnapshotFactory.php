@@ -83,12 +83,14 @@ final class OrderProductSnapshotFactory
                     'enabled' => (bool) data_get($customization, 'configuration.roster_enabled', false),
                     'fields' => (array) ($customization['roster_fields'] ?? []),
                     'rows' => (array) data_get($customization, 'configuration.roster', []),
+                    'files' => (array) ($customization['personalization_files'] ?? []),
                 ],
                 'artwork' => [
                     'status' => $customization['artwork_status'] ?? null,
                     'settings' => [],
                     'files' => (array) ($customization['artwork_files'] ?? []),
                     'help' => (array) data_get($customization, 'configuration.artwork_help', []),
+                    'shared_fields' => (array) data_get($customization, 'configuration.shared_artwork', []),
                 ],
                 'production_speed' => null,
                 'shipping_method' => null,
@@ -108,6 +110,7 @@ final class OrderProductSnapshotFactory
     {
         return [
             'category',
+            'artworkTemplates', 'artworkTemplate',
             'subcategory',
             'categories',
             'attributeValues.attribute',
@@ -315,6 +318,7 @@ final class OrderProductSnapshotFactory
                 'settings' => (array) ($product['artwork_upload'] ?? []),
                 'files' => (array) ($customization['artwork_files'] ?? []),
                 'help' => (array) data_get($customization, 'configuration.artwork_help', []),
+                'shared_fields' => (array) data_get($customization, 'configuration.shared_artwork', []),
             ],
             'production_speed' => collect((array) ($product['production_speeds'] ?? []))
                 ->firstWhere('id', $productionCode),

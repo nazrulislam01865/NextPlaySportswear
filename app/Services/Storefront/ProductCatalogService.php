@@ -1649,6 +1649,7 @@ class ProductCatalogService
         return [
             'personalizationTemplates',
             'personalizationTemplate',
+            'artworkTemplates', 'artworkTemplate',
             'category',
             'subcategory',
             'gender',
@@ -2887,6 +2888,7 @@ class ProductCatalogService
         $reviewsCount = $this->genuineProductReviewsCount($product);
         $reviewItems = $this->genuineProductReviewItems($product);
         $rosterSettings = ProductRoster::forProduct($product);
+        $artworkTemplate = \App\Support\ArtworkFieldSettings::forProduct($product);
 
         return [
             'id' => $product->id,
@@ -2998,12 +3000,13 @@ class ProductCatalogService
             ])->values()->all() : [],
             'existing_designs' => $product->existing_designs ?? [],
             'existing_design_enabled' => (bool) ($product->existing_design_enabled ?? true),
+            'artwork_template' => $artworkTemplate,
             'artwork_upload' => [
-                'enabled' => (bool) $product->artwork_upload_enabled,
-                'required' => (bool) $product->artwork_upload_required,
+                'enabled' => (bool) $product->artwork_upload_enabled || (bool) $artworkTemplate,
+                'required' => !$artworkTemplate && (bool) $product->artwork_upload_required,
                 'title' => $product->artwork_upload_title ?: 'Upload Custom Artwork',
                 'description' => $product->artwork_upload_description ?: 'Upload one or more artwork files for the production team.',
-                'max_files' => max(1, min(12, (int) ($product->artwork_upload_max_files ?: 5))),
+                'max_files' => $artworkTemplate ? \App\Support\ArtworkFieldSettings::MAX_FILES : max(1, min(12, (int) ($product->artwork_upload_max_files ?: 5))),
                 'max_file_size_mb' => max(1, min(25, (int) ($product->artwork_upload_max_file_size_mb ?: 15))),
                 'accepted_types' => collect(explode(',', (string) ($product->artwork_upload_accepted_types ?: 'pdf,svg,png,jpg,jpeg,webp')))
                     ->map(fn ($type) => Str::lower(ltrim(trim((string) $type), '.')))

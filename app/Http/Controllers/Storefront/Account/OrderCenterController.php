@@ -9,6 +9,7 @@ use App\Http\Requests\Storefront\Orders\PayOrderRequest;
 use App\Http\Requests\Storefront\Orders\ReorderRequest;
 use App\Models\Order;
 use App\Models\OrderDownload;
+use App\Models\OrderItem;
 use App\Models\OrderShipment;
 use App\Services\Order\OrderPdfService;
 use App\Services\Order\OrderWorkflowService;
@@ -114,6 +115,30 @@ class OrderCenterController extends Controller
         $order->load(['items','histories','shipments.items.orderItem','changeRequests','returnRequests.items.orderItem','refunds.creditNote','creditNotes','downloads']);
 
         return $this->view('storefront.account.orders.show', $request, compact('order'), 'Order '.$order->order_number);
+    }
+
+    public function configurationFile(Order $order, OrderItem $orderItem, string $kind, int $fileIndex): StreamedResponse
+    {
+        $this->authorize('view', $order);
+        abort_unless((int) $orderItem->order_id === (int) $order->id, 404);
+        abort_unless(in_array($kind, ['artwork', 'personalisation'], true), 404);
+
+        $files = $kind === 'artwork'
+            ? $orderItem->artworkFiles()
+            : array_values((array) data_get($orderItem->customization, 'personalization_files', []));
+        $file = $files[$fileIndex] ?? null;
+        $prefix = $kind === 'artwork' ? 'customer-artwork/' : 'customer-personalization/';
+        $path = is_array($file) ? (string) ($file['path'] ?? '') : '';
+        abort_unless(str_starts_with($path, $prefix) && !str_contains($path, '..') && !str_contains($path, '\\'), 404);
+
+        $disk = Storage::disk('local');
+        abort_unless($disk->exists($path), 404);
+        $name = str_replace(["\r", "\n", '"'], '', basename((string) ($file['original_name'] ?? 'attachment')));
+        return $disk->download($path, $name ?: 'attachment', [
+            'Content-Type' => 'application/octet-stream',
+            'X-Content-Type-Options' => 'nosniff',
+            'Cache-Control' => 'private, no-store',
+        ]);
     }
 
     public function pay(Request $request, Order $order): View|RedirectResponse

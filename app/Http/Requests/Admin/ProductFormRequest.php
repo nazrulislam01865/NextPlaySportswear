@@ -103,6 +103,10 @@ class ProductFormRequest extends FormRequest
             'jersey_roster_enabled' => ['nullable', 'boolean'],
             'jersey_roster_optional' => ['nullable', 'boolean'],
             'jersey_roster_title' => ['nullable', 'string', 'max:180'],
+            'artwork_template_ids' => ['sometimes', 'array', 'max:10'],
+            'artwork_template_ids.*' => ['required', 'integer', 'distinct'],
+            'artwork_template_ids_present' => ['sometimes', 'boolean'],
+            'artwork_template_id' => ['nullable', 'integer', Rule::exists('personalization_templates', 'id')],
             'personalization_template_ids' => ['nullable', 'array', 'max:10'],
             'personalization_template_ids.*' => ['required', 'integer', 'distinct', Rule::exists('personalization_templates', 'id')
                 ->where('is_published', true)->where('is_active', true)],
@@ -581,6 +585,11 @@ class ProductFormRequest extends FormRequest
             return $group;
         })->values()->all();
 
+        if ($this->boolean('artwork_template_ids_present') && !$this->has('artwork_template_ids')) {
+            $this->merge(['artwork_template_ids' => []]);
+        } elseif (!$this->has('artwork_template_ids') && $this->has('artwork_template_id')) {
+            $this->merge(['artwork_template_ids' => $this->filled('artwork_template_id') ? [$this->input('artwork_template_id')] : []]);
+        }
         $this->merge([
             'option_groups' => $optionGroups,
             'size_groups' => $sizeGroups,
@@ -733,6 +742,19 @@ class ProductFormRequest extends FormRequest
     {
         $validator->after(function (Validator $validator): void {
             $this->validateSizePriceTables($validator);
+            // Validate selected templates in a single query, matching the individual picker contract.
+            $artworkIds = $this->input('artwork_template_ids', []);
+            if (is_array($artworkIds) && $artworkIds && !$validator->errors()->has('artwork_template_ids') && !$validator->errors()->has('artwork_template_ids.*') && collect($artworkIds)->every(fn ($id) => is_scalar($id) && ctype_digit((string)$id))) {
+                $templates = \App\Models\PersonalizationTemplate::query()->whereIn('id', $artworkIds)->get()->keyBy('id');
+                $current = $this->route('product');
+                $existing = $current instanceof \App\Models\Product ? $current->artworkTemplates()->pluck('personalization_templates.id')->map(fn ($id)=>(int)$id)->all() : [];
+                if ($current instanceof \App\Models\Product && $current->artwork_template_id) $existing[] = (int) $current->artwork_template_id;
+                foreach ($artworkIds as $index => $id) {
+                    if (!$templates->has((int)$id) || (!$templates->get((int)$id)->artwork_usable && !in_array((int)$id, $existing, true))) {
+                        $validator->errors()->add('artwork_template_ids.'.$index, 'Choose a published template with enabled artwork fields.');
+                    }
+                }
+            }
             $discountPrice = $this->input('compare_at_price');
             if (is_numeric($discountPrice) && (float) $discountPrice > 0) {
                 $lastVisibleTier = collect($this->input('price_tiers', []))

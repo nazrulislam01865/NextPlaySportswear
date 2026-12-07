@@ -39,16 +39,6 @@
                                     <p><strong class="text-slate-900">Quantity:</strong> {{ $item['quantity'] }}</p>
                                     <p><strong class="text-slate-900">Sizes:</strong> {{ $item['customization']['size_summary'] }}</p>
                                     <p><strong class="text-slate-900">Design:</strong> {{ $item['customization']['design_option'] }}</p>
-                                    <div>
-                                        <p><strong class="text-slate-900">Artwork:</strong> {{ $item['customization']['artwork_status'] }}</p>
-                                        @if(!empty($item['customization']['artwork_files']))
-                                            <ul class="mt-1 list-inside list-disc text-xs">
-                                                @foreach($item['customization']['artwork_files'] as $artworkFile)
-                                                    <li class="break-all">{{ $artworkFile['original_name'] ?? 'Artwork file' }}</li>
-                                                @endforeach
-                                            </ul>
-                                        @endif
-                                    </div>
                                     @php($fulfillment = (array) ($item['customization']['fulfillment'] ?? []))
                                     @if(is_array($fulfillment['production'] ?? null))
                                         <p><strong class="text-slate-900">Production charge:</strong> {{ data_get($fulfillment, 'production.display_amount', 'Included') }}</p>
@@ -62,6 +52,14 @@
                                 @endif
                             </div>
                         </div>
+                        <x-shared.order-product-options :options="$item['selected_options'] ?? []" :sample="$item['customization']['sample'] ?? []" />
+                        @if(!empty($item['customization']['size_breakdown']))
+                            <div class="mt-3 text-sm text-slate-600"><h5 class="font-bold text-brand-ink">Selected Sizes</h5>
+                                @foreach($item['customization']['size_breakdown'] as $size)<p>{{ $size['group_label'] ?? '' }} · {{ $size['size_label'] ?? '' }} × {{ $size['quantity'] ?? 0 }}</p>@endforeach
+                            </div>
+                        @endif
+                        <x-shared.order-personalisation :rows="data_get($item, 'customization.configuration.roster', [])" :fields="$item['customization']['roster_fields'] ?? []" :files="$item['customization']['personalization_files'] ?? []" :enabled="(bool) data_get($item, 'customization.configuration.roster_enabled', false)" />
+                        <x-shared.order-artwork-details :customization="$item['customization']" :files="$item['customization']['artwork_files'] ?? []" />
                     </article>
                 @endforeach
             </div>

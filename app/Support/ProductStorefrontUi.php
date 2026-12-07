@@ -39,13 +39,13 @@ class ProductStorefrontUi
             'order_summary_artwork_icon' => null,
             'order_summary_shipping_icon' => null,
 
-            'artwork_step_title' => 'Upload Artwork',
+            'artwork_step_title' => ArtworkFieldSettings::SECTION_TITLE,
             'artwork_step_description' => 'Add your design files, choose from existing designs, or request our design support.',
-            'artwork_upload_tab_title' => 'Upload New Artwork',
+            'artwork_upload_tab_title' => 'Upload Artwork',
             'artwork_upload_tab_description' => 'Upload your files for us to review.',
             'artwork_upload_tab_icon' => null,
             'artwork_existing_tab_title' => 'Use Existing Design',
-            'artwork_existing_tab_description' => 'Choose from your previously uploaded designs.',
+            'artwork_existing_tab_description' => 'Choose from the designs.',
             'artwork_existing_tab_icon' => null,
             'artwork_help_tab_title' => 'Need Help with Artwork?',
             'artwork_help_tab_description' => 'Our design team will assist you.',
@@ -185,6 +185,11 @@ class ProductStorefrontUi
     private static function normalize(array $stored): array
     {
         $settings = array_replace(self::defaults(), array_intersect_key($stored, self::defaults()));
+        if (in_array($settings['artwork_step_title'], ['Upload Artwork', 'Upload Custom Artwork'], true)) $settings['artwork_step_title'] = ArtworkFieldSettings::SECTION_TITLE;
+
+        // Upgrade old saved defaults while retaining intentionally customized labels.
+        if ($settings['artwork_upload_tab_title'] === 'Upload New Artwork') $settings['artwork_upload_tab_title'] = self::defaults()['artwork_upload_tab_title'];
+        if ($settings['artwork_existing_tab_description'] === 'Choose from your previously uploaded designs.') $settings['artwork_existing_tab_description'] = self::defaults()['artwork_existing_tab_description'];
 
         foreach (self::booleanKeys() as $key) {
             $settings[$key] = filter_var($settings[$key], FILTER_VALIDATE_BOOLEAN);

@@ -47,7 +47,7 @@ $expect(str_contains($builder, "artworkHelpColor: ''"), 'Artwork help keeps the 
 $expect(str_contains($builder, 'Color Preference'), 'Artwork help includes the prototype Color Preference control.');
 $expect(str_contains($builder, "artworkMode === 'help' ? ` | Design style:"), 'Artwork help metadata is only persisted when the help mode is active.');
 $expect(str_contains($builder, ':download="file.name"'), 'Uploaded artwork rows include the prototype download action.');
-$expect(str_contains($builder, 'Upload New Artwork'), 'Artwork prototype includes Upload New Artwork.');
+$expect(str_contains(file_get_contents($root.'/app/Support/ProductStorefrontUi.php'), "'artwork_upload_tab_title' => 'Upload Artwork'"), 'Artwork prototype uses the centralized Upload Artwork label.');
 $expect(str_contains($builder, 'Use Existing Design'), 'Artwork prototype includes Use Existing Design.');
 $expect(str_contains($builder, 'Need Help with Artwork?'), 'Artwork prototype includes Need Help with Artwork.');
 $expect(str_contains($builder, 'Production Lead Time'), 'Production step uses the prototype Production Lead Time heading.');
@@ -56,7 +56,7 @@ $expect(str_contains($builder, 'Choose your shipping method for this order.'), '
 $expect(str_contains($builder, 'Estimated Delivery'), 'Production step includes the estimated-delivery presentation.');
 $expect(str_contains($builder, 'Important Notes'), 'Production step includes the prototype notes panel.');
 $expect(str_contains($builder, ':title="$customizerSteps[2][\'title\']"'), 'Size step uses the centralized accordion step title.');
-$expect(str_contains($builder, 'Sample Image'), 'Size step includes the prototype sample-image table column.');
+$expect(str_contains($builder, '<x-storefront.product.customizer.quantity-card') && ! str_contains($builder, 'Sample Image'), 'Size step uses compact quantity cards without repeated sample images.');
 $expect(str_contains($builder, 'Clear All'), 'Roster step includes the prototype clear-all action.');
 $expect(! str_contains($builder, '<th>Preview</th>'), 'Roster preview column is intentionally hidden in the refined prototype.');
 $expect(str_contains($builder, 'Review & Add to Cart'), 'Final review step keeps the exact prototype label.');

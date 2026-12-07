@@ -6,7 +6,8 @@ use App\Models\Product;
 
 class ProductRoster
 {
-    public const DEFAULT_TITLE = 'Add item details';
+    public const DEFAULT_TITLE = 'Individual Item Personalisation';
+    public const INSTRUCTIONS = 'Add the details that differ for each selected item. Leave blank for shared artwork only.';
 
     /**
      * Roster fields are intentionally product-agnostic.
@@ -74,7 +75,7 @@ class ProductRoster
 
             return [
                 'enabled' => (bool) $product->jersey_roster_enabled,
-                'optional' => false,
+                'optional' => true,
                 'title' => $multi ? 'Item Personalization' : $first['title'],
                 'description' => $multi ? '' : $first['description'],
                 'template_id' => $first['id'],

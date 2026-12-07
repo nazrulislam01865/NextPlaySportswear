@@ -26,6 +26,9 @@
                 'previewable' => $previewable,
                 'purpose' => ($file['purpose'] ?? 'artwork') === 'reference' ? 'reference' : 'artwork',
                 'gallery_design_id' => $file['gallery_design_id'] ?? null,
+                'artwork_field_key' => $file['artwork_field_key'] ?? null,
+                'artwork_template_id' => $file['artwork_template_id'] ?? null,
+                'artwork_field_label' => $file['artwork_field_label'] ?? null,
                 'url' => route('cart.items.artwork.show', [
                     'cartItem' => (string) ($editItem['key'] ?? ''),
                     'artworkIndex' => $index,
@@ -46,6 +49,9 @@
         'option_groups' => $product['option_groups'] ?? [],
         'size_groups' => $product['size_groups'] ?? [],
         'artwork_upload' => $product['artwork_upload'] ?? ['enabled' => false],
+        'artwork_template' => $product['artwork_template'] ?? null,
+        'artwork_file_limit' => \App\Support\ArtworkFieldSettings::MAX_FILES,
+        'old_shared_artwork_values' => (array) data_get(json_decode((string) old('configuration_json', '{}'), true), 'shared_artwork_values', []),
         'artwork_preferences' => $product['artwork_preferences'] ?? [],
         'existing_design_enabled' => (bool) ($product['existing_design_enabled'] ?? true),
         'existing_design_has_groups' => !empty($product['existing_designs']['groups']),
@@ -88,6 +94,7 @@
             'sample_requested' => (bool) ($editConfiguration['sample_requested'] ?? false),
             'artwork_files' => $existingArtwork,
             'artwork_help' => (array) ($editConfiguration['artwork_help'] ?? []),
+            'shared_artwork' => (array) ($editConfiguration['shared_artwork'] ?? []),
         ] : null,
     ];
 
@@ -109,10 +116,25 @@
         ->filter(fn ($group) => ($group['display_mode'] ?? 'customer') !== 'hidden')
         ->reject(fn ($group) => $materialGroup && (string) ($group['id'] ?? '') === (string) ($materialGroup['id'] ?? ''))
         ->values();
-    $sizeGroupsWithCharts = collect($product['size_groups'] ?? [])->filter(fn ($group) => (bool) data_get($group, 'chart.enabled'));
+    $sizeGroups = $product['size_groups'] ?? [];
+    // Lanyards use the existing single width selection in Price & Fabric, not apparel size groups.
+    $widthGroup = in_array(strtolower((string) ($product['product_profile'] ?? '')), ['lanyard', 'lyniard'], true)
+        ? $allGroups->first(fn ($group) => in_array($group['type'] ?? '', ['image', 'swatch', 'buttons', 'select'], true)
+            && (str_contains(strtolower((string) ($group['id'] ?? '')), 'width') || str_contains(strtolower((string) ($group['label'] ?? '')), 'width')))
+        : null;
+    $sizeQuantityTitle = $widthGroup ? 'Width & Quantity' : 'Size & Quantity';
+    $sizeGroupsWithCharts = collect($sizeGroups)->filter(fn ($group) => (bool) data_get($group, 'chart.enabled'));
     $firstChartGroup = $sizeGroupsWithCharts->first();
     $roster = \App\Support\ProductRoster::settings($product);
     $rosterEnabled = (bool) ($roster['enabled'] ?? false);
+    $personalizationItemLabel = match (strtolower((string) ($product['product_profile'] ?? ''))) {
+        'jersey', 'basketball_jersey' => 'Jersey', 'shorts', 'basketball_shorts' => 'Shorts', 'lanyard', 'lyniard' => 'Lanyard',
+        default => match (true) {
+            str_contains(strtolower((string) ($product['name'] ?? '')), 'jersey') => 'Jersey',
+            str_contains(strtolower((string) ($product['name'] ?? '')), 'shorts') => 'Shorts',
+            default => 'Item',
+        },
+    };
     $enabledRosterFields = collect($roster['fields'] ?? [])->filter(fn ($field) => (bool) ($field['enabled'] ?? true))->values();
     $artworkUpload = $product['artwork_upload'] ?? ['enabled' => false];
     $ui = \App\Support\ProductStorefrontUi::settings($product['storefront_ui'] ?? []);
@@ -167,13 +189,13 @@
 
     $customizerSteps = [
         $priceStep => ['title' => 'Price & Fabric', 'description' => 'Choose your product, fabric and options to get started.'],
-        $sizeStep => ['title' => 'Sizes & Quantities', 'description' => 'Set the sizes and quantities for your order.'],
+        $sizeStep => ['title' => $sizeQuantityTitle, 'description' => 'Set the sizes and quantities for your order.'],
         $artworkStep => ['title' => $ui['artwork_step_title'], 'description' => $ui['artwork_step_description']],
         $productionStep => ['title' => $ui['production_step_title'], 'description' => $ui['production_step_description']],
         $reviewStep => ['title' => 'Review & Add to Cart', 'description' => 'Review your selections and add to cart.'],
     ];
     if ($showRosterStep) {
-        $customizerSteps[$rosterStep] = ['title' => ($roster['template_id'] ?? null) ? ($roster['title'] ?? 'Personalization') : 'Player Names & Numbers', 'description' => ($roster['description'] ?? null) ?: (($roster['multiple_templates'] ?? false) ? 'Add your details to each selected section.' : 'Add player names, numbers and configured item details.')];
+        $customizerSteps[$rosterStep] = ['title' => \App\Support\ProductRoster::DEFAULT_TITLE, 'description' => null];
         ksort($customizerSteps);
     }
 
@@ -190,7 +212,7 @@
 @endphp
 
 @once
-<link rel="stylesheet" href="{{ asset('assets/item-personalization-20261027.css') }}?v=12">
+<link rel="stylesheet" href="{{ asset('assets/item-personalization-20261027.css') }}?v=16">
 @if($builderConfig['existing_design_url'] || !empty($existingArtwork))
 <link rel="stylesheet" href="{{ asset('css/nextplay-design-gallery.css') }}?v=20261205-ui10">
 <script src="{{ asset('js/nextplay-design-gallery.js') }}?v=20261205-ui8"></script>
@@ -201,6 +223,20 @@ window.productBuilderFabricPricing = function (config = {}) {
     const builder = baseFactory ? baseFactory(config) : {};
     const baseSync = builder.sync || function () {};
     const baseInit = builder.init;
+    const baseRetainedArtworkJson = builder.retainedArtworkJson;
+    const activeTemplate = config.artwork_template;
+    const artworkFileLimit = Number(config.artwork_file_limit || 12);
+    const savedArtwork = config.initial_state?.shared_artwork;
+    const initialArtworkValues = {};
+    for (const field of activeTemplate?.fields || []) {
+        const saved = Object.entries(savedArtwork?.fields || {}).find(([key,value]) => Number(value.template_id || savedArtwork.template_id) === Number(field.template_id || activeTemplate.id) && (value.source_key || key) === (field.source_key || field.key));
+        if (saved && typeof saved[1].value === 'string') initialArtworkValues[field.key] = saved[1].value;
+    }
+    for(const field of activeTemplate?.fields || []) {
+        const previous=config.old_shared_artwork_values?.[field.key];
+        if(typeof previous==='string' && !['image','file'].includes(field.type)) initialArtworkValues[field.key]=previous;
+    }
+    const fileFields = (activeTemplate?.fields || []).filter(field=>['image','file'].includes(field.type));
     builder.artworkLabelBase = builder.artworkLabel || function () { return "No artwork selected"; };
     const baseValidationIssue = builder.validationIssue;
     const baseSelectionSummary = builder.selectionSummary;
@@ -211,13 +247,84 @@ window.productBuilderFabricPricing = function (config = {}) {
     return Object.assign(builder, {
         // Prefer the design library on new orders when the product has assignments.
         artworkMode: config.existing_design_enabled !== false && config.existing_design_url ? 'existing' : 'upload',
+        sharedArtworkValues: initialArtworkValues,
+        sharedArtworkFiles: [],
+        sharedArtworkErrors: {},
         init() {
             if (this.initialized) return;
             baseInit?.call(this);
-            if (config.existing_design_enabled !== false && this.artworkFiles.some(file=>file.existing && file.gallery_design_id)) {
+            {
+                const savedByPath = new Map((config.initial_state?.artwork_files || []).map(file=>[file.path,file]));
+                this.artworkFiles = (this.artworkFiles || []).map(file=>({...file, artwork_field_key:savedByPath.get(file.path)?.artwork_field_key || null, artwork_template_id:savedByPath.get(file.path)?.artwork_template_id || null}));
+                this.sharedArtworkFiles = activeTemplate ? (this.artworkFiles || []).flatMap(file => {
+                    const saved = savedByPath.get(file.path);
+                    const field = fileFields.find(field=>Number(saved?.artwork_template_id) === Number(field.template_id || activeTemplate.id) && (field.source_key || field.key) === saved?.artwork_field_key);
+                    return field ? [{...file, artwork_field_key:field.key}] : [];
+                }) : [];
+                const scopedPaths = new Set(this.sharedArtworkFiles.map(file=>file.path));
+                this.artworkFiles = this.artworkFiles.filter(file=>!scopedPaths.has(file.path) && (!activeTemplate || !file.artwork_field_key));
+                this.sync();
+            }
+            if (config.existing_design_enabled !== false && (config.initial_state?.artwork_help?.mode === 'existing' || this.artworkFiles.some(file=>file.existing && file.gallery_design_id))) {
                 this.artworkMode = 'existing';
                 this.sync();
             }
+        },
+        sharedArtworkVisible() {
+            return this.artworkMode === 'upload' || (this.artworkMode === 'existing' && (this.chosenDesign || this.artworkFiles.some(file=>file.existing && file.purpose!=='reference' && !file.artwork_field_key)));
+        },
+        scopedArtworkFiles(key) { return this.sharedArtworkFiles.filter(file=>file.artwork_field_key===key); },
+        currentArtworkFiles() { return this.artworkMode==='help' ? this.artworkFiles : [...this.artworkFiles,...this.sharedArtworkFiles]; },
+        retainedArtworkJson() {
+            const ordinary = baseRetainedArtworkJson ? JSON.parse(baseRetainedArtworkJson.call(this)) : [];
+            return JSON.stringify([...ordinary,...(this.artworkMode==='help'?[]:this.sharedArtworkFiles.filter(file=>file.existing && file.path).map(file=>file.path))]);
+        },
+        restoreSharedArtworkInput(input,key) {
+            if (!input) return;
+            if (typeof DataTransfer === 'undefined') { input.value=''; this.sharedArtworkFiles=this.sharedArtworkFiles.filter(file=>file.artwork_field_key!==key || file.existing); return; }
+            const transfer=new DataTransfer();
+            this.scopedArtworkFiles(key).filter(file=>!file.existing && file.rawFile).forEach(file=>transfer.items.add(window.Alpine?.raw ? window.Alpine.raw(file.rawFile) : file.rawFile));
+            input.files=transfer.files;
+        },
+        selectSharedArtwork(field,event,drop=false) {
+            const input=drop?event.currentTarget.querySelector('input[type=file]'):event.target;
+            if (!input || input.disabled || !this.sharedArtworkVisible()) return;
+            const incoming=Array.from(drop?event.dataTransfer?.files || []:input.files || []);
+            if (!incoming.length) { this.restoreSharedArtworkInput(input,field.key); return; }
+            const existing=this.scopedArtworkFiles(field.key);
+            const max=Number(field.max_files || 1);
+            const replacing=max===1;
+            const canTransfer=typeof DataTransfer!=='undefined';
+            const retained=replacing?[]:(canTransfer?existing:existing.filter(file=>file.existing));
+            const count=this.currentArtworkFiles().length-existing.length+retained.length+incoming.length+(this.artworkMode==='existing'&&this.chosenDesign?1:0);
+            const invalid=incoming.some(file=>!field.accepted_types.includes(this.fileExtension(file.name)) || file.size>Number(field.max_file_size_mb)*1024*1024);
+            if ((drop&&!canTransfer)||invalid||retained.length+incoming.length>max||count>artworkFileLimit) {
+                this.sharedArtworkErrors[field.key]=`Choose up to ${max} supported file(s), ${field.max_file_size_mb} MB each (${artworkFileLimit} artwork files total).`;
+                this.restoreSharedArtworkInput(input,field.key); return;
+            }
+            existing.filter(file=>!retained.includes(file)).forEach(file=>{if(file.previewUrl) URL.revokeObjectURL(file.previewUrl);});
+            const selected=incoming.map(file=>({key:`shared:${++this.artworkSequence}`,artwork_field_key:field.key,name:file.name,size:file.size,sizeLabel:this.formatFileSize(file.size),purpose:'artwork',existing:false,rawFile:file,previewable:this.isArtworkImage(file.name),previewUrl:typeof URL.createObjectURL==='function'?URL.createObjectURL(file):null}));
+            this.sharedArtworkFiles=[...this.sharedArtworkFiles.filter(file=>file.artwork_field_key!==field.key),...retained,...selected];
+            this.sharedArtworkErrors[field.key]='';
+            if(canTransfer) this.restoreSharedArtworkInput(input,field.key);
+            this.sync();
+        },
+        removeSharedArtwork(field,file,event) {
+            if(file.previewUrl) URL.revokeObjectURL(file.previewUrl);
+            this.sharedArtworkFiles=this.sharedArtworkFiles.filter(item=>item.key!==file.key);
+            this.restoreSharedArtworkInput(event.currentTarget.closest('.np-individual-field').querySelector('input[type=file]'),field.key);
+            this.sharedArtworkErrors[field.key]=''; this.sync();
+        },
+        sharedArtworkIssue() {
+            if(!activeTemplate || this.artworkMode==='help') return null;
+            for(const field of activeTemplate.fields || []) {
+                const file=['image','file'].includes(field.type);
+                const value=String(this.sharedArtworkValues[field.key] ?? '').trim();
+                const invalid=file?((field.required&&!this.scopedArtworkFiles(field.key).length)||this.scopedArtworkFiles(field.key).length>Number(field.max_files)):((field.required&&!value)||(field.type==='number'&&value&&!/^\d+$/.test(value))||(field.type==='color'&&value&&!(field.color_options||[]).some(color=>color.hex.toUpperCase()===value.toUpperCase()))||(['text','number','textarea'].includes(field.type)&&value.length>Number(field.max_length)));
+                if(invalid) return {message:`Complete ${field.label} with a valid value.`,targetId:'artwork-upload'};
+            }
+            if(this.currentArtworkFiles().filter(file=>!(this.chosenDesign&&file.gallery_design_id)).length+(this.artworkMode==='existing'&&this.chosenDesign?1:0)>artworkFileLimit) return {message:`Choose no more than ${artworkFileLimit} artwork files in total.`,targetId:'artwork-upload'};
+            return null;
         },
         activeCustomizerStep: 1,
         maxCustomizerStep: Number(config.customizer_step_count || 6),
@@ -250,7 +357,7 @@ window.productBuilderFabricPricing = function (config = {}) {
             return Number(this.chosenDesign?.id || 0) === Number(item.id) || (!this.chosenDesign && this.artworkFiles.some(file=>file.existing && Number(file.gallery_design_id || 0) === Number(item.id)));
         },
         savedExistingArtwork() {
-            return this.artworkFiles.filter(file=>file.existing && file.purpose!=='reference' && !(file.gallery_design_id && this.designPager?.rows.some(item=>Number(item.id)===Number(file.gallery_design_id))));
+            return this.artworkFiles.filter(file=>file.existing && file.purpose!=='reference' && !file.artwork_field_key && !(file.gallery_design_id && this.designPager?.rows.some(item=>Number(item.id)===Number(file.gallery_design_id))));
         },
         chooseExistingDesign(item) {
             if (config.existing_design_enabled === false) return;
@@ -261,11 +368,39 @@ window.productBuilderFabricPricing = function (config = {}) {
             this.sync();
         },
 
+        personalizationManual: !config.roster?.optional || !config.initial_state || Boolean(config.initial_state.roster_enabled),
+        setPersonalizationMode(manual) {
+            this.personalizationManual = Boolean(manual) || !config.roster?.optional;
+            this.syncRosterRows();
+        },
         personalizationPreviews: {},
         personalizationSharedPreviews: {},
         personalizationSharedNames: {},
         syncRosterRows() {
+            if (config.roster?.optional && !this.personalizationManual) {
+                this.rosterEnabled = false;
+                this.sync();
+                return;
+            }
             baseSyncRosterRows?.call(this);
+            // Stable identities keep the same DOM/file input attached to each size and item.
+            const occurrences = new Map();
+            const activeKeys = new Set();
+            (this.rosterRows || []).forEach(row => {
+                const key = row.size_key || 'item';
+                const number = (occurrences.get(key) || 0) + 1;
+                occurrences.set(key, number);
+                row.itemIndex = number;
+                row.personalizationKey = `${key}:${number}`;
+                activeKeys.add(row.personalizationKey);
+            });
+            Object.keys(this.personalizationPreviews).forEach(reference => {
+                if (activeKeys.has(reference.slice(0, reference.lastIndexOf(':')))) return;
+                const url = this.personalizationPreviews[reference];
+                if (url?.startsWith('blob:')) URL.revokeObjectURL(url);
+                delete this.personalizationPreviews[reference];
+            });
+            this.rosterEnabled = Boolean(config.roster?.enabled && this.personalizationManual);
             // When size quantities change after a shared upload, newly created
             // item rows must still carry the shared filename for validation.
             const sections = config.roster?.sections || [];
@@ -375,22 +510,26 @@ window.productBuilderFabricPricing = function (config = {}) {
             (this.rosterRows || []).forEach(row => { row.values = { ...(row.values || {}), ...shared }; });
         },
         clearPersonalizationRowFiles(rowIndex) {
-            document.querySelectorAll('.np-proto-roster-table input[type="file"]').forEach(input => {
+            document.querySelectorAll('.np-individual-cards input[type="file"]').forEach(input => {
                 if (input.name.startsWith(`personalization_files[${rowIndex}]`)) input.value = '';
             });
-            Object.keys(this.personalizationPreviews).filter(key => key.startsWith(`${rowIndex}:`)).forEach(key => {
+            Object.keys(this.personalizationPreviews).filter(key => key.startsWith(`${this.rosterRows?.[rowIndex]?.personalizationKey}:`)).forEach(key => {
                 const url = this.personalizationPreviews[key];
                 if (typeof url === 'string' && url.startsWith('blob:')) URL.revokeObjectURL(url);
                 delete this.personalizationPreviews[key];
             });
         },
     personalizationPreview(rowIndex, key) {
-        const reference = `${rowIndex}:${key}`;
+        const reference = `${this.rosterRows?.[rowIndex]?.personalizationKey}:${key}`;
         if (!this.rosterRows?.[rowIndex]?.values?.[key]) return '';
         if (Object.prototype.hasOwnProperty.call(this.personalizationPreviews, reference)) {
             return this.personalizationPreviews[reference] || '';
         }
-        return (config.personalization_existing_files || []).find(file => file.row === rowIndex && file.key === key)?.url || '';
+        const target = this.rosterRows[rowIndex];
+        let occurrence = 0;
+        const originalIndex = (config.initial_state?.roster || []).findIndex(row =>
+            row.size_key === target.size_key && ++occurrence === target.itemIndex);
+        return (config.personalization_existing_files || []).find(file => originalIndex >= 0 && file.row === originalIndex && file.key === key)?.url || '';
     },
 
     setPersonalizationUpload(rowIndex, field, event) {
@@ -404,10 +543,15 @@ window.productBuilderFabricPricing = function (config = {}) {
             : ['application/pdf', 'application/msword', 'application/vnd.openxmlformats-officedocument.wordprocessingml.document', 'text/plain', 'text/csv', 'application/csv', 'image/png', 'image/jpeg', 'image/webp'];
         if (!allowed.includes(file.type) || file.size > limit) {
             event.target.value = '';
+            const previous = this.personalizationPreviews[`${row.personalizationKey}:${field.key}`];
+            if (previous?.startsWith('blob:')) URL.revokeObjectURL(previous);
+            delete this.personalizationPreviews[`${row.personalizationKey}:${field.key}`];
+            row.values[field.key] = '';
+            this.sync();
             window.alert(image ? 'Use a PNG, JPG or WebP image up to 5 MB.' : 'Use a PDF, DOC, DOCX, TXT, CSV or image file up to 10 MB.');
             return;
         }
-        const reference = `${rowIndex}:${field.key}`;
+        const reference = `${row.personalizationKey}:${field.key}`;
         if (this.personalizationPreviews[reference]?.startsWith('blob:')) {
             URL.revokeObjectURL(this.personalizationPreviews[reference]);
         }
@@ -429,13 +573,13 @@ window.productBuilderFabricPricing = function (config = {}) {
     clearPersonalizationUpload(rowIndex, field, event) {
         const row = this.rosterRows?.[rowIndex];
         if (!row) return;
-        const reference = `${rowIndex}:${field.key}`;
+        const reference = `${row.personalizationKey}:${field.key}`;
         if (this.personalizationPreviews[reference]?.startsWith('blob:')) {
             URL.revokeObjectURL(this.personalizationPreviews[reference]);
         }
         delete this.personalizationPreviews[reference];
         row.values[field.key] = '';
-        const input = event.currentTarget.closest('td')?.querySelector('input[type=file]');
+        const input = event.currentTarget.closest('.np-individual-field')?.querySelector('input[type=file]');
         if (input) input.value = '';
         this.sync();
     },
@@ -531,7 +675,7 @@ window.productBuilderFabricPricing = function (config = {}) {
         setArtworkMode(mode) {
             if (!['upload', 'existing', 'help'].includes(mode) || (mode === 'existing' && config.existing_design_enabled === false)) return;
             this.artworkMode = mode;
-            if (mode !== 'existing') this.chosenDesign = null;
+            if (mode !== 'existing') { this.chosenDesign = null; this.artworkFiles=this.artworkFiles.filter(file=>!file.gallery_design_id); }
             if (mode === 'existing' && !this.designLoaded) { this.loadExistingDesigns(); this.loadDesignGroups(); }
             this.sync();
         },
@@ -548,6 +692,7 @@ window.productBuilderFabricPricing = function (config = {}) {
                 Object.keys(row.values || {}).forEach((key) => { row.values[key] = ''; });
             });
             Object.keys(this.rosterSharedValues || {}).forEach((key) => { this.rosterSharedValues[key] = ''; });
+            (config.roster?.fields || []).filter(field => ['image','file'].includes(field.type)).forEach(field => this.clearPersonalizationSharedUpload(field));
             this.sync();
         },
         startCustomizing() {
@@ -854,14 +999,23 @@ window.productBuilderFabricPricing = function (config = {}) {
         },
         artworkLabel() {
             if (this.artworkMode === 'existing' && this.chosenDesign) return this.chosenDesign.name;
+            if (activeTemplate && this.artworkMode!=='help' && this.sharedArtworkFiles.length) return `${this.currentArtworkFiles().length} artwork file(s) selected`;
             return builder.artworkLabelBase.call(this);
         },
         validationIssue() {
-            if (this.artworkMode === 'existing' && config.existing_design_url && !this.chosenDesign && !this.artworkFiles.some(file=>file.existing && file.purpose!=='reference')) return {message:'Choose an existing design or another artwork option.',targetId:'artwork-upload'};
+            if (this.artworkMode === 'existing' && !this.chosenDesign && !this.artworkFiles.some(file=>file.existing && file.purpose!=='reference' && !file.artwork_field_key)) return {message:'Choose an existing design or another artwork option.',targetId:'artwork-upload'};
             const selection = this.sizePriceSelection();
             if (selection.mixed) return {title: 'Different size prices', message: 'Sizes with different price tables must be added as separate cart items.', targetId: 'size-quantity'};
             if (selection.unavailable) return {title: 'Select an applicable price', message: 'No price table is available for this size or category. Select an applicable option.', targetId: selection.automatic ? 'size-quantity' : 'configure-product'};
             if (selection.missing_size) return {title: 'Select sizes', message: 'Select your sizes and quantities to use the applicable price.', targetId: 'size-quantity'};
+            const artworkIssue=this.sharedArtworkIssue();
+            if(artworkIssue) return artworkIssue;
+            if (activeTemplate && baseValidationIssue) {
+                // Base validation is read-only. Supply the combined active file list without mutating the builder.
+                const context=Object.create(this);
+                Object.defineProperty(context,'artworkFiles',{value:this.currentArtworkFiles()});
+                return baseValidationIssue.call(context) || null;
+            }
             return baseValidationIssue?.call(this) || null;
         },
         selectionSummary() {
@@ -1076,9 +1230,19 @@ window.productBuilderFabricPricing = function (config = {}) {
             }
             const key = this.sizePriceSelection().key;
             // baseSync rebuilds the configuration, so deselected designs are never retained.
-            if (key || (this.artworkMode === 'existing' && this.chosenDesign)) {
+            if (config.roster?.enabled || key || activeTemplate || (this.artworkMode === 'existing' && this.chosenDesign)) {
                 const configuration = JSON.parse(this.configurationJson || '{}');
+                if (this.rosterEnabled && configuration.quantities && (config.size_groups || []).length) {
+                    const ordered = {};
+                    (config.size_groups || []).forEach(group => (group.sizes || []).forEach(size => {
+                        const sizeKey = `${group.id}:${size.code}`;
+                        if (Object.prototype.hasOwnProperty.call(configuration.quantities, sizeKey)) ordered[sizeKey] = configuration.quantities[sizeKey];
+                    }));
+                    configuration.quantities = ordered;
+                }
+                if (!this.rosterEnabled) { configuration.roster = []; configuration.roster_same_for_all = false; configuration.roster_section_same_for_all = {}; }
                 if (key) configuration.size_price_key = key;
+                if (activeTemplate && this.artworkMode!=='help') configuration.shared_artwork_values = this.sharedArtworkValues;
                 if (this.artworkMode === 'existing' && this.chosenDesign) configuration.existing_design_id = this.chosenDesign.id;
                 this.configurationJson = JSON.stringify(configuration);
             }
@@ -1280,7 +1444,7 @@ window.productBuilderFabricPricing = function (config = {}) {
                             :back-to-product="true"
                             back-label="Back to Product"
                             :next-step="2"
-                            next-label="Next: Sizes & Quantities"
+                            :next-label="'Next: '.$sizeQuantityTitle"
                         />
                         </div>
                     </section>
@@ -1304,59 +1468,37 @@ window.productBuilderFabricPricing = function (config = {}) {
 
                         <div id="np-product-step-panel-2" class="np-proto-step-expanded" x-show="isCustomizerStepOpen(2)" x-cloak>
                             <div class="np-proto-step-content">
-                            <div class="np-proto-size-summary-layout">
-                                <div class="np-proto-size-summary-row{{ $materialGroup ? '' : ' np-proto-size-summary-row--no-fabric' }}">
-                                    @if($materialGroup)
-                                        <div class="np-proto-size-summary-fabric" :class="{ 'is-image-empty': !optionValue(@js($materialGroup), selections[@js($materialGroup['id'])])?.image }">
-                                            <span class="np-custom-order-fabric-preview" x-show="optionValue(@js($materialGroup), selections[@js($materialGroup['id'])])?.image" x-cloak><img :src="optionValue(@js($materialGroup), selections[@js($materialGroup['id'])])?.image" alt=""></span>
-                                            <span><small>Selected Fabric</small><strong x-text="optionValue(@js($materialGroup), selections[@js($materialGroup['id'])])?.label || 'Configured fabric'"></strong></span>
-                                            <button type="button" @click="openCustomizerStep(1)">Change</button>
+                            <div class="np-quantity-selection">
+                                @if(!empty($sizeGroups))
+                                    <p class="np-quantity-selection__help">Enter the quantity required for each size.</p>
+                                    @foreach($sizeGroups as $group)
+                                        <div class="np-quantity-selection__group" role="group" aria-label="{{ $group['label'] ?? 'Sizes' }}">
+                                            @if(filled($group['label'] ?? null))
+                                                <h4 class="np-quantity-selection__heading">{{ $group['label'] }}</h4>
+                                            @endif
+                                            <div class="np-quantity-selection__cards">
+                                                @foreach($group['sizes'] as $size)
+                                                    <x-storefront.product.customizer.quantity-card
+                                                        :quantity-key="$group['id'].':'.$size['code']"
+                                                        :label="$size['label']"
+                                                        :accessible-label="trim(($group['label'] ?? '').' '.$size['label'].' quantity')"
+                                                    >
+                                                        @if((float) ($size['price_delta'] ?? 0) > 0)
+                                                            <x-storefront.product.size-charge-label :amount="$size['price_delta']" class="np-quantity-card__charge" />
+                                                        @endif
+                                                    </x-storefront.product.customizer.quantity-card>
+                                                @endforeach
+                                            </div>
                                         </div>
-                                    @endif
-                                    <div class="np-proto-size-summary-fact"><x-storefront.product.ui-icon :src="$ui['sizes_icon']" name="sizes" /><span><small>{{ $ui['sizes_available_label'] }}</small><strong>{{ $sizeRangeLabel }}</strong></span></div>
-                                    <div class="np-proto-size-summary-fact"><x-storefront.product.ui-icon :src="$ui['minimum_order_icon']" name="box" /><span><small>{{ $ui['minimum_order_label'] }}</small><strong>{{ number_format((int) ($product['minimum_quantity'] ?? 1)) }} Piece{{ (int) ($product['minimum_quantity'] ?? 1) === 1 ? '' : 's' }}</strong></span></div>
-                                    <div class="np-proto-size-summary-note"><x-storefront.product.ui-icon :src="$ui['multiple_sizes_note_icon']" name="info" /><span>{{ $ui['multiple_sizes_note'] }}</span></div>
-                                </div>
-                            </div>
-
-                            @if(!empty($product['size_groups']))
-                                @foreach($product['size_groups'] as $group)
-                                    <div class="np-proto-size-table-wrap">
-                                        @if(count($product['size_groups']) > 1)<h4 class="np-proto-subsection-title">{{ $group['label'] }}</h4>@endif
-                                        <div class="touch-scroll-x">
-                                            <table class="np-proto-data-table np-proto-size-table">
-                                                <thead><tr><th>Size</th><th>Sample Image</th><th>Your Quantity</th></tr></thead>
-                                                <tbody>
-                                                    @foreach($group['sizes'] as $size)
-                                                        @php $key = $group['id'].':'.$size['code']; @endphp
-                                                        <tr>
-                                                            <td class="is-quantity" data-label="Size">
-                                                                {{ $size['label'] }}
-                                                                @if((float) ($size['price_delta'] ?? 0) > 0)
-                                                                    <x-storefront.product.size-charge-label :amount="$size['price_delta']" class="block text-xs" />
-                                                                @endif
-                                                            </td>
-                                                            <td data-label="Sample Image"><img class="np-proto-size-sample np-proto-size-image" src="{{ $product['image'] }}" alt=""></td>
-                                                            <td data-label="Your Quantity">
-                                                                <div class="np-size-counter np-proto-size-counter">
-                                                                    <button type="button" @click="changeQuantity(@js($key), Number(quantities[@js($key)] || 0)-1)" aria-label="Decrease {{ $size['label'] }} quantity">−</button>
-                                                                    <input type="number" min="0" :max="config.maximum_quantity || 999" :value="quantities[@js($key)]" @change="changeQuantity(@js($key), $event.target.value)" aria-label="{{ $size['label'] }} quantity">
-                                                                    <button type="button" @click="changeQuantity(@js($key), Number(quantities[@js($key)] || 0)+1)" aria-label="Increase {{ $size['label'] }} quantity">+</button>
-                                                                </div>
-                                                            </td>
-                                                        </tr>
-                                                    @endforeach
-                                                </tbody>
-                                            </table>
-                                        </div>
+                                    @endforeach
+                                @else
+                                    <p class="np-quantity-selection__help">{{ $widthGroup ? 'Enter the quantity for the strap width selected in Price & Fabric.' : 'Enter your order quantity.' }}</p>
+                                    <div class="np-quantity-selection__cards">
+                                        <x-storefront.product.customizer.quantity-card label="Order quantity" :width-group="$widthGroup" />
                                     </div>
-                                @endforeach
-                            @else
-                                <div class="np-product-single-quantity">
-                                    <div><strong>Order quantity</strong><small>Minimum {{ number_format((int) ($product['minimum_quantity'] ?? 1)) }} piece{{ (int) ($product['minimum_quantity'] ?? 1) === 1 ? '' : 's' }}</small></div>
-                                    <div class="np-size-counter"><button type="button" @click="setOrderQuantity(Number(orderQuantity || 0)-1)">−</button><input type="number" min="0" :max="config.maximum_quantity || 999" :value="orderQuantity" @change="setOrderQuantity($event.target.value)" aria-label="Order quantity"><button type="button" @click="setOrderQuantity(Number(orderQuantity || 0)+1)">+</button></div>
-                                </div>
-                            @endif
+                                @endif
+                                <p class="np-quantity-selection__total" role="status" x-text="totalQuantity() + ' item(s) selected'"></p>
+                            </div>
                             @if(!empty($sample['available']))
                                 <x-storefront.product.sample-option :sample="$sample" />
                             @endif
@@ -1367,7 +1509,7 @@ window.productBuilderFabricPricing = function (config = {}) {
                             :back-step="$priceStep"
                             back-label="Back: Price & Fabric"
                             :next-step="$showRosterStep ? $rosterStep : $artworkStep"
-                            :next-label="$showRosterStep ? ($roster['template_id'] ?? null ? 'Next: '.($roster['title'] ?? 'Personalization') : 'Next: Player Names & Numbers') : 'Next: Upload Artwork'"
+                            :next-label="$showRosterStep ? ('Next: '.\App\Support\ProductRoster::DEFAULT_TITLE) : 'Next: '.\App\Support\ArtworkFieldSettings::SECTION_TITLE"
                         />
                         </div>
                     </section>
@@ -1392,25 +1534,34 @@ window.productBuilderFabricPricing = function (config = {}) {
                                     x-cloak
                                     role="status"
                                 >
-                                    <strong>Select a quantity from the Sizes &amp; Quantities section to add {{ strtolower($customizerSteps[$rosterStep]['title']) }}.</strong>
+                                    <strong>Select a quantity from the {{ $sizeQuantityTitle }} section to add {{ strtolower($customizerSteps[$rosterStep]['title']) }}.</strong>
                                 </div>
-                                <div x-show="rosterEnabled && totalQuantity() > 0" x-cloak>
-                                    @if($roster['shared_entry_enabled'] ?? true)
+                                <p class="np-individual-instructions">{{ \App\Support\ProductRoster::INSTRUCTIONS }}</p>
+                                <div class="np-individual-mode" x-show="totalQuantity() > 0" x-cloak role="group" aria-label="Individual personalisation">
+                                    <label><input type="radio" name="np_personalisation_mode" value="manual" :checked="rosterEnabled" @change="setPersonalizationMode(true)"> Enter details</label>
+                                    @if($roster['optional'] ?? false)
+                                        <label><input type="radio" name="np_personalisation_mode" value="none" :checked="!rosterEnabled" @change="setPersonalizationMode(false)"> No individual personalisation</label>
+                                    @endif
+                                </div>
+                                <p class="np-individual-note" x-show="!rosterEnabled && totalQuantity() > 0" x-cloak>All items will follow the shared artwork without individual personalisation.</p>
+                                <fieldset class="np-individual-fieldset" :disabled="!rosterEnabled" x-show="rosterEnabled && totalQuantity() > 0" x-cloak>
+                                    {{-- Legacy cart edits only: retain access to previously saved shared values and files. --}}
+                                    @if($isEditing && !empty($editConfiguration['roster_same_for_all']) && ($roster['shared_entry_enabled'] ?? true))
                                     <div class="np-roster-same-for-all" x-show="rosterRows.length > 0" x-cloak>
-                                        <label class="np-roster-same-toggle">
-                                            <input type="checkbox" :checked="rosterSameForAll" @change="setRosterSameForAll($event.target.checked)">
-                                            <span><strong>{{ $roster['shared_entry_label'] ?? 'Use the same name & number for all items' }}</strong><small>Enter the shared details once and apply them to every selected piece.</small></span>
-                                        </label>
+                                        <p class="np-individual-instructions">Previously saved shared personalisation</p>
                                         <div class="np-roster-shared-fields" x-show="rosterSameForAll" x-cloak>
-                                            @foreach($enabledRosterFields as $field)
+                                            @foreach([true, false] as $requiredGroup)
+@php $placementFields = collect($enabledRosterFields)->filter(fn ($field) => (bool) ($field['required'] ?? false) === $requiredGroup); @endphp
+@if($placementFields->isNotEmpty())
+@if(!$requiredGroup)<details class="np-individual-additional np-shared-optional"><summary>Additional personalisation (optional)</summary><div class="np-roster-shared-fields">@endif
+@foreach($placementFields as $field)
                                                 <div class="np-roster-shared-field">
-                                                    <span>{{ $field['label'] }}</span>
+                                                    <span>{{ $field['label'] }} @if($field['required'] ?? false)<span class="np-field-required" aria-label="Required">*</span>@endif</span>
                                                     @if(in_array($field['type'] ?? '', ['image', 'file'], true))
                                                         <div class="np-personalization-upload-input np-personalization-shared-upload">
                                                             <label class="np-proto-upload-dropzone is-compact np-personalization-upload-zone"
                                                                 @dragover.prevent @drop.prevent="dropPersonalizationSharedUpload(@js($field), $event)">
-                                                                <x-storefront.product.ui-icon :src="$ui['artwork_drop_icon']" name="upload" />
-                                                                <strong>{{ $field['type'] === 'image' ? 'Upload image' : 'Upload file' }}</strong><span>or click to browse</span>
+                                                                <x-storefront.product.customizer.upload-dropzone-content :ui="$ui" />
                                                                 <input type="file" name="personalization_shared_files[{{ $field['key'] }}]" :disabled="!rosterSameForAll"
                                                                     accept="{{ $field['type'] === 'image' ? '.png,.jpg,.jpeg,.webp' : '.pdf,.doc,.docx,.txt,.csv,.png,.jpg,.jpeg,.webp' }}"
                                                                     @change="setPersonalizationSharedUpload(@js($field), $event)">
@@ -1434,6 +1585,14 @@ window.productBuilderFabricPricing = function (config = {}) {
                                                             @endforeach
                                                         </div>
                                                     @else
+                                                    @if(($field['type'] ?? '') === 'textarea')
+                                                    <textarea rows="2"
+                                                        maxlength="{{ max(1, (int) ($field['max_length'] ?? 60)) }}"
+                                                        :value="rosterSharedValues[@js($field['key'])] || ''"
+                                                        @input="updateRosterSharedField(@js($field), $event.target.value)"
+                                                        placeholder="{{ $field['placeholder'] ?? $field['label'] }}"
+                                                    ></textarea>
+                                                    @else
                                                     <input
                                                         type="text"
                                                         @if(($field['type'] ?? 'text') === 'number') inputmode="numeric" @endif
@@ -1443,17 +1602,15 @@ window.productBuilderFabricPricing = function (config = {}) {
                                                         placeholder="{{ $field['placeholder'] ?? $field['label'] }}"
                                                     >
                                                     @endif
+                                                    @endif
                                                 </div>
                                             @endforeach
+@if(!$requiredGroup)</div></details>@endif
+@endif
+@endforeach
                                         </div>
                                     </div>
                                     @endif
-                                    <div class="np-proto-player-summary-row">
-                                        <div class="np-proto-player-product"><img src="{{ $product['image'] }}" alt=""><span><small>Selected Fabric</small>@if($materialGroup)<strong x-text="optionValue(@js($materialGroup), selections[@js($materialGroup['id'])])?.label || 'Configured fabric'"></strong>@else<strong>Configured fabric</strong>@endif</span><button type="button" @click="openCustomizerStep(1)">Change</button></div>
-                                        <div class="np-proto-player-stat"><x-storefront.product.ui-icon :src="$ui['roster_total_pieces_icon']" name="sizes" /><span class="np-proto-player-stat-copy"><small>Total Pieces</small><strong x-text="totalQuantity()"></strong></span></div>
-                                        <div class="np-proto-player-stat"><x-storefront.product.ui-icon :src="$ui['roster_players_icon']" name="player" /><span class="np-proto-player-stat-copy"><small>{{ ($roster['template_id'] ?? null) ? 'Entries' : 'Players' }}</small><strong><span x-text="rosterRows.length"></span> entries required</strong></span></div>
-                                    </div>
-
                                     @if($roster['multiple_templates'] ?? false)
                                         @foreach($roster['sections'] as $section)
                                             <div class="np-item-personalization-section">
@@ -1461,22 +1618,21 @@ window.productBuilderFabricPricing = function (config = {}) {
                                                     <h3>{{ $section['title'] }}</h3>
                                                     @if(filled($section['description']))<p>{{ $section['description'] }}</p>@endif
                                                 </div>
-                                                @if($section['shared_entry_enabled'])
+                                                @if($isEditing && !empty($editConfiguration['roster_section_same_for_all'][(string) $section['id']]) && $section['shared_entry_enabled'])
                                                     <div class="np-roster-same-for-all" x-show="rosterRows.length > 0" x-cloak>
-                                                        <label class="np-roster-same-toggle">
-                                                            <input type="checkbox" :checked="rosterSectionShared[@js($section['id'])] || false"
-                                                                @change="setRosterSectionShared(@js($section['id']), $event.target.checked)">
-                                                            <span><strong>{{ $section['shared_entry_label'] }}</strong></span>
-                                                        </label>
+                                                        <p class="np-individual-instructions">Previously saved shared personalisation</p>
                                                         <div class="np-roster-shared-fields" x-show="rosterSectionShared[@js($section['id'])]" x-cloak>
-                                                            @foreach($section['fields'] as $field)
-                                                                <div class="np-roster-shared-field"><span>{{ $field['label'] }}</span>
+                                                            @foreach([true, false] as $requiredGroup)
+@php $placementFields = collect($section['fields'])->filter(fn ($field) => (bool) ($field['required'] ?? false) === $requiredGroup); @endphp
+@if($placementFields->isNotEmpty())
+@if(!$requiredGroup)<details class="np-individual-additional np-shared-optional"><summary>Additional personalisation (optional)</summary><div class="np-roster-shared-fields">@endif
+@foreach($placementFields as $field)
+                                                                <div class="np-roster-shared-field"><span>{{ $field['label'] }} @if($field['required'] ?? false)<span class="np-field-required" aria-label="Required">*</span>@endif</span>
                                                                     @if(in_array($field['type'] ?? '', ['image', 'file'], true))
                                                         <div class="np-personalization-upload-input np-personalization-shared-upload">
                                                             <label class="np-proto-upload-dropzone is-compact np-personalization-upload-zone"
                                                                 @dragover.prevent @drop.prevent="dropPersonalizationSharedUpload(@js($field), $event)">
-                                                                <x-storefront.product.ui-icon :src="$ui['artwork_drop_icon']" name="upload" />
-                                                                <strong>{{ $field['type'] === 'image' ? 'Upload image' : 'Upload file' }}</strong><span>or click to browse</span>
+                                                                <x-storefront.product.customizer.upload-dropzone-content :ui="$ui" />
                                                                 <input type="file" name="personalization_shared_files[{{ $field['key'] }}]" :disabled="!rosterSectionShared[@js($section['id'])]"
                                                                     accept="{{ $field['type'] === 'image' ? '.png,.jpg,.jpeg,.webp' : '.pdf,.doc,.docx,.txt,.csv,.png,.jpg,.jpeg,.webp' }}"
                                                                     @change="setPersonalizationSharedUpload(@js($field), $event)">
@@ -1499,130 +1655,30 @@ window.productBuilderFabricPricing = function (config = {}) {
                                                                             @endforeach
                                                                         </div>
                                                                     @else
-                                                                        <input type="text" @if(($field['type'] ?? 'text') === 'number') inputmode="numeric" @endif
-                                                                            maxlength="{{ max(1, (int) ($field['max_length'] ?? 60)) }}"
-                                                                            :value="rosterRows[0]?.values?.[@js($field['key'])] || ''"
-                                                                            @input="updateRosterSectionSharedField(@js($section['id']), @js($field), $event.target.value)"
-                                                                            placeholder="{{ $field['placeholder'] ?? $field['label'] }}">
+                                                                        @if(($field['type'] ?? '') === 'textarea')
+                                                                            <textarea rows="2" maxlength="{{ max(1, (int) ($field['max_length'] ?? 60)) }}" :value="rosterRows[0]?.values?.[@js($field['key'])] || ''" @input="updateRosterSectionSharedField(@js($section['id']), @js($field), $event.target.value)" placeholder="{{ $field['placeholder'] ?? $field['label'] }}"></textarea>
+                                                                        @else
+                                                                            <input type="text" @if(($field['type'] ?? 'text') === 'number') inputmode="numeric" @endif maxlength="{{ max(1, (int) ($field['max_length'] ?? 60)) }}" :value="rosterRows[0]?.values?.[@js($field['key'])] || ''" @input="updateRosterSectionSharedField(@js($section['id']), @js($field), $event.target.value)" placeholder="{{ $field['placeholder'] ?? $field['label'] }}">
+                                                                        @endif
                                                                     @endif
                                                                 </div>
                                                             @endforeach
+@if(!$requiredGroup)</div></details>@endif
+@endif
+@endforeach
                                                         </div>
                                                     </div>
                                                 @endif
-                                                <div class="touch-scroll-x np-proto-roster-table-wrap">
-                                                    <table class="np-proto-data-table np-proto-roster-table">
-                                                        <thead><tr><th>#</th><th>Size</th>@foreach($section['fields'] as $field)<th>{{ $field['label'] }}@if(in_array($field['type'] ?? 'text', ['text','number'], true) && ($field['max_length'] ?? null))<small>(Max {{ (int) $field['max_length'] }} characters)</small>@endif</th>@endforeach</tr></thead>
-                                                        <tbody>
-                                                            <template x-for="(row, rowIndex) in rosterRows" :key="`${row.size_key || 'item'}:${rowIndex}`">
-                                                                <tr>
-                                                                    <td data-label="#" x-text="rowIndex + 1"></td>
-                                                                    <td class="is-quantity" data-label="Size" x-text="row.size_label || '—'"></td>
-                                                                    @foreach($section['fields'] as $field)
-                                                                        <td data-label="{{ $field['label'] }}">
-                                                                            @if(($field['type'] ?? 'text') === 'color')
-    <div class="np-personalization-swatches" role="group" aria-label="Choose {{ $field['label'] }}">
-        @foreach(($field['color_options'] ?? []) as $option)
-            @php $hex = is_array($option) ? ($option['hex'] ?? '') : $option; $colorName = is_array($option) ? ($option['name'] ?? $hex) : $hex; @endphp
-            @if(preg_match('/^#[0-9a-fA-F]{6}$/', (string) $hex))
-                <button type="button" class="np-personalization-swatch"
-                    :class="row.values[@js($field['key'])] === @js(strtoupper($hex)) ? 'is-selected' : ''"
-                    :aria-pressed="String(row.values[@js($field['key'])] === @js(strtoupper($hex)))"
-                    :disabled="rosterSectionShared[@js($section['id'])] || false"
-                    @click="row.values[@js($field['key'])] = row.values[@js($field['key'])] === @js(strtoupper($hex)) ? '' : @js(strtoupper($hex)); sync()"
-                    style="--personalization-swatch:{{ strtoupper($hex) }}" title="{{ $colorName }}" aria-label="{{ $colorName }}"></button>
-            @endif
-        @endforeach
-        @if(empty($field['color_options']))<small>No colors available</small>@endif
-    </div>
-@elseif(in_array($field['type'] ?? '', ['image', 'file'], true))
-    <div class="np-personalization-upload-input">
-        <label class="np-proto-upload-dropzone is-compact np-personalization-upload-zone {{ str_contains(strtolower($field['label']), 'logo') ? 'is-logo' : ($field['type'] === 'image' ? 'is-image' : 'is-file') }}"
-            @dragover.prevent @drop.prevent="dropPersonalizationUpload(rowIndex, @js($field), $event)">
-            <x-storefront.product.ui-icon :src="$ui['artwork_drop_icon']" name="upload" />
-            <strong>{{ $field['type'] === 'image' ? 'Upload image' : 'Upload file' }}</strong><span>or click to browse</span>
-            <input type="file" :name="`personalization_files[${rowIndex}][{{ $field['key'] }}]`" :disabled="rosterSectionShared[@js($section['id'])] || false"
-                accept="{{ $field['type'] === 'image' ? '.png,.jpg,.jpeg,.webp' : '.pdf,.doc,.docx,.txt,.csv,.png,.jpg,.jpeg,.webp' }}"
-                @change="setPersonalizationUpload(rowIndex, @js($field), $event)">
-        </label>
-        <small x-show="row.values[@js($field['key'])]" x-text="row.values[@js($field['key'])]"></small>
-        <a class="np-personalization-clear-file" x-show="row.values[@js($field['key'])] && personalizationPreview(rowIndex, @js($field['key'])) && !personalizationPreview(rowIndex, @js($field['key'])).startsWith('blob:')" :href="personalizationPreview(rowIndex, @js($field['key']))" target="_blank" rel="noopener">Open saved file</a>
-        @if($field['type'] === 'image')
-            <img x-show="personalizationPreview(rowIndex, @js($field['key']))" :src="personalizationPreview(rowIndex, @js($field['key']))" alt="Selected image" class="np-personalization-preview-image">
-        @endif
-        <button type="button" class="np-personalization-clear-file" x-show="row.values[@js($field['key'])] && !(rosterSectionShared[@js($section['id'])] || false)" @click="clearPersonalizationUpload(rowIndex, @js($field), $event)">Clear file</button>
-    </div>
-@else
-    <input class="np-proto-table-input" type="text" @if(($field['type'] ?? 'text') === 'number') inputmode="numeric" @endif maxlength="{{ max(1, (int) ($field['max_length'] ?? 60)) }}" x-model="row.values[@js($field['key'])]" :disabled="rosterSectionShared[@js($section['id'])] || false" @input="sync()" @change="commitRosterField(rowIndex, @js($field), $event.target.value)" placeholder="{{ $field['placeholder'] ?? $field['label'] }}">
-@endif
-                                                                        </td>
-                                                                    @endforeach
-                                                                    <td class="np-personalization-unused-action" hidden aria-hidden="true"></td>
-                                                                </tr>
-                                                            </template>
-                                                        </tbody>
-                                                    </table>
-                                                </div>
+
                                             </div>
                                         @endforeach
-                                    @else
-                                    <div class="touch-scroll-x np-proto-roster-table-wrap">
-                                        <table class="np-proto-data-table np-proto-roster-table">
-                                            <thead><tr><th>#</th><th>Size</th>@foreach($enabledRosterFields as $field)<th>{{ $field['label'] }}@if(in_array($field['type'] ?? 'text', ['text','number'], true) && ($field['max_length'] ?? null))<small>(Max {{ (int) $field['max_length'] }} characters)</small>@endif</th>@endforeach</tr></thead>
-                                            <tbody>
-                                                <template x-for="(row, rowIndex) in rosterRows" :key="`${row.size_key || 'item'}:${rowIndex}`">
-                                                    <tr>
-                                                        <td data-label="#" x-text="rowIndex + 1"></td>
-                                                        <td class="is-quantity" data-label="Size" x-text="row.size_label || '—'"></td>
-                                                        @foreach($enabledRosterFields as $field)
-                                                            <td data-label="{{ $field['label'] }}">@if(($field['type'] ?? 'text') === 'color')
-    <div class="np-personalization-swatches" role="group" aria-label="Choose {{ $field['label'] }}">
-        @foreach(($field['color_options'] ?? []) as $option)
-            @php $hex = is_array($option) ? ($option['hex'] ?? '') : $option; $colorName = is_array($option) ? ($option['name'] ?? $hex) : $hex; @endphp
-            @if(preg_match('/^#[0-9a-fA-F]{6}$/', (string) $hex))
-                <button type="button" class="np-personalization-swatch"
-                    :class="row.values[@js($field['key'])] === @js(strtoupper($hex)) ? 'is-selected' : ''"
-                    :aria-pressed="String(row.values[@js($field['key'])] === @js(strtoupper($hex)))"
-                    :disabled="rosterSameForAll"
-                    @click="row.values[@js($field['key'])] = row.values[@js($field['key'])] === @js(strtoupper($hex)) ? '' : @js(strtoupper($hex)); sync()"
-                    style="--personalization-swatch:{{ strtoupper($hex) }}" title="{{ $colorName }}" aria-label="{{ $colorName }}"></button>
-            @endif
-        @endforeach
-        @if(empty($field['color_options']))<small>No colors available</small>@endif
-    </div>
-@elseif(in_array($field['type'] ?? '', ['image', 'file'], true))
-    <div class="np-personalization-upload-input">
-        <label class="np-proto-upload-dropzone is-compact np-personalization-upload-zone {{ str_contains(strtolower($field['label']), 'logo') ? 'is-logo' : ($field['type'] === 'image' ? 'is-image' : 'is-file') }}"
-            @dragover.prevent @drop.prevent="dropPersonalizationUpload(rowIndex, @js($field), $event)">
-            <x-storefront.product.ui-icon :src="$ui['artwork_drop_icon']" name="upload" />
-            <strong>{{ $field['type'] === 'image' ? 'Upload image' : 'Upload file' }}</strong><span>or click to browse</span>
-            <input type="file" :name="`personalization_files[${rowIndex}][{{ $field['key'] }}]`" :disabled="rosterSameForAll"
-                accept="{{ $field['type'] === 'image' ? '.png,.jpg,.jpeg,.webp' : '.pdf,.doc,.docx,.txt,.csv,.png,.jpg,.jpeg,.webp' }}"
-                @change="setPersonalizationUpload(rowIndex, @js($field), $event)">
-        </label>
-        <small x-show="row.values[@js($field['key'])]" x-text="row.values[@js($field['key'])]"></small>
-        <a class="np-personalization-clear-file" x-show="row.values[@js($field['key'])] && personalizationPreview(rowIndex, @js($field['key'])) && !personalizationPreview(rowIndex, @js($field['key'])).startsWith('blob:')" :href="personalizationPreview(rowIndex, @js($field['key']))" target="_blank" rel="noopener">Open saved file</a>
-        @if($field['type'] === 'image')
-            <img x-show="personalizationPreview(rowIndex, @js($field['key']))" :src="personalizationPreview(rowIndex, @js($field['key']))" alt="Selected image" class="np-personalization-preview-image">
-        @endif
-        <button type="button" class="np-personalization-clear-file" x-show="row.values[@js($field['key'])] && !rosterSameForAll" @click="clearPersonalizationUpload(rowIndex, @js($field), $event)">Clear file</button>
-    </div>
-@else
-    <input class="np-proto-table-input" type="text" @if(($field['type'] ?? 'text') === 'number') inputmode="numeric" @endif maxlength="{{ max(1, (int) ($field['max_length'] ?? 60)) }}" x-model="row.values[@js($field['key'])]" :disabled="rosterSameForAll" @input="sync()" @change="commitRosterField(rowIndex, @js($field), $event.target.value)" placeholder="{{ $field['placeholder'] ?? $field['label'] }}">
-@endif</td>
-                                                        @endforeach
-                                                        <td class="np-personalization-unused-action" hidden aria-hidden="true"></td>
-                                                    </tr>
-                                                </template>
-                                            </tbody>
-                                        </table>
-                                    </div>
                                     @endif
-                                </div>
+                                    <x-storefront.product.customizer.personalization-cards :ui="$ui" :fields="$enabledRosterFields" :item-label="$personalizationItemLabel" :dimension-label="$widthGroup ? 'Width' : 'Size'" :width-group="$widthGroup" :sections="$roster['sections'] ?? []" />
+                                </fieldset>
                             @endif
                         </div>
 
-                        <x-storefront.product.customizer.navigation :step="$rosterStep" :back-step="$sizeStep" back-label="Back: Sizes & Quantities" :next-step="$artworkStep" next-label="Next: Upload Artwork" />
+                        <x-storefront.product.customizer.navigation :step="$rosterStep" :back-step="$sizeStep" :back-label="'Back: '.$sizeQuantityTitle" :next-step="$artworkStep" :next-label="'Next: '.\App\Support\ArtworkFieldSettings::SECTION_TITLE" />
                         </div>
                     </section>
                     @endif
@@ -1643,39 +1699,6 @@ window.productBuilderFabricPricing = function (config = {}) {
                                 @endif
                                 <button type="button" :class="artworkMode === 'upload' ? 'is-active' : ''" @click="setArtworkMode('upload')"><x-storefront.product.ui-icon :src="$ui['artwork_upload_tab_icon']" name="upload" /><span><strong>{{ $ui['artwork_upload_tab_title'] }}</strong><small>{{ $ui['artwork_upload_tab_description'] }}</small></span></button>
                                 <button type="button" :class="artworkMode === 'help' ? 'is-active' : ''" @click="setArtworkMode('help')"><x-storefront.product.ui-icon :src="$ui['artwork_help_tab_icon']" name="message" /><span><strong>{{ $ui['artwork_help_tab_title'] }}</strong><small>{{ $ui['artwork_help_tab_description'] }}</small></span></button>
-                            </div>
-
-                            <div x-show="artworkMode === 'upload'" x-cloak>
-                                @if((bool) ($artworkUpload['enabled'] ?? false))
-                                    <div class="np-proto-upload-grid">
-                                        <label class="np-proto-upload-dropzone">
-                                            <x-storefront.product.ui-icon :src="$ui['artwork_drop_icon']" name="upload" />
-                                            <strong>{{ $ui['artwork_drop_title'] }}</strong>
-                                            <span>{{ $ui['artwork_browse_text'] }}</span>
-                                            <input x-ref="artworkInput" type="file" name="artwork_files[]" multiple accept="{{ collect($artworkUpload['accepted_types'] ?? [])->map(fn ($type) => '.'.ltrim($type, '.'))->implode(',') }}" @change="handleArtworkFiles($event, 'artwork')">
-                                        </label>
-                                        <div class="np-proto-upload-specs"><strong>{{ $ui['artwork_formats_label'] }}</strong><span>{{ collect($artworkUpload['accepted_types'] ?? [])->map(fn ($type) => strtoupper($type))->implode(', ') ?: 'PDF, SVG, PNG, JPG' }}</span><strong>{{ $ui['artwork_max_size_label'] }}</strong><span>{{ (int) ($artworkUpload['max_file_size_mb'] ?? 15) }} MB per file</span><small>{{ $ui['artwork_multiple_files_text'] }}</small></div>
-                                    </div>
-
-                                    <div class="np-proto-uploaded-files" x-show="artworkFiles.some(file => file.purpose !== 'reference')" x-cloak>
-                                        <div class="np-proto-uploaded-files__head"><h4>Uploaded Files (<span x-text="artworkFiles.filter(file => file.purpose !== 'reference').length"></span>)</h4><button type="button" @click="artworkFiles.filter(file => file.purpose !== 'reference').forEach(file => removeArtworkFile(artworkFiles.findIndex(item => item.key === file.key)))">Remove All</button></div>
-                                        <template x-for="file in artworkFiles.filter(file => file.purpose !== 'reference')" :key="file.key">
-                                            <div class="np-proto-file-row">
-                                                <span class="np-proto-file-thumb"><img x-show="file.previewUrl || file.url" :src="file.previewUrl || file.url" alt=""><svg x-show="!file.previewUrl && !file.url" viewBox="0 0 24 24"><path d="M6 3h9l3 3v15H6V3Z"/><path d="M9 12h6M9 16h6"/></svg></span>
-                                                <strong x-text="file.name"></strong>
-                                                <small x-text="file.sizeLabel"></small>
-                                                <span class="np-proto-file-status">● <span>Uploaded</span></span>
-                                                <a class="np-proto-icon-button" :href="file.previewUrl || file.url || null" target="_blank" rel="noopener" aria-label="Preview artwork"><svg viewBox="0 0 24 24"><path d="M2 12s4-6 10-6 10 6 10 6-4 6-10 6S2 12 2 12Z"/><circle cx="12" cy="12" r="2.5"/></svg></a>
-                                                <a class="np-proto-icon-button" :href="file.previewUrl || file.url || null" :download="file.name" aria-label="Download artwork"><svg viewBox="0 0 24 24"><path d="M12 4v11M8 11l4 4 4-4"/><path d="M5 19h14"/></svg></a>
-                                                <button type="button" class="np-proto-icon-button" @click="removeArtworkFile(artworkFiles.findIndex(item => item.key === file.key))" aria-label="Remove artwork file"><svg viewBox="0 0 24 24"><path d="M4 7h16M9 7V4h6v3M7 7l1 13h8l1-13"/></svg></button>
-                                            </div>
-                                        </template>
-                                    </div>
-                                @else
-                                    <div class="np-proto-empty-state"><strong>Artwork upload is not required for this product.</strong></div>
-                                @endif
-
-                                <div class="np-proto-info-panel"><x-storefront.product.ui-icon :src="$ui['artwork_info_icon']" name="info" /><div><strong>{{ $ui['artwork_next_title'] }}</strong><ul>@foreach(\App\Support\ProductStorefrontUi::lines($ui['artwork_next_lines']) as $line)<li>{{ $line }}</li>@endforeach</ul></div></div>
                             </div>
 
                             @if($builderConfig['existing_design_enabled'])
@@ -1711,10 +1734,46 @@ window.productBuilderFabricPricing = function (config = {}) {
                                         </div>
                                     </template>
                                 </div>
-                                <div class="np-proto-empty-state" x-show="!config.existing_design_url && !artworkFiles.filter(file => file.existing && file.purpose !== 'reference').length"><strong>No saved designs are attached to this order yet.</strong><span>Upload artwork to make it available here while editing the cart item.</span></div>
+                                <div class="np-proto-empty-state" x-show="!config.existing_design_url && !sharedArtworkVisible()"><strong>No saved designs are attached to this order yet.</strong><span>Upload artwork to make it available here while editing the cart item.</span></div>
                             </div>
 
                             @endif
+                            <div x-show="sharedArtworkVisible()" x-cloak class="np-shared-artwork-form">
+                                <p class="np-individual-note">These details apply once to all items in the product configuration.</p>
+                                @if(!empty($builderConfig['artwork_template']))
+                                    <x-storefront.product.customizer.artwork-fields :template="$builderConfig['artwork_template']" :ui="$ui" />
+                                @elseif((bool) ($artworkUpload['enabled'] ?? false))
+                                    <div class="np-individual-field np-individual-field--wide">
+                                        <label class="np-individual-label" for="np-legacy-artwork-upload">{{ $artworkUpload['title'] ?? 'Artwork files' }} @if($artworkUpload['required'] ?? false)<span class="np-field-required" aria-label="Required">*</span>@else<small>(Optional)</small>@endif</label>
+                                        <label class="np-proto-upload-dropzone" @dragover.prevent @drop.prevent="dropArtworkFiles($event, 'artwork')">
+                                            <x-storefront.product.customizer.upload-dropzone-content :ui="$ui" />
+                                            <input x-ref="artworkInput" id="np-legacy-artwork-upload" type="file" name="artwork_files[]" multiple accept="{{ collect($artworkUpload['accepted_types'] ?? [])->map(fn ($type) => '.'.ltrim($type, '.'))->implode(',') }}" @change="handleArtworkFiles($event, 'artwork')">
+                                        </label>
+                                        <small class="np-shared-artwork-help">{{ $ui['artwork_formats_label'] }}: {{ collect($artworkUpload['accepted_types'] ?? [])->map(fn ($type) => strtoupper($type))->implode(', ') }} · {{ (int) ($artworkUpload['max_file_size_mb'] ?? 15) }} MB / file · Up to {{ (int) ($artworkUpload['max_files'] ?? 5) }} file(s)</small>
+                                        @if(filled($artworkUpload['description'] ?? null))<small class="np-shared-artwork-help">{{ $artworkUpload['description'] }}</small>@endif
+                                    </div>
+
+                                @else
+                                    <div class="np-proto-empty-state"><strong>Artwork upload is not required for this product.</strong></div>
+                                @endif
+                                    <div class="np-proto-uploaded-files" x-show="artworkFiles.some(file => file.purpose !== 'reference' && !file.gallery_design_id)" x-cloak>
+                                        <div class="np-proto-uploaded-files__head"><h4>Uploaded Files (<span x-text="artworkFiles.filter(file => file.purpose !== 'reference' && !file.gallery_design_id).length"></span>)</h4><button type="button" @click="artworkFiles.filter(file => file.purpose !== 'reference' && !file.gallery_design_id).forEach(file => removeArtworkFile(artworkFiles.findIndex(item => item.key === file.key)))">Remove All</button></div>
+                                        <template x-for="file in artworkFiles.filter(file => file.purpose !== 'reference' && !file.gallery_design_id)" :key="file.key">
+                                            <div class="np-proto-file-row">
+                                                <span class="np-proto-file-thumb"><img x-show="file.previewUrl || file.url" :src="file.previewUrl || file.url" alt=""><svg x-show="!file.previewUrl && !file.url" viewBox="0 0 24 24"><path d="M6 3h9l3 3v15H6V3Z"/><path d="M9 12h6M9 16h6"/></svg></span>
+                                                <strong x-text="file.name"></strong>
+                                                <small x-text="file.sizeLabel"></small>
+                                                <span class="np-proto-file-status">● <span>Uploaded</span></span>
+                                                <a class="np-proto-icon-button" :href="file.previewUrl || file.url || null" target="_blank" rel="noopener" aria-label="Preview artwork"><svg viewBox="0 0 24 24"><path d="M2 12s4-6 10-6 10 6 10 6-4 6-10 6S2 12 2 12Z"/><circle cx="12" cy="12" r="2.5"/></svg></a>
+                                                <a class="np-proto-icon-button" :href="file.previewUrl || file.url || null" :download="file.name" aria-label="Download artwork"><svg viewBox="0 0 24 24"><path d="M12 4v11M8 11l4 4 4-4"/><path d="M5 19h14"/></svg></a>
+                                                <button type="button" class="np-proto-icon-button" @click="removeArtworkFile(artworkFiles.findIndex(item => item.key === file.key))" aria-label="Remove artwork file"><svg viewBox="0 0 24 24"><path d="M4 7h16M9 7V4h6v3M7 7l1 13h8l1-13"/></svg></button>
+                                            </div>
+                                        </template>
+                                    </div>
+
+                                <div class="np-proto-info-panel"><x-storefront.product.ui-icon :src="$ui['artwork_info_icon']" name="info" /><div><strong>{{ $ui['artwork_next_title'] }}</strong><ul>@foreach(\App\Support\ProductStorefrontUi::lines($ui['artwork_next_lines']) as $line)<li>{{ $line }}</li>@endforeach</ul></div></div>
+                            </div>
+
                             <div x-show="artworkMode === 'help'" x-cloak>
                                 <div class="np-proto-help-grid">
                                     <div class="np-proto-help-form">
@@ -1748,7 +1807,7 @@ window.productBuilderFabricPricing = function (config = {}) {
                         <x-storefront.product.customizer.navigation
                             :step="$artworkStep"
                             :back-step="$showRosterStep ? $rosterStep : $sizeStep"
-                            :back-label="$showRosterStep ? 'Back: '.($customizerSteps[$rosterStep]['title'] ?? 'Personalization') : 'Back: Sizes & Quantities'"
+                            :back-label="$showRosterStep ? 'Back: '.($customizerSteps[$rosterStep]['title'] ?? 'Personalization') : 'Back: '.$sizeQuantityTitle"
                             :next-step="$productionStep"
                             next-label="Next: Production & Shipping"
                         />
@@ -1801,7 +1860,7 @@ window.productBuilderFabricPricing = function (config = {}) {
                             <div class="np-proto-important-notes"><x-storefront.product.ui-icon :src="$ui['important_notes_icon']" name="info" /><div><strong>{{ $ui['important_notes_title'] }}</strong><ul>@foreach(\App\Support\ProductStorefrontUi::lines($ui['important_notes_lines']) as $line)<li>{{ $line }}</li>@endforeach</ul></div></div>
                         </div>
 
-                        <x-storefront.product.customizer.navigation :step="$productionStep" :back-step="$artworkStep" back-label="Back: Upload Artwork" :next-step="$reviewStep" next-label="Next: Review & Add to Cart" />
+                        <x-storefront.product.customizer.navigation :step="$productionStep" :back-step="$artworkStep" :back-label="'Back: '.\App\Support\ArtworkFieldSettings::SECTION_TITLE" :next-step="$reviewStep" next-label="Next: Review & Add to Cart" />
                         </div>
                     </section>
 
@@ -1928,9 +1987,12 @@ window.productBuilderFabricPricing = function (config = {}) {
                                             </div>
                                             <div class="np-review-detail-list">
                                                 <div><span>Status</span><strong x-text="artworkMode === 'help' ? 'Design help requested' : artworkLabel()"></strong></div>
+                                                @foreach($builderConfig['artwork_template']['fields'] ?? [] as $field)
+                                                    @if(!in_array($field['type'], ['file','image'], true))<div x-show="artworkMode!=='help' && sharedArtworkValues[@js($field['key'])]"><span>{{ $field['label'] }}</span><strong x-text="sharedArtworkValues[@js($field['key'])]"></strong></div>@endif
+                                                @endforeach
                                             </div>
-                                            <div class="np-review-artwork-list" x-show="artworkFiles.length" x-cloak>
-                                                <template x-for="file in artworkFiles" :key="file.key || file.name">
+                                            <div class="np-review-artwork-list" x-show="currentArtworkFiles().length" x-cloak>
+                                                <template x-for="file in currentArtworkFiles()" :key="file.key || file.name">
                                                     <span x-text="file.name"></span>
                                                 </template>
                                             </div>

@@ -20,6 +20,9 @@
                     <label class="admin-label np-price-import-scope min-w-0 flex-1">Pricing applies to
                         <select class="admin-input" x-model="table.key" :aria-label="`Pricing applies to table ${tableIndex + 1}`">
                             <option value="">Select size or category</option>
+                            <template x-if="table.key && !availableSizePriceOptions().some(option => option.key === table.key)">
+                                <option :value="table.key" x-text="`${sizePriceLabel(table)} (not assigned)`"></option>
+                            </template>
                             <template x-for="option in availableSizePriceOptions()" :key="option.key">
                                 <option :value="option.key" :disabled="mainPriceScopeKey === option.key || sizePriceTables.some(other => other !== table && other.key === option.key)" x-text="option.label"></option>
                             </template>

@@ -51,7 +51,7 @@
             @endif
 
             <section class="rounded-[28px] border border-slate-200 bg-white p-5 shadow-card md:p-7"><h3 class="text-xl font-black">Order Items</h3><div class="mt-5 grid gap-4">
-@foreach($order->items as $item)<x-storefront.account.orders.item-row :item="$item" />
+@foreach($order->items as $item)<x-storefront.account.orders.item-row :item="$item" :order="$order" />
 @endforeach
 </div></section>
 

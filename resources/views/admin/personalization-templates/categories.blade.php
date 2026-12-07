@@ -1,5 +1,5 @@
 <x-layouts.admin title="Personalization Categories" compact-header>
-    <x-admin.personalization-page heading="Personalization Categories" eyebrow="Catalog / Personalization" description="Categories with configured item personalization and their customer-facing fields.">
+    <x-admin.personalization-page heading="Personalization Categories" eyebrow="Catalog / Personalization" description="Categories with configured individual personalisation and artwork fields.">
         <x-slot:actions>
             <a href="{{ route('admin.personalization-templates.index') }}" class="pt-button pt-outline">Template Library</a>
             @if(auth('admin')->user()?->canAdmin('customization.manage'))
@@ -23,7 +23,7 @@
             <div class="pt-scroll">
                 <table class="pt-table pt-categories-table">
                     <thead><tr>
-                        <th>#</th><th>Product category</th><th>Personalization setup</th><th>Item personalization fields</th><th>Assigned products</th><th>Status</th><th>Actions</th>
+                        <th>#</th><th>Product category</th><th>Personalization setup</th><th>Configured fields</th><th>Assigned products</th><th>Status</th><th>Actions</th>
                     </tr></thead>
                     <tbody>
                         @forelse($categories as $category)
@@ -32,6 +32,8 @@
                                 $fieldLabels = $templates->flatMap(fn ($template) => collect($template->fields ?? [])
                                     ->filter(fn ($field) => (bool) ($field['enabled'] ?? true))
                                     ->pluck('label'))->filter()->unique()->values();
+                                $artworkLabels = $templates->flatMap(fn ($template) => collect($template->artwork_fields ?? [])
+                                    ->filter(fn ($field) => (bool) ($field['enabled'] ?? true))->pluck('label'))->filter()->unique()->values();
                                 $activeCount = $templates->filter(fn ($template) => $template->is_published && $template->is_active)->count();
                                 $draftCount = $templates->filter(fn ($template) => ! $template->is_published)->count();
                             @endphp
@@ -53,15 +55,16 @@
                                     @endforeach
                                 </td>
                                 <td>
-                                    <div class="pt-tags">
+                                    <small>Individual</small><div class="pt-tags">
                                         @forelse($fieldLabels as $label)
                                             <span>{{ $label }}</span>
                                         @empty
                                             <span>Not configured</span>
                                         @endforelse
                                     </div>
+                                    <small>Artwork &amp; Design</small><div class="pt-tags">@forelse($artworkLabels as $label)<span>{{ $label }}</span>@empty<span>Not configured</span>@endforelse</div>
                                 </td>
-                                <td><strong>{{ $templates->sum('products_count') }}</strong> <small>template assignments</small></td>
+                                <td><strong>{{ $templates->sum('products_count') }}</strong> <small>individual</small><br><strong>{{ $templates->sum('artwork_products_count') }}</strong> <small>artwork</small></td>
                                 <td>
                                     <div class="pt-configured-status">
                                         @if($activeCount)<span class="pt-pill pt-pill-green">● {{ $activeCount }} active</span>@endif

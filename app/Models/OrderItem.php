@@ -65,6 +65,8 @@ class OrderItem extends Model
                 'size' => max(0, (int) ($file['size'] ?? 0)),
                 'mime_type' => (string) ($file['mime_type'] ?? 'application/octet-stream'),
                 'purpose' => ($file['purpose'] ?? 'artwork') === 'reference' ? 'reference' : 'artwork',
+                ...(!empty($file['gallery_design_id']) ? ['gallery_design_id' => (int) $file['gallery_design_id']] : []),
+                ...(!empty($file['artwork_field_key']) ? ['artwork_field_key' => $file['artwork_field_key'], 'artwork_template_id' => $file['artwork_template_id'] ?? null, 'artwork_field_label' => $file['artwork_field_label'] ?? $file['artwork_field_key']] : []),
             ])
             ->values();
 
@@ -132,6 +134,18 @@ class OrderItem extends Model
             ])
             ->values()
             ->all();
+    }
+
+    /** Display only the saved option labels and values, never current product definitions. */
+    public function selectedOptions(): array
+    {
+        return collect((array) data_get($this->resolved_customization, 'options', []))
+            ->filter(fn ($option) => is_array($option))
+            ->map(fn ($option) => [
+                'group_label' => $option['group_label'] ?? 'Option',
+                'selected_values' => collect($option['selected_values'] ?? [])->map(fn ($value) => ['label' => $value['label'] ?? ''])->all(),
+                'input_value' => $option['input_value'] ?? null,
+            ])->values()->all();
     }
 
     /** @return array<int, array<string, mixed>> */

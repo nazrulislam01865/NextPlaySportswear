@@ -14,7 +14,7 @@ $expect(
     'Material Option no longer renders the question-mark help icon.'
 );
 $expect(
-    str_contains($builder, 'Select a quantity from the Sizes &amp; Quantities section to add player names and numbers.'),
+    str_contains($builder, 'Select a quantity from the {{ $sizeQuantityTitle }} section to add'),
     'Player Names & Numbers shows guidance before any size quantity is selected.'
 );
 $expect(

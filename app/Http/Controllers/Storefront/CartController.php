@@ -188,7 +188,8 @@ class CartController extends Controller
         $payload['artwork_original_name'] = $artwork['files'][0]['original_name'] ?? null;
         try {
             $personalization = app(PersonalizationUploadService::class)->prepare(
-                $request, $product, (array) data_get($existingItem, 'customization.personalization_files', [])
+                $request, $product, (array) data_get($existingItem, 'customization.personalization_files', []),
+                (array) data_get($existingItem, 'customization.configuration.roster', [])
             );
         } catch (Throwable $exception) {
             Storage::disk('local')->delete($artwork['new_paths']);
@@ -380,6 +381,7 @@ class CartController extends Controller
                 'mime_type' => mb_substr((string) ($file['mime_type'] ?? 'application/octet-stream'), 0, 120),
                 'purpose' => ($file['purpose'] ?? 'artwork') === 'reference' ? 'reference' : 'artwork',
                 'gallery_design_id' => $file['gallery_design_id'] ?? null,
+                ...(!empty($file['artwork_field_key']) ? ['artwork_field_key' => $file['artwork_field_key'], 'artwork_template_id' => $file['artwork_template_id'], 'artwork_field_label' => $file['artwork_field_label'] ?? $file['artwork_field_key']] : []),
             ])
             ->keyBy('path');
 
@@ -403,10 +405,16 @@ class CartController extends Controller
         $uploads = $uploads->filter()->values();
         $references = collect((array) $request->file('artwork_reference_files', []))->filter()->values();
         $configuration = json_decode((string) $request->input('configuration_json', '{}'), true);
+        $configuration = is_array($configuration) ? $configuration : [];
         $helpMode = data_get($configuration, 'artwork_mode') === 'help';
         $existingMode = data_get($configuration, 'artwork_mode') === 'existing';
         $designId = data_get($configuration, 'existing_design_id');
         $design = null;
+        if ($helpMode) $retainedArtwork = $retainedArtwork->reject(fn ($file) => !empty($file['artwork_field_key']))->values();
+        if (!empty($product['artwork_template']) && $uploads->isNotEmpty()) {
+            throw ValidationException::withMessages(['artwork_files' => 'Use the configured artwork fields. Reload the product page if needed.']);
+        }
+        $templateUploads = \App\Services\Cart\ArtworkFieldSubmission::prepare($request, $product, $configuration, $retainedArtwork);
         if (($product['existing_design_enabled'] ?? true) === false && ($existingMode || ($designId !== null && $designId !== ''))) {
             throw ValidationException::withMessages(['artwork_files' => 'Existing designs are disabled for this product. Choose another artwork option.']);
         }
@@ -422,7 +430,7 @@ class CartController extends Controller
                 throw ValidationException::withMessages(['artwork_files'=>'The selected design file is unavailable. Choose another design.']);
             }
         }
-        if ($existingMode && !$design && $retainedArtwork->where('purpose','artwork')->isEmpty() && \App\Support\ExistingDesigns::hasAssignments($product['existing_designs'] ?? [])) {
+        if ($existingMode && !$design && $retainedArtwork->where('purpose','artwork')->filter(fn ($file) => empty($file['artwork_field_key']))->isEmpty()) {
             throw ValidationException::withMessages(['artwork_files'=>'Choose an existing design or use another artwork option.']);
         }
 
@@ -430,7 +438,7 @@ class CartController extends Controller
             throw ValidationException::withMessages(['artwork_files' => 'Artwork uploads are not enabled for this product.']);
         }
 
-        $allArtworkCount = $retainedArtwork->where('purpose', 'artwork')->count() + $uploads->count() + ($design ? 1 : 0);
+        $allArtworkCount = $retainedArtwork->where('purpose', 'artwork')->count() + $uploads->count() + $templateUploads->count() + ($design ? 1 : 0);
         $allReferenceCount = $retainedArtwork->where('purpose', 'reference')->count() + $references->count();
         if (! $helpMode && $allReferenceCount > 0) {
             throw ValidationException::withMessages(['artwork_reference_files' => 'Remove reference images or choose Need Help with Artwork.']);
@@ -460,7 +468,7 @@ class CartController extends Controller
         $storedArtwork = collect();
         $newPaths = [];
         try {
-            foreach ($uploads->map(fn ($file): array => [$file, 'artwork'])->concat($references->map(fn ($file): array => [$file, 'reference'])) as [$file, $purpose]) {
+            foreach ($uploads->map(fn ($file): array => [$file, 'artwork', []])->concat($references->map(fn ($file): array => [$file, 'reference', []]))->concat($templateUploads) as [$file, $purpose, $metadata]) {
                 $path = $file->store('customer-artwork/'.hash('sha256', $request->session()->getId()), 'local');
                 if (!$path) throw new \RuntimeException('Unable to store artwork.');
                 $newPaths[] = $path;
@@ -470,6 +478,7 @@ class CartController extends Controller
                     'size' => (int) $file->getSize(),
                     'mime_type' => mb_substr((string) ($file->getMimeType() ?: 'application/octet-stream'), 0, 120),
                     'purpose' => $purpose,
+                    ...$metadata,
                 ]);
             }
             // Snapshot the approved public design onto the existing private order-artwork disk.

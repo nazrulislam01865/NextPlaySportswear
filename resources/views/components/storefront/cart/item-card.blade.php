@@ -59,6 +59,8 @@
             <span>Customization details saved</span>
         </div>
 
+        <x-shared.artwork-field-values :fields="data_get($customization, 'configuration.shared_artwork.fields', [])" />
+
         <div class="np-cart-remove-form flex items-center gap-4">
             <a
                 href="{{ route('products.show', ['slug' => $item['product_slug'], 'cart_item' => $item['key']]) }}#configure-product"

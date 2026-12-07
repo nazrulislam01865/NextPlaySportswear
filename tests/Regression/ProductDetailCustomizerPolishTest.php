@@ -13,8 +13,8 @@ $expect = function (bool $condition, string $message) use (&$failures): void {
 };
 
 $expect(! str_contains($builder, 'Add individual player/item details'), 'Player step no longer requires a manual enable checkbox.');
-$expect(str_contains($builder, 'Use the same name &amp; number for all items'), 'Player step offers same-name-and-number-for-all control.');
-$expect(str_contains($builder, 'np-roster-shared-fields'), 'Player step exposes shared roster fields when same-for-all is enabled.');
+$expect(! str_contains($builder, 'np-roster-same-toggle'), 'Player step no longer offers a same-for-all toggle.');
+$expect(str_contains($builder, 'Previously saved shared personalisation'), 'Legacy saved shared cart details remain editable.');
 $expect(str_contains($js, 'rosterSameForAll:'), 'Product builder tracks same-for-all roster state.');
 $expect(str_contains($js, 'setRosterSameForAll('), 'Product builder has a same-for-all roster toggle method.');
 $expect(str_contains($js, 'updateRosterSharedField('), 'Product builder can synchronize shared roster values to every generated row.');

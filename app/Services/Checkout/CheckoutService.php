@@ -655,6 +655,7 @@ class CheckoutService
                 'customization_unit_price' => (float) $item->customization_unit_price,
                 'line_total' => (float) $item->line_total,
                 'customization' => $item->customization ?? [],
+                'selected_options' => $item->selectedOptions(),
             ])->all(),
             'totals' => [
                 'subtotal' => (float) $order->subtotal,
