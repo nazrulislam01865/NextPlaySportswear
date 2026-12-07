@@ -245,8 +245,8 @@ window.productBuilderFabricPricing = function (config = {}) {
     const baseSyncRosterRows = builder.syncRosterRows;
 
     return Object.assign(builder, {
-        // Prefer the design library on new orders when the product has assignments.
-        artworkMode: config.existing_design_enabled !== false && config.existing_design_url ? 'existing' : 'upload',
+        // Open the first visible artwork tab, even when the design library is empty.
+        artworkMode: (config.existing_design_enabled ?? Boolean(config.existing_design_url)) ? 'existing' : 'upload',
         sharedArtworkValues: initialArtworkValues,
         sharedArtworkFiles: [],
         sharedArtworkErrors: {},
@@ -1734,7 +1734,7 @@ window.productBuilderFabricPricing = function (config = {}) {
                                         </div>
                                     </template>
                                 </div>
-                                <div class="np-proto-empty-state" x-show="!config.existing_design_url && !sharedArtworkVisible()"><strong>No saved designs are attached to this order yet.</strong><span>Upload artwork to make it available here while editing the cart item.</span></div>
+                                <div class="np-proto-empty-state" x-show="!config.existing_design_url && !sharedArtworkVisible()"><strong>No available designs found.</strong><span>Choose another artwork option to continue.</span></div>
                             </div>
 
                             @endif
