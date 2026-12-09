@@ -64,6 +64,54 @@ assert.equal(restored.hasUsableArtworkTemplate(),true);
 const unavailable = context.window.adminProductFormFabric({artworkTemplateId:4,personalizationTemplates:fixtures,artworkUploadEnabled:true});
 assert.equal(unavailable.hasUsableArtworkTemplate(),false);
 assert.equal(unavailable.isStepComplete('artwork'),true);
+// Selecting a combined template from Item Personalization assigns its artwork group once.
+const make = (overrides = {}) => context.window.adminProductFormFabric({categoryId:7,personalizationTemplates:fixtures,...overrides});
+const linked = make();
+linked.addPersonalizationTemplate(fixtures[2]);
+assert.equal(linked.$refs.adminConfirmationDialog.open,true);
+assert.deepEqual(Array.from(linked.personalizationTemplateIds),[]);
+assert.deepEqual(Array.from(linked.artworkTemplateIds),[]);
+linked.resolveConfirmation(false);
+assert.deepEqual(Array.from(linked.personalizationTemplateIds),[]);
+assert.deepEqual(Array.from(linked.artworkTemplateIds),[]);
+linked.addPersonalizationTemplate(fixtures[2]); linked.resolveConfirmation(true);
+assert.deepEqual(Array.from(linked.personalizationTemplateIds),['3']);
+assert.deepEqual(Array.from(linked.artworkTemplateIds),['3']);
+assert.equal(linked.pendingTemplateCategoryMismatches().length,0);
+assert.equal(linked.selectedArtworkTemplates()[0].artwork_fields[0].label,'Club logo');
+linked.addPersonalizationTemplate(fixtures[2]);
+assert.deepEqual(Array.from(linked.artworkTemplateIds),['3']);
+linked.addPersonalizationTemplate(fixtures[0]); // No usable artwork group.
+linked.addPersonalizationTemplate(fixtures[3]); // Draft.
+linked.addPersonalizationTemplate({id:999,available:true,artwork_available:true}); // Missing master record.
+assert.deepEqual(Array.from(linked.personalizationTemplateIds),['3','1']);
+assert.deepEqual(Array.from(linked.artworkTemplateIds),['3']);
+// Independent manual removal is retained; adding the artwork group alone never adds item fields.
+linked.removePersonalizationTemplate(3);
+assert.deepEqual(Array.from(linked.artworkTemplateIds),['3']);
+linked.removeArtworkTemplate(3);
+assert.deepEqual(Array.from(linked.personalizationTemplateIds),['1']);
+const full = make({artworkTemplateIds:Array.from({length:10},(_,i)=>100+i)});
+assert.equal(full.artworkAssignmentBlocked(fixtures[2]),true);
+full.addPersonalizationTemplate(fixtures[2]);
+assert.equal(full.$refs.adminConfirmationDialog.open,false);
+assert.deepEqual(Array.from(full.personalizationTemplateIds),[]);
+assert.equal(full.artworkTemplateIds.length,10);
+full.addPersonalizationTemplate(fixtures[0]);
+assert.deepEqual(Array.from(full.personalizationTemplateIds),['1']);
+full.removeArtworkTemplate(100);
+full.addPersonalizationTemplate(fixtures[2]); full.resolveConfirmation(true);
+assert.equal(full.artworkTemplateIds.length,10);
+assert.equal(full.artworkTemplateIds.at(-1),'3');
+const alreadyFull = make({artworkTemplateIds:[3,...Array.from({length:9},(_,i)=>100+i)]});
+assert.equal(alreadyFull.artworkAssignmentBlocked(fixtures[2]),false);
+alreadyFull.addPersonalizationTemplate(fixtures[2]); alreadyFull.resolveConfirmation(true);
+assert.deepEqual(Array.from(alreadyFull.personalizationTemplateIds),['3']);
+assert.equal(alreadyFull.artworkTemplateIds.length,10);
+const existing = make({personalizationTemplateIds:[3],artworkTemplateIds:[2]});
+assert.deepEqual(Array.from(existing.artworkTemplateIds),['2']); // Existing products are not silently modified.
+assert.match(form,/role="status" x-show="personalizationPickerScope === 'individual'.*artworkAssignmentBlocked/);
+assert.match(selection,/@error\('artwork_template_ids'\)/);
 assert.match(form,/name="artwork_template_ids\[\]" :value="id"/);
 assert.match(form,/x-show="!hasUsableArtworkTemplate\(\)" x-cloak data-legacy-artwork-settings/);
 assert.match(selection,/openPersonalizationPicker\('artwork'\)/);
@@ -75,4 +123,4 @@ const artwork=fs.readFileSync('resources/views/components/storefront/product/cus
 for (const source of [builder,individual,artwork]) assert.ok(source.includes(`@if($field['required'] ?? false)<span class="np-field-required" aria-label="Required">*</span>`));
 assert.equal((builder.match(/class="np-field-required"/g)||[]).length,3);
 assert.match(fs.readFileSync('public/assets/item-personalization-20261027.css','utf8'),/\.np-field-required\s*\{color:var\(--np-color-error\)/);
-console.log('Shared picker: category/search, independent assignment, add/remove, unavailable fallback, saved state, legacy settings, configured field preview and required markers passed.');
+console.log('Shared picker: automatic artwork assignment, mismatch acceptance/cancellation, duplicate prevention, limits, unavailable templates, independent removal, saved state, legacy settings, configured fields and required markers passed.');

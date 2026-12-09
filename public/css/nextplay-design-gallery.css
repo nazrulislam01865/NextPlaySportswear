@@ -143,13 +143,14 @@ body #admin-main-content .np-design-library .np-design-card-actions .np-design-c
 .np-design-library .np-design-card .np-design-cover-more{left:6px;right:auto}
 
 /* Storefront: existing design cards use a clean square image-only layout without extra card chrome. */
-.storefront-clean-ui .np-design-store-card{display:grid;grid-template-rows:minmax(0,1fr) auto;gap:8px;min-width:0;overflow:visible;cursor:default;border:0;background:transparent;padding:0;box-shadow:none;border-radius:0}
+.storefront-clean-ui .np-design-store-card{display:grid;grid-template-rows:auto auto;align-self:start;gap:8px;min-width:0;overflow:visible;cursor:default;border:0;background:transparent;padding:0;box-shadow:none;border-radius:0}
 .storefront-clean-ui .np-proto-design-card{border:0;background:transparent;padding:0;border-radius:0;box-shadow:none}
 .storefront-clean-ui .np-proto-design-card.is-selected{border:0;box-shadow:none}
-.storefront-clean-ui .np-design-store-preview{display:block;width:100%;min-width:0;padding:0;border:0;border-radius:0;background:transparent;cursor:zoom-in;aspect-ratio:1/1;overflow:hidden}
+.storefront-clean-ui .np-design-store-preview{position:relative;display:block;box-sizing:border-box;width:100%;height:auto;min-width:0;min-height:0;padding:0;border:0;border-radius:0;background:transparent;cursor:zoom-in;aspect-ratio:1/1;overflow:hidden}
 .storefront-clean-ui .np-design-store-preview:focus-visible{outline:2px solid var(--np-color-secondary);outline-offset:2px}
-.storefront-clean-ui .np-design-store-preview .np-image-loading,.storefront-clean-ui .np-design-store-card .np-image-loading{width:100%;height:100%;aspect-ratio:1/1;border-radius:0;background:transparent}
-.storefront-clean-ui .np-design-store-preview .np-image-loading img,.storefront-clean-ui .np-design-store-card .np-image-loading img{width:100%;height:100%;object-fit:cover;border-radius:0}
+.storefront-clean-ui .np-design-store-preview .np-image-loading{position:absolute;inset:0;width:100%;height:100%;min-width:0;min-height:0;aspect-ratio:1/1;border-radius:0;background:transparent}
+.storefront-clean-ui .np-design-store-preview .np-image-loading img{display:block;width:100%;height:100%;min-width:0;min-height:0;max-width:100%;max-height:100%;object-fit:contain;object-position:center;border:0;border-radius:0;background:transparent;box-shadow:none}
+.storefront-clean-ui .np-proto-design-grid > .np-design-skeleton{aspect-ratio:1/1;border-radius:0;align-self:start}
 .storefront-clean-ui .np-design-store-select.btn{width:100%;min-width:0;min-height:36px;padding:6px 8px;justify-content:center;white-space:normal}
 .storefront-clean-ui .np-design-store-file{display:grid;place-items:center;aspect-ratio:1/1;background:transparent;border-radius:0;padding:8px;text-align:center;overflow-wrap:anywhere;color:var(--np-color-primary);border:1px solid var(--np-color-border,#bac6d5)}
 @media(max-width:900px){.storefront-clean-ui .np-proto-design-grid{grid-template-columns:repeat(3,minmax(0,1fr))}}

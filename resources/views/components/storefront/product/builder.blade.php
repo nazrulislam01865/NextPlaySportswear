@@ -214,7 +214,7 @@
 @once
 <link rel="stylesheet" href="{{ asset('assets/item-personalization-20261027.css') }}?v=16">
 @if($builderConfig['existing_design_url'] || !empty($existingArtwork))
-<link rel="stylesheet" href="{{ asset('css/nextplay-design-gallery.css') }}?v=20261205-ui10">
+<link rel="stylesheet" href="{{ asset('css/nextplay-design-gallery.css') }}?v=20261209-ui11">
 <script src="{{ asset('js/nextplay-design-gallery.js') }}?v=20261205-ui8"></script>
 @endif
 <script>

@@ -28,6 +28,7 @@
             </div></template>
         </div>
     </details>
+    @error('artwork_template_ids')<p class="text-sm text-red-600">{{ $message }}</p>@enderror
     @foreach($errors->get('artwork_template_ids.*') as $messages)@foreach($messages as $message)<p class="text-sm text-red-600">{{ $message }}</p>@endforeach @endforeach
     @error('artwork_template_id')<p class="text-sm text-red-600">{{ $message }}</p>@enderror
 </div>

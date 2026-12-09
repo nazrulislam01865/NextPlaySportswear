@@ -29,6 +29,17 @@ const ids=x=>Array.from(x);
  const preview=builder.match(/<button type="button" class="np-design-store-preview"[^>]*>/)[0];
  assert.match(preview,/open-product-image/);assert.match(preview,/item.preview_url/);assert.doesNotMatch(preview,/chooseExistingDesign/);
  assert.match(builder,/class="btn np-design-store-select"[^>]*chooseExistingDesign\(item\)/);assert.doesNotMatch(builder,/np-design-store-check/);assert.doesNotMatch(builder,/<strong x-text="item.name"><\/strong><\/button>/);assert.doesNotMatch(builder,/class="np-design-store-selected"/);
+ // Existing Design previews must override the global storefront img background and constrain intrinsic image sizes.
+ const galleryCss=fs.readFileSync('public/css/nextplay-design-gallery.css','utf8');
+ const cssRule=selector=>{const start=galleryCss.indexOf(selector+'{');assert.notEqual(start,-1,selector);return galleryCss.slice(start+selector.length+1,galleryCss.indexOf('}',start));};
+ const previewCss=cssRule('.storefront-clean-ui .np-design-store-preview');
+ assert.match(previewCss,/position:relative/);assert.match(previewCss,/aspect-ratio:1\/1/);assert.match(previewCss,/height:auto/);
+ const wrapperCss=cssRule('.storefront-clean-ui .np-design-store-preview .np-image-loading');
+ assert.match(wrapperCss,/position:absolute/);assert.match(wrapperCss,/inset:0/);assert.match(wrapperCss,/background:transparent/);
+ const imageCss=cssRule('.storefront-clean-ui .np-design-store-preview .np-image-loading img');
+ for(const property of ['width:100%','height:100%','max-height:100%','object-fit:contain','background:transparent','border-radius:0'])assert.ok(imageCss.includes(property),property);
+ assert.match(cssRule('.storefront-clean-ui .np-proto-design-grid > .np-design-skeleton'),/aspect-ratio:1\/1/);
+ assert.match(builder,/nextplay-design-gallery\.css'\) \}\}\?v=20261209-ui11/);
  // Exercise the real base builder's initialization and restoration, not just the wrapper stub.
  const storefront=fs.readFileSync('resources/js/storefront.js','utf8');
  ctx.createProductSocialActions=()=>({initProductSocial(){}});ctx.productRosterSettings=cfg=>cfg.roster||{};

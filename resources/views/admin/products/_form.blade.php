@@ -1027,11 +1027,27 @@ window.adminProductFormFabric = function (initial = {}) {
             this.personalizationPickerOpen = false;
             document.documentElement.classList.remove('overflow-hidden');
         },
+        artworkAssignmentBlocked(template) {
+            return Boolean(template?.artwork_available && !this.artworkTemplateIds.includes(String(template.id))
+                && this.artworkTemplateIds.length >= 10);
+        },
         addPersonalizationTemplate(template) {
+            // Both groups belong to the same Master Data template. Reuse the loaded record.
+            template = this.personalizationTemplateById(template?.id);
             if (!template?.available || this.isPersonalizationTemplateSelected(template.id)
-                || this.personalizationTemplateIds.length >= 10) return;
+                || this.personalizationTemplateIds.length >= 10 || this.artworkAssignmentBlocked(template)) return;
             this.confirmTemplateCategory(template, 'individual', () => {
-                this.personalizationTemplateIds.push(String(template.id));
+                const id = String(template.id);
+                if (this.isPersonalizationTemplateSelected(id) || this.personalizationTemplateIds.length >= 10
+                    || this.artworkAssignmentBlocked(template)) return;
+                this.personalizationTemplateIds.push(id);
+                if (template.artwork_available) {
+                    if (!this.artworkTemplateIds.includes(id)) this.artworkTemplateIds.push(id);
+                    // One category confirmation covers both groups of the same template.
+                    if (this.templateCategoryApprovals[this.templateApprovalKey('individual', template)]) {
+                        this.templateCategoryApprovals[this.templateApprovalKey('artwork', template)] = true;
+                    }
+                }
                 this.rosterEnabled = true;
                 this.handleProgressChange(false);
             });
@@ -2933,7 +2949,7 @@ Lead Time:"></div>
                     <div>
                         <p class="text-[10px] font-black uppercase tracking-[.14em] text-brand-blue">Master Data</p>
                         <h3 id="personalization-picker-title" class="mt-1 text-xl font-black text-brand-ink"><span x-show="personalizationPickerScope === 'individual'">Add Personalization Template</span><span x-show="personalizationPickerScope === 'artwork'">Choose Artwork &amp; Design Template</span></h3>
-                        <p class="mt-2 text-sm text-slate-500"><span x-show="personalizationPickerScope === 'individual'">Choose the templates customers can complete for this product.</span><span x-show="personalizationPickerScope === 'artwork'">Choose the templates for shared artwork fields.</span></p>
+                        <p class="mt-2 text-sm text-slate-500"><span x-show="personalizationPickerScope === 'individual'">Choose the templates customers can complete for this product. Configured artwork fields are added automatically.</span><span x-show="personalizationPickerScope === 'artwork'">Choose the templates for shared artwork fields.</span></p>
                     </div>
                     <button type="button" class="grid h-10 w-10 place-items-center rounded-full border border-slate-200 text-xl text-slate-500"
                         @click="closePersonalizationPicker()" aria-label="Close">×</button>
@@ -3010,8 +3026,9 @@ Lead Time:"></div>
                                         <span class="rounded-full bg-slate-100 px-2 py-1 text-[10px] font-bold text-slate-600" x-text="field"></span>
                                     </template>
                                 </div>
+                                <p class="mt-2 text-xs text-red-600" role="status" x-show="personalizationPickerScope === 'individual' && template.available && !pickerTemplateSelected(template.id) && artworkAssignmentBlocked(template)">The artwork template limit is reached. Remove an artwork template before adding this item template.</p>
                                 <button type="button" class="btn btn-white mt-4 w-full"
-                                    :disabled="!template.available || pickerTemplateSelected(template.id) || pickerSelectionLimitReached()"
+                                    :disabled="!template.available || pickerTemplateSelected(template.id) || pickerSelectionLimitReached() || (personalizationPickerScope === 'individual' && artworkAssignmentBlocked(template))"
                                     @click="selectPickerTemplate(template)"
                                     x-text="!template.available ? 'Not available' : pickerTemplateSelected(template.id) ? 'Already selected' : 'Add template'"></button>
                             </article>
