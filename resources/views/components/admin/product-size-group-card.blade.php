@@ -14,6 +14,14 @@
     <input type="hidden" :name="`size_groups[${index}][chart_enabled]`" :value="group.chart_enabled ? 1 : 0">
     <input type="hidden" :name="`size_groups[${index}][sizes_text]`" :value="(group.sizes || []).join(', ')">
     <input type="hidden" :name="`size_groups[${index}][is_active]`" value="1">
+    <template x-if="group.physical_type"><div>
+        <input type="hidden" :name="`size_groups[${index}][physical_type]`" :value="group.physical_type">
+        <template x-for="id in group.physical_size_option_ids || []" :key="id"><input type="hidden" :name="`size_groups[${index}][physical_size_option_ids][]`" :value="id"></template>
+    </div></template>
+    <template x-if="!group.size_option_group_id"><div><template x-for="(size, sizeIndex) in group.sizes || []" :key="sizeIndex"><div>
+        <input type="hidden" :name="`size_groups[${index}][size_entries][${sizeIndex}][label]`" :value="size">
+        <input type="hidden" :name="`size_groups[${index}][size_entries][${sizeIndex}][code]`" :value="sizeCode(group, size)">
+    </div></template></div></template>
 
     <div class="flex flex-col gap-4 sm:flex-row sm:items-start sm:justify-between">
         <div>

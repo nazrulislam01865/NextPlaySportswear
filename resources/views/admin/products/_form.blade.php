@@ -290,7 +290,7 @@
             'chart_columns' => [], 'chart_rows' => [], 'chart_columns_text' => '', 'chart_rows_text' => '',
             'chart_image_url' => '', 'chart_image_preview' => '', 'is_active' => true,
         ], is_array($group) ? $group : []))->values()->all()
-        : ($product->relationLoaded('sizeGroups') ? $product->sizeGroups->where('is_active', true)->map(fn($group) => [
+        : ($product->relationLoaded('sizeGroups') ? $product->sizeGroups->where('is_active', true)->reject(fn ($group) => str_starts_with($group->code, \App\Support\ProductSizing::FEATURE_SIZE_PREFIX))->map(fn($group) => [
             'existing_id' => $group->id,
             'size_option_group_id' => $group->size_option_group_id,
             'name' => $group->name,
@@ -298,7 +298,8 @@
             'audience_label' => $group->masterGroup?->audience?->label() ?? 'Legacy',
             'description_html' => $group->description_html,
             'chart_html' => $group->chart_html,
-            'sizes' => $group->sizes->pluck('label')->values()->all(),
+            'sizes' => $group->sizes->where('is_active', true)->filter(fn($size) => \App\Support\ProductSizing::isSizeLabel($size->label))->pluck('label')->values()->all(),
+            'size_entries' => $group->sizes->where('is_active', true)->filter(fn($size) => \App\Support\ProductSizing::isSizeLabel($size->label))->map(fn($size) => $size->only(['label', 'code']))->values()->all(),
             'sizes_text' => $group->sizes->pluck('label')->implode(', '),
             'size_codes' => $group->sizes->mapWithKeys(fn($size) => [$size->label => $size->code])->all(),
             'size_price_adjustments' => $group->sizes->flatMap(
@@ -321,6 +322,20 @@
             'is_active' => true,
         ])->values()->all() : []);
     $priceScopeOptions = \App\Support\SizePriceMaster::options($genderOptions, $catalogAttributes);
+    $physicalFeatureTypes = array_merge(\App\Support\ProductSizing::PHYSICAL_TYPES,
+        array_values(array_filter(array_column(\App\Enums\WorldCupCustomizationType::cases(), 'value'), \App\Support\ProductSizing::physicalType(...))));
+    $quantityPriceScopeKeys = [];
+    foreach ($physicalFeatureTypes as $type) {
+        $enum = \App\Enums\JerseyCustomizationType::tryFrom($type) ?? \App\Enums\WorldCupCustomizationType::tryFrom($type);
+        if (! $enum) continue;
+        $quantityPriceScopeKeys[$type] = \App\Support\SizePriceMaster::chartKeys($priceScopeOptions, [
+            'id' => \App\Support\ProductSizing::featureSizeCode($type), 'label' => $enum->label(), 'sizes' => [true],
+        ]);
+    }
+    $optionValues = array_map(function ($group) {
+        $group['size_usage'] = ($group['display_mode'] ?? null) === \App\Support\ProductSizing::QUANTITY_MODE ? 'quantity' : 'feature';
+        return $group;
+    }, array_values(array_filter((array) $optionValues, 'is_array')));
     $sizeOptionGroups = array_map(function ($group) use ($priceScopeOptions) {
         $chart = ['id' => $group['slug'], 'label' => $group['name'], 'audience' => $group['audience'],
             'sizes' => array_map(fn ($label) => ['label' => $label, 'code' => $group['size_codes'][$label] ?? $label], $group['sizes'])];
@@ -328,6 +343,10 @@
         return $group;
     }, $sizeOptionGroups);
     $sizeValues = array_map(function ($group) use ($priceScopeOptions) {
+        if (is_array($group['size_entries'] ?? null) && $group['size_entries']) {
+            $group['sizes'] = array_column($group['size_entries'], 'label');
+            $group['size_codes'] = array_column($group['size_entries'], 'code', 'label');
+        }
         $group['price_scope_keys'] = empty($group['size_option_group_id'])
             ? \App\Support\SizePriceMaster::chartKeys($priceScopeOptions, \App\Support\SizePriceMaster::legacyChart($group)) : [];
         return $group;
@@ -656,6 +675,8 @@
         'priceHighlightColumn' => (int) old('price_table_highlight_column', $product->price_table_highlight_column ?? 1),
         'fabricPriceTables' => $fabricPriceTableValues,
         'sizePriceOptions' => $priceScopeOptions,
+        'physicalFeatureTypes' => $physicalFeatureTypes,
+        'quantityPriceScopeKeys' => $quantityPriceScopeKeys,
         'mainPriceScopeKey' => (string) old('main_price_scope_key', $product->main_price_scope['key'] ?? ''),
         'mainPriceScopeLabel' => $product->main_price_scope['label'] ?? '',
         'sizePriceTables' => is_array(old('size_price_tables')) ? old('size_price_tables') : collect($product->size_price_tables ?? [])->map(fn ($table) => [
@@ -774,10 +795,45 @@ window.adminProductFormFabric = function (initial = {}) {
     const baseClosePriceImportMapping = form.closePriceImportMapping || null;
     const baseApplyPriceImportMapping = form.applyPriceImportMapping || null;
     const baseConfirmNewFeature = form.confirmNewFeature || null;
+    const baseSelectSizeGroup = form.selectSizeGroup;
+    const baseIsSizeGroupSelected = form.isSizeGroupSelected;
 
     return Object.assign(form, {
         // The product form also supports previously compiled admin.js assets.
         // Keep the Master Data picker state here so a Vite rebuild is not required.
+        physicalSizeSelections: {},
+        physicalFeatureTypes: initial.physicalFeatureTypes || [],
+        isPhysicalFeature(group) {
+            return this.physicalFeatureTypes.includes(group?.jersey_customization_type);
+        },
+        quantityFeatures() {
+            return (this.optionGroups || []).filter(group => this.isPhysicalFeature(group) && group.size_usage === 'quantity');
+        },
+        quantityFeatureScopeKeys: initial.quantityPriceScopeKeys || {},
+        isSizeGroupSelected(id) {
+            if (typeof id === 'string' && id.startsWith('physical-')) return this.sizeGroups.some(group => group.code === id);
+            return baseIsSizeGroupSelected ? baseIsSizeGroupSelected.call(this, id) : this.sizeGroups.some(group => Number(group.size_option_group_id || 0) === Number(id));
+        },
+        togglePhysicalSize(master, id, checked) {
+            const current = this.physicalSizeSelections[master.id] || [];
+            this.physicalSizeSelections[master.id] = checked ? [...new Set([...current, id])].slice(0, 200) : current.filter(value => value !== id);
+        },
+        selectSizeGroup(master) {
+            if (!master) return;
+            if (!master.physical_type) return baseSelectSizeGroup.call(this, master);
+            if (this.isSizeGroupSelected(master.id)) return;
+            const ids = this.physicalSizeSelections[master.id] || [];
+            const entries = master.physical_options.filter(option => ids.includes(option.id));
+            if (!entries.length || entries.length > 200 || this.optionGroups.some(group => group.jersey_customization_type === master.physical_type)) return;
+            this.sizeGroups.push({client_key: this.clientKey(), name: master.name, code: master.slug,
+                physical_type: master.physical_type, physical_size_option_ids: entries.map(option => option.id),
+                audience_label: master.audience_label, sizes: entries.map(option => option.label),
+                size_entries: entries.map(({label, code}) => ({label, code})),
+                size_codes: Object.fromEntries(entries.map(option => [option.label, option.code])),
+                size_price_adjustments: {}, has_size_extra_charges: false, chart_enabled: false,
+                price_scope_keys: master.price_scope_keys || [], is_active: true});
+            this.handleProgressChange(false);
+        },
         mainPriceScopeKey: String(initial.mainPriceScopeKey || ''),
         mainPriceScopeLabel: initial.mainPriceScopeLabel || '',
         sizePriceTables: (initial.sizePriceTables || []).filter(table => table && Array.isArray(table.headers) && Array.isArray(table.rows)).map((table, index) => ({ ...table, client_key: `size-price-${index}` })),
@@ -793,6 +849,9 @@ window.adminProductFormFabric = function (initial = {}) {
                 }
                 return group.price_scope_keys || [];
             }));
+            this.quantityFeatures().forEach(group => {
+                if ((group.values || []).length) (this.quantityFeatureScopeKeys[group.jersey_customization_type] || []).forEach(key => keys.add(key));
+            });
             return this.allSizePriceOptions.filter(option => keys.has(option.key));
         },
         // A scope can be shared by more than one chart. Only scopes that actually
@@ -1082,6 +1141,10 @@ window.adminProductFormFabric = function (initial = {}) {
                 return;
             }
 
+            if (this.physicalFeatureTypes.includes(type) && this.sizeGroups.some(group => group.code === 'physical-' + type.replace(/_/g, '-'))) {
+                this.newFeatureNameError = 'This size source is already assigned in Sizes & Quantities. Remove that assignment first.';
+                return;
+            }
             if (baseConfirmNewFeature) {
                 return baseConfirmNewFeature.call(this);
             }
@@ -2073,9 +2136,18 @@ Lead Time:"></div>
                     <div class="mt-4 space-y-4">
                         <template x-for="(group,gIndex) in optionGroups" :key="group.client_key || gIndex">
                             <article class="np-nested-card" :class="optionGroupHasError(gIndex) ? 'border-red-400 bg-red-50/60 ring-2 ring-red-100' : ''" :data-option-group-key="group.client_key" :data-option-group-error="optionGroupHasError(gIndex) ? 'true' : 'false'">
-                                <input type="hidden" :name="`option_groups[${gIndex}][name]`" :value="group.name"><input type="hidden" :name="`option_groups[${gIndex}][code]`" :value="group.code"><input type="hidden" :name="`option_groups[${gIndex}][jersey_customization_type]`" :value="group.jersey_customization_type || ''"><input type="hidden" :name="`option_groups[${gIndex}][section]`" value="product"><input type="hidden" :name="`option_groups[${gIndex}][display_mode]`" value="customer"><input type="hidden" :name="`option_groups[${gIndex}][fixed_value_code]`" value=""><input type="hidden" :name="`option_groups[${gIndex}][fixed_text_value]`" value=""><input type="hidden" :name="`option_groups[${gIndex}][show_in_summary]`" value="1"><input type="hidden" :name="`option_groups[${gIndex}][use_as_filter]`" value="0"><input type="hidden" :name="`option_groups[${gIndex}][description]`" value=""><input type="hidden" :name="`option_groups[${gIndex}][placeholder]`" value=""><input type="hidden" :name="`option_groups[${gIndex}][is_required]`" value="0"><input type="hidden" :name="`option_groups[${gIndex}][minimum_selections]`" value=""><input type="hidden" :name="`option_groups[${gIndex}][maximum_selections]`" value=""><input type="hidden" :name="`option_groups[${gIndex}][accepted_file_types]`" value=""><input type="hidden" :name="`option_groups[${gIndex}][maximum_file_size_mb]`" value="15"><input type="hidden" :name="`option_groups[${gIndex}][is_active]`" value="1">
+                                <input type="hidden" :name="`option_groups[${gIndex}][name]`" :value="group.name"><input type="hidden" :name="`option_groups[${gIndex}][code]`" :value="group.code"><input type="hidden" :name="`option_groups[${gIndex}][jersey_customization_type]`" :value="group.jersey_customization_type || ''"><input type="hidden" :name="`option_groups[${gIndex}][section]`" value="product"><input type="hidden" :name="`option_groups[${gIndex}][display_mode]`" :value="isPhysicalFeature(group) && group.size_usage === 'quantity' ? 'quantity' : 'customer'"><input type="hidden" :name="`option_groups[${gIndex}][fixed_value_code]`" value=""><input type="hidden" :name="`option_groups[${gIndex}][fixed_text_value]`" value=""><input type="hidden" :name="`option_groups[${gIndex}][show_in_summary]`" value="1"><input type="hidden" :name="`option_groups[${gIndex}][use_as_filter]`" value="0"><input type="hidden" :name="`option_groups[${gIndex}][description]`" value=""><input type="hidden" :name="`option_groups[${gIndex}][placeholder]`" value=""><input type="hidden" :name="`option_groups[${gIndex}][is_required]`" value="0"><input type="hidden" :name="`option_groups[${gIndex}][minimum_selections]`" value=""><input type="hidden" :name="`option_groups[${gIndex}][maximum_selections]`" value=""><input type="hidden" :name="`option_groups[${gIndex}][accepted_file_types]`" value=""><input type="hidden" :name="`option_groups[${gIndex}][maximum_file_size_mb]`" value="15"><input type="hidden" :name="`option_groups[${gIndex}][is_active]`" value="1">
                                 <div class="flex flex-wrap items-start justify-between gap-3"><div><p class="text-[10px] font-black uppercase tracking-[.14em] text-brand-blue">Feature <span x-text="gIndex + 1"></span></p><h3 class="mt-1 text-lg font-black text-brand-ink" x-text="group.name"></h3></div><button type="button" class="np-danger-link" @click="removeOptionGroup(gIndex)">Remove feature</button></div>
                                 <div x-show="optionGroupHasError(gIndex)" x-cloak class="mt-4 rounded-2xl border border-red-200 bg-white px-4 py-3 text-sm text-red-800" role="alert"><strong class="block font-black">Fix this customization feature</strong><template x-for="message in optionGroupErrorMessages(gIndex)" :key="message"><p class="mt-1" x-text="message"></p></template></div>
+                                <div x-show="isPhysicalFeature(group)" x-cloak class="mt-4 rounded-xl border border-slate-200 bg-slate-50/50 p-4">
+                                    <label class="admin-label">Use this option as
+                                        <select class="admin-input" :value="group.size_usage || 'feature'" @change="group.size_usage = $event.target.value">
+                                            <option value="feature">Customizable Feature</option>
+                                            <option value="quantity">Size &amp; Quantity</option>
+                                        </select>
+                                    </label>
+                                    <p class="mt-2 text-xs text-slate-600" x-text="group.size_usage === 'quantity' ? 'Customers enter quantities for each selected size. Only included and per-piece charges can be applied.' : 'Customers select this feature for the whole order, as before.'"></p>
+                                </div>
                                 <div class="mt-4 grid gap-4 md:grid-cols-[260px_minmax(0,1fr)]"><label class="admin-label">Customer input style<select class="admin-input" :name="`option_groups[${gIndex}][type]`" x-model="group.type"><option value="image">Image choices</option><option value="swatch">Color swatches</option><option value="buttons">Buttons</option><option value="select">Dropdown</option><option value="checkbox">Checkboxes</option></select></label><div class="rounded-2xl border border-slate-200 bg-white p-4"><div class="flex flex-wrap items-center justify-between gap-3"><div><h4 class="font-black">Selected items</h4><p class="text-xs text-slate-500">Add reusable items available under <strong x-text="group.name"></strong>. Each selected item can have its own additional charge.</p></div><button type="button" class="np-secondary-button" @click="openMasterItemPicker(gIndex)">＋ Add item</button></div><div class="mt-4 space-y-4"><template x-for="(value,vIndex) in group.values" :key="value.client_key || vIndex">@include('admin.products.partials._selected-customization-option-item')</template><div x-show="group.values.length === 0" class="rounded-2xl border-2 border-dashed border-slate-200 p-7 text-center text-sm text-slate-500">No item selected. Choose <strong>+ Add Item</strong> to view available items.</div></div></div></div>
                             </article>
                         </template>
@@ -2090,13 +2162,20 @@ Lead Time:"></div>
                             <article><span class="np-option-tiles__icon amber">✎</span><div><strong>Sizes &amp; Quantities</strong><small>Define available sizes and quantity rules.</small></div><button type="button" class="np-secondary-button" @click="openSizeGroupPicker()">＋ Add size option</button></article>
                         </div>
 
-                        <details class="np-config-panel" open x-show="sizeGroups.length > 0" x-cloak>
+                        <details class="np-config-panel" open x-show="sizeGroups.length > 0 || quantityFeatures().length > 0" x-cloak>
                     <summary>Sizes &amp; quantities setup</summary>
                     <div class="mt-4 space-y-4">
+                        <template x-for="feature in quantityFeatures()" :key="feature.client_key || feature.jersey_customization_type">
+                            <div class="np-nested-card">
+                                <h3 class="text-base font-black text-brand-ink" x-text="feature.name"></h3>
+                                <p class="mt-1 text-xs text-slate-600">Linked from Customizable Features. Edit sizes, charges or display mode in that feature.</p>
+                                <div class="mt-2 flex flex-wrap gap-2"><template x-for="value in feature.values || []" :key="value.client_key || value.code"><span class="rounded-full bg-slate-100 px-2 py-1 text-xs" x-text="value.label"></span></template></div>
+                            </div>
+                        </template>
                         <template x-for="(group,index) in sizeGroups" :key="group.client_key || index">
                             <x-admin.product-size-group-card />
                         </template>
-                        <div x-show="sizeGroups.length === 0" class="rounded-2xl border-2 border-dashed border-slate-300 p-8 text-center"><p class="font-black text-brand-ink">No size option has been added.</p><button type="button" class="np-secondary-button mt-4" @click="openSizeGroupPicker()">Add Size Option</button></div>
+                        <div x-show="sizeGroups.length === 0 && quantityFeatures().length === 0" class="rounded-2xl border-2 border-dashed border-slate-300 p-8 text-center"><p class="font-black text-brand-ink">No size option has been added.</p><button type="button" class="np-secondary-button mt-4" @click="openSizeGroupPicker()">Add Size Option</button></div>
                     </div>
                         </details>
                     </div>
@@ -2895,7 +2974,7 @@ Lead Time:"></div>
 
                 <div class="grid gap-3 border-b border-slate-200 p-4 sm:grid-cols-[220px_minmax(0,1fr)] sm:px-7">
                     <select class="admin-input mt-0" x-model="sizeGroupPickerContext">
-                        <option value="">All clothing sections</option>
+                        <option value="">All product sections</option>
                         <template x-for="group in sizePickerContexts()" :key="group.key">
                             <option :value="group.key" x-text="group.label"></option>
                         </template>
@@ -2916,9 +2995,11 @@ Lead Time:"></div>
                                     <span x-show="master.chart_enabled" class="rounded-full bg-emerald-50 px-2 py-1 text-[10px] font-black text-emerald-700">Chart</span>
                                 </div>
                                 <div class="mt-3 flex flex-wrap gap-1.5">
-                                    <template x-for="size in master.sizes" :key="size"><span class="rounded-full bg-slate-100 px-2 py-1 text-[10px] font-bold text-slate-600" x-text="size"></span></template>
+                                    <template x-if="!master.physical_type"><div class="flex flex-wrap gap-1.5"><template x-for="size in master.sizes" :key="size"><span class="rounded-full bg-slate-100 px-2 py-1 text-[10px] font-bold text-slate-600" x-text="size"></span></template></div></template>
+                                    <template x-if="master.physical_type"><div class="grid gap-2 w-full"><template x-for="option in master.physical_options" :key="option.id"><label class="flex items-center gap-2 text-sm"><input type="checkbox" :checked="(physicalSizeSelections[master.id] || []).includes(option.id)" @change="togglePhysicalSize(master, option.id, $event.target.checked)" :disabled="isSizeGroupSelected(master.id) || ((physicalSizeSelections[master.id] || []).length >= 200 && !(physicalSizeSelections[master.id] || []).includes(option.id))"><span x-text="option.label"></span></label></template></div></template>
                                 </div>
-                                <button type="button" class="btn btn-white mt-4 w-full" :disabled="isSizeGroupSelected(master.id)" @click="selectSizeGroup(master)" x-text="isSizeGroupSelected(master.id) ? 'Already selected' : 'Add size option'"></button>
+                                <p class="mt-2 text-xs text-slate-600" x-show="master.physical_type && optionGroups.some(group => group.jersey_customization_type === master.physical_type)">Already assigned as a feature. Change its mode there, or remove it before adding a separate size group.</p>
+                                <button type="button" class="btn btn-white mt-4 w-full" :disabled="isSizeGroupSelected(master.id) || (master.physical_type && (!(physicalSizeSelections[master.id] || []).length || optionGroups.some(group => group.jersey_customization_type === master.physical_type)))" @click="selectSizeGroup(master)" x-text="isSizeGroupSelected(master.id) ? 'Already selected' : 'Add size option'"></button>
                             </article>
                         </template>
                     </div>

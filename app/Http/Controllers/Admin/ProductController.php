@@ -649,7 +649,7 @@ class ProductController extends Controller
             ->with(['sizes' => fn ($query) => $query->where('is_active', true)->orderBy('sort_order')])
             ->ordered()
             ->get()
-            ->filter(static fn (SizeOptionGroup $group): bool => ProductSizing::supportsMasterDataSizeOptions($group->customization_group))
+            ->filter(fn (SizeOptionGroup $group) => $group->sizes->contains(fn ($size) => ProductSizing::isSizeLabel($size->label)))
             ->map(static fn (SizeOptionGroup $group): array => [
                 'id' => $group->id,
                 'name' => $group->name,
@@ -659,8 +659,8 @@ class ProductController extends Controller
                 'customization_group' => $group->customization_group,
                 'customization_group_label' => JerseyCustomizationType::menuGroups()[$group->customization_group]['label'] ?? 'Product Customization',
                 'description_html' => $group->description_html,
-                'sizes' => $group->sizes->pluck('label')->values()->all(),
-                'size_codes' => $group->sizes->mapWithKeys(fn ($size) => [$size->label => $size->code])->all(),
+                'sizes' => $group->sizes->filter(fn ($size) => ProductSizing::isSizeLabel($size->label))->pluck('label')->values()->all(),
+                'size_codes' => $group->sizes->filter(fn ($size) => ProductSizing::isSizeLabel($size->label))->mapWithKeys(fn ($size) => [$size->label => $size->code])->all(),
                 'chart_enabled' => filled($group->chart_html) || filled($group->chartImageUrl()),
                 'chart_html' => $group->chart_html,
                 'chart_title' => $group->chart_title,
@@ -671,6 +671,26 @@ class ProductController extends Controller
             ])
             ->values()
             ->all();
+
+        $physicalSizeSources = collect($jerseyCustomizationOptions)->merge($worldCupCustomizationOptions)
+            ->filter(fn (array $option) => ProductSizing::physicalType($option['type']) && ProductSizing::isSizeLabel($option['name'])
+                && mb_strlen($option['name']) <= 80 && mb_strlen($option['slug']) <= 80)
+            ->groupBy('type')->map(function ($options, string $type): array {
+                $enum = \App\Enums\JerseyCustomizationType::tryFrom($type) ?? \App\Enums\WorldCupCustomizationType::from($type);
+                $worldCup = $enum instanceof \App\Enums\WorldCupCustomizationType;
+                return [
+                    'id' => ProductSizing::physicalGroupCode($type), 'physical_type' => $type,
+                    'slug' => ProductSizing::physicalGroupCode($type), 'name' => $enum->label(),
+                    'audience' => null, 'audience_label' => 'Product size',
+                    'customization_group' => $worldCup ? 'world_cup:'.$enum->categoryKey() : $enum->group(),
+                    'customization_group_label' => $worldCup ? 'World Cup / '.$enum->categoryLabel() : $enum->groupLabel(),
+                    'sizes' => $options->pluck('name')->values()->all(),
+                    'size_codes' => $options->pluck('slug', 'name')->all(),
+                    'physical_options' => $options->map(fn ($option) => ['id' => $option['id'], 'label' => $option['name'], 'code' => $option['slug']])->values()->all(),
+                    'chart_enabled' => false,
+                ];
+            })->values()->all();
+        $sizeOptionGroups = array_merge($sizeOptionGroups, $physicalSizeSources);
 
         $productionMethodOptions = ProductionMethod::query()
             ->orderBy('sort_order')
@@ -1547,6 +1567,11 @@ class ProductController extends Controller
         );
 
         $submittedSizeGroups = collect($data['size_groups'] ?? [])->values();
+        foreach ($data['option_groups'] ?? [] as $feature) {
+            if (($feature['display_mode'] ?? null) === ProductSizing::QUANTITY_MODE) {
+                $submittedSizeGroups->push(ProductSizing::featureSizeGroup($feature));
+            }
+        }
         $sizeMasters = $request->submittedSizeMasters();
 
         $existingSizeMedia = $product->sizeGroups()
@@ -1582,7 +1607,7 @@ class ProductController extends Controller
 
                 $sizePriceAdjustments = ProductSizeExtraCharges::adjustments($groupData);
                 $hasSizeExtraCharges = ProductSizeExtraCharges::enabled($groupData);
-                foreach ($master->sizes as $sizeIndex => $size) {
+                foreach ($master->sizes->filter(fn ($size) => ProductSizing::isSizeLabel($size->label))->values() as $sizeIndex => $size) {
                     $group->sizes()->create([
                         'label' => $size->label,
                         'code' => $size->code,
@@ -1638,12 +1663,16 @@ class ProductController extends Controller
                 'is_active' => (bool) ($groupData['is_active'] ?? true),
                 'sort_order' => $sizeSortOrder++,
             ]);
-            $sizes = collect(preg_split('/[,\r\n]+/', (string) ($groupData['sizes_text'] ?? '')))
-                ->map(fn ($size) => trim((string) $size))->filter()->unique()->values();
+            $sizes = collect($groupData['size_entries'] ?? array_map(
+                fn ($label) => ['label' => trim($label), 'code' => Str::slug(trim($label))],
+                preg_split('/[,\r\n]+/', (string) ($groupData['sizes_text'] ?? '')) ?: []
+            ))->filter(fn ($size) => ProductSizing::isSizeLabel($size['label'] ?? null) && filled($size['code'] ?? null))
+                ->unique('code')->values();
             $sizePriceAdjustments = ProductSizeExtraCharges::adjustments($groupData);
             $hasSizeExtraCharges = ProductSizeExtraCharges::enabled($groupData);
-            foreach ($sizes as $sizeIndex => $size) {
-                $code = Str::slug($size);
+            foreach ($sizes as $sizeIndex => $entry) {
+                $size = $entry['label'];
+                $code = $entry['code'];
                 $group->sizes()->create([
                     'label' => $size,
                     'code' => $code,

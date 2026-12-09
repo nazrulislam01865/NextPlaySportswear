@@ -118,7 +118,7 @@
         ->values();
     $sizeGroups = $product['size_groups'] ?? [];
     // Lanyards use the existing single width selection in Price & Fabric, not apparel size groups.
-    $widthGroup = in_array(strtolower((string) ($product['product_profile'] ?? '')), ['lanyard', 'lyniard'], true)
+    $widthGroup = empty($sizeGroups) && in_array(strtolower((string) ($product['product_profile'] ?? '')), ['lanyard', 'lyniard'], true)
         ? $allGroups->first(fn ($group) => in_array($group['type'] ?? '', ['image', 'swatch', 'buttons', 'select'], true)
             && (str_contains(strtolower((string) ($group['id'] ?? '')), 'width') || str_contains(strtolower((string) ($group['label'] ?? '')), 'width')))
         : null;

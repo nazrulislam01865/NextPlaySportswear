@@ -2686,7 +2686,7 @@ class ProductCatalogService
         if ($product->relationLoaded('optionGroups')) {
             $product->optionGroups
                 ->where('is_active', true)
-                ->filter(fn ($group): bool => ($group->display_mode ?: 'customer') !== 'hidden' && (bool) ($group->show_in_summary ?? true))
+                ->filter(fn ($group): bool => ! in_array($group->display_mode, ['hidden', ProductSizing::QUANTITY_MODE], true) && (bool) ($group->show_in_summary ?? true))
                 ->pluck('name')
                 ->each(fn ($name) => $labels->push((string) $name));
         }
@@ -2770,7 +2770,7 @@ class ProductCatalogService
 
         $optionGroups = $product->optionGroups
             ->where('is_active', true)
-            ->filter(fn ($group) => ($group->display_mode ?: 'customer') !== 'hidden')
+            ->filter(fn ($group) => ! in_array($group->display_mode, ['hidden', ProductSizing::QUANTITY_MODE], true))
             ->map(fn ($group) => [
                 'id' => $group->code,
                 'label' => $group->name,
@@ -2983,7 +2983,7 @@ class ProductCatalogService
                 'audience' => $group->pricing_audience ?? ($group->relationLoaded('masterGroup') ? $group->masterGroup?->audience?->value : null),
                 'label' => $group->name,
                 'description_html' => $group->description_html,
-                'sizes' => $group->sizes->where('is_active', true)->map(fn ($size) => [
+                'sizes' => $group->sizes->where('is_active', true)->filter(fn ($size) => ProductSizing::isSizeLabel($size->label))->map(fn ($size) => [
                     'code' => $size->code,
                     'label' => $size->label,
                     'price_delta' => (float) $size->price_adjustment,
@@ -2997,7 +2997,7 @@ class ProductCatalogService
                     'rows' => $group->chart_rows ?? [],
                     'image' => $group->chartImageUrl(),
                 ],
-            ])->values()->all() : [],
+            ])->filter(fn ($group) => ! empty($group['sizes']))->values()->all() : [],
             'existing_designs' => $product->existing_designs ?? [],
             'existing_design_enabled' => (bool) ($product->existing_design_enabled ?? true),
             'artwork_template' => $artworkTemplate,
@@ -3484,7 +3484,7 @@ class ProductCatalogService
         $product['option_steps'] = $product['option_steps'] ?? $this->defaultOptionSteps();
         $product['faqs'] = $product['faqs'] ?? $this->defaultFaqs();
         $product['product_profile'] = $product['product_profile'] ?? 'standard';
-        $supportsSizeOptions = ProductSizing::supports($product['product_profile'] ?? 'standard');
+        $supportsSizeOptions = array_key_exists('size_groups', $product) || ! in_array($product['product_profile'], ProductSizing::EXCLUDED_PRODUCT_PROFILES, true);
         $product['is_featured'] = $product['is_featured'] ?? false;
         $product['is_customizable'] = $product['is_customizable'] ?? true;
         $product['currency'] = $product['currency'] ?? 'USD';

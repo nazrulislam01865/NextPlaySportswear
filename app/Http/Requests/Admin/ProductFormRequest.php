@@ -23,6 +23,7 @@ use Illuminate\Validation\Validator;
 class ProductFormRequest extends FormRequest
 {
     private array $sizePriceMasters = [];
+    private array $physicalSizeErrors = [];
     private ?\Illuminate\Support\Collection $submittedSizeMasters = null;
 
     public function submittedSizeMasters(): \Illuminate\Support\Collection
@@ -215,7 +216,7 @@ class ProductFormRequest extends FormRequest
             'option_groups.*.section' => ['nullable', Rule::in(['product', 'decoration'])],
             'option_groups.*.type' => ['nullable', Rule::in(['image', 'swatch', 'buttons', 'select', 'checkbox', 'text', 'textarea', 'number', 'file', 'date'])],
             'option_groups.*.jersey_customization_type' => ['nullable', Rule::in(array_keys(array_merge(JerseyCustomizationType::options(), WorldCupCustomizationType::options())))],
-            'option_groups.*.display_mode' => ['nullable', Rule::in(['hidden', 'fixed', 'customer'])],
+            'option_groups.*.display_mode' => ['nullable', Rule::in(['hidden', 'fixed', 'customer', ProductSizing::QUANTITY_MODE])],
             'option_groups.*.fixed_value_code' => ['nullable', 'string', 'max:180'],
             'option_groups.*.fixed_text_value' => ['nullable', 'string', 'max:2000'],
             'option_groups.*.show_in_summary' => ['nullable', 'boolean'],
@@ -254,7 +255,13 @@ class ProductFormRequest extends FormRequest
             'size_groups.*.code' => ['nullable', 'string', 'max:120', 'regex:/^[a-z0-9]+(?:-[a-z0-9]+)*$/', 'distinct'],
             'size_groups.*.description_html' => ['nullable', 'string', 'max:100000'],
             'size_groups.*.chart_html' => ['nullable', 'string', 'max:100000'],
-            'size_groups.*.sizes_text' => ['nullable', 'string', 'max:5000'],
+            'size_groups.*.sizes_text' => ['nullable', 'string', 'max:16000'],
+            'size_groups.*.size_entries' => ['nullable', 'array', 'max:200'],
+            'size_groups.*.size_entries.*.label' => ['required', 'string', 'max:80'],
+            'size_groups.*.size_entries.*.code' => ['required', 'string', 'max:80', 'regex:/^[a-z0-9]+(?:-[a-z0-9]+)*$/'],
+            'size_groups.*.physical_type' => ['nullable', 'string', 'max:120'],
+            'size_groups.*.physical_size_option_ids' => ['nullable', 'array', 'max:200'],
+            'size_groups.*.physical_size_option_ids.*' => ['integer', 'min:1'],
             'size_groups.*.is_active' => ['nullable', 'boolean'],
             'size_groups.*.chart_enabled' => ['nullable', 'boolean'],
             'size_groups.*.chart_title' => ['nullable', 'string', 'max:180'],
@@ -265,9 +272,9 @@ class ProductFormRequest extends FormRequest
             'size_groups.*.chart_image' => ['nullable', 'file', 'mimes:jpg,jpeg,png,webp,avif', 'mimetypes:image/jpeg,image/png,image/webp,image/avif', 'max:5120'],
             'size_groups.*.clear_chart_image' => ['nullable', 'boolean'],
             'size_groups.*.has_size_extra_charges' => ['nullable', 'boolean'],
-            'size_groups.*.size_price_adjustments' => ['nullable', 'array', 'max:100'],
+            'size_groups.*.size_price_adjustments' => ['nullable', 'array', 'max:600'],
             'size_groups.*.size_price_adjustments.*' => ['nullable', 'numeric', 'min:0', 'max:999999999.99'],
-            'size_groups.*.size_charges' => ['nullable', 'array', 'max:100'],
+            'size_groups.*.size_charges' => ['nullable', 'array', 'max:200'],
             'size_groups.*.size_charges.*.code' => ['nullable', 'string', 'max:80'],
             'size_groups.*.size_charges.*.label' => ['nullable', 'string', 'max:80'],
             'size_groups.*.size_charges.*.amount' => ['nullable', 'numeric', 'min:0', 'max:999999999.99'],
@@ -413,6 +420,12 @@ class ProductFormRequest extends FormRequest
             ->map(static fn ($id): int => (int) $id)
             ->unique()
             ->values();
+        $physicalGroups = collect((array) $this->input('size_groups', []))->filter(fn ($group) => is_array($group) && is_string($group['physical_type'] ?? null) && $group['physical_type'] !== '');
+        $physicalIds = static fn (bool $worldCup) => $physicalGroups
+            ->filter(fn ($group) => str_starts_with((string) $group['physical_type'], 'world_cup_') === $worldCup)
+            ->flatMap(fn ($group) => (array) ($group['physical_size_option_ids'] ?? []))
+            ->filter(fn ($id) => filter_var($id, FILTER_VALIDATE_INT) !== false)->map(fn ($id) => (int) $id);
+        $submittedMasterOptionIds = $submittedMasterOptionIds->merge($physicalIds(false))->unique()->values();
         $masterOptionLookup = JerseyCustomizationOption::query()
             ->active()
             ->whereIn('id', $submittedMasterOptionIds)
@@ -426,6 +439,7 @@ class ProductFormRequest extends FormRequest
             ->map(static fn ($id): int => (int) $id)
             ->unique()
             ->values();
+        $submittedWorldCupOptionIds = $submittedWorldCupOptionIds->merge($physicalIds(true))->unique()->values();
         $worldCupMasterOptionLookup = WorldCupCustomizationOption::query()
             ->active()
             ->whereIn('id', $submittedWorldCupOptionIds)
@@ -469,7 +483,8 @@ class ProductFormRequest extends FormRequest
                 // features. The server enforces the same behavior rather than trusting a
                 // modified hidden form value.
                 $group['section'] = 'product';
-                $group['display_mode'] = 'customer';
+                $group['display_mode'] = ($group['display_mode'] ?? null) === ProductSizing::QUANTITY_MODE
+                    ? ProductSizing::QUANTITY_MODE : 'customer';
                 $group['fixed_value_code'] = null;
                 $group['fixed_text_value'] = null;
                 $group['show_in_summary'] = filter_var($group['show_in_summary'] ?? true, FILTER_VALIDATE_BOOL);
@@ -477,7 +492,7 @@ class ProductFormRequest extends FormRequest
                 $group['is_active'] = true;
                 $group['use_as_filter'] = filter_var($group['use_as_filter'] ?? false, FILTER_VALIDATE_BOOL)
                     && in_array(($group['type'] ?? 'select'), $choiceTypes, true)
-                    && ($group['display_mode'] ?? 'customer') !== 'hidden';
+                    && ! in_array($group['display_mode'], ['hidden', ProductSizing::QUANTITY_MODE], true);
 
                 $group['values'] = collect($group['values'] ?? [])
                     ->map(function ($value, int $valueIndex) use ($masterOptionLookup, $worldCupMasterOptionLookup): array {
@@ -578,7 +593,40 @@ class ProductFormRequest extends FormRequest
         $sizeGroups = ProductSizing::supports($productProfile)
             ? $normalizeRowsWithCodes((array) $this->input('size_groups', []))
             : [];
-        $sizeGroups = collect($sizeGroups)->map(static function (array $group): array {
+        $sizeGroups = collect($sizeGroups)->map(function (array $group, int $index) use ($masterOptionLookup, $worldCupMasterOptionLookup): array {
+            $type = $group['physical_type'] ?? null;
+            if ($type !== null && $type !== '') {
+                $ids = $group['physical_size_option_ids'] ?? [];
+                $entries = [];
+                if (! is_string($type) || ! ProductSizing::physicalType($type) || ! is_array($ids) || ! $ids || count($ids) > 200
+                    || ! empty($group['size_option_group_id'])) {
+                    $this->physicalSizeErrors[$index] = 'Select at least one valid product size from Master Data.';
+                } else {
+                    $lookup = str_starts_with($type, 'world_cup_') ? $worldCupMasterOptionLookup : $masterOptionLookup;
+                    foreach ($ids as $id) {
+                        $option = is_scalar($id) ? $lookup->get((int) $id) : null;
+                        if (! $option || $option->type->value !== $type || ! ProductSizing::isSizeLabel($option->name)
+                            || mb_strlen($option->name) > 80 || mb_strlen($option->slug) > 80 || isset($entries[$option->slug])) {
+                            $this->physicalSizeErrors[$index] = 'A selected size is unavailable, invalid or duplicated. Reopen the size picker.';
+                            continue;
+                        }
+                        $entries[$option->slug] = ['label' => $option->name, 'code' => $option->slug];
+                    }
+                    $enum = JerseyCustomizationType::tryFrom($type) ?? WorldCupCustomizationType::from($type);
+                    $group['name'] = $enum->label();
+                    $group['code'] = ProductSizing::physicalGroupCode($type);
+                    $group['size_entries'] = array_values($entries);
+                    $group['chart_enabled'] = false;
+                }
+            }
+            if (isset($group['size_entries']) && is_array($group['size_entries'])) {
+                $entryCodes = array_column(array_filter($group['size_entries'], 'is_array'), 'code');
+                if (count($entryCodes) !== count(array_unique(array_filter($entryCodes, 'is_string')))) {
+                    $this->physicalSizeErrors[$index] = 'Duplicate or invalid size identifiers. Select the sizes again.';
+                }
+                $group['size_entries'] = array_values(array_filter($group['size_entries'], fn ($entry) => ! is_array($entry) || ! is_string($entry['label'] ?? null) || ProductSizing::isSizeLabel($entry['label'])));
+            }
+
             $group['size_price_adjustments'] = ProductSizeExtraCharges::adjustments($group);
             $group['has_size_extra_charges'] = ProductSizeExtraCharges::enabled($group);
 
@@ -692,11 +740,18 @@ class ProductFormRequest extends FormRequest
         $options = SizePriceMaster::activeOptions();
         $masters = $this->submittedSizeMasters();
         $allowed = [];
-        foreach ($this->input('size_groups', []) as $group) {
+        $pricingGroups = $this->input('size_groups', []);
+        foreach ((array) $this->input('option_groups', []) as $feature) {
+            if (is_array($feature) && ($feature['display_mode'] ?? null) === ProductSizing::QUANTITY_MODE
+                && ProductSizing::featureSizeError($feature) === null) {
+                $pricingGroups[] = ProductSizing::featureSizeGroup($feature);
+            }
+        }
+        foreach ($pricingGroups as $group) {
             $masterId = (int) ($group['size_option_group_id'] ?? 0);
             if ($masterId) {
                 $master = $masters->get($masterId);
-                if (! $master || ! $master->is_active || ! ProductSizing::supportsMasterDataSizeOptions($master->customization_group)) continue;
+                if (! $master || ! $master->is_active) continue;
                 $chart = SizePriceMaster::masterChart($master);
             } else {
                 if (! ($group['is_active'] ?? true) || ! filled($group['name'] ?? null) || ! filled($group['code'] ?? null)) continue;
@@ -741,6 +796,35 @@ class ProductFormRequest extends FormRequest
     public function withValidator(Validator $validator): void
     {
         $validator->after(function (Validator $validator): void {
+            foreach ($this->physicalSizeErrors as $index => $message) {
+                $validator->errors()->add("size_groups.{$index}.physical_size_option_ids", $message);
+            }
+            $sizeCodes = collect($this->input('size_groups', []))->pluck('code')->all();
+            foreach ($sizeCodes as $code) {
+                if (is_string($code) && str_starts_with($code, ProductSizing::FEATURE_SIZE_PREFIX)) {
+                    $validator->errors()->add('size_groups', 'Linked quantity groups must be managed from their customization feature.');
+                }
+            }
+            $quantityTypes = [];
+            foreach ((array) $this->input('option_groups', []) as $index => $group) {
+                if (! is_array($group)) continue;
+                $type = $group['jersey_customization_type'] ?? null;
+                if (is_string($type) && ProductSizing::physicalType($type) && in_array(ProductSizing::physicalGroupCode($type), $sizeCodes, true)) {
+                    $validator->errors()->add("option_groups.{$index}.display_mode", 'This physical size source is already assigned in Sizes & Quantities. Keep only one assignment.');
+                }
+                if (($group['display_mode'] ?? null) !== ProductSizing::QUANTITY_MODE) continue;
+                if ($error = ProductSizing::featureSizeError($group)) {
+                    $validator->errors()->add("option_groups.{$index}.display_mode", $error);
+                    continue;
+                }
+                if (isset($quantityTypes[$type])) {
+                    $validator->errors()->add("option_groups.{$index}.display_mode", 'This physical size source already controls quantities.');
+                }
+                $quantityTypes[$type] = true;
+            }
+            if (count($sizeCodes) + count($quantityTypes) > 50) {
+                $validator->errors()->add('size_groups', 'A product may have at most 50 size groups, including linked features.');
+            }
             $this->validateSizePriceTables($validator);
             // Validate selected templates in a single query, matching the individual picker contract.
             $artworkIds = $this->input('artwork_template_ids', []);

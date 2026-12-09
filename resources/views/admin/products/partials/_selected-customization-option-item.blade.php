@@ -9,6 +9,7 @@
     <input type="hidden" :name="`option_groups[${gIndex}][values][${vIndex}][image_url]`" :value="value.image_url || ''">
     <input type="hidden" :name="`option_groups[${gIndex}][values][${vIndex}][clear_images]`" value="0">
     <input type="hidden" :name="`option_groups[${gIndex}][values][${vIndex}][is_active]`" value="1">
+    <template x-if="isPhysicalFeature(group)"><input type="hidden" :name="`option_groups[${gIndex}][values][${vIndex}][stock_quantity]`" :value="value.stock_quantity ?? ''"></template>
 
     <div class="p-4 sm:p-5">
         <div class="flex min-w-0 items-start gap-4">

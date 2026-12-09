@@ -75,7 +75,7 @@ class ProductOptionFilterSyncService
 
     private function isSupported(ProductOptionGroup $group): bool
     {
-        return $group->display_mode !== 'hidden'
+        return ! in_array($group->display_mode, ['hidden', \App\Support\ProductSizing::QUANTITY_MODE], true)
             && in_array($group->type, self::SUPPORTED_TYPES, true);
     }
 

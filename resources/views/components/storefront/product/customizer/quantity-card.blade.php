@@ -1,6 +1,6 @@
 @props(['label', 'quantityKey' => null, 'accessibleLabel' => null, 'widthGroup' => null])
 
-<label class="np-quantity-card"
+<label class="np-quantity-card" @if(mb_strlen($label) > 12) style="flex-basis: min(220px, 100%);" @endif
     @if($quantityKey !== null)
         :class="Number(quantities[@js($quantityKey)] || 0) > 0 ? 'is-selected' : ''"
     @else

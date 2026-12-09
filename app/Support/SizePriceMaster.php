@@ -56,7 +56,7 @@ final class SizePriceMaster
         return [
             'id' => $group->slug, 'label' => $group->name,
             'audience' => $group->audience?->value,
-            'sizes' => $group->sizes->map(fn ($size) => ['code' => $size->code, 'label' => $size->label])->all(),
+            'sizes' => $group->sizes->filter(fn ($size) => ProductSizing::isSizeLabel($size->label))->map(fn ($size) => ['code' => $size->code, 'label' => $size->label])->all(),
         ];
     }
 
@@ -65,7 +65,7 @@ final class SizePriceMaster
         $sizes = preg_split('/[,\r\n]+/', (string) ($group['sizes_text'] ?? '')) ?: [];
         return [
             'id' => $group['code'] ?? '', 'label' => $group['name'] ?? '',
-            'sizes' => array_values(array_map(fn ($label) => ['label' => $label, 'code' => \Illuminate\Support\Str::slug($label)], array_filter(array_map('trim', $sizes), fn ($label) => $label !== ''))),
+            'sizes' => $group['size_entries'] ?? array_values(array_map(fn ($label) => ['label' => $label, 'code' => \Illuminate\Support\Str::slug($label)], array_filter(array_map('trim', $sizes), fn ($label) => ProductSizing::isSizeLabel($label)))),
         ];
     }
 

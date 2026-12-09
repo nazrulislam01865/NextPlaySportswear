@@ -127,7 +127,7 @@ final class FlowTrackCatalogController extends Controller
             'category_path' => $p->category?->name ?? '',
             'specifications' => $p->specifications ?? [],
             'image_urls' => $p->images->map(fn ($img) => ['id' => $img->id, 'url' => $img->publicUrl()])->values(),
-            'option_groups' => $p->optionGroups->where('is_active', true)->map(fn ($g) => [
+            'option_groups' => $p->optionGroups->where('is_active', true)->reject(fn ($g) => $g->display_mode === \App\Support\ProductSizing::QUANTITY_MODE)->map(fn ($g) => [
                 'id' => $g->id, 'name' => $g->name ?? $g->label ?? null,
                 'required' => (bool) ($g->is_required ?? false),
                 'type' => (string) ($g->type ?? 'select'),

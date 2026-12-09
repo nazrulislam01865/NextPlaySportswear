@@ -35,7 +35,7 @@ final class QuoteProductInformation
     public function describe(Product $product): array
     {
         $groups = $product->optionGroups->where('is_active', true)
-            ->filter(fn ($group): bool => ($group->display_mode ?: 'customer') !== 'hidden' && $group->type !== 'file')
+            ->filter(fn ($group): bool => ! in_array($group->display_mode, ['hidden', \App\Support\ProductSizing::QUANTITY_MODE], true) && $group->type !== 'file')
             ->map(function ($group): ?array {
                 $values = $group->values->where('is_active', true)->map(fn ($value): array => [
                     'id' => (string) $value->id,
@@ -112,7 +112,7 @@ final class QuoteProductInformation
             ->map(fn ($group): array => [
                 'id' => (string) $group->id,
                 'label' => (string) $group->name,
-                'sizes' => $group->sizes->where('is_active', true)->map(fn ($size): array => [
+                'sizes' => $group->sizes->where('is_active', true)->filter(fn ($size) => \App\Support\ProductSizing::isSizeLabel($size->label))->map(fn ($size): array => [
                     'id' => (string) $size->id, 'label' => (string) $size->label,
                 ])->values()->all(),
             ])->filter(fn (array $group): bool => $group['sizes'] !== [])->values()->all();

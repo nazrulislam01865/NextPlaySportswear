@@ -275,7 +275,7 @@ final class BulkQuoteQuotationEditor
         $picked = collect($snapshot)->keyBy(fn ($choice) => mb_strtolower(trim((string) ($choice['label'] ?? ''))));
         $groups = [];
         foreach ($product->optionGroups->where('is_active', true) as $group) {
-            if ($group->type === 'file' || ($group->display_mode ?: 'customer') === 'hidden') continue;
+            if ($group->type === 'file' || in_array($group->display_mode, ['hidden', \App\Support\ProductSizing::QUANTITY_MODE], true)) continue;
             if (! in_array($group->type, ['select', 'image', 'swatch', 'buttons', 'checkbox'], true)) continue;
             $values = $group->values->where('is_active', true)->map(fn ($value) => [
                 'id' => (string) $value->id, 'label' => (string) $value->label,
