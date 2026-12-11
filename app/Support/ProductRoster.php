@@ -21,6 +21,63 @@ class ProductRoster
         return true;
     }
 
+    /** Item headings describe the actual catalog product, not its customization profile. */
+    public static function itemLabel(array $product): string
+    {
+        $patterns = [
+            'Beanie' => 'beanies|beanie|beanni|beany',
+            'Skull Cap' => 'skull caps?',
+            'Headband' => 'head ?bands?',
+            'Cap' => 'caps?|hats?|visors?',
+            'Bag' => 'bags?|backpacks?|rucksacks?',
+            'Shorts' => 'shorts',
+            'Jersey' => 'jerseys?',
+            'T-Shirt' => 't[ -]?shirts?|tees?',
+            'Polo' => 'polos?',
+            'Hoodie' => 'hoodies?',
+            'Sweatshirt' => 'sweat ?shirts?',
+            'Jacket' => 'jackets?',
+            'Pants' => 'pants|trousers|joggers|leggings',
+            'Quarter-Zip' => 'quarter[ -]?zips?',
+            'Tank Top' => 'tank ?tops?|singlets?',
+            'Sock' => 'socks?',
+            'Lanyard' => 'lanyards?|lyniards?',
+            'Bottle' => 'bottles?',
+            'Uniform' => 'uniforms?|kits?',
+            'Headwear' => 'headwear',
+            'Drinkware' => 'drinkware',
+            'Compression Wear' => 'compression wear',
+        ];
+
+        // A specific title is more reliable than a legacy profile or generic type.
+        // If several distinct product types appear together, use a neutral heading.
+        foreach ([$product['title'] ?? $product['name'] ?? '', $product['product_type'] ?? ''] as $value) {
+            $value = strtolower(str_replace('_', ' ', (string) $value));
+            $matches = [];
+            foreach ($patterns as $label => $pattern) {
+                if (preg_match('/\b(?:'.$pattern.')\b/i', $value)) {
+                    $matches[] = $label;
+                }
+            }
+            if (in_array('Skull Cap', $matches, true) || in_array('Beanie', $matches, true)) {
+                $matches = array_values(array_diff($matches, ['Cap']));
+            }
+            if (count($matches) > 1) {
+                $specific = array_values(array_diff($matches, ['Headwear', 'Drinkware', 'Compression Wear']));
+                $matches = $specific ?: $matches;
+            }
+            if (count($matches) === 1) {
+                return $matches[0];
+            }
+            if (count($matches) > 1) {
+                return 'Item';
+            }
+        }
+
+        // Unknown/future products must never inherit a misleading Jersey label.
+        return 'Item';
+    }
+
     /** @return array<int, array{key:string,label:string,type:string,max_length:int,required:bool,enabled:bool}> */
     public static function defaultFields(): array
     {

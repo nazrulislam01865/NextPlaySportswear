@@ -5,9 +5,9 @@
     @if($type === 'color')
         <div class="np-personalization-swatches" role="group" aria-label="{{ $field['label'] }}">
             @foreach(($field['color_options'] ?? []) as $option)
-                @php $hex = is_array($option) ? ($option['hex'] ?? '') : $option; $colorName = is_array($option) ? ($option['name'] ?? $hex) : $hex; @endphp
+                @php $hex = is_array($option) ? ($option['hex'] ?? '') : $option; $colorName = is_array($option) ? ($option['name'] ?? $hex) : $hex; $code = is_array($option) ? trim((string) ($option['code'] ?? '')) : ''; @endphp
                 @if(preg_match('/^#[0-9a-fA-F]{6}$/', (string) $hex))
-                    <button type="button" class="np-personalization-swatch" style="--personalization-swatch:{{ strtoupper($hex) }}" :class="row.values[@js($field['key'])] === @js(strtoupper($hex)) ? 'is-selected' : ''" :aria-pressed="String(row.values[@js($field['key'])] === @js(strtoupper($hex)))" :disabled="{{ $shared }}" @click="row.values[@js($field['key'])] = row.values[@js($field['key'])] === @js(strtoupper($hex)) ? '' : @js(strtoupper($hex)); sync()" title="{{ $colorName }}" aria-label="{{ $colorName }}"></button>
+                    <button type="button" class="np-personalization-swatch np-pantone-choice" style="--personalization-swatch:{{ strtoupper($hex) }}" :class="row.values[@js($field['key'])] === @js(strtoupper($hex)) ? 'is-selected' : ''" :aria-pressed="String(row.values[@js($field['key'])] === @js(strtoupper($hex)))" :disabled="{{ $shared }}" @click="row.values[@js($field['key'])] = row.values[@js($field['key'])] === @js(strtoupper($hex)) ? '' : @js(strtoupper($hex)); sync()" title="{{ $colorName }}{{ $code !== '' ? ' — Pantone '.$code : '' }}" aria-label="{{ $colorName }}{{ $code !== '' ? ' — Pantone '.$code : '' }}"><span class="np-pantone-code">{{ $code !== '' ? $code : strtoupper($hex) }}</span></button>
                 @endif
             @endforeach
             @if(empty($field['color_options']))<small>No colors available</small>@endif

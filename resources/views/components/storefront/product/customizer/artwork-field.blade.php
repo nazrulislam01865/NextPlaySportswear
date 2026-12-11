@@ -26,8 +26,8 @@
         <div id="{{ $id }}" class="np-personalization-swatches" role="group" aria-label="{{ $field['label'] }}">
             @foreach($field['color_options'] ?? [] as $color)
                 @if(preg_match('/^#[0-9a-fA-F]{6}$/', (string) ($color['hex'] ?? '')))
-                    @php $hex = strtoupper($color['hex']); @endphp
-                    <button type="button" class="np-personalization-swatch" style="--personalization-swatch:{{ $hex }}" :class="sharedArtworkValues[@js($key)] === @js($hex) ? 'is-selected' : ''" :aria-pressed="String(sharedArtworkValues[@js($key)] === @js($hex))" @click="sharedArtworkValues[@js($key)] = sharedArtworkValues[@js($key)] === @js($hex) ? '' : @js($hex); sync()" title="{{ $color['name'] ?? $hex }}" aria-label="{{ $color['name'] ?? $hex }}"></button>
+                    @php $hex = strtoupper($color['hex']); $code = trim((string) ($color['code'] ?? '')); $colorName = $color['name'] ?? $hex; @endphp
+                    <button type="button" class="np-personalization-swatch np-pantone-choice" style="--personalization-swatch:{{ $hex }}" :class="sharedArtworkValues[@js($key)] === @js($hex) ? 'is-selected' : ''" :aria-pressed="String(sharedArtworkValues[@js($key)] === @js($hex))" @click="sharedArtworkValues[@js($key)] = sharedArtworkValues[@js($key)] === @js($hex) ? '' : @js($hex); sync()" title="{{ $colorName }}{{ $code !== '' ? ' — Pantone '.$code : '' }}" aria-label="{{ $colorName }}{{ $code !== '' ? ' — Pantone '.$code : '' }}"><span class="np-pantone-code">{{ $code !== '' ? $code : $hex }}</span></button>
                 @endif
             @endforeach
         </div>

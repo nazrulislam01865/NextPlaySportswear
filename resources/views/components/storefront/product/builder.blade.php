@@ -127,14 +127,7 @@
     $firstChartGroup = $sizeGroupsWithCharts->first();
     $roster = \App\Support\ProductRoster::settings($product);
     $rosterEnabled = (bool) ($roster['enabled'] ?? false);
-    $personalizationItemLabel = match (strtolower((string) ($product['product_profile'] ?? ''))) {
-        'jersey', 'basketball_jersey' => 'Jersey', 'shorts', 'basketball_shorts' => 'Shorts', 'lanyard', 'lyniard' => 'Lanyard',
-        default => match (true) {
-            str_contains(strtolower((string) ($product['name'] ?? '')), 'jersey') => 'Jersey',
-            str_contains(strtolower((string) ($product['name'] ?? '')), 'shorts') => 'Shorts',
-            default => 'Item',
-        },
-    };
+    $personalizationItemLabel = \App\Support\ProductRoster::itemLabel($product);
     $enabledRosterFields = collect($roster['fields'] ?? [])->filter(fn ($field) => (bool) ($field['enabled'] ?? true))->values();
     $artworkUpload = $product['artwork_upload'] ?? ['enabled' => false];
     $ui = \App\Support\ProductStorefrontUi::settings($product['storefront_ui'] ?? []);
@@ -212,7 +205,7 @@
 @endphp
 
 @once
-<link rel="stylesheet" href="{{ asset('assets/item-personalization-20261027.css') }}?v=16">
+<link rel="stylesheet" href="{{ asset('assets/item-personalization-20261027.css') }}?v=17">
 @if($builderConfig['existing_design_url'] || !empty($existingArtwork))
 <link rel="stylesheet" href="{{ asset('css/nextplay-design-gallery.css') }}?v=20261209-ui11">
 <script src="{{ asset('js/nextplay-design-gallery.js') }}?v=20261205-ui8"></script>
@@ -1575,12 +1568,12 @@ window.productBuilderFabricPricing = function (config = {}) {
                                                     @elseif(($field['type'] ?? 'text') === 'color')
                                                         <div class="np-personalization-swatches" role="group" aria-label="{{ $field['label'] }}">
                                                             @foreach(($field['color_options'] ?? []) as $option)
-                                                                @php $hex = is_array($option) ? ($option['hex'] ?? '') : $option; @endphp
+                                                                @php $hex = is_array($option) ? ($option['hex'] ?? '') : $option; $code = is_array($option) ? trim((string) ($option['code'] ?? '')) : ''; $colorName = is_array($option) ? ($option['name'] ?? $hex) : $hex; @endphp
                                                                 @if(preg_match('/^#[0-9a-fA-F]{6}$/', (string) $hex))
-                                                                    <button type="button" class="np-personalization-swatch" style="--personalization-swatch:{{ strtoupper($hex) }}"
+                                                                    <button type="button" class="np-personalization-swatch np-pantone-choice" style="--personalization-swatch:{{ strtoupper($hex) }}" title="{{ $colorName }}{{ $code !== '' ? ' — Pantone '.$code : '' }}" aria-label="{{ $colorName }}{{ $code !== '' ? ' — Pantone '.$code : '' }}"
                                                                         :class="rosterSharedValues[@js($field['key'])] === @js(strtoupper($hex)) ? 'is-selected' : ''"
                                                                         :aria-pressed="String(rosterSharedValues[@js($field['key'])] === @js(strtoupper($hex)))"
-                                                                        @click="updateRosterSharedField(@js($field), rosterSharedValues[@js($field['key'])] === @js(strtoupper($hex)) ? '' : @js(strtoupper($hex)))"></button>
+                                                                        @click="updateRosterSharedField(@js($field), rosterSharedValues[@js($field['key'])] === @js(strtoupper($hex)) ? '' : @js(strtoupper($hex)))"><span class="np-pantone-code">{{ $code !== '' ? $code : strtoupper($hex) }}</span></button>
                                                                 @endif
                                                             @endforeach
                                                         </div>
@@ -1646,11 +1639,11 @@ window.productBuilderFabricPricing = function (config = {}) {
                                                     @elseif(($field['type'] ?? 'text') === 'color')
                                                                         <div class="np-personalization-swatches">
                                                                             @foreach(($field['color_options'] ?? []) as $option)
-                                                                                @php $hex = is_array($option) ? ($option['hex'] ?? '') : $option; @endphp
+                                                                                @php $hex = is_array($option) ? ($option['hex'] ?? '') : $option; $code = is_array($option) ? trim((string) ($option['code'] ?? '')) : ''; $colorName = is_array($option) ? ($option['name'] ?? $hex) : $hex; @endphp
                                                                                 @if(preg_match('/^#[0-9a-fA-F]{6}$/', (string) $hex))
-                                                                                    <button type="button" class="np-personalization-swatch" style="--personalization-swatch:{{ strtoupper($hex) }}"
-                                                                                        :class="rosterRows[0]?.values?.[@js($field['key'])] === @js(strtoupper($hex)) ? 'is-selected' : ''"
-                                                                                        @click="updateRosterSectionSharedField(@js($section['id']), @js($field), rosterRows[0]?.values?.[@js($field['key'])] === @js(strtoupper($hex)) ? '' : @js(strtoupper($hex)))"></button>
+                                                                                    <button type="button" class="np-personalization-swatch np-pantone-choice" style="--personalization-swatch:{{ strtoupper($hex) }}" title="{{ $colorName }}{{ $code !== '' ? ' — Pantone '.$code : '' }}" aria-label="{{ $colorName }}{{ $code !== '' ? ' — Pantone '.$code : '' }}"
+                                                                                        :class="rosterRows[0]?.values?.[@js($field['key'])] === @js(strtoupper($hex)) ? 'is-selected' : ''" :aria-pressed="String(rosterRows[0]?.values?.[@js($field['key'])] === @js(strtoupper($hex)))"
+                                                                                        @click="updateRosterSectionSharedField(@js($section['id']), @js($field), rosterRows[0]?.values?.[@js($field['key'])] === @js(strtoupper($hex)) ? '' : @js(strtoupper($hex)))"><span class="np-pantone-code">{{ $code !== '' ? $code : strtoupper($hex) }}</span></button>
                                                                                 @endif
                                                                             @endforeach
                                                                         </div>
@@ -1787,7 +1780,7 @@ window.productBuilderFabricPricing = function (config = {}) {
                                         <div class="np-proto-help-preferences">
                                             <div class="np-proto-color-picker"><strong>Color Preference <span>(Optional)</span></strong>
                                                 <div x-show="(config.artwork_preferences?.pantone || []).length">
-                                                    <template x-for="color in (config.artwork_preferences?.pantone || [])" :key="color.id"><button type="button" :class="String(artworkHelpColor) === String(color.id) ? 'is-selected' : ''" :aria-pressed="String(artworkHelpColor) === String(color.id)" :style="`--swatch:${color.hex_color}`" @click="artworkHelpColor = String(artworkHelpColor) === String(color.id) ? null : color.id; sync()" :title="`${color.name} (${color.code})`" :aria-label="`Pantone ${color.code} — ${color.name}`"></button></template>
+                                                    <template x-for="color in (config.artwork_preferences?.pantone || [])" :key="color.id"><button type="button" class="np-pantone-choice" :class="String(artworkHelpColor) === String(color.id) ? 'is-selected' : ''" :aria-pressed="String(artworkHelpColor) === String(color.id)" :style="`--swatch:${color.hex_color}`" @click="artworkHelpColor = String(artworkHelpColor) === String(color.id) ? null : color.id; sync()" :title="`${color.name} (${color.code})`" :aria-label="`Pantone ${color.code} — ${color.name}`"><span class="np-pantone-code" x-text="color.code || color.hex_color"></span></button></template>
                                                     <button type="button" class="is-more" x-show="artworkHelpColor !== null && artworkHelpColor !== ''" x-cloak @click="artworkHelpColor = null; sync()" aria-label="Clear Pantone color preference">Clear</button>
                                                 </div><p x-show="!(config.artwork_preferences?.pantone || []).length" class="text-sm text-slate-500">No Pantone colors configured for this product.</p>
                                                 <small x-show="selectedArtworkColor()" x-text="selectedArtworkColor() ? `${selectedArtworkColor().name} — Pantone ${selectedArtworkColor().code}` : ''"></small>
