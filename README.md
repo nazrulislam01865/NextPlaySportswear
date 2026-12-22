@@ -66,6 +66,26 @@ ADMIN_EMAIL=admin@example.com
 ADMIN_PASSWORD="use-a-long-unique-password"
 ```
 
+## Enable storefront checkout
+
+Keep your existing `.env` and set:
+
+```dotenv
+STOREFRONT_CHECKOUT_ENABLED=true
+```
+
+Run `php artisan config:clear` after saving the file. If your deployment uses
+cached configuration, regenerate it with `php artisan config:cache`.
+Restart any long-running application processes that retain old configuration.
+Changing this flag does not require a database migration or frontend rebuild.
+
+Set it to `false` to pause **new checkout** without disabling browsing, carts,
+quotes, or existing order/payment handling. If absent or invalid the setting
+fails closed. The existing verified-customer sign-in requirement remains;
+this flag is not an anonymous checkout feature. Hosted payment still requires
+a separately configured Stripe gateway. Use test credentials for local payment
+testing, never production credentials.
+
 ## Security notes
 
 - Never trust browser pricing; server services recalculate product tiers and customization surcharges.

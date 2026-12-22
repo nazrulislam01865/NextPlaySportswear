@@ -3,9 +3,8 @@
 return [
     'name' => env('STOREFRONT_NAME', 'NextPlay Sportswear'),
 
-    // Checkout is temporarily closed to every customer, irrespective of .env values.
-    // Keep cart, catalog, quotes, and existing order/payment lifecycle available.
-    'checkout_enabled' => false,
+    // Require an explicit opt-in per environment; invalid values fail closed.
+    'checkout_enabled' => filter_var(env('STOREFRONT_CHECKOUT_ENABLED', false), FILTER_VALIDATE_BOOLEAN),
 
     'tagline' => 'Custom sportswear, team uniforms, jerseys, hoodies, caps, bags, and promotional products.',
 
