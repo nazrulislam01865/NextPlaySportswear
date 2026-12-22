@@ -131,7 +131,7 @@
         @endphp
         <script id="npq-state" type="application/json">@json($quoteState)</script>
         <script src="{{ asset('js/nextplay-quote-builder.js') }}?v=20261101action-icons1" defer></script>
-        <script src="{{ asset('js/bulk-quote-selects.js') }}?v=20261031v3" defer></script>
+        <script src="{{ asset('js/bulk-quote-selects.js') }}?v=viewport-2" defer></script>
         <script src="{{ asset('js/bulk-quote-form-validation.js') }}?v=20261030c" defer></script>
     </main>
 </x-layouts.storefront>

@@ -145,7 +145,10 @@
         // Measuring the option list separately reserves space for a search field.
         function position() {
             const r = trigger.getBoundingClientRect();
-            const below = Math.max(0, innerHeight - r.bottom - 12), above = Math.max(0, r.top - 12);
+            const viewport = window.visualViewport;
+            const top = viewport?.offsetTop || 0;
+            const bottom = top + (viewport?.height || window.innerHeight);
+            const below = Math.max(0, bottom - r.bottom - 12), above = Math.max(0, r.top - top - 12);
             const extras = (filter?.offsetHeight || 0) + (filter ? 22 : 15);
             const desired = Math.min(220, list.scrollHeight) + extras;
             const up = desired > below && above > below;
@@ -161,9 +164,9 @@
             trigger.setAttribute('aria-expanded', 'true');
             wrapper.classList.add('is-open');
             active = instance;
-            if (account) position();
-            if (filter) filter.focus();
-            else (list.querySelector('[aria-selected="true"]') || list.querySelector('button'))?.focus();
+            position();
+            if (filter) filter.focus({preventScroll:true});
+            else (list.querySelector('[aria-selected="true"]') || list.querySelector('button'))?.focus({preventScroll:true});
         }
         trigger.addEventListener('click', () => { if (select.dataset.fixed === 'true') return; menu.hidden ? open() : close(instance); });
         trigger.addEventListener('keydown', event => {
@@ -219,9 +222,17 @@
             });
             observer.observe(select,{attributes:true,attributeFilter:['hidden','disabled']});
         });
-        addEventListener('resize', () => active?.position(), {passive:true});
-        document.addEventListener('scroll', () => active?.position(), {capture:true,passive:true});
     }
+    let frame = 0;
+    const reposition = () => {
+        if (!active || frame) return;
+        frame = requestAnimationFrame(() => { frame = 0; active?.position(); });
+    };
+    window.addEventListener('resize', reposition, {passive:true});
+    document.addEventListener('scroll', reposition, {capture:true,passive:true});
+    window.visualViewport?.addEventListener('resize', reposition, {passive:true});
+    window.visualViewport?.addEventListener('scroll', reposition, {passive:true});
+
     // Product option images are supplied by the existing catalogue details endpoint.
     // All single-select catalogue options share one dropdown, with optional master images / swatches.
     const dynamicOptions = document.getElementById('npq-catalog-options');

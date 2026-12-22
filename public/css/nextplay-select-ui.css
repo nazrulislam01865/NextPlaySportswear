@@ -85,7 +85,7 @@
 :is(.bulk-quote-page,[data-account-controls]) .bulk-quote-select-empty { padding: 10px; color: var(--np-color-muted); font-size: 12px; }
 
 /* Opening against the viewport edge should not hide later options. */
-[data-account-controls] .bulk-quote-select-ui.opens-up > .bulk-quote-select-menu { top:auto; bottom:calc(100% + 5px); }
+:is(.bulk-quote-page,[data-account-controls]) .bulk-quote-select-ui.opens-up > .bulk-quote-select-menu { top:auto; bottom:calc(100% + 5px); }
 [data-account-controls] .bulk-quote-select-menu { min-width:100%; }
-[data-account-controls] .bulk-quote-select-list { max-height:var(--menu-room,220px); }
+:is(.bulk-quote-page,[data-account-controls]) .bulk-quote-select-list { max-height:var(--menu-room,220px); }
 [data-account-controls] .bulk-quote-select-ui[hidden] { display:none !important; }

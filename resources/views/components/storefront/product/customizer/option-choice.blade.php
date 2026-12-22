@@ -3,12 +3,6 @@
 @php
     $groupId = $group['id'];
     $valueId = $value['id'];
-    $images = collect($value['images'] ?? [])
-        ->map(fn ($image) => is_array($image) ? ($image['url'] ?? null) : $image)
-        ->filter()
-        ->values();
-    $preview = $images->first() ?: ($value['image'] ?? null);
-    $color = $value['color'] ?? null;
 @endphp
 
 <button
@@ -26,15 +20,7 @@
         role="radio"
     @endif
 >
-    <span class="np-proto-option-media" aria-hidden="true">
-        @if($preview)
-            <img src="{{ $preview }}" alt="" loading="lazy" decoding="async">
-        @elseif(filled($color))
-            <span class="np-proto-option-swatch" style="background-color: {{ $color }}"></span>
-        @else
-            <span class="np-proto-option-placeholder"></span>
-        @endif
-    </span>
+    <x-storefront.product.option-preview :value="$value" class="np-proto-option-media" swatch-class="np-proto-option-swatch" />
 
     <span class="np-proto-option-copy">
         <strong>{{ $value['label'] }}</strong>

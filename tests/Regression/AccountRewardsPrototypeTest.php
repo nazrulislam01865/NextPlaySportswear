@@ -61,6 +61,7 @@ $expect(str_contains($referralsView, '<x-storefront.account.rewards.status-pill'
 
 $expect(str_contains($pageComponent, '<x-layouts.storefront'), 'Rewards pages use the project storefront layout.');
 $expect(str_contains($sidebar, '<x-storefront.account.icon'), 'Shared account sidebar uses the centralized account icon component.');
+$expect(str_contains($banner, '<h2>Give £{{ $give }}. Get £{{ $get }}.</h2>'), 'The referral banner headline also uses normal case.');
 $expect(str_contains($banner, 'btn btn-secondary'), 'Prototype CTA reuses the centralized storefront button system.');
 $expect(str_contains($css, 'NEXTPLAY_ACCOUNT_REWARDS_PROTOTYPE'), 'Prototype styles are centralized in storefront CSS.');
 $expect(str_contains($css, 'font-family: var(--np-font-heading)'), 'Prototype typography resolves through centralized font tokens.');

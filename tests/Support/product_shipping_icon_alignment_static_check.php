@@ -14,12 +14,23 @@ $checks = [
     'delivery copy excludes icon wrappers' => '> span:not(.np-configurable-ui-icon)',
     'artwork list has no extra indentation' => '.np-proto-info-panel ul,',
     'uploaded artwork blends with existing panel background' => 'mix-blend-mode: multiply;',
+    'shipping card image blends with its selected card' => '.np-proto-choice-media img { mix-blend-mode: multiply;',
     'shipping cards use container-responsive columns' => '@container np-shipping-choices (max-width: 1060px)',
     'delivery equation stacks in narrow containers' => '@container np-delivery-summary (max-width: 830px)',
 ];
 
+// Production CSS strips punctuation whitespace and can express max-width as a
+// range. Both forms have identical browser behavior. Do not require the source
+// formatting, or a final declaration semicolon, in the distributable asset.
+$normalize = static function (string $css): string {
+    $css = preg_replace('/\(\s*width\s*<=\s*(\d+px)\s*\)/', '(max-width:$1)', $css);
+    return preg_replace('/\s*([{}():,;>])\s*/', '$1', $css);
+};
+$normalizedSource = $normalize($source);
+$normalizedCompiled = $normalize($compiled);
 foreach ($checks as $label => $selector) {
-    if (! str_contains($source, $selector) || ! str_contains($compiled, $selector)) {
+    $needle = rtrim($normalize($selector), ';');
+    if (! str_contains($normalizedSource, $needle) || ! str_contains($normalizedCompiled, $needle)) {
         fwrite(STDERR, "Missing source or compiled CSS for {$label}\n");
         exit(1);
     }

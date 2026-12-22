@@ -59,7 +59,7 @@
                             </div>
                         @endif
                         <x-shared.order-personalisation :rows="data_get($item, 'customization.configuration.roster', [])" :fields="$item['customization']['roster_fields'] ?? []" :files="$item['customization']['personalization_files'] ?? []" :enabled="(bool) data_get($item, 'customization.configuration.roster_enabled', false)" />
-                        <x-shared.order-artwork-details :customization="$item['customization']" :files="$item['customization']['artwork_files'] ?? []" />
+                        <x-shared.order-artwork-details :customization="$item['customization']" :files="$item['customization']['artwork_files'] ?? []" :order="$order['order_number']" :item="$item['private_artwork_item_id'] ?? null" />
                     </article>
                 @endforeach
             </div>

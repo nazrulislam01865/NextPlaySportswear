@@ -16,7 +16,7 @@ final class OrderArtworkPreview
     public const PREVIEWABLE_MIME_TYPES = ['image/png', 'image/jpeg', 'image/webp'];
 
     /** @var array<int, string> */
-    private const PREVIEWABLE_EXTENSIONS = ['png', 'jpg', 'jpeg', 'webp'];
+    private const PREVIEWABLE_EXTENSIONS = ['png', 'jpg', 'jpeg', 'jpe', 'webp'];
 
     /**
      * Whether the view should attempt a thumbnail. This is only a hint from

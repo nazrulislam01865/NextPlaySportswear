@@ -293,6 +293,9 @@ class OrderExperienceService
             $lineTotal = (float) ($item['line_total'] ?? (($item['unit_price'] ?? 0) * $quantity));
 
             return [
+                // Only verified order details uses this to build links; guest tracking
+                // independently allow-lists its item data and omits this key.
+                'private_artwork_item_id' => $item['private_artwork_item_id'] ?? null,
                 'title' => (string) ($product['title'] ?? $product['short_title'] ?? $item['title'] ?? 'Custom Product'),
                 'image' => (string) ($product['image'] ?? $item['image'] ?? asset('storage/storefront/home/football.webp')),
                 'alt' => (string) ($product['alt'] ?? $product['title'] ?? $item['alt'] ?? 'Custom sportswear product'),
@@ -637,21 +640,32 @@ class OrderExperienceService
             'holiday_adjustment_applied' => (bool) $order->holiday_adjustment_applied,
             'holiday_adjustment_reason' => $order->holiday_adjustment_reason,
             'holiday_adjustment_meta' => $order->holiday_adjustment_meta,
-            'items' => $order->items->map(fn ($item): array => [
-                'product' => [
-                    'title' => $item->product_name,
-                    'image' => $item->image_url ?: asset('images/product-placeholder.svg'),
-                    'alt' => $item->product_name,
-                    'slug' => $item->product_slug,
-                    'sku' => $item->sku,
-                ],
-                'quantity' => (int) $item->quantity,
-                'unit_price' => (float) $item->unit_price,
-                'customization_unit_price' => (float) $item->customization_unit_price,
-                'line_total' => (float) $item->line_total,
-                'customization' => (array) ($item->customization ?? []),
-                'selected_options' => $item->selectedOptions(),
-            ])->all(),
+            'items' => $order->items->map(function ($item): array {
+                $customization = (array) $item->customization;
+                // Keep indexes exactly equal to the private file endpoint, including
+                // old single-file records; display name-only history without links.
+                $files = $item->artworkFiles();
+                if ($files !== []) {
+                    $customization['artwork_files'] = $files;
+                }
+
+                return [
+                    'private_artwork_item_id' => $files !== [] ? $item->getKey() : null,
+                    'product' => [
+                        'title' => $item->product_name,
+                        'image' => $item->image_url ?: asset('images/product-placeholder.svg'),
+                        'alt' => $item->product_name,
+                        'slug' => $item->product_slug,
+                        'sku' => $item->sku,
+                    ],
+                    'quantity' => (int) $item->quantity,
+                    'unit_price' => (float) $item->unit_price,
+                    'customization_unit_price' => (float) $item->customization_unit_price,
+                    'line_total' => (float) $item->line_total,
+                    'customization' => $customization,
+                    'selected_options' => $item->selectedOptions(),
+                ];
+            })->all(),
             'totals' => [
                 'subtotal' => (float) $order->subtotal,
                 'customization_total' => (float) $order->customization_total,

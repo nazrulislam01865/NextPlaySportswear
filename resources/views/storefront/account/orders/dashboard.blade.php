@@ -1,15 +1,11 @@
 <x-storefront.account.orders.page :seo="$seo" :account="$account" :navigation="$navigation" title="Customer Orders" subtitle="A complete order center for payments, production updates, shipments, returns, refunds, invoices, and repeat orders.">
     <x-slot:actions><a class="btn btn-primary" href="{{ route('account.orders.index') }}">View Order History</a></x-slot:actions>
 
-    <div class="grid gap-4 sm:grid-cols-2 xl:grid-cols-4">
-        @foreach([
-            ['Open Orders',$stats['open'],'Production and delivery'],
-            ['Payment Due',$stats['payment_due'],'Orders needing payment'],
-            ['Returns',$stats['returns'],'Returns and exchanges'],
-            ['Downloads',$stats['downloads'],'Private order files'],
-        ] as [$label,$value,$description])
-            <div class="rounded-3xl border border-slate-200 bg-white p-5 shadow-card"><p class="text-xs font-black uppercase tracking-[.14em] text-slate-400">{{ $label }}</p><p class="mt-2 text-4xl font-black text-brand-ink">{{ $value }}</p><p class="mt-1 text-sm text-slate-500">{{ $description }}</p></div>
-        @endforeach
+    <div class="np-account-metric-grid np-account-metric-grid--4">
+        <x-storefront.account.metric-card icon="order-center" :value="$stats['open']" label="Open Orders" caption="Production and delivery" tone="blue" />
+        <x-storefront.account.metric-card icon="payment" :value="$stats['payment_due']" label="Payment Due" caption="Orders needing payment" tone="orange" />
+        <x-storefront.account.metric-card icon="returns" :value="$stats['returns']" label="Returns" caption="Returns and exchanges" tone="purple" />
+        <x-storefront.account.metric-card icon="downloads" :value="$stats['downloads']" label="Downloads" caption="Private order files" tone="slate" />
     </div>
 
     @if($orders->contains(fn($order) => $order->canPay()))

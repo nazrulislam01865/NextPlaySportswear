@@ -44,8 +44,8 @@ $expect(substr_count($artworkDetails, "route('account.orders.configuration-file'
 $expect(! str_contains($artworkDetails, "Storage::url") && ! str_contains($artworkDetails, "['path']"), 'Artwork view never exposes storage paths.');
 
 // Issue 2: profile password fields reuse the shared toggle component.
-$expect(substr_count($profile, '<x-storefront.auth.password-input') === 3, 'All three profile password fields use the reusable toggle.');
-$expect(substr_count($profile, 'variant="account"') === 3, 'Profile uses the account variant of the password input.');
+$expect(substr_count($profile, '<x-storefront.auth.password-input') === 4, 'All profile password fields, including the email-change confirmation, use the reusable toggle.');
+$expect(substr_count($profile, 'variant="account"') === 4, 'Profile uses the account variant of the password input.');
 $expect(! str_contains($profile, 'type="password"'), 'No profile password field bypasses the toggle component.');
 $expect(str_contains($passwordInput, 'type="button"') && str_contains($passwordInput, 'aria-controls="{{ $name }}"'), 'Toggle is a non-submit button bound to its input.');
 
@@ -53,6 +53,7 @@ $expect(str_contains($passwordInput, 'type="button"') && str_contains($passwordI
 foreach ([
     'resources/views/storefront/account/dashboard.blade.php' => 4,
     'resources/views/storefront/account/orders/index.blade.php' => 4,
+    'resources/views/storefront/account/orders/dashboard.blade.php' => 4,
     'resources/views/storefront/account/addresses.blade.php' => 3,
     'resources/views/storefront/account/payment-methods.blade.php' => 3,
     'resources/views/storefront/account/artwork/index.blade.php' => 3,

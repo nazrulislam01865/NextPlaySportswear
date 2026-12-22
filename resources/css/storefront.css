@@ -27586,6 +27586,14 @@ html.np-product-preview-open body { overflow: hidden; }
     }
 }
 
+/* Preserve the option, price and selected state even when no preview exists. */
+.storefront-clean-ui .np-proto-option-card:not(:has(> [data-option-preview])),
+.storefront-clean-ui .np-proto-swatch-choice:not(:has(> [data-option-preview])) {
+    grid-template-columns: minmax(0, 1fr);
+    min-height: 44px;
+}
+.storefront-clean-ui [data-option-preview] [data-option-swatch][hidden] { display: none; }
+
 /* Product-page only. White backgrounds baked into shipping artwork blend into the selected tile. */
 .storefront-clean-ui .np-product-detail-prototype .np-proto-choice-card { isolation: isolate; }
 .storefront-clean-ui .np-product-detail-prototype .np-proto-choice-card .np-proto-choice-media {

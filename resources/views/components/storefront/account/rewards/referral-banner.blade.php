@@ -26,7 +26,11 @@
             <span>+</span>
         </div>
         <div>
-            <h2>GIVE £{{ $give }}. GET £{{ $get }}.</h2>
+            @if ($isReferralPage)
+                <h2>Give £{{ $give }}. Get £{{ $get }}.</h2>
+            @else
+                <h2>GIVE £{{ $give }}. GET £{{ $get }}.</h2>
+            @endif
             <p>{{ $firstLine }}</p>
             <p>{{ $secondLine }}</p>
         </div>

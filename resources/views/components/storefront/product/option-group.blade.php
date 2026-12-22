@@ -22,10 +22,6 @@
     @elseif($type === 'swatch')
         <div class="np-proto-swatch-grid" role="radiogroup" aria-label="{{ $group['label'] }}">
             @foreach($group['values'] as $value)
-                @php
-                    $images = collect($value['images'] ?? [])->map(fn ($image) => is_array($image) ? ($image['url'] ?? null) : $image)->filter()->values();
-                    $preview = $images->first() ?: ($value['image'] ?? null);
-                @endphp
                 <button
                     type="button"
                     class="np-proto-swatch-choice"
@@ -34,15 +30,7 @@
                     :aria-checked="selections[@js($id)] === @js($value['id']) ? 'true' : 'false'"
                     role="radio"
                 >
-                    <span class="np-proto-swatch-choice__sample" aria-hidden="true">
-                        @if(filled($value['color'] ?? null))
-                            <span style="background-color: {{ $value['color'] }}"></span>
-                        @elseif($preview)
-                            <img src="{{ $preview }}" alt="" loading="lazy" decoding="async">
-                        @else
-                            <span class="is-empty"></span>
-                        @endif
-                    </span>
+                    <x-storefront.product.option-preview :value="$value" class="np-proto-swatch-choice__sample" :prefer-color="true" />
                     <span class="np-proto-swatch-choice__copy">
                         <strong>{{ $value['label'] }}</strong>
                         <small x-text="chargeLabel(@js($value))"></small>

@@ -90,7 +90,8 @@ class ArtworkProofController extends Controller
 
         $this->emails->artworkProofPublished($proof);
 
-        return back()->with('status', 'Artwork proof v'.$proof->version.' published to the customer account.');
+        return redirect()->route('admin.orders.show', $order)->withFragment('order-artwork-proofs')
+            ->with('status', 'Artwork proof v'.$proof->version.' published to the customer account.');
     }
 
     public function file(Request $request, Order $order, ArtworkProof $proof): StreamedResponse

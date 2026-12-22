@@ -226,10 +226,15 @@ class ArtworkApprovalWorkflowTest extends TestCase
             ->assertOk()->assertSee('Send artwork for client review')
             ->assertSee(route('admin.orders.show', $order).'#order-artwork-proofs', false);
         $this->get(route('admin.orders.show', $order))->assertOk()->assertSee('Send proof to client for review');
+        // A protected inline thumbnail may be the most recent session URL.
+        // Publishing must return to the order, not to that file or its referrer.
+        $this->app['session.store']->setPreviousUrl(route('admin.orders.artwork.show', [$order, $item, 0]));
         $this->post(route('admin.orders.artwork-proofs.store', $order), [
             'order_item_id' => $item->id, 'design_name' => 'Private jersey proof',
             'proof_file' => UploadedFile::fake()->create('private-review.pdf', 12, 'application/pdf'),
-        ])->assertRedirect()->assertSessionHasNoErrors();
+        ])->assertRedirect(route('admin.orders.show', $order).'#order-artwork-proofs')
+            ->assertSessionHas('status', 'Artwork proof v1 published to the customer account.')
+            ->assertSessionHasNoErrors();
         $proof = ArtworkProof::where('order_item_id', $item->id)->firstOrFail();
         $this->assertSame(ArtworkProof::PENDING, $proof->status);
         auth('admin')->logout();

@@ -143,6 +143,9 @@ final class ProductDetailIconNormalizer
             // Resample onto a separate transparent source only when needed.
             // This preserves anti-aliased edges and the uploaded navy artwork.
             if ($hasFlatTile) {
+                // Replace alpha rather than blending a transparent pixel over
+                // the old opaque matte, which leaves it visible inside artwork.
+                imagealphablending($source, false);
                 for ($y = $top; $y <= $bottom; $y++) {
                     for ($x = $left; $x <= $right; $x++) {
                         $pixel = imagecolorat($source, $x, $y);

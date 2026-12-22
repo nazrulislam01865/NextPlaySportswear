@@ -69,7 +69,10 @@ class ConsistentProductOfferPricingTest extends TestCase
 
         $priced = app(ProductCatalogService::class)->applySaleCampaignPricing($this->catalogProduct(100, 100));
 
-        $this->assertSame(0.0, $priced['display_unit_price']);
+        // A free offer may be represented as either numeric zero, not null or
+        // a formatted string. Assert what customers see as well as the amount.
+        $this->assertContains($priced['display_unit_price'], [0, 0.0]);
+        $this->assertSame('From $0.00', $priced['price']);
         $this->assertSame('Sale', $priced['sale_badge_label']);
     }
 

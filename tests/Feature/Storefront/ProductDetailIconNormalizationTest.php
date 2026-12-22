@@ -79,8 +79,11 @@ class ProductDetailIconNormalizationTest extends TestCase
         imagealphablending($source, false);
         imagesavealpha($source, true);
         imagefill($source, 0, 0, imagecolorallocatealpha($source, 0, 0, 0, 127));
-        imagefilledrectangle($source, 24, 24, 231, 231, imagecolorallocatealpha($source, 241, 244, 247, 0));
+        $matte = imagecolorallocatealpha($source, 241, 244, 247, 0);
+        imagefilledrectangle($source, 24, 24, 231, 231, $matte);
         imagefilledrectangle($source, 70, 65, 180, 175, imagecolorallocatealpha($source, 12, 36, 70, 0));
+        // A cutout inside the artwork cannot disappear merely by cropping.
+        imagefilledrectangle($source, 85, 80, 99, 94, $matte);
         ob_start();
         imagepng($source);
         $bytes = ob_get_clean();
@@ -91,8 +94,11 @@ class ProductDetailIconNormalizationTest extends TestCase
         $resultPath = ProductDetailIconNormalizer::normalize($path);
         $this->assertNotSame($path, $resultPath);
         $result = imagecreatefrompng(Storage::disk('public')->path($resultPath));
-        $this->assertGreaterThan(120, (imagecolorat($result, 25, 25) >> 24) & 127);
-        $this->assertLessThan(10, (imagecolorat($result, 128, 128) >> 24) & 127);
+        // 208px centered art occupies [24, 231], so (25,25) is foreground.
+        $this->assertGreaterThan(120, (imagecolorat($result, 12, 12) >> 24) & 127);
+        $this->assertGreaterThan(120, (imagecolorat($result, 65, 65) >> 24) & 127);
+        $this->assertSame(0x0C2446, imagecolorat($result, 25, 25));
+        $this->assertSame(0x0C2446, imagecolorat($result, 128, 128));
         imagedestroy($result);
     }
 

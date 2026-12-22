@@ -1307,25 +1307,13 @@ window.productBuilderFabricPricing = function (config = {}) {
                             @if(($materialGroup['type'] ?? 'image') === 'image')
                                 <div class="np-product-material-grid">
                                     @foreach($materialGroup['values'] as $value)
-                                        @php
-                                            $valueImages = collect($value['images'] ?? [])->map(fn ($image) => is_array($image) ? ($image['url'] ?? null) : $image)->filter()->values();
-                                            $preview = $valueImages->first() ?: ($value['image'] ?? null);
-                                        @endphp
                                         <button
                                             type="button"
                                             class="np-product-material-card"
                                             :class="selections[@js($materialGroup['id'])] === @js($value['id']) ? 'is-selected' : ''"
                                             @click="choose(@js($materialGroup), @js($value['id']))"
                                         >
-                                            <span class="np-product-material-media">
-                                                @if($preview)
-                                                    <img src="{{ $preview }}" alt="{{ $value['label'] }}" loading="lazy" decoding="async">
-                                                @elseif(!empty($value['color']))
-                                                    <span class="np-product-material-swatch" style="background-color: {{ $value['color'] }}"></span>
-                                                @else
-                                                    <span class="np-product-material-placeholder" aria-hidden="true"></span>
-                                                @endif
-                                            </span>
+                                            <x-storefront.product.option-preview :value="$value" class="np-product-material-media" swatch-class="np-product-material-swatch" />
                                             <strong>{{ $value['label'] }}</strong>
                                             @if(filled($value['description'] ?? null))<small>{{ $value['description'] }}</small>@endif
                                         </button>

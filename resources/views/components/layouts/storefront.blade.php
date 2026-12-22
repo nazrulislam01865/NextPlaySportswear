@@ -130,11 +130,11 @@
         <link rel="stylesheet" href="{{ asset('css/nextplay-checkout-patches.css') }}?v=checkout-select-placement-1">
     @endif
     @if(request()->routeIs('quote.request', 'account.*'))
-        <link rel="stylesheet" href="{{ asset('css/nextplay-select-ui.css') }}?v=1">
+        <link rel="stylesheet" href="{{ asset('css/nextplay-select-ui.css') }}?v=2">
     @endif
     @if(request()->routeIs('account.*'))
         <link rel="stylesheet" href="{{ asset('css/nextplay-account-controls.css') }}?v=1">
-        <script defer src="{{ asset('js/bulk-quote-selects.js') }}?v=account-1"></script>
+        <script defer src="{{ asset('js/bulk-quote-selects.js') }}?v=viewport-2"></script>
     @endif
     @if(request()->routeIs('quote.request'))
         <link rel="stylesheet" href="{{ asset('css/bulk-quote-product.css') }}?v=20261030g">

@@ -9,6 +9,18 @@ $parseMailerList = static function (?string $value, array $fallback): array {
     return $mailers !== [] ? $mailers : $fallback;
 };
 
+$smtpUrl = trim((string) env('MAIL_URL', ''));
+$smtpUrlScheme = strtolower((string) parse_url($smtpUrl, PHP_URL_SCHEME));
+$smtpScheme = trim((string) env('MAIL_SCHEME', ''));
+$smtpPort = env('MAIL_PORT', 2525);
+if ($smtpUrlScheme === 'smtp' || $smtpUrlScheme === 'smtps') {
+    // Laravel uses the URL scheme as the driver, but only "smtp" is a
+    // transport driver. Preserve the TLS choice separately for Symfony.
+    $smtpUrl = 'smtp'.substr($smtpUrl, strlen($smtpUrlScheme));
+    $smtpScheme = $smtpUrlScheme === 'smtps' ? 'smtps' : ($smtpScheme ?: 'smtp');
+    $smtpPort = env('MAIL_PORT', $smtpScheme === 'smtps' ? 465 : 587);
+}
+
 return [
 
     /*
@@ -57,10 +69,11 @@ return [
 
         'smtp' => [
             'transport' => 'smtp',
-            'scheme' => env('MAIL_SCHEME'),
-            'url' => env('MAIL_URL'),
+            'scheme' => $smtpScheme !== '' ? $smtpScheme : null,
+            // A blank URL must not replace a fully configured SMTP driver.
+            'url' => $smtpUrl !== '' ? $smtpUrl : null,
             'host' => env('MAIL_HOST', '127.0.0.1'),
-            'port' => env('MAIL_PORT', 2525),
+            'port' => $smtpPort,
             'username' => env('MAIL_USERNAME'),
             'password' => env('MAIL_PASSWORD'),
             'timeout' => (int) env('MAIL_TIMEOUT', 10),

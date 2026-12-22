@@ -59,6 +59,20 @@ const setupGlobalImageFallbacks = () => {
     window.nextPlayUseImagePlaceholder = (image, fallbackSrc = '') => {
         if (!image || String(image.tagName || '').toLowerCase() !== 'img') return;
 
+        // An option without artwork is still a valid choice. Do not substitute a
+        // generic product picture for a missing logo, fabric or colour sample.
+        if (image.hasAttribute('data-option-preview-image')) {
+            const frame = image.closest('[data-option-preview]');
+            const swatch = frame?.querySelector('[data-option-swatch]');
+            if (swatch) {
+                swatch.hidden = false;
+                image.remove();
+            } else {
+                frame?.remove();
+            }
+            return;
+        }
+
         const fallback = fallbackSrc || image.getAttribute('data-fallback-src') || fallbackUrl;
         const current = image.currentSrc || image.getAttribute('src') || '';
 
@@ -75,6 +89,10 @@ const setupGlobalImageFallbacks = () => {
     document.addEventListener('error', (event) => {
         window.nextPlayUseImagePlaceholder?.(event.target);
     }, true);
+
+    document.querySelectorAll('img[data-option-preview-image]').forEach((image) => {
+        if (image.complete && image.naturalWidth === 0) window.nextPlayUseImagePlaceholder(image);
+    });
 
     document.querySelectorAll('img[src*="product-placeholder.svg"]').forEach((image) => {
         image.classList.add('np-image-placeholder-active');

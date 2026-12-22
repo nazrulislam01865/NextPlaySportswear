@@ -41,6 +41,56 @@ class OrderArtworkPreviewTest extends TestCase
         $page->assertDontSee('customer-artwork/');
     }
 
+    public function test_verified_legacy_details_links_to_the_same_private_files_as_account_details(): void
+    {
+        [$owner, $order, $item] = $this->orderWithArtwork();
+        $details = route('orders.details', $order->order_number);
+        $preview = route('account.orders.configuration-file.preview', [$order, $item, 0]);
+        $download = route('account.orders.configuration-file', [$order, $item, 'artwork', 2]);
+
+        $this->get($details)->assertRedirect(route('orders.track'));
+        $this->actingAsCustomer($this->customer())->get($details)->assertRedirect(route('orders.track'));
+        $this->actingAsCustomer($owner)->get($details)->assertOk()
+            ->assertSee($preview, false)->assertSee($download, false)
+            ->assertSee('brief.pdf')->assertDontSee('customer-artwork/test/');
+        $this->get($preview)->assertOk()->assertHeader('Content-Type', 'image/png');
+        $this->get($download)->assertDownload('brief.pdf');
+    }
+
+    public function test_old_single_file_records_link_to_private_files_but_name_only_history_does_not(): void
+    {
+        [$owner, $order, $item] = $this->orderWithArtwork();
+        $details = route('orders.details', $order->order_number);
+        $preview = route('account.orders.configuration-file.preview', [$order, $item, 0]);
+        $download = route('account.orders.configuration-file', [$order, $item, 'artwork', 0]);
+        $item->update(['customization' => [
+            'artwork_original_name' => 'original-photo.jpe', 'artwork_path' => 'customer-artwork/test/team-logo.png',
+        ]]);
+
+        $this->actingAsCustomer($owner)->get($details)->assertOk()
+            ->assertSee($preview, false)->assertSee($download, false);
+        $this->get($preview)->assertOk()->assertHeader('Content-Type', 'image/png');
+        $item->update(['customization' => ['artwork_original_name' => 'no-file-left.png']]);
+        $this->get($details)->assertOk()->assertSee('no-file-left.png')
+            ->assertDontSee($preview, false)->assertDontSee($download, false);
+    }
+
+    public function test_order_details_render_populated_and_empty_personalisation_rows(): void
+    {
+        [$owner, $order, $item] = $this->orderWithArtwork();
+        $item->update(['customization' => [
+            'configuration' => ['roster_enabled' => true, 'roster' => [
+                ['size_label' => 'YXL', 'values' => ['player' => 'Fixture Player']],
+                ['size_label' => 'YXL', 'values' => []],
+            ]],
+        ]]);
+
+        foreach ([route('account.orders.show', $order), route('orders.details', $order->order_number)] as $url) {
+            $this->actingAsCustomer($owner)->get($url)->assertOk()
+                ->assertSee('Fixture Player')->assertSee('No individual details entered.');
+        }
+    }
+
     public function test_preview_streams_only_verified_raster_images_inline_with_private_headers(): void
     {
         [$owner, $order, $item] = $this->orderWithArtwork();
