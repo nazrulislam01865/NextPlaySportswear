@@ -30,9 +30,19 @@
                             :value="auth()->user()->email"
                             autocomplete="email"
                             required
-                            help="Changing your email may require verification later when email verification is enabled."
+                            help="Changing your email requires your current password and may require email verification."
                         />
                     </div>
+
+                    <x-storefront.auth.password-input
+                        variant="account"
+                        name="current_password"
+                        field-id="profile_email_current_password"
+                        error-bag="profileEmailChange"
+                        label="Current password for email changes"
+                        autocomplete="current-password"
+                        help="Leave this blank if your email address is unchanged."
+                    />
 
                     <div class="grid gap-5 md:grid-cols-2">
                         <x-storefront.account.form-field
@@ -103,28 +113,28 @@
                         @csrf
                         @method('PATCH')
 
-                        <x-storefront.account.form-field
+                        <x-storefront.auth.password-input
+                            variant="account"
                             name="current_password"
                             label="Current password"
-                            type="password"
                             autocomplete="current-password"
                             required
                         />
 
                         <div class="grid gap-5 md:grid-cols-2">
-                            <x-storefront.account.form-field
+                            <x-storefront.auth.password-input
+                                variant="account"
                                 name="password"
                                 label="New password"
-                                type="password"
                                 autocomplete="new-password"
                                 required
                                 help="Use at least 8 characters. Stronger rules can be enabled before production."
                             />
 
-                            <x-storefront.account.form-field
+                            <x-storefront.auth.password-input
+                                variant="account"
                                 name="password_confirmation"
                                 label="Confirm new password"
-                                type="password"
                                 autocomplete="new-password"
                                 required
                             />

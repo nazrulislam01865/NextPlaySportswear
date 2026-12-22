@@ -370,7 +370,7 @@ class StorefrontCatalogFiltersTest extends TestCase
             ->assertDontSee('Shipping Time');
     }
 
-    public function test_personalization_facets_use_enabled_field_labels_not_template_names_and_exclude_availability(): void
+    public function test_customization_facet_is_not_rendered_and_old_personalization_links_still_filter(): void
     {
         $category = $this->createCategory('Personalized Caps', 'personalized-caps');
         $first = $this->createProduct([
@@ -432,9 +432,8 @@ class StorefrontCatalogFiltersTest extends TestCase
 
         $all = $this->get(route('products.index'));
         $all->assertOk()
-            ->assertSee('Printed Name')
-            ->assertSee('Jersey Number')
-            ->assertSee('Logo Image')
+            ->assertDontSee('name="customization[]"', false)
+            ->assertDontSee('Artwork upload available')
             ->assertDontSee('Never Visible')
             ->assertDontSee('Secret Draft Field')
             ->assertDontSee('ADMIN ONLY TEMPLATE A')
@@ -444,7 +443,8 @@ class StorefrontCatalogFiltersTest extends TestCase
 
         $categoryPage = $this->get(route('categories.show', ['slug' => $category->slug]));
         $categoryPage->assertOk()
-            ->assertSee('Printed Name')
+            ->assertDontSee('name="customization[]"', false)
+            ->assertDontSee('Artwork upload available')
             ->assertDontSee('name="availability[]"', false)
             ->assertDontSee('ADMIN ONLY TEMPLATE A');
 

@@ -31,6 +31,33 @@ class CheckoutOrderMoneyFlowTest extends TestCase
         }
     }
 
+    public function test_coupon_must_still_match_the_reviewed_amount_and_have_capacity_at_commit(): void
+    {
+        $customer = User::factory()->create(['role' => 'customer', 'is_active' => true]);
+        $coupon = Coupon::query()->create([
+            'name' => 'Limited offer', 'code' => 'LIMITED', 'discount_type' => 'percentage',
+            'discount_value' => 10, 'usage_limit' => 1, 'is_active' => true,
+        ]);
+        $cart = app(CartService::class);
+        $review = ['code' => $coupon->code, 'coupon_id' => $coupon->id];
+        $items = ['merchandise_total' => 60, 'quantity' => 5, 'coupon_discount' => 6];
+        $validate = fn () => \Illuminate\Support\Facades\DB::transaction(
+            fn () => $cart->validateCouponForOrder($review, $items, $customer, $customer->email)
+        );
+
+        $this->assertSame(6.0, $validate()['discount']);
+        foreach ([['discount_value' => 15], ['discount_value' => 10, 'used_count' => 1]] as $change) {
+            $coupon->forceFill($change)->save();
+            try {
+                $validate();
+                $this->fail('A changed or consumed offer must return the customer to review.');
+            } catch (\Illuminate\Validation\ValidationException $exception) {
+                $this->assertArrayHasKey('coupon_code', $exception->errors());
+            }
+        }
+        $this->assertDatabaseCount('coupon_redemptions', 0);
+    }
+
     public function test_catalogue_tier_coupon_shipping_and_charge_match_the_persisted_order(): void
     {
         Http::preventStrayRequests();
@@ -84,6 +111,11 @@ class CheckoutOrderMoneyFlowTest extends TestCase
         $checkout->storeShippingAddress($info + ['address_choice' => 'new', 'address_line_1' => '123 Example Street', 'city' => 'Boston', 'state' => 'MA', 'country' => 'United States', 'postal_code' => '02110'], $customer);
         $key = $checkout->orderIdempotencyKey();
         $payload = ['idempotency_key' => $key, 'billing_same_as_shipping' => 1, 'payment_method' => 'stripe', 'terms' => 1, 'confirm_details' => 1, 'grand_total' => '0.01', 'discount_total' => '59.99'];
+        // A prior review tab cannot initiate a new order with its retired checkout key.
+        $this->post(route('checkout.place-order.submit'), ['idempotency_key' => str_repeat('t', 40)] + $payload)
+            ->assertSessionHasErrors('idempotency_key');
+        $this->assertDatabaseCount('orders', 0);
+        $this->assertDatabaseCount('coupon_redemptions', 0);
         $this->post(route('checkout.place-order.submit'), $payload)->assertSessionHasNoErrors()->assertRedirect('https://payment.example.test/session/demo');
         $order = Order::query()->sole();
         $this->assertSame($customer->id, $order->user_id);

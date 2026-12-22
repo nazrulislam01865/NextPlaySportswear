@@ -1,0 +1,91 @@
+/* Reusable dropdown UI. The original select keeps the same name, value,
+   change events, validation and form submission semantics. No new queries. */
+:is(.bulk-quote-page,[data-account-controls]) select.bulk-quote-select-native-hidden { display: none !important; }
+:is(.bulk-quote-page,[data-account-controls]) .bulk-quote-select-ui { position: relative; min-width: 0; width: 100%; }
+:is(.bulk-quote-page,[data-account-controls]) .bulk-quote-select-ui.is-open { z-index: 150; }
+:is(.bulk-quote-page,[data-account-controls]) .bulk-quote-select-trigger {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 12px;
+    width: 100%;
+    min-height: 39px;
+    padding: 8px 13px;
+    border: 1px solid var(--np-color-border);
+    border-radius: 6px;
+    background: var(--np-color-page);
+    color: var(--np-color-heading);
+    font: var(--np-font-weight-medium) 13px/1.4 var(--np-font-body);
+    text-align: left;
+    cursor: pointer;
+}
+:is(.bulk-quote-page,[data-account-controls]) .bulk-quote-select-value { min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+:is(.bulk-quote-page,[data-account-controls]) .bulk-quote-select-trigger::after {
+    content: '';
+    flex: none;
+    width: 11px;
+    height: 7px;
+    background: currentColor;
+    clip-path: polygon(0 0,50% 80%,100% 0,100% 29%,50% 100%,0 29%);
+    opacity: .8;
+    transition: transform .15s ease;
+}
+:is(.bulk-quote-page,[data-account-controls]) .is-open > .bulk-quote-select-trigger::after { transform: rotate(180deg); }
+:is(.bulk-quote-page,[data-account-controls]) .bulk-quote-select-trigger:is(:hover, :focus-visible),
+:is(.bulk-quote-page,[data-account-controls]) .is-open > .bulk-quote-select-trigger {
+    border-color: var(--np-color-secondary);
+    outline: 2px solid rgb(var(--np-color-secondary-rgb) / .12);
+    outline-offset: 0;
+}
+:is(.bulk-quote-page,[data-account-controls]) .bulk-quote-select-trigger[aria-invalid="true"] { border-color: var(--np-color-error); }
+:is(.bulk-quote-page,[data-account-controls]) .bulk-quote-select-menu {
+    position: absolute;
+    z-index: 150;
+    top: calc(100% + 5px);
+    left: 0;
+    width: 100%;
+    min-width: min(240px, calc(100vw - 35px));
+    padding: 6px;
+    border: 1px solid var(--np-color-border);
+    border-radius: 8px;
+    background: var(--np-color-page);
+    box-shadow: 0 12px 28px rgb(var(--np-color-primary-rgb) / .16);
+}
+:is(.bulk-quote-page,[data-account-controls]) .bulk-quote-select-menu[hidden] { display: none !important; }
+:is(.bulk-quote-page,[data-account-controls]) .bulk-quote-select-list { max-height: 220px; overflow-y: auto; overscroll-behavior: contain; }
+:is(.bulk-quote-page,[data-account-controls]) .bulk-quote-select-option {
+    display: block;
+    width: 100%;
+    min-height: 34px;
+    padding: 8px 10px;
+    border: 0;
+    border-radius: 5px;
+    background: transparent;
+    color: var(--np-color-heading);
+    font: var(--np-font-weight-medium) 12px/1.4 var(--np-font-body);
+    text-align: left;
+    cursor: pointer;
+}
+:is(.bulk-quote-page,[data-account-controls]) .bulk-quote-select-option:is(:hover, :focus-visible),
+:is(.bulk-quote-page,[data-account-controls]) .bulk-quote-select-option[aria-selected="true"] {
+    outline: none;
+    background: rgb(var(--np-color-secondary-rgb) / .09);
+}
+:is(.bulk-quote-page,[data-account-controls]) .bulk-quote-select-option[aria-selected="true"] { font-weight: var(--np-font-weight-bold); }
+:is(.bulk-quote-page,[data-account-controls]) input.bulk-quote-select-filter {
+    display: block;
+    width: 100%;
+    min-height: 35px;
+    margin-bottom: 6px;
+    padding: 7px 10px;
+    border: 1px solid var(--np-color-border);
+    border-radius: 5px;
+    font-size: 12px;
+}
+:is(.bulk-quote-page,[data-account-controls]) .bulk-quote-select-empty { padding: 10px; color: var(--np-color-muted); font-size: 12px; }
+
+/* Opening against the viewport edge should not hide later options. */
+[data-account-controls] .bulk-quote-select-ui.opens-up > .bulk-quote-select-menu { top:auto; bottom:calc(100% + 5px); }
+[data-account-controls] .bulk-quote-select-menu { min-width:100%; }
+[data-account-controls] .bulk-quote-select-list { max-height:var(--menu-room,220px); }
+[data-account-controls] .bulk-quote-select-ui[hidden] { display:none !important; }

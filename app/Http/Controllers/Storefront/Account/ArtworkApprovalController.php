@@ -48,7 +48,7 @@ class ArtworkApprovalController extends Controller
         $versions = ArtworkProof::query()->where('order_item_id', $proof->order_item_id)
             ->where('flowtrack_slot', $proof->flowtrack_slot)
             ->with('messages')->latest('version')->get();
-        $isCurrent = $versions->first()?->id === $proof->id;
+        $isCurrent = $proof->isCurrentReviewVersion();
         // Replies belong to a proof version; retain the conversation when a newer proof is published.
         $messages = $versions->flatMap(fn (ArtworkProof $version) => $version->messages)
             ->sortBy(fn ($message) => sprintf('%s-%010d', $message->created_at?->format('Y-m-d H:i:s.u'), $message->id))
@@ -188,7 +188,7 @@ class ArtworkApprovalController extends Controller
     private function canReview(ArtworkProof $proof): bool
     {
         return $proof->status === ArtworkProof::PENDING
-            && $proof->version === (int) ArtworkProof::query()->where('order_item_id', $proof->order_item_id)->where('flowtrack_slot', $proof->flowtrack_slot)->max('version');
+            && $proof->isCurrentReviewVersion();
     }
 
     private function remainingRevisions(ArtworkProof $proof): ?int

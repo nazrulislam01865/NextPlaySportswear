@@ -81,7 +81,7 @@
         <a href="{{ route('products.index') }}" class="btn btn-outline w-full">Continue Shopping</a>
     </div>
 
-    <details class="np-cart-promo" data-promo-details @if($message || $couponApplied) open @endif>
+    <details class="np-cart-promo" data-promo-details open>
         <summary>
             <span>Have a promo code?</span>
             <svg viewBox="0 0 20 20" fill="none" aria-hidden="true">
@@ -111,7 +111,7 @@
             @if (! $cart['is_preview'])
                 <form method="POST" action="{{ route('cart.coupon.apply') }}" class="np-cart-coupon-form" data-coupon-form>
                     @csrf
-                    <label for="coupon_code">Promo code</label>
+                    <label for="coupon_code">Discount or promo code</label>
                     <div>
                         <input
                             id="coupon_code"
@@ -175,7 +175,7 @@
                 if (countNode) countNode.textContent = String(Number(cart.product_count || 0));
 
                 const discountRow = root.querySelector('[data-cart-discount-row]');
-                if (discountRow) discountRow.classList.toggle('hidden', Number(cart.discount || 0) <= 0);
+                if (discountRow) discountRow.classList.toggle('hidden', Number(cart.total_discount ?? cart.discount ?? 0) <= 0);
 
                 if (pill) pill.classList.toggle('hidden', !cart.coupon_code);
                 if (couponCode) couponCode.textContent = cart.coupon_code || '';

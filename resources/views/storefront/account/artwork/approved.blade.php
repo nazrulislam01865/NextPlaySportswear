@@ -2,11 +2,10 @@
     $productionStarted = in_array($proof->order->status, ['in_production', 'partially_shipped', 'shipped', 'delivered', 'completed'], true);
     $shipped = in_array($proof->order->status, ['shipped', 'delivered', 'completed'], true);
 @endphp
-<x-storefront.account.page :seo="$seo" title="Artwork Approved" subtitle="" :account="$account" :navigation="$navigation" content-only>
+<x-storefront.account.page :seo="$seo" title="Artwork Approved" subtitle="" :account="$account" :navigation="$navigation" :ancestors="['Artwork Approvals' => route('account.artwork.index')]" content-only>
     <div class="np-artwork">
-        <x-storefront.account.artwork.breadcrumb />
         <section class="np-artwork-approved-hero">
-            <div class="np-artwork-approved-heading"><span class="np-artwork-approved-check"><x-storefront.account.icon name="check-circle" :size="38" /></span><div><h1>Artwork Approved</h1><strong>{{ $otherProofsPending ? 'Your proof has been approved. Other artwork proofs are still awaiting review.' : 'Your proof has been approved and your order is ready to move into production.' }}</strong><p>Thank you! We'll now prepare your artwork for production and keep you updated on progress.</p></div></div>
+            <div class="np-artwork-approved-heading"><span class="np-artwork-approved-check"><x-storefront.account.icon name="check-circle" :size="38" /></span><div><strong>{{ $otherProofsPending ? 'Your proof has been approved. Other artwork proofs are still awaiting review.' : 'Your proof has been approved and your order is ready to move into production.' }}</strong><p>Thank you! We'll now prepare your artwork for production and keep you updated on progress.</p></div></div>
             <dl class="np-artwork-approved-stats"><div><dt>Order Number</dt><dd>#{{ $proof->order->order_number }}</dd></div><div><dt>Product</dt><dd>{{ $proof->orderItem->product_name }}</dd></div><div><dt>Approved Proof Version</dt><dd>v{{ $proof->version }}</dd></div><div><dt>Approved Date</dt><dd>{{ \App\Support\ViewerTime::render($proof->approved_at, 'M j, Y') }}</dd></div><div><dt>Next Stage</dt><dd class="np-artwork-next-stage"><x-storefront.account.icon name="order-center" :size="22" /><span>Production<small>{{ $productionStarted ? 'In Progress' : 'Ready to Start' }}</small></span></dd></div></dl>
         </section>
         <section class="np-artwork-panel np-artwork-next-steps">

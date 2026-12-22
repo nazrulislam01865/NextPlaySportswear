@@ -29,11 +29,11 @@
             </div>
 
             <div class="np-account-dashboard-metrics">
-                <div class="np-account-dashboard-metrics__grid">
-                    <x-storefront.account.dashboard-stat icon="order-history" :value="$account['stats']['open_orders']" label="Open Orders" tone="orange" :href="route('account.orders.index')" />
-                    <x-storefront.account.dashboard-stat icon="address" :value="$account['stats']['saved_addresses']" label="Saved Addresses" tone="blue" :href="route('account.addresses.index')" />
-                    <x-storefront.account.dashboard-stat icon="payment" :value="$account['stats']['payment_methods']" label="Payment Methods" tone="blue" :href="route('account.payment-methods.index')" />
-                    <x-storefront.account.dashboard-stat icon="rewards" :value="$account['stats']['reward_balance_display']" label="Rewards Balance" tone="orange" :href="route('account.rewards')" />
+                <div class="np-account-metric-grid np-account-metric-grid--2">
+                    <x-storefront.account.metric-card icon="order-history" :value="$account['stats']['open_orders']" label="Open Orders" tone="orange" :href="route('account.orders.index')" />
+                    <x-storefront.account.metric-card icon="address" :value="$account['stats']['saved_addresses']" label="Saved Addresses" tone="blue" :href="route('account.addresses.index')" />
+                    <x-storefront.account.metric-card icon="payment" :value="$account['stats']['payment_methods']" label="Payment Methods" tone="blue" :href="route('account.payment-methods.index')" />
+                    <x-storefront.account.metric-card icon="rewards" :value="$account['stats']['reward_balance_display']" label="Rewards Balance" tone="orange" :href="route('account.rewards')" />
                 </div>
 
                 <div class="np-account-dashboard-status">

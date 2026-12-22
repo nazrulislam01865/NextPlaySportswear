@@ -357,7 +357,7 @@ class CheckoutController extends Controller
         }
         $this->checkout->confirmReview($validated);
         $snapshot = $this->checkout->placeOrder($validated, $request->user());
-        $order = Order::query()->findOrFail((int) $snapshot['id']);
+        $order = Order::query()->where('user_id', $request->user()->getKey())->findOrFail((int) $snapshot['id']);
 
         try {
             $handoff = $this->payments->initiateCheckout($order, (string) $validated['idempotency_key']);

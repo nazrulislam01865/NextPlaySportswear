@@ -14,7 +14,7 @@ use Illuminate\Support\Str;
 
 class CouponService
 {
-    public function validateForCart(?string $code, float $merchandiseTotal, int $quantity = 0, ?User $user = null, ?string $email = null): array
+    public function validateForCart(?string $code, float $merchandiseTotal, int $quantity = 0, ?User $user = null, ?string $email = null, bool $lockForOrder = false): array
     {
         $code = $this->normalizeCode($code);
 
@@ -30,9 +30,11 @@ class CouponService
             return $this->validateLegacyCoupon($code, $merchandiseTotal);
         }
 
-        $coupon = Coupon::query()
-            ->where('code', $code)
-            ->first();
+        $query = Coupon::query()->where('code', $code);
+        if ($lockForOrder) {
+            $query->lockForUpdate();
+        }
+        $coupon = $query->first();
 
         if (! $coupon instanceof Coupon) {
             return $this->invalid('This promo code does not exist. Please check the code and try again.', $code);

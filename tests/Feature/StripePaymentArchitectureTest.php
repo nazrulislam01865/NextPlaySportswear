@@ -115,6 +115,18 @@ class StripePaymentArchitectureTest extends TestCase
             ->assertDontSee('NP-DEMO-10482');
     }
 
+    public function test_signed_out_customer_return_only_displays_generic_progress_and_never_contacts_provider(): void
+    {
+        $customer = User::factory()->create(['role' => 'customer', 'is_active' => true]);
+        $order = $this->pendingStripeOrder($customer);
+        $payment = $this->processingStripePayment($order);
+
+        $this->get(route('payments.return', ['provider' => 'stripe', 'session_id' => $payment->provider_session_id]))
+            ->assertOk()->assertSee('Payment verification in progress')->assertDontSee($order->order_number);
+        $this->assertSame(0, FakeStripeGateway::$retrieveCalls);
+        $this->assertSame('processing', $payment->fresh()->status);
+    }
+
     public function test_payment_return_verifies_the_authenticated_customers_own_stripe_session(): void
     {
         $customer = User::factory()->create(['role' => 'customer', 'is_active' => true]);

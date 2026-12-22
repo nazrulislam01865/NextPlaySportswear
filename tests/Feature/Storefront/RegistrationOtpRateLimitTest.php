@@ -52,14 +52,21 @@ final class RegistrationOtpRateLimitTest extends TestCase
                 'email' => 'Too many verification code requests. Please wait a moment before trying again.',
             ]);
 
-        $this->get(route('register'))->assertOk()
-            ->assertSee('Too many verification code requests. Please wait a moment before trying again.');
+        $this->followingRedirects()->post(route('register.email.send'), [
+            'email' => 'ip-cap-22@example.com',
+        ])->assertOk()->assertSee('Too many verification code requests. Please wait a moment before trying again.');
     }
 
     public function test_many_wrong_otp_attempts_still_show_form_error_not_429_page(): void
     {
-        $this->post(route('register.email.send'), ['email' => 'wrong-otp@example.com'])
+        // Keep this fixture inside one rate-limit window on slow CI workers.
+        $this->freezeTime();
+
+        $response = $this->post(route('register.email.send'), ['email' => 'wrong-otp@example.com'])
             ->assertRedirect(route('register'));
+        // Reuse one browser cookie, as the short-window bucket is per session.
+        $sessionCookie = config('session.cookie');
+        $this->withUnencryptedCookie($sessionCookie, $response->getCookie($sessionCookie, false)->getValue());
 
         foreach (range(1, 31) as $number) {
             $this->post(route('register.email.verify'), ['code' => '000000'])
@@ -67,8 +74,8 @@ final class RegistrationOtpRateLimitTest extends TestCase
                 ->assertSessionHasErrors('code');
         }
 
-        $this->get(route('register'))->assertOk()
-            ->assertSee('Too many verification attempts. Please wait a moment before trying again.');
+        $this->followingRedirects()->post(route('register.email.verify'), ['code' => '000000'])
+            ->assertOk()->assertSee('Too many verification attempts. Please wait a moment before trying again.');
     }
 
     public function test_resend_form_prevents_double_submit_and_can_show_email_errors(): void
@@ -84,7 +91,7 @@ final class RegistrationOtpRateLimitTest extends TestCase
             ->assertRedirect(route('register'))
             ->assertSessionHasErrors('email');
 
-        $this->get(route('register'))->assertOk()
-            ->assertSee('Please wait before requesting another verification code.');
+        $this->followingRedirects()->post(route('register.email.send'), ['email' => 'preview-otp@example.com'])
+            ->assertOk()->assertSee('Please wait before requesting another verification code.');
     }
 }

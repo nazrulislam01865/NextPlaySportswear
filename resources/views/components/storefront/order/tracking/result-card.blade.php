@@ -7,7 +7,9 @@
     'item' => [],
     'tracking' => [],
     'order' => [],
-    'detailsHref' => '#',
+    'detailsHref' => null,
+    'reviewOwner' => false,
+    'reviewProofs' => [],
 ])
 
 @php
@@ -56,6 +58,11 @@
 
     <div class="np-track-result-body">
         <div class="np-track-result-progress">
+            @if($reviewOwner)
+                <x-storefront.order.artwork-review-links :proofs="$reviewProofs" />
+            @elseif(auth('web')->guest())
+                <p class="mb-4 text-sm text-slate-600"><a class="font-semibold text-brand-red underline" href="{{ route('account.artwork.index') }}">Sign in to review artwork</a> with the account that placed this order.</p>
+            @endif
             <x-storefront.order.tracking.timeline :steps="$steps" />
 
             <div class="np-track-info-box">

@@ -43,9 +43,24 @@ class OrderExperienceService
     public function currentOrder(): ?array
     {
         $state = session(self::CHECKOUT_SESSION_KEY, []);
-        $order = $state['placed_order'] ?? null;
+        $id = (int) data_get($state, 'placed_order.id', 0);
 
-        return is_array($order) ? $order : null;
+        return $id > 0 ? $this->ownedOrder(id: $id) : null;
+    }
+
+    /** Account identity, not a browser snapshot or tracking lookup, grants full order data. */
+    public function ownedOrder(?string $number = null, ?int $id = null): ?array
+    {
+        $customer = auth('web')->user();
+        if (! $customer?->isCustomer() || ! $customer->is_active || ! $customer->hasVerifiedEmail()) {
+            return null;
+        }
+
+        $orders = Order::query()->where('user_id', $customer->getKey());
+        $order = $id !== null ? $orders->whereKey($id)->first()
+            : ($number !== null ? $orders->where('order_number', Str::upper(trim($number)))->first() : null);
+
+        return $order ? $this->orderSnapshot($order) : null;
     }
 
     /**
@@ -133,31 +148,32 @@ class OrderExperienceService
 
     public function orderForNumber(?string $orderNumber = null, bool $allowDemo = true): ?array
     {
-        $current = $this->currentOrder();
+        $order = $orderNumber === null ? $this->currentOrder() : $this->ownedOrder(number: $orderNumber);
 
-        if ($orderNumber !== null) {
-            $requested = Str::upper(trim($orderNumber));
+        return $order ?? ($allowDemo ? $this->demoOrder() : null);
+    }
 
-            foreach ([$this->trackedOrder(), $current] as $order) {
-                if (! is_array($order)) {
-                    continue;
-                }
+    /** Allow-list the data a tracking lookup may expose without account ownership. */
+    public function guestTrackingSummary(array $order): array
+    {
+        $summary = Arr::only($order, [
+            'order_number', 'status', 'payment_status', 'fulfillment_status', 'placed_at', 'estimated_delivery',
+            'holiday_adjustment_applied', 'holiday_adjustment_reason',
+            'flowtrack_operational_stage', 'flowtrack_operational_status', 'flowtrack_operational_progress',
+        ]);
+        $summary['items'] = collect($order['items'] ?? [])->map(
+            fn (array $item): array => Arr::only($item, ['title', 'image', 'alt', 'quantity'])
+        )->all();
+        $summary['shipments'] = collect($order['shipments'] ?? [])->map(
+            fn (array $shipment): array => Arr::only($shipment, [
+                'status', 'status_label', 'carrier', 'service', 'tracking_number', 'tracking_url', 'estimated_delivery_at',
+            ])
+        )->all();
+        $summary['histories'] = collect($order['histories'] ?? [])->map(
+            fn (array $event): array => Arr::only($event, ['status', 'occurred_at'])
+        )->all();
 
-                if (hash_equals(Str::upper((string) ($order['order_number'] ?? '')), $requested)) {
-                    return $this->normalizeOrder($order);
-                }
-            }
-        }
-
-        if ($orderNumber === null && is_array($current)) {
-            return $this->normalizeOrder($current);
-        }
-
-        if ($allowDemo) {
-            return $this->demoOrder();
-        }
-
-        return null;
+        return $summary;
     }
 
     public function demoOrder(): array

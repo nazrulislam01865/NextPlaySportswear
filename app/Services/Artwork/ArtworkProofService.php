@@ -20,6 +20,15 @@ class ArtworkProofService
         return ArtworkProof::query()->current()->whereHas('order', fn (Builder $query) => $query->where('user_id', $userId));
     }
 
+    /** Current private proof links for one order and one authenticated owner. */
+    public function currentForCustomerOrder(int $userId, int $orderId): \Illuminate\Database\Eloquent\Collection
+    {
+        return $this->currentForCustomer($userId)
+            ->where('artwork_proofs.order_id', $orderId)
+            ->with('orderItem:id,product_name')->orderBy('artwork_proofs.order_item_id')
+            ->orderBy('artwork_proofs.flowtrack_slot')->get();
+    }
+
     public function latestForItem(int $orderItemId): ?ArtworkProof
     {
         return ArtworkProof::query()->where('order_item_id', $orderItemId)->latest('version')->first();
@@ -134,9 +143,7 @@ class ArtworkProofService
                 // Lock the item before the proof to prevent a decision racing an admin upload.
                 OrderItem::query()->whereKey($proof->order_item_id)->lockForUpdate()->firstOrFail();
                 $locked = ArtworkProof::query()->whereKey($proof->id)->lockForUpdate()->firstOrFail();
-                $lastVersion = (int) ArtworkProof::query()->where('order_item_id', $locked->order_item_id)
-                    ->where('flowtrack_slot', $locked->flowtrack_slot)->max('version');
-                if ($locked->version !== $lastVersion || $locked->status !== ArtworkProof::PENDING) {
+                if ($locked->status !== ArtworkProof::PENDING || ! $locked->isCurrentReviewVersion()) {
                     throw ValidationException::withMessages(['proof' => 'This proof is no longer awaiting review. Refresh the page to see the latest version.']);
                 }
 
@@ -225,13 +232,18 @@ class ArtworkProofService
             $mime = $proof->mime_type;
         }
 
+        $prefix = $type === 'reference' ? 'artwork-revisions/' : 'artwork-proofs/';
+        abort_unless(is_string($path) && \App\Support\OrderArtworkPreview::underPrefix($path, $prefix), 404);
         $disk = Storage::disk('local');
         abort_unless($disk->exists($path), 404, 'The requested proof file is unavailable.');
+        $allowed = ['image/png', 'image/jpeg', 'image/webp', 'application/pdf'];
+        $detected = $download ? null : \App\Support\PrivateFileType::detect($disk, $path);
+        $inline = ! $download && in_array($detected, $allowed, true);
         $stream = $disk->readStream($path);
-        abort_if($stream === false, 404);
+        abort_unless(is_resource($stream), 404);
         $safeName = str_replace(["\r", "\n", '"', '\\'], '', basename((string) ($name ?: 'artwork-proof')));
-        $mime = in_array($mime, ['image/png', 'image/jpeg', 'image/webp', 'application/pdf'], true) ? $mime : 'application/octet-stream';
-        $disposition = $download ? 'attachment' : 'inline';
+        $mime = $inline ? $detected : ($download && in_array($mime, $allowed, true) ? $mime : 'application/octet-stream');
+        $disposition = $inline ? 'inline' : 'attachment';
 
         return response()->stream(function () use ($stream): void {
             try {

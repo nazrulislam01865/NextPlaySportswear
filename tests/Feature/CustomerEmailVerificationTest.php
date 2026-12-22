@@ -28,6 +28,34 @@ class CustomerEmailVerificationTest extends TestCase
         config()->set('security.email_verification.expire_minutes', 60);
     }
 
+    public function test_profile_email_change_requires_password_but_ordinary_edits_do_not(): void
+    {
+        $customer = User::factory()->create(['role' => 'customer', 'is_active' => true]);
+        $profile = route('account.profile.edit');
+        $this->actingAs($customer, 'web')->from($profile)
+            ->withSession([EnforceCustomerSessionVersion::SESSION_KEY => (int) $customer->auth_session_version]);
+
+        $this->patch(route('account.profile.update'), [
+            'name' => 'Ordinary Profile Edit',
+            'email' => $customer->email,
+        ])->assertRedirect($profile)->assertSessionHasNoErrors();
+        $this->assertSame('Ordinary Profile Edit', $customer->fresh()->name);
+
+        $this->patch(route('account.profile.update'), [
+            'name' => 'Would Not Save',
+            'email' => 'new-fixture@example.test',
+            'current_password' => 'not-the-current-password',
+        ])->assertRedirect($profile)->assertSessionHasErrorsIn('profileEmailChange', ['current_password']);
+        $this->assertSame('Ordinary Profile Edit', $customer->fresh()->name);
+        $this->assertSame($customer->email, $customer->fresh()->email);
+        $this->assertNull(session()->getOldInput('current_password'));
+
+        $this->from($profile)->followingRedirects()->patch(route('account.profile.update'), [
+            'name' => 'Would Not Save',
+            'email' => 'new-fixture@example.test',
+        ])->assertOk()->assertSee('Enter your current password to change your email address.');
+    }
+
     public function test_preverified_registration_succeeds_when_legacy_verification_is_disabled(): void
     {
         Queue::fake();
@@ -331,6 +359,7 @@ class CustomerEmailVerificationTest extends TestCase
             ->patch(route('account.profile.update'), [
                 'name' => $customer->name,
                 'email' => 'new-address@example.com',
+                'current_password' => 'password',
                 'phone' => '',
                 'company_name' => '',
                 'preferred_sport' => null,
@@ -343,6 +372,12 @@ class CustomerEmailVerificationTest extends TestCase
 
         $this->assertSame('new-address@example.com', $customer->email);
         $this->assertNull($customer->email_verified_at);
+        $this->assertSame(1, (int) $customer->auth_session_version);
+        $this->get(route('verification.notice'))->assertOk();
+        $this->assertAuthenticatedAs($customer, 'web');
+        $this->withSession([EnforceCustomerSessionVersion::SESSION_KEY => 0])
+            ->get(route('verification.notice'))->assertRedirect(route('login'));
+        $this->assertGuest('web');
 
         Queue::assertPushed(SendTransactionalEmail::class, function (SendTransactionalEmail $job): bool {
             return $job->message->key === 'customer.email-verification'
@@ -366,6 +401,7 @@ class CustomerEmailVerificationTest extends TestCase
             ->patch(route('account.profile.update'), [
                 'name' => $customer->name,
                 'email' => 'muted-verification@example.com',
+                'current_password' => 'password',
                 'phone' => '',
                 'company_name' => '',
                 'preferred_sport' => null,

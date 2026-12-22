@@ -11,6 +11,8 @@ use App\Models\PaymentWebhookEvent;
 use App\Payments\DTO\GatewayPaymentStatus;
 use App\Payments\DTO\GatewayRedirect;
 use App\Payments\Exceptions\PaymentGatewayException;
+use App\Payments\Gateways\StripeGateway;
+use App\Payments\StripeIdentity;
 use App\Payments\Money;
 use App\Payments\PaymentGatewayManager;
 use App\Services\Rewards\RewardService;
@@ -67,6 +69,12 @@ final class PaymentOrchestrator
         }
 
         $payload = (array) $webhook->payload;
+        // Recheck configuration at consumption time: queued work must not
+        // settle test payments after a switch to live credentials or vice versa.
+        if ($this->gateways->gateway($webhook->provider) instanceof StripeGateway
+            && ! StripeIdentity::matchesMode($payload['livemode'] ?? null)) {
+            throw new PaymentGatewayException('The queued payment event does not match the current Stripe mode.');
+        }
         // This integration uses one Stripe account only; never cross-link a
         // Stripe Connect account's refund to a platform order.
         if (filled($payload['account'] ?? null)) {
@@ -176,6 +184,12 @@ final class PaymentOrchestrator
         $existingUrl = data_get($payment->metadata, 'checkout_url');
         if ($payment->status === 'processing' && is_string($existingUrl) && $existingUrl !== '') {
             if ($payment->expires_at === null || $payment->expires_at->isFuture()) {
+                if ($gateway instanceof StripeGateway && (! StripeIdentity::validCheckoutUrl($existingUrl)
+                    || ! StripeIdentity::validSessionId($payment->provider_session_id))) {
+                    throw ValidationException::withMessages([
+                        'payment_method' => 'The existing Stripe Checkout session could not be verified. Please contact support.',
+                    ]);
+                }
                 return new GatewayRedirect($existingUrl, $payment->provider_reference, $payment->provider_session_id, $payment->provider_payment_id);
             }
             // The session may have completed remotely despite local expiry.
@@ -389,6 +403,14 @@ final class PaymentOrchestrator
         if ($metadataId > 0 && (int) $payment->id !== $metadataId) {
             throw new PaymentGatewayException('Webhook payment reference conflicts with its provider object.');
         }
+        $clientReference = $object['client_reference_id'] ?? null;
+        if ($isSession && $clientReference !== null && $clientReference !== $payment->order?->order_number) {
+            throw new PaymentGatewayException('Webhook order number does not match the payment attempt.');
+        }
+        if ($isSession && $payment->provider_payment_id && isset($object['payment_intent'])
+            && $payment->provider_payment_id !== $object['payment_intent']) {
+            throw new PaymentGatewayException('Webhook Session PaymentIntent does not match the payment attempt.');
+        }
         $metadataOrder = data_get($object, 'metadata.order_id');
         if ($metadataOrder !== null && (string) $metadataOrder !== (string) $payment->order_id) {
             throw new PaymentGatewayException('Webhook order association does not match the payment attempt.');
@@ -448,8 +470,8 @@ final class PaymentOrchestrator
     /** PaymentIntent success must be reconciled against the parent Checkout Session. */
     private function reconcileSucceededIntent(OrderPayment $payment, array $object): void
     {
-        $amount = isset($object['amount_received']) ? (int) $object['amount_received'] : null;
-        $currency = isset($object['currency']) ? strtoupper((string) $object['currency']) : null;
+        $amount = is_int($object['amount_received'] ?? null) ? $object['amount_received'] : null;
+        $currency = is_string($object['currency'] ?? null) ? strtoupper($object['currency']) : null;
         $this->validateProviderAmount($payment, $amount, $currency);
         if (! $payment->provider_session_id) {
             throw new PaymentGatewayException('PaymentIntent success is pending a matching Checkout Session reference.');
@@ -476,8 +498,8 @@ final class PaymentOrchestrator
             return;
         }
 
-        $amountMinor = isset($object['amount_total']) ? (int) $object['amount_total'] : null;
-        $currency = isset($object['currency']) ? strtoupper((string) $object['currency']) : null;
+        $amountMinor = is_int($object['amount_total'] ?? null) ? $object['amount_total'] : null;
+        $currency = is_string($object['currency'] ?? null) ? strtoupper($object['currency']) : null;
         $this->validateProviderAmount($payment, $amountMinor, $currency);
 
         $this->markPaid(

@@ -11,6 +11,8 @@ use App\Services\Cart\CartService;
 use App\Services\Cart\PersonalizationUploadService;
 use App\Services\Storefront\ProductCatalogService;
 use App\Services\Rewards\RewardService;
+use App\Support\OrderArtworkPreview;
+use App\Support\PrivateFileType;
 use Illuminate\Http\JsonResponse;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
@@ -69,14 +71,12 @@ class CartController extends Controller
         $path = (string) $artwork['path'];
         $disk = Storage::disk('local');
 
-        abort_unless($disk->exists($path), 404);
-
+        abort_unless(OrderArtworkPreview::underPrefix($path, 'customer-artwork/') && $disk->exists($path), 404);
         $originalName = basename((string) ($artwork['original_name'] ?? 'artwork-file'));
         $safeName = str_replace(["\r", "\n", '"'], '', $originalName);
-        $mimeType = trim((string) ($artwork['mime_type'] ?? ''));
-        if ($mimeType === '') {
-            $mimeType = (string) ($disk->mimeType($path) ?: 'application/octet-stream');
-        }
+        $type = PrivateFileType::detect($disk, $path);
+        $inline = OrderArtworkPreview::allowsDetectedMime($type) || $type === 'application/pdf';
+
         $stream = $disk->readStream($path);
 
         abort_if($stream === false, 404);
@@ -90,8 +90,8 @@ class CartController extends Controller
                 }
             }
         }, 200, [
-            'Content-Type' => $mimeType,
-            'Content-Disposition' => 'inline; filename="'.$safeName.'"',
+            'Content-Type' => $inline ? $type : 'application/octet-stream',
+            'Content-Disposition' => ($inline ? 'inline' : 'attachment').'; filename="'.$safeName.'"',
             'Cache-Control' => 'private, no-store, max-age=0',
             'Pragma' => 'no-cache',
             'X-Content-Type-Options' => 'nosniff',
@@ -106,7 +106,7 @@ class CartController extends Controller
         abort_if($item === null, 404);
         $files = array_values((array) data_get($item, 'customization.personalization_files', []));
         $file = $files[$fileIndex] ?? null;
-        abort_unless(is_array($file) && str_starts_with((string) ($file['path'] ?? ''), 'customer-personalization/'), 404);
+        abort_unless(is_array($file) && OrderArtworkPreview::underPrefix((string) ($file['path'] ?? ''), 'customer-personalization/'), 404);
         $disk = Storage::disk('local');
         abort_unless($disk->exists($file['path']), 404);
         $name = str_replace(["\r", "\n", '"'], '', basename((string) ($file['original_name'] ?? 'personalization-file')));

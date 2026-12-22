@@ -40,6 +40,19 @@ class StripeCheckoutContentSecurityPolicyTest extends TestCase
         $this->assertStringNotContainsString('checkout.stripe.com', $header);
     }
 
+    public function test_configured_stripe_hostname_is_applied_only_to_payment_form_pages(): void
+    {
+        config()->set('payments.gateways.stripe.checkout_host', 'checkout.example.test');
+
+        $policy = $this->policyFor('checkout.review');
+        $this->assertStringContainsString("form-action 'self' https://checkout.example.test", $policy);
+        $this->assertStringNotContainsString('checkout.stripe.com', $policy);
+        $this->assertStringNotContainsString('checkout.example.test', $this->policyFor('storefront.home'));
+
+        config()->set('payments.gateways.stripe.checkout_host', 'https://checkout.example.test');
+        $this->assertStringNotContainsString('checkout.example.test', $this->policyFor('checkout.review'));
+    }
+
     private function policyFor(string $routeName, string $method = 'GET'): string
     {
         $previousEnvironment = $this->app->environment();

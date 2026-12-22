@@ -370,6 +370,12 @@ class CheckoutService
             ]);
         }
         $idempotencyKey = trim((string) ($payload['idempotency_key'] ?? ''));
+        $issuedKey = $state['order_idempotency_key'] ?? null;
+        if (! is_string($issuedKey) || $issuedKey === '' || ! hash_equals($issuedKey, $idempotencyKey)) {
+            throw ValidationException::withMessages([
+                'idempotency_key' => 'Your checkout has changed. Refresh the review page before placing the order.',
+            ]);
+        }
         $customerEmail = (string) ($state['information']['email'] ?? $user?->email ?? '');
         $couponValidation = $this->cart->appliedCouponValidation($customerEmail, $user);
         $this->validateSelectedPaymentMethod($summary, $user);
@@ -421,11 +427,11 @@ class CheckoutService
         }
 
         $existingSnapshot = $state['placed_order'] ?? null;
-        if (is_array($existingSnapshot) && hash_equals((string) ($existingSnapshot['idempotency_key'] ?? ''), $idempotencyKey)) {
+        if (is_array($existingSnapshot) && ($existingSnapshot['user_id'] ?? null) === $user->id && hash_equals((string) ($existingSnapshot['idempotency_key'] ?? ''), $idempotencyKey)) {
             return $existingSnapshot;
         }
 
-        $existingOrder = Order::query()->where('idempotency_key', $idempotencyKey)->first();
+        $existingOrder = Order::query()->where('user_id', $user->id)->where('idempotency_key', $idempotencyKey)->first();
         if ($existingOrder instanceof Order) {
             $snapshot = $this->orderSnapshot($existingOrder->load('items'));
             $this->mergeState('placed_order', $snapshot);
@@ -438,6 +444,10 @@ class CheckoutService
                 $lockedCustomer = null;
                 if ($user instanceof User) {
                     $lockedCustomer = User::query()->whereKey($user->id)->lockForUpdate()->firstOrFail();
+                }
+
+                if ($couponValidation !== null) {
+                    $couponValidation = $this->cart->validateCouponForOrder($couponValidation, $cart, $lockedCustomer, $customerEmail);
                 }
 
                 if ((bool) data_get($orderInformation, 'referral_offer.applied', false)) {
@@ -594,10 +604,15 @@ class CheckoutService
                     'occurred_at' => now(),
                 ]);
 
+                if ($couponValidation !== null) {
+                    $this->cart->recordCouponRedemption($order, $couponValidation, (float) ($cart['coupon_discount'] ?? 0), $lockedCustomer);
+                }
+
                 return $order->load('items');
             });
         } catch (QueryException $exception) {
             $order = Order::query()
+                ->where('user_id', $user->id)
                 ->where('idempotency_key', $idempotencyKey)
                 ->with('items')
                 ->first();
@@ -607,8 +622,6 @@ class CheckoutService
             }
             $createdNewOrder = false;
         }
-
-        $this->cart->recordCouponRedemption($order, (float) ($cart['coupon_discount'] ?? 0), $user);
 
         $snapshot = $this->orderSnapshot($order);
         $this->mergeState('placed_order', $snapshot);
@@ -803,7 +816,7 @@ class CheckoutService
             'postal_code' => trim((string) ($payload['postal_code'] ?? '')),
             'phone' => trim((string) ($payload['phone'] ?? '')),
             'email' => Str::lower(trim((string) ($payload['email'] ?? ''))),
-            'delivery_instruction' => Str::limit(trim((string) ($payload['delivery_instruction'] ?? '')), 800, ''),
+            'delivery_instruction' => trim((string) ($payload['delivery_instruction'] ?? '')),
         ];
 
         if ($user instanceof User && (bool) ($payload['save_to_account'] ?? false)) {

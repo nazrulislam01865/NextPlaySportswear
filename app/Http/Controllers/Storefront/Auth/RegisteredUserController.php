@@ -4,10 +4,12 @@ namespace App\Http\Controllers\Storefront\Auth;
 
 use App\Http\Controllers\Controller;
 use App\Http\Requests\Storefront\Auth\RegisterRequest;
+use App\Models\User;
 use App\Services\Auth\CustomerRegistrationService;
 use App\Services\Referrals\ReferralOfferService;
 use App\Support\StorefrontRedirect;
 use Illuminate\Auth\Events\Verified;
+use Illuminate\Database\UniqueConstraintViolationException;
 use Illuminate\Validation\ValidationException;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
@@ -80,11 +82,29 @@ class RegisteredUserController extends Controller
                 'email' => 'Verify your email address before creating your account.',
             ]);
         }
+        // Only someone who has proved ownership of this address sees the
+        // existing-account guidance. The database constraint also covers a race
+        // between two successful verification sessions.
+        $existingEmail = static fn (): ValidationException => ValidationException::withMessages([
+            'email' => 'A customer account already exists with this email address. Please sign in or reset your password.',
+        ]);
+        if (User::query()->where('email', $preverifiedEmail)->exists()) {
+            throw $existingEmail();
+        }
+
         $referrerId = is_array($referralOffer) ? (int) ($referralOffer['referrer_id'] ?? 0) : 0;
-        $user = $this->registration->register(
-            $request->validated(),
-            $referrerId > 0 ? $referrerId : null,
-        );
+        try {
+            $user = $this->registration->register(
+                $request->validated(),
+                $referrerId > 0 ? $referrerId : null,
+            );
+        } catch (UniqueConstraintViolationException $exception) {
+            if (User::query()->where('email', $preverifiedEmail)->exists()) {
+                throw $existingEmail();
+            }
+
+            throw $exception;
+        }
 
         if (is_array($referralOffer)) {
             $this->referrals->attachNewCustomer($user);

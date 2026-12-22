@@ -186,7 +186,6 @@ class CustomerAccountService
             ['label' => 'Returns & Exchanges', 'href' => route('account.returns.index'), 'route' => 'account.returns.index', 'icon' => 'returns'],
             ['label' => 'Order Downloads', 'href' => route('account.downloads.index'), 'route' => 'account.downloads.index', 'icon' => 'downloads'],
             ['label' => 'Saved Addresses', 'href' => route('account.addresses.index'), 'route' => 'account.addresses.index', 'icon' => 'address'],
-            ['label' => 'Payment Methods', 'href' => route('account.payment-methods.index'), 'route' => 'account.payment-methods.index', 'icon' => 'payment'],
         ];
     }
 

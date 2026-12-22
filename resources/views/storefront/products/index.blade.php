@@ -24,7 +24,7 @@
         <div class="site-container">
             <p class="np-category-eyebrow np-category-eyebrow--inverse">NextPlay catalog</p>
             <h1 class="np-category-page-title np-category-inverse-title mt-3">Products</h1>
-            <p class="np-category-inverse-description mt-4 max-w-2xl">Find sportswear and team gear by category, sport, color, material, customization, quantity, price, and rating.</p>
+            <p class="np-category-inverse-description mt-4 max-w-2xl">Find sportswear and team gear by category, sport, color, material, quantity, price, and rating.</p>
         </div>
     </section>
 

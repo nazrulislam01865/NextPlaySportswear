@@ -59,6 +59,13 @@ class ArtworkProof extends Model
         })->select('artwork_proofs.*');
     }
 
+    public function isCurrentReviewVersion(): bool
+    {
+        return static::query()->current()
+            ->where('artwork_proofs.order_item_id', $this->order_item_id)
+            ->whereKey($this->getKey())->exists();
+    }
+
     public function statusLabel(): string
     {
         return match ($this->status) {

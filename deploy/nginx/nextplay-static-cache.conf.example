@@ -1,5 +1,10 @@
 # Include this file inside the existing Nginx `server {}` block.
 # Replace /var/www/nextplay with the absolute Laravel project directory.
+# Set the server's document root to /var/www/nextplay/public, never the project
+# directory or storage. The aliases below are only for the intentionally public
+# disk. Keep customer files on private disks served by authorized app routes.
+# Do not add a second /storage or /media location that serves an entire disk.
+# Validate the real server configuration before loading this sample.
 
 # Vite emits content-hashed filenames, so these assets can be cached forever.
 location ^~ /build/ {
@@ -27,21 +32,27 @@ location ~* ^/media/(.+\.(?:avif|webp|png|jpe?g|gif))$ {
     log_not_found off;
 }
 
-# Keep older /storage URLs working for existing cached pages and manually pasted URLs.
-# The extension allow-list preserves the image-only exposure policy.
-location ~* ^/storage/(.+\.(?:avif|webp|png|jpe?g|gif))$ {
-    alias /var/www/nextplay/storage/app/public/$1;
-    autoindex off;
-
-    add_header Cache-Control "public, max-age=2592000" always;
-    add_header X-Content-Type-Options "nosniff" always;
-
-    access_log off;
-    log_not_found off;
+# Deny the bare path too, so it cannot resolve to a public/storage directory.
+location = /storage {
+    return 404;
 }
 
-# Do not expose arbitrary files placed on the public disk.
-location /storage/ {
+# Keep older public image URLs working, without sending other /storage/ URLs
+# through the server-level static regex (which also permits SVGs and fonts).
+# This guard works even if public/storage is a symlink. Only the nested image
+# allow-list may map this URL prefix to the public-disk alias.
+location ^~ /storage/ {
+    location ~* ^/storage/(.+\.(?:avif|webp|png|jpe?g|gif))$ {
+        alias /var/www/nextplay/storage/app/public/$1;
+        autoindex off;
+
+        add_header Cache-Control "public, max-age=2592000" always;
+        add_header X-Content-Type-Options "nosniff" always;
+
+        access_log off;
+        log_not_found off;
+    }
+
     return 404;
 }
 

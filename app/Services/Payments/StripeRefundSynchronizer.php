@@ -8,6 +8,7 @@ use App\Models\OrderRefund;
 use App\Models\StripeRefundSync;
 use App\Payments\Exceptions\PaymentGatewayException;
 use App\Payments\Money;
+use App\Payments\StripeIdentity;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Str;
 
@@ -31,25 +32,18 @@ final class StripeRefundSynchronizer
 
         // Always read the provider's CURRENT state. Webhooks are not ordered.
         $refund = $this->provider->refund($id);
-        if (($refund['id'] ?? null) !== $id) {
+        if (($refund['id'] ?? null) !== $id || ! StripeIdentity::matchesMode($refund['livemode'] ?? null)) {
             throw new PaymentGatewayException('Stripe refund reference mismatch.');
         }
-        $chargeId = (string) ($refund['charge'] ?? '');
+        $livemode = $refund['livemode'];
+        $chargeId = is_string($refund['charge'] ?? null) ? $refund['charge'] : '';
         if (! preg_match('/^ch_[a-zA-Z0-9]{3,180}$/D', $chargeId)) {
-            $this->recordException($id, (bool) ($refund['livemode'] ?? false), 'missing_charge');
+            $this->recordException($id, $livemode, 'missing_charge');
             return null;
         }
         $charge = $this->provider->charge($chargeId);
-        if (($charge['id'] ?? null) !== $chargeId || ! isset($refund['livemode'], $charge['livemode'])
-            || (bool) $refund['livemode'] !== (bool) $charge['livemode']) {
+        if (($charge['id'] ?? null) !== $chargeId || ($charge['livemode'] ?? null) !== $livemode) {
             throw new PaymentGatewayException('Stripe refund and charge identity conflict.');
-        }
-        $livemode = (bool) $refund['livemode'];
-        $key = (string) config('payments.gateways.stripe.secret_key');
-        $liveKey = str_starts_with($key, 'sk_live_') || str_starts_with($key, 'rk_live_');
-        $testKey = str_starts_with($key, 'sk_test_') || str_starts_with($key, 'rk_test_');
-        if ((! $liveKey && ! $testKey) || $liveKey !== $livemode) {
-            throw new PaymentGatewayException('Stripe refund mode differs from the configured account.');
         }
         $intentId = is_string($charge['payment_intent'] ?? null) ? $charge['payment_intent'] : '';
         $status = strtolower((string) ($refund['status'] ?? ''));
@@ -59,8 +53,8 @@ final class StripeRefundSynchronizer
             || ! in_array($status, ['succeeded', 'pending', 'requires_action', 'failed', 'canceled'], true)
             || ! is_int($amount) || $amount < 1 || $currency === ''
             || $currency !== strtoupper((string) ($charge['currency'] ?? ''))
-            || ! ($charge['paid'] ?? false) || ! ($charge['captured'] ?? false)
-            || $amount > (int) ($charge['amount'] ?? 0)) {
+            || ($charge['paid'] ?? null) !== true || ($charge['captured'] ?? null) !== true
+            || ! is_int($charge['amount'] ?? null) || $amount > $charge['amount']) {
             $this->recordException($id, $livemode, 'invalid_provider_record');
             return null;
         }
@@ -73,7 +67,7 @@ final class StripeRefundSynchronizer
             || $amount > Money::toMinor((string) $payment->amount, $currency)
             || (int) ($charge['amount'] ?? -1) !== Money::toMinor((string) $payment->amount, $currency)
             || (isset($charge['amount_captured'])
-                && (int) $charge['amount_captured'] !== Money::toMinor((string) $payment->amount, $currency))) {
+                && $charge['amount_captured'] !== Money::toMinor((string) $payment->amount, $currency))) {
             $this->recordException($id, $livemode, 'unmatched_capture');
             return null;
         }

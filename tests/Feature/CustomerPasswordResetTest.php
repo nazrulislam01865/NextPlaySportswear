@@ -155,6 +155,25 @@ class CustomerPasswordResetTest extends TestCase
         }
     }
 
+    public function test_rejected_reset_submissions_share_one_public_message(): void
+    {
+        Queue::fake();
+        $account = User::factory()->create(['role' => 'customer', 'is_active' => true]);
+
+        foreach ([$account->email, 'not-registered@example.test'] as $email) {
+            $this->post(route('password.store'), [
+                'email' => $email,
+                'token' => 'expired-fixture-token',
+                'password' => 'TestPassword123!',
+                'password_confirmation' => 'TestPassword123!',
+            ])->assertSessionHasErrors([
+                'email' => 'This password reset link is invalid or has expired. Please request a new reset link.',
+            ]);
+        }
+
+        Queue::assertNothingPushed();
+    }
+
     public function test_customer_can_reset_password_with_a_valid_token_and_receives_security_notification(): void
     {
         Queue::fake();

@@ -110,7 +110,7 @@ final class FlowTrackClient
             $response = $this->request()->get($this->endpoint($endpoint));
         } catch (ConnectionException $exception) {
             throw new FlowTrackIntegrationException(
-                'Could not connect to FlowTrack at '.config('flowtrack.base_url').'.',
+                'Could not connect to the configured FlowTrack endpoint.',
                 previous: $exception,
             );
         }
@@ -122,6 +122,7 @@ final class FlowTrackClient
     {
         return Http::acceptJson()
             ->asJson()
+            ->withoutRedirecting()
             ->withToken(trim((string) config('flowtrack.token')))
             ->connectTimeout((int) config('flowtrack.http.connect_timeout', 2))
             ->timeout((int) config('flowtrack.http.timeout', 10));
@@ -164,15 +165,14 @@ final class FlowTrackClient
         $json = $response->json();
 
         if (! $response->successful() || ! is_array($json) || ($json['ok'] ?? false) !== true) {
-            $message = is_array($json) && filled($json['message'] ?? null)
-                ? (string) $json['message']
-                : $response->body();
+            // Remote messages or HTML can include order/customer details. Keep a
+            // useful known operator hint without persisting arbitrary response text.
+            $hint = ($json['message'] ?? null) === 'No active complete Order workflow.'
+                ? 'No active complete Order workflow.'
+                : 'Check the integration service for details.';
 
             throw new FlowTrackIntegrationException(sprintf(
-                '%s failed with HTTP %d: %s',
-                $context,
-                $response->status(),
-                mb_substr(trim($message) ?: 'Unexpected response from FlowTrack.', 0, 1500),
+                '%s failed with HTTP %d: %s', $context, $response->status(), $hint,
             ));
         }
 

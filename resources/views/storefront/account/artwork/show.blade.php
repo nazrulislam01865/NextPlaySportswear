@@ -1,10 +1,6 @@
-<x-storefront.account.page :seo="$seo" title="Review Artwork Proof" subtitle="" :account="$account" :navigation="$navigation" content-only>
+<x-storefront.account.page :seo="$seo" title="Review Artwork Proof" subtitle="Review the latest proof carefully before approving production." :account="$account" :navigation="$navigation" :ancestors="['Artwork Approvals' => route('account.artwork.index')]" content-only>
     <div class="np-artwork">
-        <x-storefront.account.artwork.breadcrumb :order="$proof" />
-        <header class="np-artwork-heading">
-            <h1>Review Artwork Proof</h1>
-            <p>Review the latest proof carefully before approving production.</p>
-        </header>
+        
         <div class="np-artwork-detail-grid">
             <div class="np-artwork-detail-main">
                 <section class="np-artwork-panel np-artwork-proof-panel">

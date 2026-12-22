@@ -8,7 +8,8 @@
 .storefront-clean-ui .np-checkout--prototype .np-select-arrow {width:18px;height:18px;flex:0 0 18px;color:#52637a;transition:transform .15s;}
 .storefront-clean-ui .np-checkout--prototype .np-select-arrow svg {width:18px;height:18px;}
 .storefront-clean-ui .np-checkout--prototype .np-select-shell.is-open .np-select-arrow {transform:rotate(180deg);}
-.storefront-clean-ui .np-checkout--prototype .np-select-list {position:absolute;z-index:250;top:calc(100% + 8px);left:0;right:0;max-height:min(350px,60vh);overflow-y:auto;padding:8px;background:#fff;border:1px solid var(--nps-border);border-radius:9px;box-shadow:0 16px 34px rgba(11,35,69,.17);overscroll-behavior:contain;}
+.storefront-clean-ui .np-checkout--prototype .np-select-list {position:absolute;z-index:250;top:calc(100% + 8px);left:0;right:0;box-sizing:border-box;max-height:min(350px,60vh,var(--np-select-room,100vh));overflow-y:auto;padding:8px;background:#fff;border:1px solid var(--nps-border);border-radius:9px;box-shadow:0 16px 34px rgba(11,35,69,.17);overscroll-behavior:contain;}
+.storefront-clean-ui .np-checkout--prototype .np-select-shell.opens-up > .np-select-list {top:auto;bottom:calc(100% + 8px);}
 .storefront-clean-ui .np-checkout--prototype .np-select-list[hidden] {display:none!important;}
 .storefront-clean-ui .np-checkout--prototype .np-select-option {display:block;width:100%;padding:12px 13px;margin:0;border:0;border-radius:7px;text-align:left;color:var(--nps-navy);font:600 15px/1.45 var(--nps-font);background:#fff;cursor:pointer;overflow-wrap:anywhere;}
 .storefront-clean-ui .np-checkout--prototype .np-select-option:hover,.storefront-clean-ui .np-checkout--prototype .np-select-option:focus-visible {background:#f1f6fe;outline:none;}

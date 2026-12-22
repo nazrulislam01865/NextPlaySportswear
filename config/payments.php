@@ -35,6 +35,7 @@ return [
             'publishable_key' => env('STRIPE_PUBLISHABLE_KEY'),
             'webhook_secret' => env('STRIPE_WEBHOOK_SECRET'),
             'currency' => strtoupper((string) env('STRIPE_CURRENCY', 'USD')),
+            'checkout_host' => env('STRIPE_CHECKOUT_HOST', 'checkout.stripe.com'),
             'checkout_expires_minutes' => (int) env('STRIPE_CHECKOUT_EXPIRES_MINUTES', 30),
             'capabilities' => [
                 'is_online' => true,

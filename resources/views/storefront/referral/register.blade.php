@@ -24,6 +24,7 @@
                     {{-- Referral signup shares the same verified-email lifecycle as regular signup. --}}
                     @if ($step === 1)
                         <p class="np-referral-register-card__intro">Verify your email address before completing your referral account.</p>
+                        @error('code')<p class="np-referral-form-alert" role="alert">{{ $message }}</p>@enderror
                         <form method="POST" action="{{ route('register.email.send') }}" class="nps-form np-referral-register-form" novalidate data-auth-inline-validation data-single-submit>
                             @csrf
                             <label>Email address

@@ -1,0 +1,43 @@
+{
+  "$schema": "https://json.schemastore.org/claude-code-settings.json",
+  "permissions": {
+    "deny": [
+      "Read(./.env)",
+      "Read(./.env.*)",
+      "Edit(./.env)",
+      "Edit(./.env.*)",
+      "Write(./.env)",
+      "Write(./.env.*)",
+      "Read(./**/*.sql)",
+      "Read(./**/*.dump)",
+      "Edit(./.claude/settings.json)",
+      "Edit(./.claude/hooks/**)",
+      "Write(./.claude/settings.json)",
+      "Write(./.claude/hooks/**)",
+      "Bash(php artisan migrate:fresh*)",
+      "Bash(php artisan migrate:refresh*)",
+      "Bash(php artisan migrate:reset*)",
+      "Bash(php artisan migrate:rollback*)",
+      "Bash(php artisan db:wipe*)",
+      "Bash(php artisan db:seed*)",
+      "Bash(php artisan schema:drop*)",
+      "Bash(php artisan config:show*)",
+      "Bash(chmod *)",
+      "Bash(chflags *)",
+      "Bash(sudo *)"
+    ]
+  },
+  "hooks": {
+    "PreToolUse": [
+      {
+        "matcher": "Bash",
+        "hooks": [
+          {
+            "type": "command",
+            "command": "python3 \"$CLAUDE_PROJECT_DIR/.claude/hooks/protect_database_and_env.py\""
+          }
+        ]
+      }
+    ]
+  }
+}

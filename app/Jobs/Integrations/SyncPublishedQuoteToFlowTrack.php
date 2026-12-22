@@ -59,7 +59,7 @@ final class SyncPublishedQuoteToFlowTrack implements ShouldQueue
                 'change_request_id' => (int) $quote->last_change_request_id, 'files' => $manifest,
             ]);
         if (! $response->successful() || $response->json('ok') !== true) {
-            throw new RuntimeException('FlowTracker publication callback returned HTTP '.$response->status().': '.substr($response->body(), 0, 250));
+            throw new RuntimeException('FlowTracker publication callback returned HTTP ' . $response->status().'.');
         }
     }
 
@@ -67,7 +67,7 @@ final class SyncPublishedQuoteToFlowTrack implements ShouldQueue
     {
         Log::error('flowtrack.published_quotation_callback_failed', [
             'quote_id' => $this->quoteId, 'version' => $this->version,
-            'error' => $exception->getMessage(),
+            'exception' => $exception::class,
         ]);
     }
 }

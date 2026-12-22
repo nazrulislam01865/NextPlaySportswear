@@ -19,11 +19,11 @@
                 </a>
             </div>
 
-            <div class="np-orders-summary-stats">
-                <x-storefront.account.dashboard-stat icon="order-history" :value="$account['stats']['total_orders']" label="Total Orders" tone="orange" />
-                <x-storefront.account.dashboard-stat icon="truck" :value="$account['stats']['open_orders']" label="Open Orders" tone="blue" />
-                <x-storefront.account.dashboard-stat icon="payment" :value="$account['stats']['awaiting_payment']" label="Awaiting Payment" tone="purple" />
-                <x-storefront.account.dashboard-stat icon="rewards" :value="$account['stats']['reward_balance_display']" label="Rewards Balance" tone="orange" />
+            <div class="np-orders-summary-stats np-account-metric-grid np-account-metric-grid--4">
+                <x-storefront.account.metric-card icon="order-history" :value="$account['stats']['total_orders']" label="Total Orders" tone="orange" />
+                <x-storefront.account.metric-card icon="truck" :value="$account['stats']['open_orders']" label="Open Orders" tone="blue" />
+                <x-storefront.account.metric-card icon="payment" :value="$account['stats']['awaiting_payment']" label="Awaiting Payment" tone="purple" />
+                <x-storefront.account.metric-card icon="rewards" :value="$account['stats']['reward_balance_display']" label="Rewards Balance" tone="orange" />
             </div>
         </section>
 
@@ -34,36 +34,35 @@
                 <input name="q" value="{{ request('q') }}" placeholder="Search order number or product..." autocomplete="off">
             </label>
 
-            <label class="np-orders-filter-bar__select">
-                <span class="sr-only">Order status</span>
-                <select name="status">
+            <div class="np-orders-filter-bar__select">
+                <label for="order-filter-status" class="sr-only">Order status</label>
+                <select id="order-filter-status" name="status">
                     <option value="">All Order Statuses</option>
                     @foreach($orderStatuses as $key => $label)
                         <option value="{{ $key }}" @selected(request('status') === $key)>{{ $label }}</option>
                     @endforeach
                 </select>
-            </label>
+            </div>
 
-            <label class="np-orders-filter-bar__select">
-                <span class="sr-only">Payment status</span>
-                <select name="payment_status">
+            <div class="np-orders-filter-bar__select">
+                <label for="order-filter-payment_status" class="sr-only">Payment status</label>
+                <select id="order-filter-payment_status" name="payment_status">
                     <option value="">All Payment Statuses</option>
                     @foreach($paymentStatuses as $key => $label)
                         <option value="{{ $key }}" @selected(request('payment_status') === $key)>{{ $label }}</option>
                     @endforeach
                 </select>
-            </label>
+            </div>
 
-            <label class="np-orders-filter-bar__select np-orders-filter-bar__select--date">
-                <x-storefront.account.icon name="calendar" :size="18" />
-                <span class="sr-only">Date range</span>
-                <select name="period">
+            <div class="np-orders-filter-bar__select np-orders-filter-bar__select--date">
+                <label for="order-filter-period" class="sr-only">Date range</label>
+                <select id="order-filter-period" name="period">
                     <option value="">Date Range</option>
                     @foreach($periodOptions as $key => $label)
                         <option value="{{ $key }}" @selected(request('period') === (string) $key)>{{ $label }}</option>
                     @endforeach
                 </select>
-            </label>
+            </div>
 
             <input type="hidden" name="sort" value="{{ request('sort', 'recent') }}">
             <button type="submit" class="btn btn-secondary">Filter</button>
@@ -75,14 +74,15 @@
                 @foreach(['q', 'status', 'payment_status', 'period'] as $field)
                     @if(request()->filled($field))<input type="hidden" name="{{ $field }}" value="{{ request($field) }}">@endif
                 @endforeach
-                <label>
-                    <span>Sort by:</span>
-                    <select name="sort" onchange="this.form.submit()">
+                <div class="np-orders-sort-group">
+                    <label for="order-history-sort">Sort by:</label>
+                    <select id="order-history-sort" name="sort" onchange="this.form.submit()">
                         @foreach($sortOptions as $key => $label)
                             <option value="{{ $key }}" @selected(request('sort', 'recent') === $key)>{{ $label }}</option>
                         @endforeach
                     </select>
-                </label>
+                    <noscript><button class="btn" type="submit">Apply sort</button></noscript>
+                </div>
             </form>
         </div>
 

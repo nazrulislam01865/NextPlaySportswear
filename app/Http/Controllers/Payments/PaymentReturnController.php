@@ -14,19 +14,22 @@ final class PaymentReturnController extends Controller
 {
     public function __invoke(Request $request, string $provider, PaymentOrchestrator $payments): RedirectResponse|View
     {
-        $sessionId = trim((string) $request->query('session_id', ''));
+        $sessionId = $request->query('session_id');
+        $customer = $request->user('web');
 
-        if ($sessionId === '') {
+        if (! $customer?->isCustomer() || ! $customer->is_active || ! $customer->hasVerifiedEmail()
+            || ! is_string($sessionId) || trim($sessionId) === '' || strlen($sessionId) > 255) {
             return $this->verificationView($provider, 'Your payment return was received. Provider confirmation is still being verified securely.');
         }
 
         $payment = OrderPayment::query()
             ->with('order')
             ->where('provider', $provider)
-            ->where('provider_session_id', $sessionId)
+            ->where('provider_session_id', trim($sessionId))
+            ->whereHas('order', fn ($orders) => $orders->where('user_id', $customer->getKey()))
             ->first();
 
-        if ($payment?->order && $request->user()?->id === $payment->order->user_id) {
+        if ($payment?->order && $customer->can('view', $payment->order)) {
             // A redirect proves nothing about payment success. For this authenticated
             // customer's own Stripe session, ask Stripe directly; webhooks remain primary.
             if ($provider === 'stripe' && in_array($payment->status, ['pending', 'processing'], true)) {

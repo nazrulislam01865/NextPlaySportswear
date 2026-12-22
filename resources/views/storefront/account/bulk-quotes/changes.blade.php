@@ -1,8 +1,7 @@
 @php($details = (array) $quote->quotation_details)
-<x-storefront.account.page :seo="$seo" title="Request Quotation Changes" subtitle="" :account="$account" :navigation="$navigation" content-only>
+<x-storefront.account.page :seo="$seo" title="Request Quotation Changes" subtitle="Ask NextPlay to revise pricing, product details, delivery or other quotation terms." :account="$account" :navigation="$navigation" :ancestors="['Bulk Quotes' => route('account.bulk-quotes.index'), $quote->reference => route('account.bulk-quotes.show', $quote->reference)]" content-only>
     <div class="np-rq np-rq--changes">
-        <nav class="np-rq-breadcrumb"><a href="{{ route('account.dashboard') }}">My Account</a> › <a href="{{ route('account.bulk-quotes.index') }}">Bulk Quotes</a> › <a href="{{ route('account.bulk-quotes.show', $quote->reference) }}">{{ $quote->reference }}</a> › Request Changes</nav>
-        <header class="np-rq-heading"><div><h1>Request Quotation Changes</h1><p>Ask NextPlay to revise pricing, product details, delivery or other quotation terms.</p></div><x-storefront.account.bulk-quote.status :quote="$quote" /></header>
+        <header class="np-rq-heading"><x-storefront.account.bulk-quote.status :quote="$quote" /></header>
         <div class="np-rq-change-grid">
             <div class="np-rq-column">
                 <section class="np-rq-card"><div class="np-rq-snapshot-heading"><h2>Current NextPlay quotation</h2><span class="np-rq-version">Version {{ $quote->quotation_version }}</span></div>

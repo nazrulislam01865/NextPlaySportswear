@@ -8,11 +8,11 @@
             <div class="site-container">
                 <a href="{{ route('home') }}">Home</a>
                 <span aria-hidden="true">/</span>
-                @if($product['category_slug'])
+                @if(filled($product['category_slug'] ?? null))
                     <a href="{{ route('categories.show', $product['category_slug']) }}">{{ $product['category'] }}</a>
                     <span aria-hidden="true">/</span>
                 @endif
-                @if($product['subcategory_slug'])
+                @if(filled($product['subcategory_slug'] ?? null))
                     <a href="{{ route('categories.show', $product['subcategory_slug']) }}">{{ $product['subcategory'] }}</a>
                     <span aria-hidden="true">/</span>
                 @endif

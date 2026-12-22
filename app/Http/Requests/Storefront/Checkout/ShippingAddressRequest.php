@@ -2,6 +2,7 @@
 
 namespace App\Http\Requests\Storefront\Checkout;
 
+use App\Models\CustomerAddress;
 use Illuminate\Foundation\Http\FormRequest;
 use Illuminate\Validation\Rule;
 
@@ -70,7 +71,7 @@ class ShippingAddressRequest extends FormRequest
             'shipments.*.postal_code' => ['required', 'string', 'max:30', 'regex:/^[A-Za-z0-9\-\s]{3,30}$/'],
             'shipments.*.phone' => ['required', 'string', 'max:40', 'regex:/^[0-9+\-\s().]{7,40}$/'],
             'shipments.*.email' => ['required', 'email:rfc', 'max:255'],
-            'shipments.*.delivery_instruction' => ['nullable', 'string', 'max:800'],
+            'shipments.*.delivery_instruction' => ['nullable', 'string', 'max:'.CustomerAddress::MAX_DELIVERY_NOTE_CHARACTERS],
             'shipments.*.needed_by' => ['nullable', 'date_format:Y-m-d', 'after_or_equal:today'],
             'saved_address_id' => [
                 $usingSaved ? 'required' : 'nullable',
@@ -90,7 +91,7 @@ class ShippingAddressRequest extends FormRequest
             'postal_code' => [$usingSaved ? 'nullable' : 'required', 'string', 'max:30', 'regex:/^[A-Za-z0-9\-\s]{3,30}$/'],
             'phone' => [$usingSaved ? 'nullable' : 'required', 'string', 'max:40', 'regex:/^[0-9+\-\s().]{7,40}$/'],
             'email' => ['nullable', 'email:rfc', 'max:255'],
-            'delivery_instruction' => ['nullable', 'string', 'max:800'],
+            'delivery_instruction' => ['nullable', 'string', 'max:'.CustomerAddress::MAX_DELIVERY_NOTE_CHARACTERS],
             'save_to_account' => ['nullable', 'boolean'],
         ];
     }

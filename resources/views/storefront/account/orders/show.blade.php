@@ -39,6 +39,8 @@
                 </div>
             </section>
 
+            <x-storefront.order.artwork-review-links :proofs="$reviewProofs" />
+
             @if($order->flowtrack_operational_status)
                 <section class="rounded-[28px] border border-slate-200 bg-white p-5 shadow-card md:p-7" aria-label="Production progress">
                     <h3 class="text-lg font-black text-brand-ink">Production progress</h3>

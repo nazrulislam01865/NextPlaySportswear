@@ -45,7 +45,14 @@ $expect(str_contains($rewardsView, "route('products.index')"), 'Shop Now action 
 $expect(str_contains($rewardsView, "route('account.referrals')"), 'Refer-a-friend action is wired to the referral page.');
 $expect(str_contains($rewardsView, "route('terms')"), 'Programme terms action is wired to the existing terms page.');
 
-$expect(str_contains($referralsView, 'title="REFER A FRIEND"'), 'Referral page title matches the approved prototype.');
+$expect(str_contains($referralsView, 'title="Refer a Friend"'), 'Referral page title uses the normal account title case.');
+$expect(! str_contains($referralsView, 'title="REFER A FRIEND"'), 'Referral page title is not rendered in all capitals.');
+foreach (['>Share your link</h2>', '>How it works</h2>', '>Your referrals</h2>', '>Common questions</h2>', '<h2>Refer a Friend is currently paused</h2>'] as $heading) {
+    $expect(str_contains($referralsView, $heading), 'Referral section heading uses normal case: '.strip_tags($heading).'.');
+}
+foreach (['SHARE YOUR LINK', 'HOW IT WORKS', 'YOUR REFERRALS', 'COMMON QUESTIONS', 'CURRENTLY PAUSED'] as $uppercaseHeading) {
+    $expect(! str_contains($referralsView, $uppercaseHeading), 'Referral heading is not all capitals: '.$uppercaseHeading.'.');
+}
 $expect(str_contains($referralsView, 'referralShareActions'), 'Referral share controls use the reusable share behavior.');
 $expect(str_contains($referralsView, 'COPY LINK'), 'Copy-link control is present.');
 $expect(str_contains($referralsView, 'SHARE BY EMAIL'), 'Email share control is present.');

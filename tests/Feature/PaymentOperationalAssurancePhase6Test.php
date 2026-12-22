@@ -72,6 +72,16 @@ class PaymentOperationalAssurancePhase6Test extends TestCase
         $this->assertDatabaseCount('payment_webhook_events', 0);
     }
 
+    public function test_webhook_signature_header_is_bounded_before_queueing(): void
+    {
+        Queue::fake();
+        $this->withHeader('Stripe-Signature', str_repeat('x', 4097))
+            ->postJson(route('webhooks.stripe'), ['id' => 'evt_HeaderFixture123', 'type' => 'refund.created'])
+            ->assertStatus(400);
+        Queue::assertNothingPushed();
+        $this->assertDatabaseCount('payment_webhook_events', 0);
+    }
+
     public function test_repeated_event_id_with_a_different_signed_body_is_rejected(): void
     {
         Queue::fake();

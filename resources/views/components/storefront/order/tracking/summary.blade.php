@@ -1,6 +1,6 @@
 @props([
     'item' => [],
-    'detailsHref' => '#',
+    'detailsHref' => null,
 ])
 
 <aside class="np-track-result-summary" aria-label="Order summary">
@@ -17,15 +17,21 @@
         </div>
         <div class="np-track-summary-copy">
             <h4>{{ $item['title'] ?? 'Custom Product' }}</h4>
-            <p><span>Size:</span> {{ $item['size'] ?? 'To be confirmed' }}</p>
+            @if($detailsHref)
+                <p><span>Size:</span> {{ $item['size'] ?? 'To be confirmed' }}</p>
+                <p><span>Personalisation:</span></p>
+                <p>{{ $item['personalisation'] ?? 'Custom details confirmed with your order.' }}</p>
+            @endif
             <p><span>Quantity:</span> {{ $item['quantity'] ?? 1 }}</p>
-            <p><span>Personalisation:</span></p>
-            <p>{{ $item['personalisation'] ?? 'Custom details confirmed with your order.' }}</p>
         </div>
     </div>
 
     <div class="np-track-summary-link-row">
-        <a href="{{ $detailsHref }}">View order details</a>
+        @if($detailsHref)
+            <a href="{{ $detailsHref }}">View order details</a>
+        @elseif(auth('web')->guest())
+            <a href="{{ route('login') }}">Sign in to view full order details</a>
+        @endif
     </div>
 
     <div class="np-track-summary-help">

@@ -14,6 +14,7 @@
             @if ($step === 1)
                 <h1 id="np-signup-title" class="np-auth-proto__title">Create your account</h1>
                 <p class="np-auth-proto__subtitle">Start by verifying your email address.</p>
+                @error('code')<p class="np-auth-proto__error" role="alert">{{ $message }}</p>@enderror
                 <form method="POST" action="{{ route('register.email.send') }}" class="nps-form np-auth-proto__form" data-auth-inline-validation data-single-submit novalidate>
                     @csrf
                     <div class="np-auth-proto__field">
@@ -61,6 +62,7 @@
             @else
                 <h1 id="np-signup-title" class="np-auth-proto__title">Complete your account</h1>
                 <div class="np-auth-proto__verified"><span aria-hidden="true">✓</span><strong>{{ $verifiedEmail }}</strong><em>Verified</em></div>
+                @error('email')<p class="np-auth-proto__error" role="alert">{{ $message }}</p>@enderror
                 <form method="POST" action="{{ route('register.store') }}" class="nps-form np-auth-proto__form np-auth-proto__complete-form" data-customer-registration novalidate data-single-submit>
                     @csrf
                     <input type="hidden" name="email" value="{{ $verifiedEmail }}">

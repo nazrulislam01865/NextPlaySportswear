@@ -26,8 +26,8 @@ final class PreRegistrationEmailCodeTest extends TestCase
     {
         $this->post(route('register.email.send'), ['email' => $email])
             ->assertRedirect(route('register'));
-        $sent = Mail::assertSent(TransactionalEmail::class, 1);
-        $message = $sent->first()->emailMessage;
+        Mail::assertSent(TransactionalEmail::class, 1);
+        $message = Mail::sent(TransactionalEmail::class)->first()->emailMessage;
         $this->assertSame('customer.pre-registration-code', $message->key);
         $code = (string) $message->details['Verification Code'];
         $this->assertMatchesRegularExpression('/^\d{6}$/', $code);
@@ -84,6 +84,33 @@ final class PreRegistrationEmailCodeTest extends TestCase
         $this->assertDatabaseMissing('users', ['email' => 'test@example.com']);
     }
 
+    public function test_existing_account_guidance_requires_verifying_the_requested_email(): void
+    {
+        $email = 'existing-signup@example.test';
+        $existing = User::factory()->create(['email' => $email, 'role' => 'customer']);
+        $form = [
+            'name' => 'Existing Customer', 'email' => $email,
+            'password' => 'Password123!', 'password_confirmation' => 'Password123!',
+            'terms' => '1',
+        ];
+
+        $this->post(route('register.store'), $form)->assertSessionHasErrors([
+            'email' => 'Verify your email address before creating your account.',
+        ]);
+
+        $code = $this->start($email);
+        $this->get(route('register'))->assertOk()
+            ->assertSee('Verify your email')
+            ->assertDontSee('A customer account already exists');
+
+        $this->post(route('register.email.verify'), ['code' => $code])->assertRedirect(route('register'));
+        $this->from(route('register'))->followingRedirects()->post(route('register.store'), $form)
+            ->assertOk()->assertSee('A customer account already exists with this email address. Please sign in or reset your password.');
+        $this->assertSame(1, User::query()->where('email', $email)->count());
+        $this->assertSame($existing->id, User::query()->where('email', $email)->value('id'));
+        $this->assertGuest('web');
+    }
+
     public function test_correct_code_unlocks_account_and_registration_redirects_to_dashboard(): void
     {
         $code = $this->start('verified@example.com');
@@ -104,6 +131,7 @@ final class PreRegistrationEmailCodeTest extends TestCase
     {
         $this->start('wrong@example.com');
         $this->post(route('register.email.verify'), ['code' => '000000'])->assertSessionHasErrors('code');
+        $this->assertNull(session()->getOldInput('code'));
         $this->get(route('register'))->assertSee('Verify your email');
         $this->post(route('register.store'), [
             'name' => 'Wrong Customer', 'email' => 'wrong@example.com',

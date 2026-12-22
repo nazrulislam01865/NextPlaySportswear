@@ -11,6 +11,8 @@ use App\Payments\DTO\GatewayRefundResult;
 use App\Payments\DTO\GatewayWebhook;
 use App\Payments\Exceptions\PaymentGatewayException;
 use App\Payments\Money;
+use App\Payments\StripeIdentity;
+use Illuminate\Support\Facades\Log;
 use Stripe\StripeClient;
 use Stripe\Webhook;
 use Throwable;
@@ -25,8 +27,9 @@ final class StripeGateway implements PaymentGateway
     public function configured(): bool
     {
         return (bool) config('payments.gateways.stripe.enabled')
-            && filled(config('payments.gateways.stripe.secret_key'))
-            && filled(config('payments.gateways.stripe.webhook_secret'))
+            && StripeIdentity::apiMode() !== null
+            && StripeIdentity::hasSigningSecret()
+            && StripeIdentity::validCheckoutHost(config('payments.gateways.stripe.checkout_host', 'checkout.stripe.com'))
             && class_exists(StripeClient::class)
             && class_exists(Webhook::class);
     }
@@ -87,6 +90,11 @@ final class StripeGateway implements PaymentGateway
                 'idempotency_key' => $payment->idempotency_key,
             ]);
 
+            $this->assertHostedSession($session, $order, $payment);
+            if (! StripeIdentity::validCheckoutUrl($session->url)) {
+                throw new PaymentGatewayException('Stripe returned an unexpected checkout destination.');
+            }
+
             return new GatewayRedirect(
                 url: $session->url,
                 providerReference: $session->id,
@@ -97,8 +105,9 @@ final class StripeGateway implements PaymentGateway
                 ],
             );
         } catch (Throwable $exception) {
-            report($exception);
-            throw new PaymentGatewayException('Stripe could not start the secure checkout session. Please try again.', previous: $exception);
+            // Stripe exceptions can contain request or response bodies, including PII.
+            Log::warning('Stripe Checkout session could not be started.', ['payment_id' => $payment->id, 'type' => class_basename($exception)]);
+            throw new PaymentGatewayException('Stripe could not start the secure checkout session. Please try again.');
         }
     }
 
@@ -106,8 +115,8 @@ final class StripeGateway implements PaymentGateway
     {
         $this->assertConfigured();
 
-        if ($signature === '') {
-            throw new PaymentGatewayException('Stripe webhook signature is missing.');
+        if ($signature === '' || strlen($signature) > 4096) {
+            throw new PaymentGatewayException('Stripe webhook signature is missing or invalid.');
         }
 
         try {
@@ -117,16 +126,11 @@ final class StripeGateway implements PaymentGateway
                 (string) config('payments.gateways.stripe.webhook_secret'),
             );
 
-            $key = (string) config('payments.gateways.stripe.secret_key');
-            $isLiveKey = str_starts_with($key, 'sk_live_') || str_starts_with($key, 'rk_live_');
-            $isTestKey = str_starts_with($key, 'sk_test_') || str_starts_with($key, 'rk_test_');
-            if ((! $isLiveKey && ! $isTestKey) || (bool) $event->livemode !== $isLiveKey) {
-                // Invalid/ambiguous API key provenance must never bypass mode matching.
+            if (! StripeIdentity::matchesMode($event->livemode ?? null)) {
                 throw new PaymentGatewayException('Stripe webhook mode does not match the configured API key.');
             }
-            if (filled($event->account ?? null)) {
-                // Connected-account events cannot be linked to this single-account store.
-                throw new PaymentGatewayException('Connected-account events are not supported.');
+            if (filled($event->account ?? null) || filled($event->context ?? null)) {
+                throw new PaymentGatewayException('Connected-account and organization-context events are not supported.');
             }
 
             return new GatewayWebhook(
@@ -134,8 +138,8 @@ final class StripeGateway implements PaymentGateway
                 type: (string) $event->type,
                 payload: $event->toArray(),
             );
-        } catch (Throwable $exception) {
-            throw new PaymentGatewayException('Stripe webhook signature verification failed.', previous: $exception);
+        } catch (Throwable) {
+            throw new PaymentGatewayException('Stripe webhook signature verification failed.');
         }
     }
 
@@ -143,24 +147,17 @@ final class StripeGateway implements PaymentGateway
     {
         $this->assertConfigured();
 
-        if (! filled($payment->provider_session_id)) {
+        if (! StripeIdentity::validSessionId($payment->provider_session_id)) {
             throw new PaymentGatewayException('Stripe payment has no Checkout Session reference.');
         }
 
         try {
             $session = $this->client()->checkout->sessions->retrieve((string) $payment->provider_session_id, []);
-            // Checkout is the authority for a hosted session. A mismatched
-            // returned object must not be allowed to confirm another order.
-            $metadata = $session->metadata?->toArray() ?? [];
-            if ((string) ($metadata['payment_id'] ?? '') !== (string) $payment->id
-                || (string) ($metadata['order_id'] ?? '') !== (string) $payment->order_id
-                || (string) ($session->client_reference_id ?? '') !== (string) $payment->order->order_number) {
-                throw new PaymentGatewayException('Stripe Session does not belong to the expected order and payment.');
+            $order = $payment->order;
+            if (! $order instanceof Order || $session->id !== $payment->provider_session_id) {
+                throw new PaymentGatewayException('Stripe Session does not match the stored payment reference.');
             }
-            if ($payment->order_payment_installment_id &&
-                (string) ($metadata['installment_id'] ?? '') !== (string) $payment->order_payment_installment_id) {
-                throw new PaymentGatewayException('Stripe Session installment reference mismatch.');
-            }
+            $this->assertHostedSession($session, $order, $payment);
             if ($payment->provider_payment_id && is_string($session->payment_intent)
                 && $payment->provider_payment_id !== $session->payment_intent) {
                 throw new PaymentGatewayException('Stripe Session PaymentIntent reference mismatch.');
@@ -178,11 +175,27 @@ final class StripeGateway implements PaymentGateway
                 providerPaymentId: is_string($session->payment_intent) ? $session->payment_intent : null,
                 amountMinor: isset($session->amount_total) ? (int) $session->amount_total : null,
                 currency: isset($session->currency) ? strtoupper((string) $session->currency) : null,
-                metadata: $metadata,
             );
         } catch (Throwable $exception) {
-            report($exception);
-            throw new PaymentGatewayException('Stripe payment status could not be reconciled.', previous: $exception);
+            Log::warning('Stripe Checkout session could not be reconciled.', ['payment_id' => $payment->id, 'type' => class_basename($exception)]);
+            throw new PaymentGatewayException('Stripe payment status could not be reconciled.');
+        }
+    }
+
+    private function assertHostedSession(\Stripe\Checkout\Session $session, Order $order, OrderPayment $payment): void
+    {
+        $metadata = $session->metadata?->toArray() ?? [];
+        if (! StripeIdentity::validSessionId($session->id)
+            || ! StripeIdentity::matchesMode($session->livemode ?? null)
+            || $session->mode !== 'payment'
+            || (string) ($metadata['payment_id'] ?? '') !== (string) $payment->id
+            || (string) ($metadata['order_id'] ?? '') !== (string) $payment->order_id
+            || (string) ($session->client_reference_id ?? '') !== (string) $order->order_number
+            || (string) ($metadata['installment_id'] ?? '') !== (string) $payment->order_payment_installment_id
+            || ! is_int($session->amount_total)
+            || $session->amount_total !== Money::toMinor((string) $payment->amount, (string) $payment->currency)
+            || ! is_string($session->currency) || strtoupper($session->currency) !== strtoupper((string) $payment->currency)) {
+            throw new PaymentGatewayException('Stripe Session does not match the payment mode, order, or amount.');
         }
     }
 

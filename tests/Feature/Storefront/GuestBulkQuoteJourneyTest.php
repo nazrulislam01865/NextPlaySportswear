@@ -100,6 +100,32 @@ class GuestBulkQuoteJourneyTest extends TestCase
         $this->get(route('quote.guest.file', [$quote->reference, $file]))->assertOk();
     }
 
+    public function test_quote_inline_display_uses_actual_private_file_type_and_preserves_session_ownership(): void
+    {
+        $quote = $this->publishedQuote();
+        $file = $quote->quoteFiles()->create([
+            'version' => 1, 'category' => 'quotation', 'path' => 'bulk-quotes/test/pricing.pdf',
+            'original_name' => 'pricing.pdf', 'mime_type' => 'application/pdf', 'size' => 33,
+        ]);
+        $preview = route('quote.guest.file', [$quote->reference, $file, 'view' => 1]);
+        Storage::disk('local')->put($file->path, "%PDF-1.4\nSynthetic fixture\n%%EOF");
+        $this->get($preview)->assertNotFound();
+        $this->post(route('quote.guest.lookup'), ['reference' => $quote->reference, 'email' => $quote->email]);
+        $this->get($preview)->assertOk()->assertHeader('Content-Type', 'application/pdf')
+            ->assertHeader('Content-Disposition', 'inline; filename="pricing.pdf"');
+        Storage::disk('local')->put($file->path, 'Sample non-previewable document');
+        $this->get($preview)->assertOk()->assertHeader('Content-Type', 'application/octet-stream')
+            ->assertDownload('pricing.pdf');
+
+        $owner = User::factory()->create(['role' => 'customer', 'is_active' => true]);
+        $other = User::factory()->create(['role' => 'customer', 'is_active' => true]);
+        $quote->forceFill(['user_id' => $owner->id])->save();
+        $this->get($preview)->assertNotFound();
+        $account = route('account.bulk-quotes.file', [$quote->reference, $file, 'view' => 1]);
+        $this->actingAs($other, 'web')->withSession([\App\Http\Middleware\EnforceCustomerSessionVersion::SESSION_KEY => (int) $other->auth_session_version])->get($account)->assertNotFound();
+        $this->actingAs($owner, 'web')->withSession([\App\Http\Middleware\EnforceCustomerSessionVersion::SESSION_KEY => (int) $owner->auth_session_version])->get($account)->assertOk()->assertDownload('pricing.pdf');
+    }
+
     public function test_guest_can_request_changes_and_admin_can_reply(): void
     {
         $admin = User::factory()->create(['role' => 'admin', 'is_active' => true]);

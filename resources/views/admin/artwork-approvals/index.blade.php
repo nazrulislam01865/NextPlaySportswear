@@ -28,6 +28,23 @@
         </div>
     </x-admin.filter-bar>
 
+    @if($canManageOrders)
+        <section class="mb-5 rounded-2xl border border-slate-200 bg-white p-5 shadow-card" aria-labelledby="artwork-send-heading">
+            <h2 id="artwork-send-heading" class="text-base font-semibold text-brand-ink">Send artwork for client review</h2>
+            <p class="mt-1 text-sm text-slate-600">Choose an order with an item awaiting its first proof. Upload a proof for that item to send it to the customer's private review page.</p>
+            @if($awaitingFirstProof->isNotEmpty())
+                <ul class="mt-3 flex flex-wrap gap-2">
+                    @foreach($awaitingFirstProof as $candidate)
+                        <li><a class="btn btn-white" href="{{ route('admin.orders.show', $candidate) }}#order-artwork-proofs">{{ $candidate->order_number }} · Add proof</a></li>
+                    @endforeach
+                </ul>
+            @else
+                <p class="mt-3 text-sm text-slate-500">No matching orders are awaiting a first proof.</p>
+            @endif
+            <a class="mt-3 inline-block text-sm font-semibold text-brand-red underline" href="{{ route('admin.orders.index') }}">Find another order</a>
+        </section>
+    @endif
+
     <section class="overflow-hidden rounded-2xl border border-slate-200 bg-white shadow-card" aria-label="Customer artwork proofs">
         <div class="overflow-x-auto">
             <table class="w-full min-w-[760px] text-left text-sm">

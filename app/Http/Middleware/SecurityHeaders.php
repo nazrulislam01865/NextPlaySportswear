@@ -2,6 +2,7 @@
 
 namespace App\Http\Middleware;
 
+use App\Payments\StripeIdentity;
 use Closure;
 use Illuminate\Http\Request;
 use Symfony\Component\HttpFoundation\Response;
@@ -17,10 +18,34 @@ class SecurityHeaders
         $response = $next($request);
 
         $headers = $response->headers;
+        $private = $request->is(
+            'account', 'account/*', 'admin', 'admin/*',
+            'cart', 'cart/*', 'wishlist', 'wishlist/*', 'checkout', 'checkout/*',
+            'track-order', 'orders/*', 'order-details', 'order-confirmation',
+            'invoice-download', 'invoice/*', 'payment/*', 'payments/*',
+            'bulk-quote/track', 'bulk-quote/track/*',
+            'login', 'logout', 'register', 'register/*', 'forgot-password',
+            'reset-password', 'reset-password/*', 'email/verify', 'email/verify/*',
+            'email/verified', 'email/verification-notification', 'api/integrations/*',
+        );
+
+        // Nominally public Blade pages still include a session-dependent
+        // header, cart and form tokens. Do not share their HTML between
+        // browsers. Keep public asset and sitemap caching/indexing unchanged.
+        $sessionHtml = $request->hasSession()
+            && str_starts_with(strtolower((string) $headers->get('Content-Type')), 'text/html');
+
+        if ($private || $sessionHtml) {
+            $headers->set('Cache-Control', 'private, no-store, max-age=0');
+        }
+
+        if ($private) {
+            $headers->set('X-Robots-Tag', 'noindex, nofollow');
+        }
 
         $headers->set('X-Content-Type-Options', 'nosniff');
         $headers->set('X-Frame-Options', 'DENY');
-        $headers->set('Referrer-Policy', $request->is('bulk-quote/track', 'bulk-quote/track/*') ? 'no-referrer' : 'strict-origin-when-cross-origin');
+        $headers->set('Referrer-Policy', $private ? 'no-referrer' : 'strict-origin-when-cross-origin');
         $headers->set('Permissions-Policy', 'camera=(), microphone=(), geolocation=(), browsing-topics=(), payment=(self)');
         $headers->set('X-Permitted-Cross-Domain-Policies', 'none');
         $headers->set('X-Download-Options', 'noopen');
@@ -34,16 +59,21 @@ class SecurityHeaders
                 && filled(config('services.recaptcha.site_key'))
                 && filled(config('services.recaptcha.secret_key'));
 
+            // Match the hosted redirect validator, including an explicitly
+            // configured Stripe custom domain. Never interpolate an invalid host.
+            $checkoutHost = config('payments.gateways.stripe.checkout_host', 'checkout.stripe.com');
+            $checkoutFormOrigin = $request->isMethod('GET') && $request->routeIs(
+                'checkout.review',
+                'checkout.payment-method',
+                'account.orders.pay',
+            ) && StripeIdentity::validCheckoutHost($checkoutHost)
+                ? ' https://'.strtolower($checkoutHost)
+                : '';
+
             $policy = [
                 "default-src 'self'",
                 "base-uri 'self'",
-                // Stripe-hosted Checkout requires the browser to follow the final
-                // POST redirect from these customer payment forms.
-                "form-action 'self'".($request->isMethod('GET') && $request->routeIs(
-                    'checkout.review',
-                    'checkout.payment-method',
-                    'account.orders.pay'
-                ) ? ' https://checkout.stripe.com' : ''),
+                "form-action 'self'".$checkoutFormOrigin,
                 "frame-ancestors 'none'",
                 "object-src 'none'",
                 "script-src 'self' 'unsafe-inline' 'unsafe-eval'".($recaptchaPage ? ' https://www.google.com https://www.gstatic.com' : ''),

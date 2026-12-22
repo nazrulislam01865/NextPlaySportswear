@@ -35,6 +35,26 @@ class OrderManagementTest extends TestCase
             ->assertForbidden();
     }
 
+    public function test_customer_can_follow_view_details_from_order_dashboard_and_history(): void
+    {
+        $owner = $this->customer();
+        $order = $this->orderFor($owner, ['status' => 'design_review', 'payment_status' => 'paid']);
+        $unrelated = $this->orderFor($this->customer());
+        $this->actingAsCurrentCustomer($owner);
+
+        foreach (['account.orders.dashboard', 'account.orders.index'] as $listing) {
+            $response = $this->get(route($listing))->assertOk()->assertDontSee($unrelated->order_number);
+            $html = new \DOMDocument();
+            $html->loadHTML($response->getContent(), LIBXML_NOERROR | LIBXML_NOWARNING | LIBXML_NONET);
+            $links = collect(iterator_to_array($html->getElementsByTagName('a')))
+                ->filter(fn ($link) => strtolower(trim($link->textContent)) === 'view details');
+            $this->assertCount(1, $links, $listing);
+            $url = $links->first()->getAttribute('href');
+            $this->assertSame(route('account.orders.show', $order), $url, $listing);
+            $this->get($url)->assertOk()->assertSee($order->order_number)->assertSee('Custom Team Jersey');
+        }
+    }
+
     public function test_invoice_download_requires_customer_ownership_and_a_valid_signature(): void
     {
         $owner = $this->customer();
@@ -83,7 +103,7 @@ class OrderManagementTest extends TestCase
         ]);
         $item = $order->items()->firstOrFail();
         $artworkPath = 'customer-artwork/testing/team-logo.png';
-        Storage::disk('local')->put($artworkPath, 'fake-png-content');
+        Storage::disk('local')->put($artworkPath, base64_decode('iVBORw0KGgoAAAANSUhEUgAAAAIAAAACCAIAAAD91JpzAAAAFklEQVR4nGM0CbnIwMDAxMDAwMDAAAAPuQFdIFoMVQAAAABJRU5ErkJggg=='));
 
         $item->update([
             'customization' => [
@@ -142,6 +162,10 @@ class OrderManagementTest extends TestCase
             ->assertOk()
             ->assertHeader('content-type', 'image/png')
             ->assertHeader('content-disposition', 'inline; filename="team-logo.png"');
+        Storage::disk('local')->put($artworkPath, 'Plain text sample');
+        $this->get(route('admin.orders.artwork.show', [$order, $item, 0]))
+            ->assertOk()->assertDownload('team-logo.png')->assertHeader('content-type', 'application/octet-stream');
+
     }
 
     public function test_order_customisation_is_visible_and_attachments_are_private(): void

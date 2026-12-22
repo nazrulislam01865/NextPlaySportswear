@@ -1,0 +1,42 @@
+/* Account-only shells and form controls. Bulk Quote and account selects share
+   the same option menu, keyboard handling, tokens and native form value. */
+.storefront-clean-ui [data-account-controls] .np-account-prototype-sidebar { border-radius:0; }
+.np-account-trail { display:flex; align-items:center; flex-wrap:wrap; gap:.5rem; margin:0 0 1rem; color:var(--nps-muted); font:500 var(--nps-small)/1.5 var(--nps-font); }
+.np-account-trail a { color:var(--nps-navy); text-decoration:underline; text-underline-offset:.18em; }
+.np-account-trail [aria-current] { color:var(--nps-text); }
+.storefront-clean-ui .np-account-typography[data-account-controls] .np-account-team-help {
+    /* Keep the warm brand panel, dark enough for white body-sized text. */
+    background-image:linear-gradient(145deg,rgba(149,53,23,.98),rgba(165,58,24,.98)),url('/images/storefront/home/hero-slide-real-team-gear.webp');
+}
+.storefront-clean-ui .np-account-typography[data-account-controls] .np-account-prototype-content .np-account-team-help > :is(h2,p) {
+    color:var(--nps-inverse,#fff) !important;
+}
+[data-account-controls] .bulk-quote-select-selection { display:flex; min-width:0; }
+[data-account-controls] .bulk-quote-select-trigger {
+    min-height:var(--nps-control,48px); padding:10px 12px; border:1px solid var(--nps-border);
+    border-radius:8px; background:var(--nps-surface,#fff); font:400 var(--nps-body)/1.5 var(--nps-font);
+}
+[data-account-controls] .bulk-quote-select-option { font:400 var(--nps-body)/1.5 var(--nps-font); }
+[data-account-controls] .bulk-quote-select-ui > .bulk-quote-select-menu { right:0; left:auto; width:100%; }
+[data-account-controls] .bulk-quote-select-list { overflow-x:hidden; }
+[data-account-controls] .bulk-quote-select-option { overflow-wrap:anywhere; }
+.storefront-clean-ui [data-account-controls] .np-orders-filter-bar__select { display:block; padding:0; border:0; }
+.storefront-clean-ui [data-account-controls] .np-orders-filter-bar__search {
+    min-height:var(--nps-control,48px); border:1px solid var(--nps-border); border-radius:8px; display:flex;
+    flex-direction:row; align-items:center; gap:8px; padding:0 12px;
+}
+.storefront-clean-ui [data-account-controls] .np-orders-filter-bar__search:focus-within {
+    outline:2px solid var(--np-color-focus,#315d90); outline-offset:1px;
+}
+.storefront-clean-ui [data-account-controls] .np-orders-filter-bar__search > svg { flex:none; }
+.storefront-clean-ui [data-account-controls] .np-orders-filter-bar__search input[name=q] {
+    flex:1; min-width:0; min-height:0 !important; border:0 !important; padding:0 !important;
+    background:transparent; box-shadow:none !important; outline:0 !important;
+}
+.storefront-clean-ui [data-account-controls] .np-orders-sort-group {
+    display:flex; align-items:center; flex-wrap:nowrap; max-width:100%; gap:.5rem;
+}
+.storefront-clean-ui [data-account-controls] .np-orders-sort-group label { white-space:nowrap; flex:none; margin:0; }
+[data-account-controls] .np-orders-sort-form { max-width:100%; }
+[data-account-controls] .np-orders-sort-group .bulk-quote-select-ui { width:auto; min-width:min(9rem,50vw); flex:1; }
+[data-account-controls] .np-rq-heading:has(> :only-child) { justify-content:flex-end; }

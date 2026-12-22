@@ -19,11 +19,18 @@ final class StripeWebhookController extends Controller
     public function __invoke(Request $request, PaymentGatewayManager $gateways): JsonResponse
     {
         $payload = $request->getContent();
-        $signature = (string) $request->header('Stripe-Signature', '');
+        $signatures = $request->headers->all('stripe-signature');
 
-        // Keep oversized/untrusted payloads out of memory, storage and logs.
+        // Bound processing and never store or log rejected payloads.
         if (strlen($payload) > max(1024, (int) config('payments.webhooks.max_payload_bytes', 262144))) {
             return response()->json(['received' => false], 413);
+        }
+
+        $signature = $signatures[0] ?? null;
+        if (count($signatures) !== 1 || ! is_string($signature) || trim($signature) === ''
+            || strlen($signature) > 4096 || preg_match('/[\r\n\x00]/', $signature)
+            || ! $request->isJson()) {
+            return response()->json(['received' => false], 400);
         }
 
         try {
@@ -36,7 +43,8 @@ final class StripeWebhookController extends Controller
 
         if (! preg_match('/^evt_[a-zA-Z0-9_]{3,180}$/D', $event->providerEventId)
             || ! preg_match('/^[a-z_.]{3,100}$/D', $event->type)
-            || filled($event->payload['account'] ?? null)) {
+            || filled($event->payload['account'] ?? null)
+            || filled($event->payload['context'] ?? null)) {
             Log::warning('Payment webhook identity or account rejected.');
             return response()->json(['received' => false], 400);
         }

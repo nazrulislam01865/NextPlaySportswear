@@ -9,7 +9,7 @@
                 </div>
                 <div class="flex flex-col gap-2 sm:flex-row">
                     <button type="button" onclick="window.print()" class="btn btn-primary">Print / Save PDF</button>
-                    <a href="{{ route('orders.details.legacy') }}" class="btn btn-outline">Back to Order</a>
+                    <a href="{{ route('orders.details', ['orderNumber' => $order['order_number']]) }}" class="btn btn-outline">Back to Order</a>
                 </div>
             </div>
 

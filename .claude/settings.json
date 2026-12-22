@@ -1,0 +1,55 @@
+{
+  "$schema": "https://json.schemastore.org/claude-code-settings.json",
+  "permissions": {
+    "deny": [
+      "Read(./.env)",
+      "Read(./.env.*)",
+      "Edit(./.env)",
+      "Edit(./.env.*)",
+      "Write(./.env)",
+      "Write(./.env.*)",
+      "Read(./**/*.sql)",
+      "Read(./**/*.dump)",
+      "Read(./bootstrap/cache/config.php)",
+      "Read(./storage/app/private/**)",
+      "Read(./storage/logs/**)",
+      "Edit(./.claude/settings.json)",
+      "Edit(./.claude/hooks/**)",
+      "Write(./.claude/settings.json)",
+      "Write(./.claude/hooks/**)",
+      "Bash(php artisan migrate*)",
+      "Bash(php artisan db:*)",
+      "Bash(php artisan schema:drop*)",
+      "Bash(php artisan config:show*)",
+      "Bash(php artisan config:clear*)",
+      "Bash(php artisan optimize:clear*)",
+      "Bash(php artisan tinker*)",
+      "Bash(php artisan test*)",
+      "Bash(composer test*)",
+      "Bash(composer setup*)",
+      "Bash(composer run test*)",
+      "Bash(composer run setup*)",
+      "Bash(mysql *)",
+      "Bash(mariadb *)",
+      "Bash(psql *)",
+      "Bash(sqlite3 *)",
+      "Bash(redis-cli *)",
+      "Bash(chmod *)",
+      "Bash(chflags *)",
+      "Bash(sudo *)"
+    ]
+  },
+  "hooks": {
+    "PreToolUse": [
+      {
+        "matcher": "Bash|Read|Edit|MultiEdit|Write|NotebookEdit|Grep|Glob",
+        "hooks": [
+          {
+            "type": "command",
+            "command": "python3 \"$CLAUDE_PROJECT_DIR/.claude/hooks/security_guard.py\""
+          }
+        ]
+      }
+    ]
+  }
+}

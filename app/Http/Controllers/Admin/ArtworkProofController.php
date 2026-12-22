@@ -51,11 +51,27 @@ class ArtworkProofController extends Controller
             });
         }
 
+        $canManageOrders = (bool) $request->user('admin')?->canManageOrders();
+        // An item without a first proof cannot appear in the review queue yet.
+        $awaitingFirstProof = $canManageOrders ? Order::query()
+            ->select(['id', 'order_number'])
+            ->whereNotNull('user_id')->whereNull('flowtrack_job_id')
+            ->whereNotIn('status', ['cancelled', 'completed', 'shipped', 'delivered', 'refunded'])
+            ->whereHas('items', fn ($items) => $items->whereDoesntHave('artworkProofs'))
+            ->when($search !== '', fn ($orders) => $orders->where(function ($match) use ($search) {
+                $match->where('order_number', 'like', '%'.$search.'%')
+                    ->orWhere('customer_name', 'like', '%'.$search.'%')
+                    ->orWhere('customer_email', 'like', '%'.$search.'%')
+                    ->orWhereHas('items', fn ($items) => $items->where('product_name', 'like', '%'.$search.'%'));
+            }))
+            ->latest('id')->limit(8)->get() : collect();
+
         return view('admin.artwork-approvals.index', [
             'proofs' => $query->orderByDesc('artwork_proofs.created_at')
                 ->orderByDesc('artwork_proofs.id')
                 ->paginate($this->adminPerPage(20))->withQueryString(),
-            'canManageOrders' => (bool) $request->user('admin')?->canManageOrders(),
+            'canManageOrders' => $canManageOrders,
+            'awaitingFirstProof' => $awaitingFirstProof,
         ]);
     }
 

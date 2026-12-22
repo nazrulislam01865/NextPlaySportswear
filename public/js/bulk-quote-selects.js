@@ -1,8 +1,9 @@
 /* Bulk quote selects: accessible, searchable menus. Existing native selects remain the form values. */
 (() => {
     'use strict';
-    const form = document.getElementById('bulk-quote-request-form');
+    const form = document.getElementById('bulk-quote-request-form') || document.querySelector('[data-account-controls]');
     if (!form) return;
+    const account = form.hasAttribute('data-account-controls');
     let active = null;
 
     const close = (instance, restoreFocus = false) => {
@@ -47,7 +48,13 @@
         trigger.className = 'bulk-quote-select-trigger';
         trigger.setAttribute('aria-haspopup', 'listbox');
         trigger.setAttribute('aria-expanded', 'false');
-        const label = select.closest('.bulk-quote-field, [data-address-geography], .npq-catalog-option')?.querySelector('label')?.textContent?.trim()
+        const fieldLabel = () => {
+            if (select.hasAttribute('aria-label')) return select.getAttribute('aria-label');
+            const label = select.labels?.[0]?.cloneNode(true);
+            label?.querySelectorAll('select,.bulk-quote-select-ui').forEach(el => el.remove());
+            return label?.textContent.trim();
+        };
+        const label = (account && fieldLabel()) || select.closest('.bulk-quote-field, [data-address-geography], .npq-catalog-option')?.querySelector('label')?.textContent?.trim()
             || select.getAttribute('aria-label') || 'Choose an option';
         trigger.setAttribute('aria-label', label);
         const selectedText = document.createElement('span');
@@ -67,8 +74,8 @@
         list.className = 'bulk-quote-select-list';
         list.setAttribute('role', 'listbox');
         list.setAttribute('aria-label', label);
-        const choices = [...select.options].filter(option => !option.disabled && !option.hidden);
-        const hasSearch = choices.length > 8;
+        const choices = () => [...select.options].filter(option => !option.disabled && !option.hidden);
+        const hasSearch = choices().length > 8 || (account && select.matches('[data-geo-region-select]'));
         let filter = null;
         if (hasSearch) {
             filter = document.createElement('input');
@@ -88,6 +95,11 @@
 
         function sync() {
             const option = select.selectedOptions[0];
+            if (account) {
+                wrapper.hidden = select.hidden;
+                trigger.disabled = select.disabled;
+                trigger.setAttribute('aria-label', fieldLabel() || label);
+            }
             selectedText.textContent = option?.textContent?.trim() || 'Select an option';
             selectedWrap.querySelectorAll('.bulk-quote-shipping-option-icon, .bulk-quote-select-color-dot').forEach(node => node.remove());
             if (visual) { const icon = optionIcon(option); if (icon) selectedWrap.prepend(icon); }
@@ -100,7 +112,7 @@
         function build(query = '') {
             const term = query.trim().toLocaleLowerCase();
             list.replaceChildren();
-            const matching = choices.filter(option => `${option.textContent} ${option.dataset.countryName || ''}`.toLocaleLowerCase().includes(term));
+            const matching = choices().filter(option => `${option.textContent} ${option.dataset.countryName || ''}`.toLocaleLowerCase().includes(term));
             if (!matching.length) {
                 const empty = document.createElement('p');
                 empty.className = 'bulk-quote-select-empty';
@@ -130,6 +142,17 @@
                 list.append(item);
             });
         }
+        // Measuring the option list separately reserves space for a search field.
+        function position() {
+            const r = trigger.getBoundingClientRect();
+            const below = Math.max(0, innerHeight - r.bottom - 12), above = Math.max(0, r.top - 12);
+            const extras = (filter?.offsetHeight || 0) + (filter ? 22 : 15);
+            const desired = Math.min(220, list.scrollHeight) + extras;
+            const up = desired > below && above > below;
+            wrapper.classList.toggle('opens-up', up);
+            wrapper.style.setProperty('--menu-room', Math.max(1, Math.min(220, (up ? above : below) - extras)) + 'px');
+        }
+        instance.position = position;
         function open() {
             if (active && active !== instance) close(active);
             build();
@@ -138,6 +161,7 @@
             trigger.setAttribute('aria-expanded', 'true');
             wrapper.classList.add('is-open');
             active = instance;
+            if (account) position();
             if (filter) filter.focus();
             else (list.querySelector('[aria-selected="true"]') || list.querySelector('button'))?.focus();
         }
@@ -169,12 +193,35 @@
             }
         });
         select.addEventListener('change', sync);
+        if (account) {
+            // If constraint validation stops submission, focus the visible control.
+            select.addEventListener('invalid', event => { event.preventDefault(); trigger.setAttribute('aria-invalid','true'); trigger.focus(); });
+            // Geography can switch between a native text field and a fetched list
+            // after first paint. Keep the real field as the only submitted value.
+            if (select.matches('[data-geo-region-select]')) new MutationObserver(() => {
+                if (active === instance) close(instance);
+                sync();
+            }).observe(select,{attributes:true,childList:true,attributeFilter:['hidden','disabled','aria-label']});
+        }
         const associatedLabel = select.id ? [...form.querySelectorAll('label')].find(label => label.htmlFor === select.id) : null;
         associatedLabel?.addEventListener('click', event => { event.preventDefault(); if (menu.hidden) open(); else close(instance); });
         sync();
     };
 
-    form.querySelectorAll('select:not([hidden]):not([disabled])').forEach(enhance);
+    form.querySelectorAll('select:not([hidden]):not([disabled]):not([multiple])').forEach(enhance);
+    if (account) {
+        form.querySelectorAll('[data-geo-region-select]').forEach(select => {
+            if (select.classList.contains('bulk-quote-select-native-hidden')) return;
+            const observer = new MutationObserver(() => {
+                if (select.hidden || select.disabled) return;
+                observer.disconnect();
+                enhance(select);
+            });
+            observer.observe(select,{attributes:true,attributeFilter:['hidden','disabled']});
+        });
+        addEventListener('resize', () => active?.position(), {passive:true});
+        document.addEventListener('scroll', () => active?.position(), {capture:true,passive:true});
+    }
     // Product option images are supplied by the existing catalogue details endpoint.
     // All single-select catalogue options share one dropdown, with optional master images / swatches.
     const dynamicOptions = document.getElementById('npq-catalog-options');

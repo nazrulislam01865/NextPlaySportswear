@@ -55,7 +55,7 @@
         <section class="np-track-main">
             <div class="site-container">
                 <div class="np-track-lookup-wrap">
-                    <x-storefront.order.tracking.lookup-card :order="$order ?? []" />
+                    <x-storefront.order.tracking.lookup-card :order="$reviewOwner ? ($order ?? []) : []" />
                 </div>
 
                 @if ($hasTrackingResult)
@@ -85,7 +85,9 @@
                         :item="$summaryItem"
                         :tracking="$tracking"
                         :order="$order"
-                        :details-href="route('orders.details', ['orderNumber' => $displayOrderNumber])"
+                        :review-proofs="$reviewProofs"
+                        :review-owner="$reviewOwner"
+                        :details-href="$detailsUrl"
                     />
                 @endif
             </div>

@@ -64,7 +64,7 @@ final class FlowTrackArtworkReviewController extends Controller
                     $emails->artworkProofPublished($result['proof']);
                 } catch (\Throwable $exception) {
                     \Illuminate\Support\Facades\Log::warning('nextplay.artwork_proof_notification_failed', [
-                        'proof_id' => $result['proof']->id, 'error' => $exception->getMessage(),
+                        'proof_id' => $result['proof']->id, 'exception' => $exception::class,
                     ]);
                 }
             }

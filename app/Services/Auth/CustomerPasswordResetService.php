@@ -5,10 +5,10 @@ namespace App\Services\Auth;
 use App\Models\User;
 use App\Services\Email\TransactionalEmailManager;
 use Illuminate\Auth\Events\PasswordReset;
+use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Hash;
 use Illuminate\Support\Facades\Password;
 use Illuminate\Support\Str;
-use RuntimeException;
 use Throwable;
 
 final class CustomerPasswordResetService
@@ -18,59 +18,20 @@ final class CustomerPasswordResetService
     ) {
     }
 
-    /**
-     * Request a reset link only for an active storefront customer.
-     *
-     * The controller intentionally converts InvalidUser into the same generic
-     * success message used for valid accounts so the endpoint cannot be used
-     * to enumerate registered customer email addresses.
-     */
-    public function sendResetLink(
-        string $email
-    ): string {
-        /*
-        * Check the local users table first.
-        *
-        * Only active storefront customers are eligible.
-        */
-        $customer = $this->activeCustomer($email);
-
-
-        /*
-        * Stop here.
-        *
-        * Laravel's password broker is never called and
-        * therefore no reset email is created for an
-        * unknown/inactive/admin account.
-        */
-        if (! $customer) {
-            return Password::InvalidUser;
-        }
-
-
+    public function sendResetLink(string $email): string
+    {
         $broker = Password::broker('users');
 
-
         try {
-
-            return $broker->sendResetLink([
-                'email' => $email,
-            ]);
-
+            // Scope the lookup inside Laravel's broker for both active and
+            // unknown emails so all rejections use its timing floor.
+            return $broker->sendResetLink($this->customerCredentials($email));
         } catch (Throwable $exception) {
-
-            /*
-            * Laravel creates the reset token BEFORE asking
-            * the User model to send the email.
-            *
-            * If Gmail/SMTP fails, remove the generated token.
-            *
-            * Otherwise a failed email could leave a token
-            * behind and the user could immediately hit the
-            * reset-request throttle despite never receiving
-            * the email.
-            */
-            $broker->deleteToken($customer);
+            // The broker creates the token before delivery. Clear it when
+            // delivery fails so the customer can retry rather than wait.
+            if ($customer = $this->activeCustomer($email)) {
+                $broker->deleteToken($customer);
+            }
 
             throw $exception;
         }
@@ -78,62 +39,59 @@ final class CustomerPasswordResetService
 
     public function resetLinkIsValid(string $email, string $token): bool
     {
-        $customer = $this->activeCustomer($email);
+        $broker = Password::broker('users');
 
-        if (! $customer) {
-            return false;
-        }
+        return $broker->getTimebox()->call(function () use ($broker, $email, $token): bool {
+            $customer = $this->activeCustomer($email);
 
-        return Password::broker('users')->tokenExists($customer, $token);
+            return $customer !== null && $broker->tokenExists($customer, $token);
+        }, (int) config('auth.timebox_duration', 200000));
     }
 
-    public function resetPassword(string $email, string $token, string $password): string
+    public function resetPassword(string $email, string $token, #[\SensitiveParameter] string $password): string
     {
-        if (! $this->activeCustomer($email)) {
-            return Password::InvalidUser;
+        $changedCustomer = null;
+
+        $status = DB::transaction(function () use ($email, $token, $password, &$changedCustomer): string {
+            // Serialize token use with other resets and signed-in password or
+            // email changes. Keep Laravel's token consumption inside the lock.
+            User::query()->where('email', $email)->lockForUpdate()->first(['id']);
+
+            return Password::broker('users')->reset(
+                [
+                    ...$this->customerCredentials($email),
+                    'password' => $password,
+                    'password_confirmation' => $password,
+                    'token' => $token,
+                ],
+                function (User $user, #[\SensitiveParameter] string $newPassword) use (&$changedCustomer): void {
+                    $user->forceFill([
+                        'password' => Hash::make($newPassword),
+                        'remember_token' => Str::random(60),
+                        'auth_session_version' => ((int) $user->auth_session_version) + 1,
+                    ])->save();
+
+                    $changedCustomer = $user;
+                },
+            );
+        });
+
+        if ($status === Password::PasswordReset && $changedCustomer instanceof User) {
+            event(new PasswordReset($changedCustomer));
+            $this->emails->passwordChanged($changedCustomer);
         }
 
-        return Password::broker('users')->reset(
-            [
-                'email' => $email,
-                'password' => $password,
-                'password_confirmation' => $password,
-                'token' => $token,
-            ],
-            function (User $user, string $newPassword): void {
-                // Defense in depth: the public customer recovery flow must
-                // never change an admin/super-admin or disabled account.
-                if (! $user->isCustomer()) {
-                    throw new RuntimeException('Only active customer accounts may use the storefront password reset flow.');
-                }
+        return $status;
+    }
 
-                $user->forceFill([
-                    'password' => Hash::make($newPassword),
-                    'remember_token' => Str::random(60),
-
-                    // Incrementing this security version invalidates every
-                    // customer session created before this password reset.
-                    // The web middleware compares the session copy with this
-                    // database value on every authenticated web request.
-                    'auth_session_version' => ((int) $user->auth_session_version) + 1,
-                ])->save();
-
-                event(new PasswordReset($user));
-
-                // This notification is intentionally non-blocking. The new
-                // password is already committed, so a mail-provider outage
-                // must never roll back a successful security operation.
-                $this->emails->passwordChanged($user);
-            }
-        );
+    /** @return array{email: string, role: string, is_active: bool} */
+    private function customerCredentials(string $email): array
+    {
+        return ['email' => $email, 'role' => 'customer', 'is_active' => true];
     }
 
     private function activeCustomer(string $email): ?User
     {
-        return User::query()
-            ->where('email', $email)
-            ->where('role', 'customer')
-            ->where('is_active', true)
-            ->first();
+        return User::query()->where($this->customerCredentials($email))->first();
     }
 }

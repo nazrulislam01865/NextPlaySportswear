@@ -21,6 +21,14 @@ class AdminRbacSecurityRegressionTest extends TestCase
     public static function routePermissions(): array
     {
         return [
+            'holiday calendar index' => ['admin.holiday-calendars.index', 'GET', 'shipping.view'],
+            'holiday calendar show' => ['admin.holiday-calendars.show', 'GET', 'shipping.view'],
+            'holiday calendar create' => ['admin.holiday-calendars.create', 'GET', 'shipping.manage'],
+            'holiday calendar edit' => ['admin.holiday-calendars.edit', 'GET', 'shipping.manage'],
+            'holiday calendar store' => ['admin.holiday-calendars.store', 'POST', 'shipping.manage'],
+            'holiday calendar update' => ['admin.holiday-calendars.update', 'PATCH', 'shipping.manage'],
+            'holiday calendar toggle-status' => ['admin.holiday-calendars.toggle-status', 'PATCH', 'shipping.manage'],
+            'holiday calendar destroy' => ['admin.holiday-calendars.destroy', 'DELETE', 'shipping.manage'],
             'media gallery is read-only' => ['admin.media-library.index', 'GET', 'media.view'],
             'media upload page requires manage' => ['admin.media-library.upload', 'GET', 'media.manage'],
             'media store requires manage' => ['admin.media-library.store', 'POST', 'media.manage'],
@@ -41,6 +49,11 @@ class AdminRbacSecurityRegressionTest extends TestCase
             'bulk quote retry is order manage' => ['admin.bulk-quotes.retry-sync', 'POST', 'orders.manage'],
             'country calling code master list is order view' => ['admin.country-calling-codes.index', 'GET', 'orders.view'],
             'country calling code master store is order manage' => ['admin.country-calling-codes.store', 'POST', 'orders.manage'],
+            'country calling code quick store is order manage' => ['admin.country-calling-codes.quick-store', 'POST', 'orders.manage'],
+            'quote payment term list is order view' => ['admin.bulk-quote-payment-terms.index', 'GET', 'orders.view'],
+            'quote payment term store is order manage' => ['admin.bulk-quote-payment-terms.store', 'POST', 'orders.manage'],
+            'quote payment term update is order manage' => ['admin.bulk-quote-payment-terms.update', 'PATCH', 'orders.manage'],
+            'quote payment term delete is order manage' => ['admin.bulk-quote-payment-terms.destroy', 'DELETE', 'orders.manage'],
             'bulk quote budget master list is order view' => ['admin.bulk-quote-budget-ranges.index', 'GET', 'orders.view'],
             'bulk quote budget master update is order manage' => ['admin.bulk-quote-budget-ranges.update', 'PUT', 'orders.manage'],
             'order sync retry is order manage' => ['admin.orders.retry-sync', 'POST', 'orders.manage'],

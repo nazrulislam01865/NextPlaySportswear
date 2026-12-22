@@ -2,7 +2,9 @@
 
 namespace Tests\Feature\Storefront;
 
+use App\Http\Middleware\EnforceCustomerSessionVersion;
 use App\Models\Order;
+use App\Models\User;
 use Illuminate\Foundation\Testing\RefreshDatabase;
 use Tests\TestCase;
 
@@ -46,20 +48,66 @@ class TrackOrderLookupTest extends TestCase
             ->assertSee('Custom Basketball Jersey')
             ->assertDontSee('Example Tracking Result');
 
-        $this->get(route('orders.details', ['orderNumber' => $order->order_number]))
-            ->assertOk()
-            ->assertSee($order->order_number);
-
         $order->update(['status' => 'in_production']);
 
         $this->get(route('orders.track'))
             ->assertOk()
             ->assertSee('Status: In Production');
+
+        $this->get(route('orders.details', ['orderNumber' => $order->order_number]))
+            ->assertRedirect(route('orders.track'));
+    }
+
+    public function test_full_legacy_order_details_and_invoice_require_the_verified_owner(): void
+    {
+        $owner = User::factory()->create(['role' => 'customer', 'is_active' => true]);
+        $other = User::factory()->create(['role' => 'customer', 'is_active' => true]);
+        $order = $this->createTrackableOrder('NP-PRIVATE-LEGACY', 'in_production');
+        $order->forceFill(['user_id' => $owner->id])->save();
+        $detail = route('orders.details', $order->order_number);
+        $invoice = route('orders.invoice', $order->order_number);
+        $this->post(route('orders.track.lookup'), ['order_number' => $order->order_number, 'email' => $order->customer_email])
+            ->assertRedirect(route('orders.track'));
+        $this->get(route('orders.track'))->assertOk()->assertSee('Status: In Production')
+            ->assertSee('Custom Basketball Jersey')->assertSee('Sign in to view full order details')
+            ->assertDontSee('Team Name, Number')->assertDontSee($order->customer_email);
+        $this->get($detail)->assertRedirect(route('orders.track'));
+        $this->get($invoice)->assertRedirect(route('orders.track'));
+
+        $this->actingAs($other, 'web')->withSession([
+            EnforceCustomerSessionVersion::SESSION_KEY => (int) $other->auth_session_version,
+            'nextplay_checkout' => ['placed_order' => ['id' => $order->id, 'order_number' => $order->order_number]],
+        ]);
+        $this->get($detail)->assertRedirect(route('orders.track'));
+        $this->get($invoice)->assertRedirect(route('orders.track'));
+        $this->get(route('payment.success'))->assertOk()->assertSee('Payment verification in progress')->assertDontSee($order->order_number);
+        $confirmation = route('order.confirmation', ['order' => $order->order_number]);
+        $this->get($confirmation)->assertOk()->assertSee('Payment verification in progress')->assertDontSee($order->order_number);
+
+        $this->actingAs($owner, 'web')->withSession([EnforceCustomerSessionVersion::SESSION_KEY => (int) $owner->auth_session_version]);
+        $this->get($detail)->assertOk()->assertSee($order->order_number)->assertSee('Team Name, Number');
+        $this->get($invoice)->assertOk()->assertSee($order->order_number)
+            ->assertHeader('Cache-Control', 'max-age=0, no-store, private');
+        $this->get(route('orders.track'))->assertOk()->assertSee(route('account.orders.show', $order), false);
+
+        $this->get(route('account.orders.show', $order))->assertOk()->assertSee($order->order_number);
+        $this->get($confirmation)->assertOk()->assertSee('✓ Paid')->assertSee($order->order_number);
+        $order->update(['payment_status' => 'processing']);
+        $this->get($confirmation)->assertOk()->assertSee('Payment verification in progress')->assertDontSee('✓ Paid');
+        $this->get(route('payment.success'))->assertOk()->assertSee('Payment verification in progress')->assertDontSee('Payment Completed Successfully');
+
+        config(['security.email_verification.enabled' => true]);
+        $owner->forceFill(['email_verified_at' => null])->save();
+        $this->get($detail)->assertRedirect(route('orders.track'));
+        $this->get($invoice)->assertRedirect(route('orders.track'));
     }
 
     public function test_tracking_page_renders_every_configured_order_status_without_errors(): void
     {
+        $client = 1;
         foreach (config('commerce.order_statuses', []) as $status => $label) {
+            // Each fixture represents one customer's lookup, not repeated calls from one client.
+            $this->withServerVariables(['REMOTE_ADDR' => '192.0.2.'.$client++]);
             $orderNumber = 'NP-STATUS-'.strtoupper(substr(md5($status), 0, 8));
             $this->createTrackableOrder($orderNumber, (string) $status);
 
@@ -129,7 +177,7 @@ class TrackOrderLookupTest extends TestCase
 
         $this->get(route('orders.track'))
             ->assertOk()
-            ->assertDontSee('NP-260929-PRIVATE')
+            ->assertDontSee('Order #NP-260929-PRIVATE')->assertDontSee('Tracking Customer')
             ->assertDontSee('Tracking Result');
     }
 

@@ -115,24 +115,6 @@
     </details>
 @endif
 
-@if(($options['customization'] ?? []) !== [])
-    <details class="np-catalog-filter-section" @if($hasSelection('customization')) open @endif>
-        <summary class="np-catalog-filter-title"><span>Customization</span><span aria-hidden="true">+</span></summary>
-        <div class="np-catalog-filter-options">
-            @foreach($options['customization'] as $option)
-                @php($fieldId = $idPrefix.'-customization-'.$option['value'])
-                <label class="np-catalog-filter-option" for="{{ $fieldId }}">
-                    <span class="np-catalog-filter-option__main">
-                        <input id="{{ $fieldId }}" type="checkbox" name="customization[]" value="{{ $option['value'] }}" @checked(in_array($option['value'], $selected('customization'), true))>
-                        <span>{{ $option['label'] }}</span>
-                    </span>
-                    <span class="np-catalog-filter-count">{{ $option['count'] }}</span>
-                </label>
-            @endforeach
-        </div>
-    </details>
-@endif
-
 @if(($options['artwork_methods'] ?? []) !== [])
     <details class="np-catalog-filter-section" @if($hasSelection('artwork_methods')) open @endif>
         <summary class="np-catalog-filter-title"><span>Decoration / branding</span><span aria-hidden="true">+</span></summary>

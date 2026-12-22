@@ -562,24 +562,33 @@ class CartService
         );
     }
 
-    public function recordCouponRedemption(Order $order, float $discountAmount, ?User $user = null): void
+    /** Recheck the priced coupon while holding its row lock until the order commits. */
+    public function validateCouponForOrder(array $quoted, array $cart, User $customer, string $email): array
     {
-        $validation = $this->appliedCouponValidation((string) $order->customer_email, $user);
+        $current = $this->coupons->validateForCart(
+            $quoted['code'], (float) $cart['merchandise_total'], (int) $cart['quantity'], $customer, $email, true
+        );
+        if (! ($current['valid'] ?? false)
+            || ($current['coupon_id'] ?? null) !== ($quoted['coupon_id'] ?? null)
+            || round((float) ($current['discount'] ?? 0), 2) !== round((float) ($cart['coupon_discount'] ?? 0), 2)) {
+            throw \Illuminate\Validation\ValidationException::withMessages([
+                'coupon_code' => 'The promo code has changed or is no longer available. Review the updated total before placing the order.',
+            ]);
+        }
 
-        if (! ($validation['valid'] ?? false) || ! (($validation['coupon'] ?? null) instanceof Coupon)) {
+        return $current;
+    }
+
+    public function recordCouponRedemption(Order $order, array $validated, float $discountAmount, User $customer): void
+    {
+        // Legacy configuration-only offers have no database coupon/redemption.
+        if (! (($validated['coupon'] ?? null) instanceof Coupon) || $discountAmount <= 0) {
             return;
         }
 
-        $cart = $this->currentCart(false);
-        $merchandiseTotal = (float) $order->subtotal + (float) $order->customization_total;
-
         $this->coupons->recordRedemption(
-            $validation['coupon'],
-            $order,
-            $merchandiseTotal,
-            $discountAmount,
-            $cart,
-            $user
+            $validated['coupon'], $order, (float) $order->subtotal + (float) $order->customization_total,
+            $discountAmount, $this->currentCart(false), $customer
         );
     }
 

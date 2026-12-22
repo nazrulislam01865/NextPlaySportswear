@@ -11,11 +11,9 @@
     $canConfirm = $ready && !$final && !$expired && $quote->guest_decision !== 'changes_requested';
     $canReply = ($ready || $quote->guest_decision === 'changes_requested') && !$final;
 @endphp
-<x-storefront.account.page :seo="$seo" title="Quotation Details" subtitle="" :account="$account" :navigation="$navigation" content-only>
+<x-storefront.account.page :seo="$seo" title="Quotation Details" subtitle="Review the quotation, download files, and respond to our team." :account="$account" :navigation="$navigation" :ancestors="['Bulk Quotes' => route('account.bulk-quotes.index')]" content-only>
     <div class="np-rq np-rq--detail">
-        <nav class="np-rq-breadcrumb"><a href="{{ route('account.dashboard') }}">Account</a> › <a href="{{ route('account.bulk-quotes.index') }}">Bulk Quotes</a> › {{ $quote->reference }}</nav>
         <header class="np-rq-heading np-rq-heading--detail">
-            <div><h1>Quotation Details</h1><p>Review the quotation, download files, and respond to our team.</p></div>
             <div class="np-rq-detail-status"><x-storefront.account.bulk-quote.status :quote="$quote" /><small>
                     @if($ready)
                         Sent on {{ \App\Support\ViewerTime::render($quote->quotation_sent_at, 'M j, Y · g:i A') }}

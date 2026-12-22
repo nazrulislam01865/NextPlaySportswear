@@ -6,10 +6,10 @@
         :navigation="$navigation"
     >
         <div class="space-y-6">
-            <div class="grid gap-5 md:grid-cols-3">
-                <x-storefront.account.stat-card label="Saved Addresses" :value="$addressBook['total']" description="Available at checkout" />
-                <x-storefront.account.stat-card label="Default Address" :value="$addressBook['default'] ? 'Set' : 'Not Set'" description="Used first for checkout" />
-                <x-storefront.account.stat-card label="Protection" value="Private" description="Visible only to your account" />
+            <div class="np-account-metric-grid np-account-metric-grid--3">
+                <x-storefront.account.metric-card icon="address" :value="$addressBook['total']" label="Saved Addresses" caption="Available at checkout" tone="blue" />
+                <x-storefront.account.metric-card icon="location" :value="$addressBook['default'] ? 'Set' : 'Not Set'" label="Default Address" caption="Used first for checkout" tone="blue" />
+                <x-storefront.account.metric-card icon="secure" value="Private" label="Protection" caption="Visible only to your account" tone="green" />
             </div>
 
             <section class="rounded-[30px] border border-slate-200 bg-white p-5 shadow-card md:p-7">

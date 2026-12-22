@@ -17,7 +17,9 @@ class NewsletterController extends Controller
         $ip = $request->ip();
         $userAgent = trim((string) $request->userAgent());
 
-        NewsletterSubscriber::updateOrCreate(
+        // An unverified public form can register a new opt-in, but it must not
+        // replace an existing consent record or reverse an unsubscribe.
+        NewsletterSubscriber::firstOrCreate(
             ['email' => $email],
             [
                 'status' => NewsletterSubscriber::STATUS_ACTIVE,
@@ -29,7 +31,7 @@ class NewsletterController extends Controller
             ]
         );
 
-        $message = 'Thanks — you are on the list for team offers and kit ideas.';
+        $message = 'Thanks for your interest in team offers and kit ideas. We’ve received your request.';
 
         if ($request->expectsJson() || $request->ajax()) {
             return response()->json([

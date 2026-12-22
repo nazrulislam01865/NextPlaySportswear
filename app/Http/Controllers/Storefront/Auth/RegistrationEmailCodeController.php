@@ -4,7 +4,6 @@ namespace App\Http\Controllers\Storefront\Auth;
 
 use App\Data\EmailMessage;
 use App\Http\Controllers\Controller;
-use App\Models\User;
 use App\Services\Email\CentralEmailService;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
@@ -32,18 +31,24 @@ final class RegistrationEmailCodeController extends Controller
     public function send(Request $request, CentralEmailService $emails): RedirectResponse
     {
         $email = strtolower(trim((string) $request->input('email')));
-        Validator::make(['email' => $email], [
-            'email' => ['required', 'email:rfc', 'max:255', 'unique:users,email'],
-        ])->validate();
+        $validator = Validator::make(['email' => $email], [
+            // Account existence is not disclosed until the mailbox is proven.
+            'email' => ['required', 'email:rfc', 'max:255'],
+        ]);
+        if ($validator->fails()) {
+            throw (new ValidationException($validator))->redirectTo(route('register'));
+        }
 
         $existing = $request->session()->get(self::SESSION_KEY);
-        if (is_array($existing) && (int) ($existing['resend_after'] ?? 0) > time()) {
-            throw ValidationException::withMessages(['email' => 'Please wait before requesting another verification code.']);
+        if (is_array($existing) && (int) ($existing['resend_after'] ?? 0) > now()->getTimestamp()) {
+            throw ValidationException::withMessages(['email' => 'Please wait before requesting another verification code.'])
+                ->redirectTo(route('register'));
         }
 
         $preview = self::localPreviewEnabled();
         if (! $preview && ! $emails->enabled()) {
-            throw ValidationException::withMessages(['email' => 'Email verification is temporarily unavailable. Please try again later.']);
+            throw ValidationException::withMessages(['email' => 'Email verification is temporarily unavailable. Please try again later.'])
+                ->redirectTo(route('register'));
         }
 
         $code = $preview ? '123456' : (string) random_int(100000, 999999);
@@ -67,45 +72,53 @@ final class RegistrationEmailCodeController extends Controller
                 ));
             } catch (Throwable $exception) {
                 report($exception);
-                throw ValidationException::withMessages(['email' => 'We could not send your verification code. Please try again shortly.']);
+                throw ValidationException::withMessages(['email' => 'We could not send your verification code. Please try again shortly.'])
+                    ->redirectTo(route('register'));
             }
         }
 
         $request->session()->put(self::SESSION_KEY, [
             'email' => $email,
             'code_hash' => Hash::make($code),
-            'expires_at' => time() + self::CODE_SECONDS,
-            'resend_after' => time() + self::RESEND_SECONDS,
+            'expires_at' => now()->getTimestamp() + self::CODE_SECONDS,
+            'resend_after' => now()->getTimestamp() + self::RESEND_SECONDS,
             'attempts' => 0,
             'verified_at' => null,
         ]);
 
         return $preview
             ? redirect()->route('register')
-            : redirect()->route('register')->with('status', 'We sent a six-digit code to '.$email.'.');
+            : redirect()->route('register')->with('status', 'Check your inbox for the six-digit verification code.');
     }
 
     public function verify(Request $request): RedirectResponse
     {
-        $data = $request->validate([
-            'code' => ['required', 'digits:6'],
-        ]);
+        $validator = Validator::make($request->only('code'), ['code' => ['required', 'digits:6']]);
+        // A submitted one-time code must not be flashed back into the session.
+        $request->merge(['code' => null]);
+        if ($validator->fails()) {
+            throw (new ValidationException($validator))->redirectTo(route('register'));
+        }
+        $data = $validator->validated();
         $state = $request->session()->get(self::SESSION_KEY);
-        if (! is_array($state) || empty($state['code_hash']) || (int) ($state['expires_at'] ?? 0) < time()) {
+        if (! is_array($state) || empty($state['code_hash']) || (int) ($state['expires_at'] ?? 0) < now()->getTimestamp()) {
             $request->session()->forget(self::SESSION_KEY);
-            throw ValidationException::withMessages(['code' => 'Your code has expired. Request a new verification code.']);
+            throw ValidationException::withMessages(['code' => 'Your code has expired. Request a new verification code.'])
+                ->redirectTo(route('register'));
         }
         if ((int) ($state['attempts'] ?? 0) >= self::MAX_ATTEMPTS) {
-            throw ValidationException::withMessages(['code' => 'Too many attempts. Change your email to start again.']);
+            throw ValidationException::withMessages(['code' => 'Too many attempts. Change your email to start again.'])
+                ->redirectTo(route('register'));
         }
 
         if (! Hash::check((string) $data['code'], (string) $state['code_hash'])) {
             $state['attempts'] = (int) ($state['attempts'] ?? 0) + 1;
             $request->session()->put(self::SESSION_KEY, $state);
-            throw ValidationException::withMessages(['code' => 'Incorrect verification code. Please try again.']);
+            throw ValidationException::withMessages(['code' => 'Incorrect verification code. Please try again.'])
+                ->redirectTo(route('register'));
         }
 
-        $state['verified_at'] = time();
+        $state['verified_at'] = now()->getTimestamp();
         unset($state['code_hash']);
         $request->session()->put(self::SESSION_KEY, $state);
 
@@ -123,7 +136,7 @@ final class RegistrationEmailCodeController extends Controller
     {
         $state = $request->session()->get(self::SESSION_KEY);
         if (! is_array($state) || empty($state['verified_at'])
-            || (int) $state['verified_at'] + self::VERIFIED_SECONDS < time()) {
+            || (int) $state['verified_at'] + self::VERIFIED_SECONDS < now()->getTimestamp()) {
             return null;
         }
         $email = $state['email'] ?? null;
@@ -138,6 +151,6 @@ final class RegistrationEmailCodeController extends Controller
         }
         $state = $request->session()->get(self::SESSION_KEY);
 
-        return is_array($state) && ! empty($state['code_hash']) && (int) ($state['expires_at'] ?? 0) >= time() ? 2 : 1;
+        return is_array($state) && ! empty($state['code_hash']) && (int) ($state['expires_at'] ?? 0) >= now()->getTimestamp() ? 2 : 1;
     }
 }

@@ -235,10 +235,11 @@ class GuestBulkQuoteController extends Controller
         $disk = Storage::disk('local');
         abort_unless($disk->exists($file->path), 404, 'This file is unavailable. Please contact NextPlay support.');
         $name = str_replace(["\r", "\n", '"', '\\'], '', basename($file->original_name));
-        // Untrusted office documents should not be rendered inline by the browser.
-        $isInline = $inline && in_array($file->mime_type, ['application/pdf', 'image/png', 'image/jpeg'], true);
+        // Only the stored bytes decide whether a private file is safe for an inline response.
+        $detected = $inline ? \App\Support\PrivateFileType::detect($disk, $file->path) : null;
+        $isInline = $inline && in_array($detected, ['application/pdf', 'image/png', 'image/jpeg'], true);
         return $disk->response($file->path, $name, [
-            'Content-Type' => $file->mime_type,
+            'Content-Type' => $isInline ? $detected : 'application/octet-stream',
             'Content-Disposition' => ($isInline ? 'inline' : 'attachment').'; filename="'.$name.'"',
             'Cache-Control' => 'private, no-store, max-age=0',
             'X-Content-Type-Options' => 'nosniff',

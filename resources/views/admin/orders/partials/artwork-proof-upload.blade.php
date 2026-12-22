@@ -11,6 +11,6 @@
         @if(old('order_item_id') == $item->id && $errors->any())
             <div class="mt-3 text-sm text-rose-700" role="alert">{{ $errors->first() }}</div>
         @endif
-        <div class="mt-3 flex justify-end"><button type="submit" class="btn btn-red">{{ $currentProof ? 'Publish Updated Proof (v'.($currentProof->version + 1).')' : 'Publish First Proof' }}</button></div>
+        <div class="mt-3 flex justify-end"><button type="submit" class="btn btn-red">{{ $currentProof ? 'Publish Updated Proof (v'.($currentProof->version + 1).')' : 'Send proof to client for review' }}</button></div>
     </form>
 </details>

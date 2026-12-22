@@ -1,21 +1,17 @@
-<x-storefront.account.page :seo="$seo" title="Bulk Quotes" subtitle="" :account="$account" :navigation="$navigation" content-only>
+<x-storefront.account.page :seo="$seo" title="Bulk Quotes" subtitle="View your bulk quote requests, check quotation files, respond to our team, and convert to order." :account="$account" :navigation="$navigation" content-only>
     <div class="np-rq np-rq--list">
         <header class="np-rq-heading np-rq-heading--list">
-            <div><h1>Bulk Quotes</h1><p>View your bulk quote requests, check quotation files, respond to our team, and convert to order.</p></div>
             <a href="{{ route('quote.request') }}" class="btn btn-red">Request New Quote</a>
         </header>
-        <div class="np-rq-stats">
+        <div class="np-account-metric-grid np-account-metric-grid--5">
             @foreach([
-                ['key' => 'all', 'name' => 'Total Quotes', 'caption' => 'All quote requests', 'icon' => 'quote'],
-                ['key' => 'pending', 'name' => 'Pending Review', 'caption' => 'Awaiting our response', 'icon' => 'clock'],
-                ['key' => 'discussion', 'name' => 'In Discussion', 'caption' => 'You’re chatting with us', 'icon' => 'message'],
-                ['key' => 'confirmed', 'name' => 'Confirmed', 'caption' => 'Ready to convert', 'icon' => 'check-circle'],
-                ['key' => 'closed', 'name' => 'Closed', 'caption' => 'Completed or expired', 'icon' => 'order-center'],
+                ['key' => 'all', 'name' => 'Total Quotes', 'caption' => 'All quote requests', 'icon' => 'quote', 'tone' => 'blue'],
+                ['key' => 'pending', 'name' => 'Pending Review', 'caption' => 'Awaiting our response', 'icon' => 'clock', 'tone' => 'orange'],
+                ['key' => 'discussion', 'name' => 'In Discussion', 'caption' => 'You’re chatting with us', 'icon' => 'message', 'tone' => 'blue'],
+                ['key' => 'confirmed', 'name' => 'Confirmed', 'caption' => 'Ready to convert', 'icon' => 'check-circle', 'tone' => 'green'],
+                ['key' => 'closed', 'name' => 'Closed', 'caption' => 'Completed or expired', 'icon' => 'order-center', 'tone' => 'slate'],
             ] as $stat)
-                <a href="{{ route('account.bulk-quotes.index', ['status' => $stat['key']]) }}" class="np-rq-stat np-rq-stat--{{ $stat['key'] }}" aria-label="{{ $stat['name'] }}: {{ $counts[$stat['key']] }}">
-                    <span class="np-rq-stat-icon"><x-storefront.account.icon :name="$stat['icon']" :size="24" /></span>
-                    <span><strong>{{ $counts[$stat['key']] }}</strong><b>{{ $stat['name'] }}</b><small>{{ $stat['caption'] }}</small></span>
-                </a>
+                <x-storefront.account.metric-card :icon="$stat['icon']" :value="$counts[$stat['key']]" :label="$stat['name']" :caption="$stat['caption']" :tone="$stat['tone']" :href="route('account.bulk-quotes.index', ['status' => $stat['key']])" aria-label="{{ $stat['name'] }}: {{ $counts[$stat['key']] }}" />
             @endforeach
         </div>
         <nav class="np-rq-tabs" aria-label="Filter bulk quotations">

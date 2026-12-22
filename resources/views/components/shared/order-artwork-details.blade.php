@@ -16,14 +16,37 @@
         @if($files)
             <ul class="mt-3 grid gap-2">
                 @foreach($files as $index => $file)
-                    <li class="min-w-0 break-words rounded-lg border border-slate-200 p-2">
-                        <span class="font-bold">{{ $file['artwork_field_label'] ?? (!empty($file['gallery_design_id']) ? 'Existing design' : (($file['purpose'] ?? '') === 'reference' ? 'Reference image' : 'Artwork')) }}:</span>
-                        @if($order && $item)
-                            <a class="text-brand-blue underline" href="{{ route('account.orders.configuration-file', [$order, $item, 'artwork', $index]) }}">{{ $file['original_name'] ?? 'Artwork file' }}</a>
-                        @else
-                            {{ $file['original_name'] ?? 'Artwork file' }}
-                        @endif
-                    </li>
+                    @php($fileLabel = $file['artwork_field_label'] ?? (!empty($file['gallery_design_id']) ? 'Existing design' : (($file['purpose'] ?? '') === 'reference' ? 'Reference image' : 'Artwork')))
+                    @php($fileName = $file['original_name'] ?? 'Artwork file')
+                    @if($order && $item)
+                        @php($canPreview = \App\Support\OrderArtworkPreview::isCandidate($file))
+                        <li class="np-order-artwork-file" data-order-artwork-file @if($canPreview) x-data="{ previewFailed: false }" x-init="$nextTick(() => { const img = $el.querySelector('img'); if (img && img.complete && img.naturalWidth === 0) previewFailed = true; })" @endif>
+                            @if($canPreview)
+                                <a class="np-order-artwork-file__preview" x-show="! previewFailed" href="{{ route('account.orders.configuration-file.preview', [$order, $item, $index]) }}" target="_blank" rel="noopener" aria-label="Open preview of {{ $fileName }} in a new tab">
+                                    <img src="{{ route('account.orders.configuration-file.preview', [$order, $item, $index]) }}" alt="{{ $fileLabel }} preview: {{ $fileName }}" loading="lazy" decoding="async" x-on:error="previewFailed = true">
+                                </a>
+                            @endif
+                            <span class="np-order-artwork-file__type" @if($canPreview) x-cloak x-show="previewFailed" @endif aria-hidden="true">{{ \App\Support\OrderArtworkPreview::typeLabel($file) }}</span>
+                            <span class="np-order-artwork-file__copy">
+                                <span class="font-bold">{{ $fileLabel }}:</span>
+                                <span class="np-order-artwork-file__name">{{ $fileName }}</span>
+                                @if($canPreview)
+                                    <small x-cloak x-show="previewFailed">Preview unavailable. Download the file to view it.</small>
+                                @else
+                                    <small>Preview not available for this file type. Download the file to view it.</small>
+                                @endif
+                            </span>
+                            <a class="np-order-artwork-file__download" href="{{ route('account.orders.configuration-file', [$order, $item, 'artwork', $index]) }}" download aria-label="Download {{ $fileName }}">
+                                <x-storefront.account.icon name="downloads" :size="16" />
+                                <span>Download</span>
+                            </a>
+                        </li>
+                    @else
+                        <li class="min-w-0 break-words rounded-lg border border-slate-200 p-2">
+                            <span class="font-bold">{{ $fileLabel }}:</span>
+                            {{ $fileName }}
+                        </li>
+                    @endif
                 @endforeach
             </ul>
         @endif

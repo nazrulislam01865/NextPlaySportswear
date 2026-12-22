@@ -1,6 +1,6 @@
 @props(['product', 'materialGroup' => null, 'sizeRangeLabel' => 'Configured sizes', 'isEditing' => false, 'rosterStep' => null, 'artworkStep' => 4, 'productionStep' => 5, 'ui' => []])
 
-<aside class="np-custom-order-card" :class="mobileOrderSummaryOpen ? 'is-mobile-open' : ''" aria-label="Your Custom Order">
+<aside class="np-custom-order-card" :inert="sizeChartOpen" :class="mobileOrderSummaryOpen ? 'is-mobile-open' : ''" aria-label="Your Custom Order">
     <div class="np-custom-order-mobile-bar">
         <div class="np-custom-order-mobile-capsule">
         <button

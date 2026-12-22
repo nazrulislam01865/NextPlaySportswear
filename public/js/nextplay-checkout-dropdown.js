@@ -4,6 +4,16 @@ document.addEventListener('DOMContentLoaded', () => {
     const root = document.querySelector('.np-checkout--prototype');
     if (!root) return;
     let openDropdown = null;
+    let repositionOpen = null;
+    let frame = 0;
+    const schedulePlacement = () => {
+        if (!repositionOpen || frame) return;
+        frame = requestAnimationFrame(() => { frame = 0; repositionOpen?.(); });
+    };
+    window.addEventListener('resize', schedulePlacement);
+    window.addEventListener('scroll', schedulePlacement, {capture:true, passive:true});
+    window.visualViewport?.addEventListener('resize', schedulePlacement);
+    window.visualViewport?.addEventListener('scroll', schedulePlacement);
 
     root.querySelectorAll('select[data-nps-dropdown]').forEach((select, index) => {
         if (select.dataset.npsEnhanced) return;
@@ -74,7 +84,28 @@ document.addEventListener('DOMContentLoaded', () => {
             menu.hidden = true;
             shell.classList.remove('is-open');
             button.setAttribute('aria-expanded','false');
-            if (openDropdown === shell) openDropdown = null;
+            if (openDropdown === shell) { openDropdown = null; repositionOpen = null; }
+        };
+        const place = () => {
+            const rect = button.getBoundingClientRect();
+            const viewport = window.visualViewport;
+            const top = viewport?.offsetTop ?? 0;
+            const height = viewport?.height ?? document.documentElement.clientHeight;
+            // Reserve the dropdown's 8px anchor gap and an 8px viewport gutter.
+            const above = Math.max(0, Math.floor(rect.top - top - 16));
+            const below = Math.max(0, Math.floor(top + height - rect.bottom - 16));
+            const desired = Math.min(menu.scrollHeight + 2, 350, height * 0.6);
+            const up = below < desired && above > below;
+            shell.classList.toggle('opens-up', up);
+            shell.style.setProperty('--np-select-room', (up ? above : below) + 'px');
+        };
+        const reveal = (option, focus = false) => {
+            if (!option) return;
+            if (focus) option.focus({preventScroll:true});
+            const item = option.getBoundingClientRect();
+            const box = menu.getBoundingClientRect();
+            if (item.top < box.top + menu.clientTop) menu.scrollTop -= box.top + menu.clientTop - item.top;
+            else if (item.bottom > box.top + menu.clientTop + menu.clientHeight) menu.scrollTop += item.bottom - (box.top + menu.clientTop + menu.clientHeight);
         };
         const open = () => {
             if (openDropdown && openDropdown !== shell) openDropdown.querySelector('.np-select-trigger')?.click();
@@ -83,7 +114,9 @@ document.addEventListener('DOMContentLoaded', () => {
             shell.classList.add('is-open');
             button.setAttribute('aria-expanded','true');
             openDropdown = shell;
-            options[select.selectedIndex]?.scrollIntoView({block:'nearest'});
+            repositionOpen = place;
+            place();
+            reveal(options[select.selectedIndex]);
         };
         button.addEventListener('click', () => menu.hidden ? open() : close());
         button.addEventListener('keydown', e => {
@@ -95,7 +128,7 @@ document.addEventListener('DOMContentLoaded', () => {
                 const current = optionsEnabled.indexOf(document.activeElement);
                 const selected = Math.max(0, optionsEnabled.findIndex(o => o.classList.contains('is-selected')));
                 const next = e.key === 'ArrowUp' ? (current < 0 ? selected : Math.max(0,current-1)) : (current < 0 ? selected : Math.min(optionsEnabled.length-1,current+1));
-                optionsEnabled[next]?.focus();
+                reveal(optionsEnabled[next], true);
             }
         });
         menu.addEventListener('keydown', e => {
@@ -103,9 +136,9 @@ document.addEventListener('DOMContentLoaded', () => {
             const i = enabled.indexOf(document.activeElement);
             if (e.key === 'Escape') {e.preventDefault();close();button.focus();}
             if (e.key === 'ArrowDown' || e.key === 'ArrowUp') {
-                e.preventDefault();enabled[Math.min(enabled.length-1,Math.max(0,i+(e.key==='ArrowDown'?1:-1)))]?.focus();
+                e.preventDefault();reveal(enabled[Math.min(enabled.length-1,Math.max(0,i+(e.key==='ArrowDown'?1:-1)))], true);
             }
-            if (e.key === 'Home' || e.key === 'End') {e.preventDefault();enabled[e.key==='Home'?0:enabled.length-1]?.focus();}
+            if (e.key === 'Home' || e.key === 'End') {e.preventDefault();reveal(enabled[e.key==='Home'?0:enabled.length-1], true);}
         });
         select.addEventListener('change',sync);
         select.addEventListener('np-select-sync',sync);

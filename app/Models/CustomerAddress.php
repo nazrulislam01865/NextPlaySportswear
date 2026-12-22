@@ -28,6 +28,8 @@ class CustomerAddress extends Model
 {
     use HasFactory;
 
+    public const MAX_DELIVERY_NOTE_CHARACTERS = 10_000;
+
     protected function casts(): array
     {
         return [

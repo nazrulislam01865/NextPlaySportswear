@@ -1,7 +1,6 @@
-<x-storefront.account.page :seo="$seo" title="Request Artwork Changes" subtitle="" :account="$account" :navigation="$navigation" content-only>
+<x-storefront.account.page :seo="$seo" title="Request Artwork Changes" subtitle="Tell our design team exactly what needs to be updated." :account="$account" :navigation="$navigation" :ancestors="['Artwork Approvals' => route('account.artwork.index'), 'Order #'.$proof->order->order_number => route('account.artwork.show', $proof)]" content-only>
     <div class="np-artwork">
-        <x-storefront.account.artwork.breadcrumb :order="$proof" end="Request Changes" />
-        <header class="np-artwork-heading"><h1>Request Artwork Changes</h1><p>Tell our design team exactly what needs to be updated.</p><p class="np-artwork-muted">The more details you provide, the faster we can make the right changes to your design.</p></header>
+        <header class="np-artwork-heading"><p class="np-artwork-muted">The more details you provide, the faster we can make the right changes to your design.</p></header>
         <section class="np-artwork-panel np-artwork-changes-grid">
             <div class="np-artwork-changes-preview">
                 <div class="np-artwork-changes-proof-heading"><h2>Current Proof v{{ $proof->version }}</h2><x-storefront.account.artwork.status :status="$proof->status" /></div>

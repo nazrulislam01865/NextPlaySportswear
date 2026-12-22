@@ -97,20 +97,21 @@ class OrderController extends Controller
         abort_unless(is_array($artwork) && filled($artwork['path'] ?? null), 404);
 
         $path = (string) $artwork['path'];
+        abort_unless(\App\Support\OrderArtworkPreview::underPrefix($path, 'customer-artwork/'), 404);
         $disk = Storage::disk('local');
         abort_unless($disk->exists($path), 404, 'The uploaded artwork file could not be found.');
 
         $originalName = basename((string) ($artwork['original_name'] ?? 'artwork-file'));
         $safeName = str_replace(["\r", "\n", '"'], '', $originalName);
-        $mimeType = trim((string) ($artwork['mime_type'] ?? ''));
-        if ($mimeType === '' || $mimeType === 'application/octet-stream') {
-            $mimeType = (string) ($disk->mimeType($path) ?: 'application/octet-stream');
-        }
+        $type = \App\Support\PrivateFileType::detect($disk, $path);
+        $inline = ! $request->boolean('download')
+            && (\App\Support\OrderArtworkPreview::allowsDetectedMime($type) || $type === 'application/pdf');
+        $mimeType = $inline ? $type : 'application/octet-stream';
 
         $stream = $disk->readStream($path);
         abort_if($stream === false, 404);
 
-        $disposition = $request->boolean('download') ? 'attachment' : 'inline';
+        $disposition = $inline ? 'inline' : 'attachment';
 
         return response()->stream(function () use ($stream): void {
             try {
@@ -136,7 +137,7 @@ class OrderController extends Controller
         abort_unless((int) $orderItem->order_id === (int) $order->id, 404);
         $files = array_values((array) data_get($orderItem->customization, 'personalization_files', []));
         $file = $files[$fileIndex] ?? null;
-        abort_unless(is_array($file) && str_starts_with((string) ($file['path'] ?? ''), 'customer-personalization/'), 404);
+        abort_unless(is_array($file) && \App\Support\OrderArtworkPreview::underPrefix((string) ($file['path'] ?? ''), 'customer-personalization/'), 404);
         $disk = Storage::disk('local');
         abort_unless($disk->exists($file['path']), 404);
         $stream = $disk->readStream($file['path']);

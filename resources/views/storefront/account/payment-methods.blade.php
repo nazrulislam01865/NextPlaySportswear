@@ -6,10 +6,10 @@
         :navigation="$navigation"
     >
         <div class="space-y-6">
-            <div class="grid gap-5 md:grid-cols-3">
-                <x-storefront.account.stat-card label="Saved References" :value="$wallet['total']" description="Provider-tokenized methods only" />
-                <x-storefront.account.stat-card label="Default Method" :value="$wallet['default'] ? 'Set' : 'Not Set'" description="Used first when supported" />
-                <x-storefront.account.stat-card label="Card Data" value="Provider Hosted" description="PAN and CVV never enter this app" />
+            <div class="np-account-metric-grid np-account-metric-grid--3">
+                <x-storefront.account.metric-card icon="payment" :value="$wallet['total']" label="Saved References" caption="Provider-tokenized methods only" tone="blue" />
+                <x-storefront.account.metric-card icon="check-circle" :value="$wallet['default'] ? 'Set' : 'Not Set'" label="Default Method" caption="Used first when supported" tone="blue" />
+                <x-storefront.account.metric-card icon="secure" value="Provider Hosted" label="Card Data" caption="PAN and CVV never enter this app" tone="green" />
             </div>
 
             <section class="rounded-[30px] border border-slate-200 bg-white p-5 shadow-card md:p-7">

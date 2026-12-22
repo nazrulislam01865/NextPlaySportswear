@@ -54,7 +54,7 @@ class RegisterRequest extends FormRequest
             'last_name' => [Rule::requiredIf($referralRegistration), 'nullable', 'string', 'min:2', 'max:60'],
             // Verification proves ownership/deliverability, so registration
             // avoids network-dependent DNS validation on the request path.
-            'email' => ['required', 'email:rfc', 'max:255', 'unique:users,email'],
+            'email' => ['required', 'email:rfc', 'max:255'],
             'password' => ['required', 'string', 'min:8', 'confirmed', 'regex:/^(?=.*[A-Za-z])(?=.*[0-9])(?=.*[^A-Za-z0-9]).+$/'],
             'website' => ['nullable', 'max:0'],
             'terms' => ['accepted'],
@@ -72,7 +72,6 @@ class RegisterRequest extends FormRequest
             'password.min' => 'Password must contain at least 8 characters.',
             'terms.accepted' => 'Please accept the Terms & Conditions and Privacy Policy before creating an account.',
             'website.max' => 'The registration request could not be accepted.',
-            'email.unique' => 'A customer account already exists with this email address. Please sign in or reset your password.',
         ];
     }
 }

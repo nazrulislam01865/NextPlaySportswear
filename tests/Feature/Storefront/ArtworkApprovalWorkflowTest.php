@@ -49,6 +49,18 @@ class ArtworkApprovalWorkflowTest extends TestCase
             ->assertOk()->assertHeader('content-type', 'application/pdf');
     }
 
+    public function test_private_proof_previews_detect_stored_format_and_fall_back_to_download(): void
+    {
+        [$owner, , $item] = $this->orderForCustomer();
+        $proof = $this->proofFor($item);
+        $url = route('account.artwork.file', $proof);
+        $this->asCustomer($owner)->get($url)->assertOk()->assertHeader('Content-Type', 'application/pdf');
+        Storage::disk('local')->put($proof->file_path, 'Plain text fixture from a legacy artwork import');
+        $response = $this->get($url)->assertOk()->assertHeader('Content-Type', 'application/octet-stream')
+            ->assertHeader('X-Content-Type-Options', 'nosniff');
+        $this->assertStringStartsWith('attachment;', $response->headers->get('Content-Disposition'));
+    }
+
     public function test_other_customers_cannot_view_or_change_an_artwork_proof(): void
     {
         [$owner, , $item] = $this->orderForCustomer();
@@ -203,6 +215,90 @@ class ArtworkApprovalWorkflowTest extends TestCase
         $this->actingAs($viewer, 'admin')->post(route('admin.orders.artwork-proofs.reply', [$order, $proof]), [
             'message' => 'This reply must be restricted.',
         ])->assertForbidden();
+    }
+
+
+    public function test_empty_queue_to_admin_send_to_customer_tracking_and_approval(): void
+    {
+        [$owner, $order, $item] = $this->orderForCustomer();
+        $admin = User::factory()->create(['role' => 'admin', 'is_active' => true]);
+        $this->actingAs($admin, 'admin')->get(route('admin.artwork-approvals.index'))
+            ->assertOk()->assertSee('Send artwork for client review')
+            ->assertSee(route('admin.orders.show', $order).'#order-artwork-proofs', false);
+        $this->get(route('admin.orders.show', $order))->assertOk()->assertSee('Send proof to client for review');
+        $this->post(route('admin.orders.artwork-proofs.store', $order), [
+            'order_item_id' => $item->id, 'design_name' => 'Private jersey proof',
+            'proof_file' => UploadedFile::fake()->create('private-review.pdf', 12, 'application/pdf'),
+        ])->assertRedirect()->assertSessionHasNoErrors();
+        $proof = ArtworkProof::where('order_item_id', $item->id)->firstOrFail();
+        $this->assertSame(ArtworkProof::PENDING, $proof->status);
+        auth('admin')->logout();
+
+        $this->asCustomer($owner)->post(route('orders.track.lookup'), [
+            'order_number' => $order->order_number, 'email' => $owner->email,
+        ])->assertRedirect(route('orders.track'));
+        $proofUrl = route('account.artwork.show', $proof);
+        $this->get(route('orders.track'))->assertOk()->assertSee('Review artwork')->assertSee($proofUrl, false);
+        $this->get(route('account.orders.show', $order))->assertOk()->assertSee($proofUrl, false);
+        $this->get($proofUrl)->assertOk()->assertSee('Approve Artwork');
+        $this->post(route('account.artwork.approve', $proof), ['confirm' => '1'])
+            ->assertRedirect(route('account.artwork.approved', $proof));
+        $this->assertNotNull($proof->fresh()->approved_at);
+        $this->get(route('orders.track'))->assertOk()->assertSee('View reviewed proof')->assertSee('Approved');
+    }
+
+    public function test_tracking_lookup_alone_or_a_different_account_does_not_reveal_proofs(): void
+    {
+        [$owner, $order, $item] = $this->orderForCustomer();
+        $proof = $this->proofFor($item);
+        $proof->update(['design_name' => 'Owner-only proof']);
+        $url = route('account.artwork.show', $proof);
+        $this->post(route('orders.track.lookup'), ['order_number' => $order->order_number, 'email' => $owner->email])
+            ->assertRedirect(route('orders.track'));
+        $this->get(route('orders.track'))->assertOk()->assertSee('Sign in to review artwork')
+            ->assertDontSee($url, false)->assertDontSee('Owner-only proof');
+        $other = User::factory()->create(['role' => 'customer', 'is_active' => true]);
+        $this->asCustomer($other)->get(route('orders.track'))->assertOk()->assertDontSee($url, false)->assertDontSee('Owner-only proof');
+        config(['security.email_verification.enabled' => true]);
+        $owner->forceFill(['email_verified_at' => null])->save();
+        $this->asCustomer($owner)->get(route('orders.track'))->assertOk()->assertDontSee($url, false)->assertDontSee('Owner-only proof');
+    }
+
+    public function test_only_latest_proof_for_this_order_is_actionable_when_external_proof_supersedes_local(): void
+    {
+        [$owner, $order, $item] = $this->orderForCustomer();
+        $first = $this->proofFor($item);
+        $current = $first->replicate();
+        $current->version = 2;
+        $current->flowtrack_slot = 1;
+        $current->design_name = 'Current slot proof';
+        $current->save();
+        [, , $anotherItem] = $this->orderForCustomer();
+        $another = $this->proofFor($anotherItem);
+        $this->asCustomer($owner)->post(route('orders.track.lookup'), [
+            'order_number' => $order->order_number, 'email' => $owner->email,
+        ])->assertRedirect(route('orders.track'));
+        $this->get(route('orders.track'))->assertOk()->assertSee(route('account.artwork.show', $current), false)
+            ->assertDontSee(route('account.artwork.show', $first), false)
+            ->assertDontSee(route('account.artwork.show', $another), false);
+        $this->get(route('account.artwork.show', $first))->assertOk()->assertDontSee('Approve Artwork')->assertSee('earlier proof version');
+        $this->post(route('account.artwork.approve', $first), ['confirm' => '1'])->assertSessionHasErrors('proof');
+        $this->assertNull($first->fresh()->approved_at);
+    }
+
+    public function test_source_linked_orders_and_view_only_staff_cannot_use_first_proof_publisher(): void
+    {
+        [, $order, $item] = $this->orderForCustomer();
+        $order->update(['flowtrack_job_id' => 53]);
+        $admin = User::factory()->create(['role' => 'admin', 'is_active' => true]);
+        $this->actingAs($admin, 'admin')->get(route('admin.artwork-approvals.index'))
+            ->assertOk()->assertDontSee($order->order_number.' · Add proof');
+        $this->post(route('admin.orders.artwork-proofs.store', $order), [
+            'order_item_id' => $item->id, 'proof_file' => UploadedFile::fake()->create('one.pdf', 12, 'application/pdf'),
+        ])->assertUnprocessable();
+        $viewer = User::factory()->create(['role' => 'support_agent', 'is_active' => true]);
+        $this->actingAs($viewer, 'admin')->get(route('admin.artwork-approvals.index'))
+            ->assertOk()->assertDontSee('Send artwork for client review');
     }
 
     private function asCustomer(User $user): static

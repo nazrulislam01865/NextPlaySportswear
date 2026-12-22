@@ -10,7 +10,9 @@
 @php
     $initialJson = json_encode(array_values($initialCountries), JSON_HEX_TAG | JSON_HEX_APOS | JSON_HEX_QUOT | JSON_HEX_AMP);
     $allJson = json_encode(array_values($allCountries), JSON_HEX_TAG | JSON_HEX_APOS | JSON_HEX_QUOT | JSON_HEX_AMP);
-    $quickStoreUrl = route('admin.country-calling-codes.quick-store');
+    $quickStoreUrl = auth('admin')->user()?->canAdmin('orders.manage')
+        ? route('admin.country-calling-codes.quick-store')
+        : null;
 @endphp
 
 <div
@@ -24,6 +26,7 @@
         initialCountries: {{ $initialJson }},
         allCountries: {{ $allJson }},
         savingNew: false,
+        quickStoreUrl: @js($quickStoreUrl),
 
         init() {
             // Find initial flag
@@ -73,11 +76,12 @@
                 hiddenInput.dispatchEvent(new Event('change', { bubbles: true }));
             }
 
-            // If not yet in master data, register it via background quick-store
-            if (!this.isInMasterData(c.code)) {
+            // Only orders managers can register a country before saving a calendar.
+            // All calendar editors can still register the selection on calendar save.
+            if (this.quickStoreUrl && !this.isInMasterData(c.code)) {
                 this.savingNew = true;
                 try {
-                    const res = await fetch('{{ $quickStoreUrl }}', {
+                    const res = await fetch(this.quickStoreUrl, {
                         method: 'POST',
                         headers: {
                             'Content-Type': 'application/json',

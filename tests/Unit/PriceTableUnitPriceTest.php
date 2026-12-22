@@ -74,6 +74,18 @@ class PriceTableUnitPriceTest extends TestCase
         $this->assertSame(3.16, PriceTableUnitPrice::startingPrice($table));
     }
 
+    public function test_one_generic_shipping_estimate_is_not_reused_for_other_configured_methods(): void
+    {
+        $headers = ['Quantity', 'Price / Set', 'Est. Shipping', 'Total Est. Cost / Set'];
+        $rows = [['1-9', '$4.57', '$35.56', '$40.13']];
+        $methods = ['Standard Shipping', 'Expedited Shipping', 'Rush Event Delivery Review'];
+        $rates = array_map(
+            static fn (string $name): ?float => PriceTableShipping::perUnitRate($headers, $rows, [], 3, $name),
+            $methods
+        );
+        $this->assertSame([35.56, null, null], $rates);
+    }
+
     public function test_missing_or_non_price_highlight_cell_falls_back_to_saved_tier(): void
     {
         $this->assertNull(PriceTableUnitPrice::forQuantity([

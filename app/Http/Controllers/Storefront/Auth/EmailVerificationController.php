@@ -8,6 +8,7 @@ use App\Models\User;
 use Illuminate\Auth\Events\Verified;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
+use Illuminate\Support\Facades\DB;
 use Illuminate\View\View;
 use Throwable;
 
@@ -39,17 +40,22 @@ final class EmailVerificationController extends Controller
         // Laravel's `signed` route middleware verifies expiry and signature.
         // Verify the referenced account rather than the current browser's
         // authenticated user: opening the email on another device must work.
-        $customer = User::query()
-            ->whereKey($id)
-            ->where('role', 'customer')
-            ->where('is_active', true)
-            ->firstOrFail();
+        [$customer, $verifiedNow] = DB::transaction(function () use ($id, $hash): array {
+            $customer = User::query()
+                ->whereKey($id)
+                ->where('role', 'customer')
+                ->where('is_active', true)
+                ->lockForUpdate()
+                ->firstOrFail();
 
-        abort_unless(hash_equals(sha1($customer->getEmailForVerification()), $hash), 403);
+            abort_unless(hash_equals(sha1($customer->getEmailForVerification()), $hash), 403);
 
-        // Idempotent even when the link is opened more than once. Use the
-        // persisted timestamp, not the optional verification feature switch.
-        if ($customer->email_verified_at === null && $customer->markEmailAsVerified()) {
+            // Verify the exact address checked above, even if a profile update
+            // is concurrently attempting to replace the recovery address.
+            return [$customer, $customer->email_verified_at === null && $customer->markEmailAsVerified()];
+        });
+
+        if ($verifiedNow) {
             event(new Verified($customer));
         }
 
@@ -69,6 +75,10 @@ final class EmailVerificationController extends Controller
             );
         }
 
+        // Keep the matching browser guard in sync, without signing anyone in
+        // or updating its security version.
+        $signedInCustomer->email_verified_at = $customer->email_verified_at;
+        $signedInCustomer->syncOriginalAttribute('email_verified_at');
         $destination = StorefrontRedirect::intended($request, route('account.dashboard'));
         $request->session()->put(self::CONTINUE_URL_SESSION_KEY, $destination);
 

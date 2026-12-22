@@ -436,7 +436,7 @@ class AdminRbac
 
     public static function permissionForRoute(?string $routeName, Request $request): ?string
     {
-        if (! $routeName || ! Str::startsWith($routeName, 'admin.')) {
+        if (! $routeName || ! Str::startsWith($routeName, 'admin.') || self::isDisabledRoute($routeName)) {
             return null;
         }
 
@@ -481,6 +481,10 @@ class AdminRbac
             return self::resourcePermission($name, 'categories');
         }
 
+        if ($name === 'media-library.designs.group-update') {
+            return 'media.manage';
+        }
+
         if (Str::startsWith($name, 'media-library.')) {
             return self::resourcePermission($name, 'media');
         }
@@ -499,6 +503,10 @@ class AdminRbac
             return $name === 'storefront-branding.update'
                 ? 'storefront_branding.manage'
                 : 'storefront_branding.view';
+        }
+
+        if (in_array($name, ['bulk-quote-icons.edit', 'bulk-quote-icons.update', 'bulk-quote-icons.contact.update'], true)) {
+            return $name === 'bulk-quote-icons.edit' ? 'storefront_branding.view' : 'storefront_branding.manage';
         }
 
         if (Str::startsWith($name, 'product-detail-controls.')) {
@@ -594,6 +602,18 @@ class AdminRbac
                 : 'coupons.view';
         }
 
+        // Holiday Calendars belongs to the same shipping master-data group as
+        // its sidebar link. Only the two display actions are read-only.
+        if (Str::startsWith($name, 'holiday-calendars.')) {
+            return in_array($name, ['holiday-calendars.index', 'holiday-calendars.show'], true)
+                ? 'shipping.view'
+                : 'shipping.manage';
+        }
+
+        if ($name === 'country-calling-codes.quick-store') {
+            return 'orders.manage';
+        }
+
         foreach ([
             'attributes' => 'attributes',
             'menus' => 'menus',
@@ -610,6 +630,7 @@ class AdminRbac
             'country-geography' => 'orders',
             'country-regions' => 'orders',
             'bulk-quote-budget-ranges' => 'orders',
+            'bulk-quote-payment-terms' => 'orders',
             'time-zones' => 'coupons',
             'rural-area-surcharges' => 'rural_surcharges',
             'payment-methods' => 'payment_methods',
@@ -640,7 +661,7 @@ class AdminRbac
         // existing Orders permission so current Order Manager and Support roles
         // gain read access without introducing a migration-only permission gap.
         if (Str::startsWith($name, 'bulk-quotes.')) {
-            if (in_array($name, ['bulk-quotes.publish', 'bulk-quotes.message'], true)) {
+            if (in_array($name, ['bulk-quotes.draft', 'bulk-quotes.publish', 'bulk-quotes.message'], true)) {
                 return 'orders.manage';
             }
             return self::resourcePermission($name, 'orders');
@@ -689,6 +710,51 @@ class AdminRbac
         }
 
         return null;
+    }
+
+    /**
+     * Existing dual-grant routes previously combined the resource's read
+     * gate with the handler's (or route override's) manage gate. Keep both.
+     */
+    public static function prerequisitePermissionForRoute(?string $routeName): ?string
+    {
+        return match ($routeName) {
+            'admin.media-library.designs.group-update' => 'media.view',
+            'admin.bulk-quotes.draft' => 'orders.view',
+            default => null,
+        };
+    }
+
+    /**
+     * Any authenticated admin may log out or manage their own notifications.
+     * NotificationController scopes reads and writes to the signed-in user
+     * and verifies ownership of the requested private notification channel.
+     * Exact names and methods prevent new module routes inheriting the exception.
+     */
+    public static function isSessionScopedRoute(?string $routeName, string $method): bool
+    {
+        return match ($routeName) {
+            'admin.notifications.index', 'admin.notifications.feed' => in_array($method, ['GET', 'HEAD'], true),
+            'admin.logout', 'admin.notifications.read-all', 'admin.notifications.read', 'admin.notifications.pusher-auth' => $method === 'POST',
+            default => false,
+        };
+    }
+
+    /** Retained payment-settings URLs are read-only even for Super Admin. */
+    public static function isDisabledRoute(?string $routeName): bool
+    {
+        return in_array($routeName, [
+            'admin.payment-methods.create', 'admin.payment-methods.edit',
+            'admin.payment-methods.store', 'admin.payment-methods.update', 'admin.payment-methods.destroy',
+        ], true);
+    }
+
+    public static function hasDeclaredPermission(string $key): bool
+    {
+        static $declared = null;
+        $declared ??= array_fill_keys(array_column(self::permissions(), 'key'), true);
+
+        return isset($declared[$key]);
     }
 
     public static function requiresDeletePermission(Request $request): bool

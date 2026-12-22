@@ -109,15 +109,51 @@ class OrderCenterController extends Controller
         ], 'My Orders');
     }
 
-    public function show(Request $request, Order $order): View
+    public function show(Request $request, Order $order, \App\Services\Artwork\ArtworkProofService $artwork): View
     {
         $this->authorize('view', $order);
         $order->load(['items','histories','shipments.items.orderItem','changeRequests','returnRequests.items.orderItem','refunds.creditNote','creditNotes','downloads']);
 
-        return $this->view('storefront.account.orders.show', $request, compact('order'), 'Order '.$order->order_number);
+        $reviewProofs = $artwork->currentForCustomerOrder($request->user()->id, $order->id);
+        return $this->view('storefront.account.orders.show', $request, compact('order', 'reviewProofs'), 'Order '.$order->order_number);
     }
 
     public function configurationFile(Order $order, OrderItem $orderItem, string $kind, int $fileIndex): StreamedResponse
+    {
+        [$path, $file] = $this->resolveConfigurationFile($order, $orderItem, $kind, $fileIndex);
+
+        $name = str_replace(["\r", "\n", '"'], '', basename((string) ($file['original_name'] ?? 'attachment')));
+        return Storage::disk('local')->download($path, $name ?: 'attachment', [
+            'Content-Type' => 'application/octet-stream',
+            'X-Content-Type-Options' => 'nosniff',
+            'Cache-Control' => 'private, no-store',
+        ]);
+    }
+
+    /**
+     * Inline thumbnail for uploaded order artwork. Repeats every ownership and
+     * storage check of the download, then serves the file only when its real
+     * content is an allow-listed raster image (never SVG, PDF, HTML or unknown).
+     */
+    public function configurationFilePreview(Order $order, OrderItem $orderItem, int $fileIndex): StreamedResponse
+    {
+        [$path] = $this->resolveConfigurationFile($order, $orderItem, 'artwork', $fileIndex);
+
+        $disk = Storage::disk('local');
+        $mime = \App\Support\PrivateFileType::detect($disk, $path);
+        abort_unless(\App\Support\OrderArtworkPreview::allowsDetectedMime($mime), 404);
+
+        return $disk->response($path, 'preview', [
+            'Content-Type' => $mime,
+            'Content-Disposition' => 'inline',
+            'X-Content-Type-Options' => 'nosniff',
+            'Content-Security-Policy' => "default-src 'none'; sandbox",
+            'Cache-Control' => 'private, no-store',
+        ]);
+    }
+
+    /** @return array{0: string, 1: array<string, mixed>} */
+    private function resolveConfigurationFile(Order $order, OrderItem $orderItem, string $kind, int $fileIndex): array
     {
         $this->authorize('view', $order);
         abort_unless((int) $orderItem->order_id === (int) $order->id, 404);
@@ -129,16 +165,10 @@ class OrderCenterController extends Controller
         $file = $files[$fileIndex] ?? null;
         $prefix = $kind === 'artwork' ? 'customer-artwork/' : 'customer-personalization/';
         $path = is_array($file) ? (string) ($file['path'] ?? '') : '';
-        abort_unless(str_starts_with($path, $prefix) && !str_contains($path, '..') && !str_contains($path, '\\'), 404);
+        abort_unless(\App\Support\OrderArtworkPreview::underPrefix($path, $prefix), 404);
+        abort_unless(Storage::disk('local')->exists($path), 404);
 
-        $disk = Storage::disk('local');
-        abort_unless($disk->exists($path), 404);
-        $name = str_replace(["\r", "\n", '"'], '', basename((string) ($file['original_name'] ?? 'attachment')));
-        return $disk->download($path, $name ?: 'attachment', [
-            'Content-Type' => 'application/octet-stream',
-            'X-Content-Type-Options' => 'nosniff',
-            'Cache-Control' => 'private, no-store',
-        ]);
+        return [$path, $file];
     }
 
     public function pay(Request $request, Order $order): View|RedirectResponse

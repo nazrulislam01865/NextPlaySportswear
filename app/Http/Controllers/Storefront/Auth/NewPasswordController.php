@@ -76,15 +76,10 @@ class NewPasswordController extends Controller
                 ->with('status', 'Your password has been reset. You can now sign in with your new password.');
         }
 
-        $message = match ($status) {
-            Password::InvalidToken => 'This password reset link is invalid or has expired. Please request a new reset link.',
-            Password::InvalidUser => 'No active customer account could be reset with these details.',
-            Password::ResetThrottled => 'Please wait before trying to reset the password again.',
-            default => 'The password could not be reset. Please request a new reset link.',
-        };
-
+        // An unsuccessful reset must not disclose the account's existence,
+        // role, or activation state through the public response.
         return back()
-            ->withErrors(['email' => $message])
+            ->withErrors(['email' => 'This password reset link is invalid or has expired. Please request a new reset link.'])
             ->withInput($request->only('email'));
     }
 }

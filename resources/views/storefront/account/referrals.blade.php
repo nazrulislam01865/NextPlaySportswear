@@ -1,6 +1,6 @@
 <x-storefront.account.rewards.page
     :seo="$seo"
-    title="REFER A FRIEND"
+    title="Refer a Friend"
     subtitle="Share NEXTPLAY with friends. You’ll both get a little more back."
     :account="$account"
     :navigation="$navigation"
@@ -8,7 +8,7 @@
 >
     @if(! $referrals['enabled'])
         <section class="np-rewards-panel">
-            <h2>REFER A FRIEND IS CURRENTLY PAUSED</h2>
+            <h2>Refer a Friend is currently paused</h2>
             <p>The referral programme is not accepting new referrals right now. Existing earned rewards remain available in My Rewards.</p>
         </section>
     @else
@@ -24,7 +24,7 @@
             ]))"
             aria-labelledby="share-link-title"
         >
-            <h2 id="share-link-title">SHARE YOUR LINK</h2>
+            <h2 id="share-link-title">Share your link</h2>
             <p class="np-referral-share-card__intro">Copy your unique link and share it with friends. Each new customer can redeem a referral once on their first eligible order. They get £{{ number_format((float) $referrals['friend_reward_amount'], 0) }} and you get £{{ number_format((float) $referrals['referrer_reward_amount'], 0) }} after completion.</p>
 
             <div class="np-referral-copy-row">
@@ -54,7 +54,7 @@
         </section>
 
         <section class="np-rewards-panel np-referral-how-card" aria-labelledby="how-it-works-title">
-            <h2 id="how-it-works-title">HOW IT WORKS</h2>
+            <h2 id="how-it-works-title">How it works</h2>
             <ol>
                 @foreach ($referrals['steps'] as $index => $step)
                     <li>
@@ -71,7 +71,7 @@
 
     <section class="np-rewards-panel np-referrals-table-panel" aria-labelledby="your-referrals-title">
         <div class="np-referrals-table-panel__heading">
-            <h2 id="your-referrals-title">YOUR REFERRALS</h2>
+            <h2 id="your-referrals-title">Your referrals</h2>
             @if ($referrals['is_example'])
                 <span>Example account data</span>
             @endif
@@ -101,7 +101,7 @@
     </section>
 
     <section class="np-rewards-panel np-referral-questions" aria-labelledby="common-questions-title">
-        <h2 id="common-questions-title">COMMON QUESTIONS</h2>
+        <h2 id="common-questions-title">Common questions</h2>
         <div class="np-referral-questions__grid">
             @foreach ($referrals['questions'] as $question)
                 <article>
