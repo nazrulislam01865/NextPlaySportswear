@@ -27603,18 +27603,28 @@ html.np-product-preview-open body { overflow: hidden; }
 .storefront-clean-ui .np-product-detail-prototype .np-proto-choice-card .np-proto-choice-media img { mix-blend-mode: multiply; }
 
 .storefront-clean-ui .np-size-chart-dialog { width: min(78rem, 100%); min-width: 0; }
-.storefront-clean-ui .np-size-chart-dialog .np-size-chart-source { max-width: 100%; min-width: 0; }
+.storefront-clean-ui .np-size-chart-dialog .np-size-chart-source {
+    max-width: 100%;
+    min-width: 0;
+    overflow-x: auto;
+}
+.storefront-clean-ui .np-size-chart-dialog .np-size-chart-source:focus-visible {
+    outline: 2px solid var(--np-color-primary);
+    outline-offset: -2px;
+}
 .storefront-clean-ui .np-size-chart-dialog .np-size-chart-source table {
-    width: 100% !important; min-width: 0 !important; max-width: 100%; table-layout: fixed;
+    width: 100% !important;
+    min-width: 0 !important;
+    table-layout: auto;
 }
 .storefront-clean-ui .np-size-chart-dialog .np-size-chart-source :is(th, td) {
-    width: auto !important; min-width: 0 !important; white-space: normal !important;
-    padding: .45rem .35rem; overflow-wrap: anywhere;
+    width: auto !important;
+    min-width: 0 !important;
+    padding: .45rem .35rem;
+    white-space: nowrap !important;
 }
-.storefront-clean-ui .np-size-chart-dialog .np-size-chart-source table[hidden] { display: none !important; }
-.storefront-clean-ui .np-size-chart-dialog .np-size-chart-source .np-chart-band + .np-chart-band { margin-block-start: 1rem; }
-.storefront-clean-ui .np-size-chart-dialog .np-size-chart-source .np-chart-band caption {
-    caption-side: top; text-align: start; padding: .3rem 0; font-weight: 700;
+.storefront-clean-ui .np-size-chart-dialog .np-size-chart-source :is(th, td):first-child:not([colspan]) {
+    white-space: normal !important;
 }
 
 /* NEXTPLAY_ACCOUNT_ISSUES_20261222

@@ -1,12 +1,12 @@
-"""Render the actual cart summary; browser-check sale/coupon state, shipping artwork
-and wide size charts. Requires PHP project dependencies, Playwright and Chromium.
+"""Render the actual cart summary; browser-check sale/coupon state and shipping artwork.
+Size-chart browser QA is covered by size-chart-single-table-browser.py.
+Requires PHP project dependencies, Playwright and Chromium.
 Use NP_STOREFRONT_CSS=/absolute/path/to/built.css to check the shipped CSS."""
 import base64, io, json, os, pathlib, subprocess
 from PIL import Image, ImageDraw
 from playwright.sync_api import sync_playwright
 root = pathlib.Path(__file__).resolve().parents[2]
 css = pathlib.Path(os.environ.get('NP_STOREFRONT_CSS', str(root/'resources/css/storefront.css'))).read_text()
-asset = (root/'public/js/nextplay-size-chart-fit.js').read_text()
 render = r'''
 require 'vendor/autoload.php'; $app=require 'bootstrap/app.php';
 $app->make(Illuminate\Contracts\Console\Kernel::class)->bootstrap();
@@ -18,28 +18,13 @@ env={**os.environ,'APP_ENV':'testing','APP_KEY':'base64:AAAAAAAAAAAAAAAAAAAAAAAA
 cart=subprocess.check_output([os.environ.get('PHP_BIN','php'),'-r',render],cwd=root,env=env,text=True)
 im=Image.new('RGB',(32,32),'white'); ImageDraw.Draw(im).rectangle((12,12,19,19),fill=(30,60,110))
 b=io.BytesIO(); im.save(b,format='PNG'); icon=base64.b64encode(b.getvalue()).decode()
-heads='<thead><tr><th rowspan="2">Measurement</th><th colspan="18">Sizes</th></tr><tr>'+''.join(f'<th>S{i}</th>' for i in range(18))+'</tr></thead>'
-rows='<tbody><tr><th>Chest</th>'+''.join(f'<td>v{i}</td>' for i in range(18))+'</tr><tr><th>Waist</th>'+''.join(f'<td>w{i}</td>' for i in range(18))+'</tr></tbody>'
 content=f"""<body class="storefront-clean-ui"><div class="np-product-detail-prototype">
-<div class="np-size-chart-dialog" data-size-chart-fit><div class="np-size-chart-dialog__body"><div class="np-size-chart-source"><table>{heads}{rows}</table></div></div></div>
 <button class="np-proto-choice-card is-selected" style="background:rgb(255,226,196) !important;width:295px"><span class="np-proto-choice-radio"></span><span class="np-proto-choice-copy">Expedited</span><span class="np-proto-choice-media"><img alt="Test shipping artwork" src="data:image/png;base64,{icon}" style="width:32px;height:32px;min-width:32px;min-height:32px;"></span></button></div>{cart}</body>"""
 with sync_playwright() as pw:
  browser=pw.chromium.launch(headless=True,executable_path=os.getenv('CHROMIUM_BIN','/usr/bin/chromium'),args=['--no-sandbox'])
  page=browser.new_page(viewport={'width':390,'height':844})
- page.route('http://np.test/',lambda r:r.fulfill(status=200,content_type='text/html',body='<style>'+css+'</style>'+content+'<script>'+asset+'</script>'))
+ page.route('http://np.test/',lambda r:r.fulfill(status=200,content_type='text/html',body='<style>'+css+'</style>'+content))
  page.goto('http://np.test/')
- for width in (390,1440,320):
-    page.set_viewport_size({'width':width,'height':900})
-    page.wait_for_function('document.querySelectorAll(".np-chart-band").length > 1')
-    page.wait_for_timeout(80)
-    bands=page.locator('.np-chart-band'); assert bands.count()>1
-    for b in bands.all():
-        assert b.evaluate('(n)=>n.scrollWidth <= n.parentElement.clientWidth+1')
-        assert b.get_by_text('Chest',exact=True).count()==1
-    for i in range(18):
-        assert bands.get_by_text('v'+str(i),exact=True).count()==1
-        assert bands.get_by_text('w'+str(i),exact=True).count()==1
-    assert page.locator('.np-size-chart-source').evaluate('n=>n.scrollWidth<=n.clientWidth+1')
  indicator=page.locator('.np-proto-choice-media img'); indicator.scroll_into_view_if_needed()
  box=indicator.bounding_box()
  assert indicator.evaluate('n=>n.complete && n.naturalWidth>0')
@@ -70,4 +55,4 @@ with sync_playwright() as pw:
     if total: assert ('$%.2f'%total) in row.inner_text()
     page.unroute('**/cart/coupon')
  browser.close()
-print('PASS: wide and merged size chart at 320/390/1440; artwork pixel compositing; visible coupon entry; product-only, zero and combined discount refresh.')
+print('PASS: artwork pixel compositing; visible coupon entry; product-only, zero and combined discount refresh.')

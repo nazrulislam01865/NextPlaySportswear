@@ -1,5 +1,7 @@
 # NextPlay: 17-item issue review and QA
 
+> Size chart follow-up: see [the one-table QA notes](NEXTPLAY_SIZE_CHART_QA.md) for the current overflow behavior.
+
 Baseline: user-supplied Archive(20261222-150500).zip. No deployment, charges, live mail, or database changes. Packaging excludes local runtime files and macOS metadata.
 
 | # | Requested check | Outcome |

@@ -2006,11 +2006,8 @@ window.productBuilderFabricPricing = function (config = {}) {
 
 
         @if($sizeGroupsWithCharts->isNotEmpty())
-            @once
-                <script defer src="{{ asset('js/nextplay-size-chart-fit.js') }}"></script>
-            @endonce
             <div x-show="sizeChartOpen" x-cloak class="np-size-chart-modal" role="dialog" aria-modal="true" aria-label="Product size chart" @click.self="closeSizeChart()">
-                <div class="np-size-chart-dialog" data-size-chart-fit>
+                <div class="np-size-chart-dialog">
                     <div class="np-size-chart-dialog__head"><div><small>Administrator provided</small><h3 x-text="chartGroup()?.chart?.title || 'Size Chart'"></h3></div><button type="button" @click="closeSizeChart()" aria-label="Close size chart">×</button></div>
                     @if($sizeGroupsWithCharts->count() > 1)
                         <div class="np-size-chart-tabs" role="tablist" aria-label="Available size charts">
@@ -2029,10 +2026,10 @@ window.productBuilderFabricPricing = function (config = {}) {
                         @php $hasStructuredSizeTable = ! empty(data_get($group, 'chart.columns')) && ! empty(data_get($group, 'chart.rows')); @endphp
                         <div x-show="activeChartGroup === @js($group['id'])" x-cloak class="np-size-chart-dialog__body">
                             @if(data_get($group, 'chart.note'))<p class="np-size-chart-note">{{ data_get($group, 'chart.note') }}</p>@endif
-                            @if(data_get($group, 'chart.html') && ! $hasStructuredSizeTable)<div class="product-rich-content np-size-chart-source">{!! data_get($group, 'chart.html') !!}</div>@endif
+                            @if(data_get($group, 'chart.html') && ! $hasStructuredSizeTable)<div class="product-rich-content np-size-chart-source" role="region" aria-label="{{ $group['label'] }} size measurements" tabindex="0">{!! data_get($group, 'chart.html') !!}</div>@endif
                             @if(data_get($group, 'chart.image'))<img src="{{ data_get($group, 'chart.image') }}" alt="{{ data_get($group, 'chart.title', $group['label'].' size chart') }}" loading="lazy" decoding="async">@endif
                             @if($hasStructuredSizeTable)
-                                <div class="np-size-chart-source">
+                                <div class="np-size-chart-source" role="region" aria-label="{{ $group['label'] }} size measurements" tabindex="0">
                                     <table><thead><tr>@foreach(data_get($group, 'chart.columns', []) as $column)<th>{{ $column }}</th>@endforeach</tr></thead><tbody>@foreach(data_get($group, 'chart.rows', []) as $row)<tr>@foreach($row as $cell)<td>{{ $cell }}</td>@endforeach</tr>@endforeach</tbody></table>
                                 </div>
                             @endif
