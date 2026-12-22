@@ -1,16 +1,16 @@
 {
-  "_module.esm-CHZQYZeV.js": {
-    "file": "assets/module.esm-CHZQYZeV.js",
+  "_module.esm-Bl0yTPem.js": {
+    "file": "assets/module.esm-Bl0yTPem.js",
     "name": "module.esm"
   },
   "node_modules/read-excel-file/browser/index.js": {
-    "file": "assets/browser-CCSjIvpN.js",
+    "file": "assets/browser-2XjofH4A.js",
     "name": "browser",
     "src": "node_modules/read-excel-file/browser/index.js",
     "isDynamicEntry": true
   },
   "resources/css/admin.css": {
-    "file": "assets/admin-BXniZ79B.css",
+    "file": "assets/admin-2sIwbNS0.css",
     "name": "admin",
     "names": [
       "admin.css"
@@ -19,7 +19,7 @@
     "isEntry": true
   },
   "resources/css/storefront.css": {
-    "file": "assets/storefront-Ddwmmra6.css",
+    "file": "assets/storefront-BjWjqpbS.css",
     "name": "storefront",
     "names": [
       "storefront.css"
@@ -28,24 +28,24 @@
     "isEntry": true
   },
   "resources/js/admin.js": {
-    "file": "assets/admin-BwwsASQ5.js",
+    "file": "assets/admin-DmTtJ7lp.js",
     "name": "admin",
     "src": "resources/js/admin.js",
     "isEntry": true,
     "imports": [
-      "_module.esm-CHZQYZeV.js"
+      "_module.esm-Bl0yTPem.js"
     ],
     "dynamicImports": [
       "node_modules/read-excel-file/browser/index.js"
     ]
   },
   "resources/js/storefront.js": {
-    "file": "assets/storefront-8FeTrc0a.js",
+    "file": "assets/storefront-CM6HraLY.js",
     "name": "storefront",
     "src": "resources/js/storefront.js",
     "isEntry": true,
     "imports": [
-      "_module.esm-CHZQYZeV.js"
+      "_module.esm-Bl0yTPem.js"
     ]
   }
 }
