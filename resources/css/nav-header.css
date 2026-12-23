@@ -52,13 +52,16 @@
 }
 .np-header-chrome .np-head-panel,.np-header-chrome .np-head-suggestions {
     z-index:108; position:absolute;
-    width:min(280px, calc(100vw - 24px)); max-height:min(29rem, calc(100dvh - 160px)); overflow:auto; overscroll-behavior:contain;
+    max-height:min(29rem, calc(100dvh - 160px)); overflow:auto; overscroll-behavior:contain;
     padding:17px; border:1px solid var(--nps-border); border-radius:5px; background:var(--nps-surface);
     color:var(--nps-navy); box-shadow:var(--np-surface-elevation, none); text-align:left;
 }
 /* The shift only applies when aligning to the trigger would cross a viewport edge. */
 .np-header-chrome .np-head-panel {
     top:calc(100% + 6px); right:0;
+    /* Shrink account links and empty states to their contents. Rich product
+       previews may grow, but never beyond a readable card or the viewport. */
+    box-sizing:border-box; width:max-content; max-width:min(22rem, calc(100vw - 24px));
     transform:translateX(var(--np-head-panel-shift, 0px));
     max-height:min(29rem, var(--np-head-panel-room, calc(100dvh - 160px)));
 }

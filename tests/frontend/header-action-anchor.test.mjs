@@ -49,6 +49,8 @@ function element(extra = {}) {
     };
 }
 function fixture() {
+    const observed = new Set();
+    let notifySize;
     const frames = [], panels = new Map(), controls = [];
     const doc = element({documentElement: {clientWidth: 1200}});
     const media = element({matches: false});
@@ -73,12 +75,17 @@ function fixture() {
     doc.querySelectorAll = () => [row];
     doc.getElementById = id => panels.get(id);
     vm.runInNewContext(controller, {document: doc, window: win,
+        ResizeObserver: class {
+            constructor(fn) { notifySize = fn; }
+            observe(el) { observed.add(el); }
+            unobserve(el) { observed.delete(el); }
+        },
         requestAnimationFrame(fn) { frames.push(fn); return frames.length; },
         CustomEvent: class {constructor(type, opts) {this.type = type; this.detail = opts.detail;}},
     });
     const panelFor = action => panels.get(action.getAttribute('aria-controls'));
     const leftOf = action => action.right - panelFor(action).width + parseFloat(panelFor(action).props.get('--np-head-panel-shift'));
-    return {doc, win, controls, panelFor, leftOf, flush: () => frames.splice(0).forEach(fn => fn())};
+    return {doc, win, controls, panelFor, leftOf, observed, notifySize, flush: () => frames.splice(0).forEach(fn => fn())};
 }
 
 test('switching icons moves the open preview to its own trigger and Escape restores that icon', () => {
@@ -111,4 +118,36 @@ test('a narrow or resized viewport clamps to both edges and recomputes available
     assert.equal(panel.props.get('--np-head-panel-room'), '195px');
     action.right = 292; h.win.dispatchEvent({type:'resize'}); h.flush();
     assert.equal(h.leftOf(action) + panel.width, action.right);
+});
+
+test('header popovers shrink to their content and remain bounded on small screens', () => {
+    const css = postcss.parse(read('resources/css/nav-header.css'));
+    const declarations = {};
+    css.walkRules(rule => {
+        if (rule.selectors.includes('.np-header-chrome .np-head-panel')) {
+            rule.walkDecls(decl => { declarations[decl.prop] = decl.value; });
+        }
+    });
+    assert.equal(declarations.width, 'max-content');
+    assert.match(declarations['max-width'], /100vw\s*-\s*24px/);
+});
+
+test('growing or shrinking an open preview recomputes its anchor without a window resize', () => {
+    const h = fixture();
+    h.doc.documentElement.clientWidth = 320;
+    const action = h.controls[1], panel = h.panelFor(action);
+    action.right = 230;
+    panel.width = 148;
+    action.click();
+    assert.ok(h.observed.has(panel));
+    assert.equal(h.leftOf(action), 82);
+    panel.width = 296; // populated asynchronously
+    h.notifySize(); h.flush();
+    assert.equal(h.leftOf(action), 12);
+    panel.width = 148; // empty again
+    h.notifySize(); h.flush();
+    assert.equal(h.leftOf(action), 82);
+    action.click();
+    assert.ok(!h.observed.has(panel));
+    assert.ok(!h.observed.has(action));
 });

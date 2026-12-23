@@ -1,0 +1,42 @@
+{
+  "baseline": {
+    "tests": 80,
+    "pass": 68,
+    "fail": 12,
+    "failed_names": [
+      "WhatsApp number is admin editable with old permissions and no DB migration",
+      "all bulk quote optional labels display lowercase parenthetical text",
+      "all existing bulk quote payload fields and sections are kept",
+      "all primary customer-facing form families use the shared class",
+      "assistance sidebar uses centralized Expose typography",
+      "attachments first, notes full width, no privacy icon or request summary",
+      "bulk quote exclusively uses the scoped production form system",
+      "existing form data, sections and submission action are preserved",
+      "original server submission rules retain their required and optional constraints",
+      "shipping method options have icons but preserve the original select",
+      "source and shipped assets use one scroll-intent handler, no scroll-driven offset",
+      "tests/js/viewer-time-input.test.mjs"
+    ]
+  },
+  "candidate": {
+    "tests": 84,
+    "pass": 72,
+    "fail": 12,
+    "failed_names": [
+      "WhatsApp number is admin editable with old permissions and no DB migration",
+      "all bulk quote optional labels display lowercase parenthetical text",
+      "all existing bulk quote payload fields and sections are kept",
+      "all primary customer-facing form families use the shared class",
+      "assistance sidebar uses centralized Expose typography",
+      "attachments first, notes full width, no privacy icon or request summary",
+      "bulk quote exclusively uses the scoped production form system",
+      "existing form data, sections and submission action are preserved",
+      "original server submission rules retain their required and optional constraints",
+      "shipping method options have icons but preserve the original select",
+      "source and shipped assets use one scroll-intent handler, no scroll-driven offset",
+      "tests/js/viewer-time-input.test.mjs"
+    ]
+  },
+  "new_failures": [],
+  "resolved_failures": []
+}

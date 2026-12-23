@@ -27,15 +27,20 @@ const setupHeaderActions = (row) => {
     };
     window.addEventListener('resize', scheduleFit, {passive:true});
     window.addEventListener('scroll', scheduleFit, {passive:true});
-    // Compact mode and font loading can change the header without resizing
-    // the window. Observing the row does not observe the absolute panel.
-    if (typeof ResizeObserver !== 'undefined') new ResizeObserver(scheduleFit).observe(row);
+    // Wishlist previews can populate asynchronously, and late fonts or a
+    // compact header can resize the trigger/panel without resizing the window.
+    const sizeObserver = typeof ResizeObserver !== 'undefined' ? new ResizeObserver(scheduleFit) : null;
+    sizeObserver?.observe(row);
     const close = (restoreFocus = false) => {
         if (!current) return;
         const action = current;
         current = null;
         const panel = panelFor(action);
-        if (panel) panel.hidden = true;
+        if (panel) {
+            sizeObserver?.unobserve(panel);
+            sizeObserver?.unobserve(action);
+            panel.hidden = true;
+        }
         action.setAttribute('aria-expanded', 'false');
         if (restoreFocus) action.focus({preventScroll:true});
     };
@@ -53,6 +58,8 @@ const setupHeaderActions = (row) => {
             current = action;
             action.setAttribute('aria-expanded','true');
             panel.hidden = false;
+            sizeObserver?.observe(action);
+            sizeObserver?.observe(panel);
             fitOpenPanel();
         });
         action.addEventListener('keydown', (e) => {

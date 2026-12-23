@@ -23,6 +23,7 @@
 .nph-nav__items {
     display: flex;
     flex-wrap: wrap;
+    justify-content: center; /* Center each row, including wrapped category lists. */
     align-items: stretch;
     column-gap: clamp(9px, 2vw, 29px);
     flex: 1 1 auto;
