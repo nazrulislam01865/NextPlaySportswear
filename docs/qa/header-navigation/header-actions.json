@@ -1,0 +1,678 @@
+{
+  "widths": [
+    {
+      "width": 390,
+      "geometry": {
+        ".np-head-row": {
+          "x": 0,
+          "y": 29,
+          "w": 390,
+          "h": 120,
+          "display": "block",
+          "bg": "rgb(255, 255, 255)",
+          "font": "15px"
+        },
+        "#site-product-search": {
+          "x": 47,
+          "y": 94,
+          "w": 255,
+          "h": 43,
+          "display": "block",
+          "bg": "rgba(0, 0, 0, 0)",
+          "font": "14px"
+        },
+        ".np-head-brand img": {
+          "x": 55,
+          "y": 46.234375,
+          "w": 139,
+          "h": 29.53125,
+          "display": "block",
+          "bg": "rgba(0, 0, 0, 0)",
+          "font": "15px"
+        },
+        ".np-head-search": {
+          "x": 14,
+          "y": 93,
+          "w": 362,
+          "h": 45,
+          "display": "flex",
+          "bg": "rgb(245, 247, 250)",
+          "font": "15px"
+        },
+        ".np-catalog-search-submit": {
+          "x": 302,
+          "y": 94,
+          "w": 73,
+          "h": 43,
+          "display": "flex",
+          "bg": "rgb(207, 93, 56)",
+          "font": "14px"
+        },
+        ".np-head-actions": {
+          "x": 319,
+          "y": 43.75,
+          "w": 57,
+          "h": 34.5,
+          "display": "flex",
+          "bg": "rgba(0, 0, 0, 0)",
+          "font": "15px"
+        },
+        ".np-head-count": {
+          "x": 0,
+          "y": 0,
+          "w": 0,
+          "h": 0,
+          "display": "block",
+          "bg": "rgb(207, 93, 56)",
+          "font": "10px"
+        },
+        ".np-head-drawer-trigger": {
+          "x": 14,
+          "y": 40,
+          "w": 28,
+          "h": 42,
+          "display": "flex",
+          "bg": "rgba(0, 0, 0, 0)",
+          "font": "13px"
+        },
+        ".np-head-action": {
+          "x": 319,
+          "y": 43.75,
+          "w": 21,
+          "h": 34.5,
+          "display": "inline-flex",
+          "bg": "rgba(0, 0, 0, 0)",
+          "font": "13px"
+        },
+        ".np-head-panel": {
+          "x": 0,
+          "y": 0,
+          "w": 0,
+          "h": 0,
+          "display": "none",
+          "bg": "rgb(255, 255, 255)",
+          "font": "15px"
+        }
+      },
+      "popover_count": 2
+    },
+    {
+      "width": 768,
+      "geometry": {
+        ".np-head-row": {
+          "x": 0,
+          "y": 29,
+          "w": 768,
+          "h": 122.5,
+          "display": "block",
+          "bg": "rgb(255, 255, 255)",
+          "font": "15px"
+        },
+        "#site-product-search": {
+          "x": 55,
+          "y": 94,
+          "w": 601,
+          "h": 44.5,
+          "display": "block",
+          "bg": "rgba(0, 0, 0, 0)",
+          "font": "14px"
+        },
+        ".np-head-brand img": {
+          "x": 63,
+          "y": 44.953125,
+          "w": 151,
+          "h": 32.078125,
+          "display": "block",
+          "bg": "rgba(0, 0, 0, 0)",
+          "font": "15px"
+        },
+        ".np-head-search": {
+          "x": 22,
+          "y": 93,
+          "w": 724,
+          "h": 46.5,
+          "display": "flex",
+          "bg": "rgb(245, 247, 250)",
+          "font": "15px"
+        },
+        ".np-catalog-search-submit": {
+          "x": 656,
+          "y": 94,
+          "w": 89,
+          "h": 44.5,
+          "display": "flex",
+          "bg": "rgb(207, 93, 56)",
+          "font": "14px"
+        },
+        ".np-head-actions": {
+          "x": 685,
+          "y": 42.75,
+          "w": 61,
+          "h": 36.5,
+          "display": "flex",
+          "bg": "rgba(0, 0, 0, 0)",
+          "font": "15px"
+        },
+        ".np-head-count": {
+          "x": 0,
+          "y": 0,
+          "w": 0,
+          "h": 0,
+          "display": "block",
+          "bg": "rgb(207, 93, 56)",
+          "font": "10px"
+        },
+        ".np-head-drawer-trigger": {
+          "x": 22,
+          "y": 40,
+          "w": 28,
+          "h": 42,
+          "display": "flex",
+          "bg": "rgba(0, 0, 0, 0)",
+          "font": "13px"
+        },
+        ".np-head-action": {
+          "x": 685,
+          "y": 42.75,
+          "w": 23,
+          "h": 36.5,
+          "display": "inline-flex",
+          "bg": "rgba(0, 0, 0, 0)",
+          "font": "13px"
+        },
+        ".np-head-panel": {
+          "x": 0,
+          "y": 0,
+          "w": 0,
+          "h": 0,
+          "display": "none",
+          "bg": "rgb(255, 255, 255)",
+          "font": "15px"
+        }
+      },
+      "popover_count": 2
+    },
+    {
+      "width": 980,
+      "geometry": {
+        ".np-head-row": {
+          "x": 0,
+          "y": 29,
+          "w": 980,
+          "h": 122.5,
+          "display": "block",
+          "bg": "rgb(255, 255, 255)",
+          "font": "15px"
+        },
+        "#site-product-search": {
+          "x": 55,
+          "y": 94,
+          "w": 813,
+          "h": 44.5,
+          "display": "block",
+          "bg": "rgba(0, 0, 0, 0)",
+          "font": "14px"
+        },
+        ".np-head-brand img": {
+          "x": 63,
+          "y": 44.953125,
+          "w": 151,
+          "h": 32.078125,
+          "display": "block",
+          "bg": "rgba(0, 0, 0, 0)",
+          "font": "15px"
+        },
+        ".np-head-search": {
+          "x": 22,
+          "y": 93,
+          "w": 936,
+          "h": 46.5,
+          "display": "flex",
+          "bg": "rgb(245, 247, 250)",
+          "font": "15px"
+        },
+        ".np-catalog-search-submit": {
+          "x": 868,
+          "y": 94,
+          "w": 89,
+          "h": 44.5,
+          "display": "flex",
+          "bg": "rgb(207, 93, 56)",
+          "font": "14px"
+        },
+        ".np-head-actions": {
+          "x": 897,
+          "y": 42.75,
+          "w": 61,
+          "h": 36.5,
+          "display": "flex",
+          "bg": "rgba(0, 0, 0, 0)",
+          "font": "15px"
+        },
+        ".np-head-count": {
+          "x": 0,
+          "y": 0,
+          "w": 0,
+          "h": 0,
+          "display": "block",
+          "bg": "rgb(207, 93, 56)",
+          "font": "10px"
+        },
+        ".np-head-drawer-trigger": {
+          "x": 22,
+          "y": 40,
+          "w": 28,
+          "h": 42,
+          "display": "flex",
+          "bg": "rgba(0, 0, 0, 0)",
+          "font": "13px"
+        },
+        ".np-head-action": {
+          "x": 897,
+          "y": 42.75,
+          "w": 23,
+          "h": 36.5,
+          "display": "inline-flex",
+          "bg": "rgba(0, 0, 0, 0)",
+          "font": "13px"
+        },
+        ".np-head-panel": {
+          "x": 0,
+          "y": 0,
+          "w": 0,
+          "h": 0,
+          "display": "none",
+          "bg": "rgb(255, 255, 255)",
+          "font": "15px"
+        }
+      },
+      "popover_count": 2
+    },
+    {
+      "width": 981,
+      "geometry": {
+        ".np-head-row": {
+          "x": 0,
+          "y": 31,
+          "w": 981,
+          "h": 73,
+          "display": "block",
+          "bg": "rgb(255, 255, 255)",
+          "font": "15px"
+        },
+        "#site-product-search": {
+          "x": 253,
+          "y": 45.25,
+          "w": 495,
+          "h": 44.5,
+          "display": "block",
+          "bg": "rgba(0, 0, 0, 0)",
+          "font": "14px"
+        },
+        ".np-head-brand img": {
+          "x": 22,
+          "y": 48.59375,
+          "w": 178,
+          "h": 37.8125,
+          "display": "block",
+          "bg": "rgba(0, 0, 0, 0)",
+          "font": "15px"
+        },
+        ".np-head-search": {
+          "x": 220,
+          "y": 44.25,
+          "w": 618,
+          "h": 46.5,
+          "display": "flex",
+          "bg": "rgb(245, 247, 250)",
+          "font": "15px"
+        },
+        ".np-catalog-search-submit": {
+          "x": 748,
+          "y": 45.25,
+          "w": 89,
+          "h": 44.5,
+          "display": "flex",
+          "bg": "rgb(207, 93, 56)",
+          "font": "14px"
+        },
+        ".np-head-actions": {
+          "x": 858,
+          "y": 49.25,
+          "w": 101,
+          "h": 36.5,
+          "display": "flex",
+          "bg": "rgba(0, 0, 0, 0)",
+          "font": "15px"
+        },
+        ".np-head-count": {
+          "x": 911,
+          "y": 47.25,
+          "w": 16,
+          "h": 16,
+          "display": "block",
+          "bg": "rgb(207, 93, 56)",
+          "font": "10px"
+        },
+        ".np-head-drawer-trigger": {
+          "x": 0,
+          "y": 0,
+          "w": 0,
+          "h": 0,
+          "display": "none",
+          "bg": "rgb(255, 255, 255)",
+          "font": "13px"
+        },
+        ".np-head-action": {
+          "x": 858,
+          "y": 49.25,
+          "w": 23,
+          "h": 36.5,
+          "display": "inline-flex",
+          "bg": "rgba(0, 0, 0, 0)",
+          "font": "13px"
+        },
+        ".np-head-panel": {
+          "x": 0,
+          "y": 0,
+          "w": 0,
+          "h": 0,
+          "display": "none",
+          "bg": "rgb(255, 255, 255)",
+          "font": "15px"
+        }
+      },
+      "popover_count": 3
+    },
+    {
+      "width": 1280,
+      "geometry": {
+        ".np-head-row": {
+          "x": 0,
+          "y": 31,
+          "w": 1280,
+          "h": 73,
+          "display": "block",
+          "bg": "rgb(255, 255, 255)",
+          "font": "15px"
+        },
+        "#site-product-search": {
+          "x": 275,
+          "y": 45.25,
+          "w": 668,
+          "h": 44.5,
+          "display": "block",
+          "bg": "rgba(0, 0, 0, 0)",
+          "font": "14px"
+        },
+        ".np-head-brand img": {
+          "x": 36,
+          "y": 48.59375,
+          "w": 178,
+          "h": 37.8125,
+          "display": "block",
+          "bg": "rgba(0, 0, 0, 0)",
+          "font": "15px"
+        },
+        ".np-head-search": {
+          "x": 242,
+          "y": 44.25,
+          "w": 791,
+          "h": 46.5,
+          "display": "flex",
+          "bg": "rgb(245, 247, 250)",
+          "font": "15px"
+        },
+        ".np-catalog-search-submit": {
+          "x": 943,
+          "y": 45.25,
+          "w": 89,
+          "h": 44.5,
+          "display": "flex",
+          "bg": "rgb(207, 93, 56)",
+          "font": "14px"
+        },
+        ".np-head-actions": {
+          "x": 1061,
+          "y": 49.25,
+          "w": 183,
+          "h": 36.5,
+          "display": "flex",
+          "bg": "rgba(0, 0, 0, 0)",
+          "font": "15px"
+        },
+        ".np-head-count": {
+          "x": 1194,
+          "y": 47.25,
+          "w": 16,
+          "h": 16,
+          "display": "block",
+          "bg": "rgb(207, 93, 56)",
+          "font": "10px"
+        },
+        ".np-head-drawer-trigger": {
+          "x": 0,
+          "y": 0,
+          "w": 0,
+          "h": 0,
+          "display": "none",
+          "bg": "rgb(255, 255, 255)",
+          "font": "12.5px"
+        },
+        ".np-head-action": {
+          "x": 1061,
+          "y": 49.25,
+          "w": 101,
+          "h": 36.5,
+          "display": "inline-flex",
+          "bg": "rgba(0, 0, 0, 0)",
+          "font": "13px"
+        },
+        ".np-head-panel": {
+          "x": 0,
+          "y": 0,
+          "w": 0,
+          "h": 0,
+          "display": "none",
+          "bg": "rgb(255, 255, 255)",
+          "font": "15px"
+        }
+      },
+      "popover_count": 3
+    },
+    {
+      "width": 1440,
+      "geometry": {
+        ".np-head-row": {
+          "x": 0,
+          "y": 31,
+          "w": 1440,
+          "h": 73,
+          "display": "block",
+          "bg": "rgb(255, 255, 255)",
+          "font": "15px"
+        },
+        "#site-product-search": {
+          "x": 275,
+          "y": 45.25,
+          "w": 828,
+          "h": 44.5,
+          "display": "block",
+          "bg": "rgba(0, 0, 0, 0)",
+          "font": "14px"
+        },
+        ".np-head-brand img": {
+          "x": 36,
+          "y": 48.59375,
+          "w": 178,
+          "h": 37.8125,
+          "display": "block",
+          "bg": "rgba(0, 0, 0, 0)",
+          "font": "15px"
+        },
+        ".np-head-search": {
+          "x": 242,
+          "y": 44.25,
+          "w": 951,
+          "h": 46.5,
+          "display": "flex",
+          "bg": "rgb(245, 247, 250)",
+          "font": "15px"
+        },
+        ".np-catalog-search-submit": {
+          "x": 1103,
+          "y": 45.25,
+          "w": 89,
+          "h": 44.5,
+          "display": "flex",
+          "bg": "rgb(207, 93, 56)",
+          "font": "14px"
+        },
+        ".np-head-actions": {
+          "x": 1221,
+          "y": 49.25,
+          "w": 183,
+          "h": 36.5,
+          "display": "flex",
+          "bg": "rgba(0, 0, 0, 0)",
+          "font": "15px"
+        },
+        ".np-head-count": {
+          "x": 1354,
+          "y": 47.25,
+          "w": 16,
+          "h": 16,
+          "display": "block",
+          "bg": "rgb(207, 93, 56)",
+          "font": "10px"
+        },
+        ".np-head-drawer-trigger": {
+          "x": 0,
+          "y": 0,
+          "w": 0,
+          "h": 0,
+          "display": "none",
+          "bg": "rgb(255, 255, 255)",
+          "font": "12.5px"
+        },
+        ".np-head-action": {
+          "x": 1221,
+          "y": 49.25,
+          "w": 101,
+          "h": 36.5,
+          "display": "inline-flex",
+          "bg": "rgba(0, 0, 0, 0)",
+          "font": "13px"
+        },
+        ".np-head-panel": {
+          "x": 0,
+          "y": 0,
+          "w": 0,
+          "h": 0,
+          "display": "none",
+          "bg": "rgb(255, 255, 255)",
+          "font": "15px"
+        }
+      },
+      "popover_count": 3
+    },
+    {
+      "width": 1920,
+      "geometry": {
+        ".np-head-row": {
+          "x": 0,
+          "y": 31,
+          "w": 1920,
+          "h": 73,
+          "display": "block",
+          "bg": "rgb(255, 255, 255)",
+          "font": "15px"
+        },
+        "#site-product-search": {
+          "x": 515,
+          "y": 45.25,
+          "w": 828,
+          "h": 44.5,
+          "display": "block",
+          "bg": "rgba(0, 0, 0, 0)",
+          "font": "14px"
+        },
+        ".np-head-brand img": {
+          "x": 276,
+          "y": 48.59375,
+          "w": 178,
+          "h": 37.8125,
+          "display": "block",
+          "bg": "rgba(0, 0, 0, 0)",
+          "font": "15px"
+        },
+        ".np-head-search": {
+          "x": 482,
+          "y": 44.25,
+          "w": 951,
+          "h": 46.5,
+          "display": "flex",
+          "bg": "rgb(245, 247, 250)",
+          "font": "15px"
+        },
+        ".np-catalog-search-submit": {
+          "x": 1343,
+          "y": 45.25,
+          "w": 89,
+          "h": 44.5,
+          "display": "flex",
+          "bg": "rgb(207, 93, 56)",
+          "font": "14px"
+        },
+        ".np-head-actions": {
+          "x": 1461,
+          "y": 49.25,
+          "w": 183,
+          "h": 36.5,
+          "display": "flex",
+          "bg": "rgba(0, 0, 0, 0)",
+          "font": "15px"
+        },
+        ".np-head-count": {
+          "x": 1594,
+          "y": 47.25,
+          "w": 16,
+          "h": 16,
+          "display": "block",
+          "bg": "rgb(207, 93, 56)",
+          "font": "10px"
+        },
+        ".np-head-drawer-trigger": {
+          "x": 0,
+          "y": 0,
+          "w": 0,
+          "h": 0,
+          "display": "none",
+          "bg": "rgb(255, 255, 255)",
+          "font": "12.5px"
+        },
+        ".np-head-action": {
+          "x": 1461,
+          "y": 49.25,
+          "w": 101,
+          "h": 36.5,
+          "display": "inline-flex",
+          "bg": "rgba(0, 0, 0, 0)",
+          "font": "13px"
+        },
+        ".np-head-panel": {
+          "x": 0,
+          "y": 0,
+          "w": 0,
+          "h": 0,
+          "display": "none",
+          "bg": "rgb(255, 255, 255)",
+          "font": "15px"
+        }
+      },
+      "popover_count": 3
+    }
+  ],
+  "search": "real suggestions and GET route",
+  "pageerrors": []
+}

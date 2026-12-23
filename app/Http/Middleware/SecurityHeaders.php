@@ -24,7 +24,7 @@ class SecurityHeaders
             'track-order', 'orders/*', 'order-details', 'order-confirmation',
             'invoice-download', 'invoice/*', 'payment/*', 'payments/*',
             'bulk-quote/track', 'bulk-quote/track/*',
-            'login', 'logout', 'register', 'register/*', 'forgot-password',
+            'login', 'logout', 'register', 'register/*', 'auth/google/*', 'forgot-password',
             'reset-password', 'reset-password/*', 'email/verify', 'email/verify/*',
             'email/verified', 'email/verification-notification', 'api/integrations/*',
         );
@@ -55,7 +55,7 @@ class SecurityHeaders
         if (app()->environment('production')) {
             // Google's checkbox loads external scripts and frames only on this form.
             $recaptchaPage = $request->isMethod('GET')
-                && $request->is('bulk-quote', 'contact-us')
+                && ($request->is('bulk-quote', 'contact-us') || $request->routeIs('account.bulk-quotes.index'))
                 && filled(config('services.recaptcha.site_key'))
                 && filled(config('services.recaptcha.secret_key'));
 

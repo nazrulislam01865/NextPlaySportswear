@@ -38,17 +38,17 @@
     {{-- Catalog design controls: one opt-in stylesheet, shared across the selected
          Catalog pages and their subpages. Existing routes and behavior unchanged. --}}
     @if($catalogDesignSystemActive)
-        <link rel="stylesheet" href="{{ asset('css/nextplay-admin-catalog-design-system-20261104.css') }}?v=1">
+        <link rel="stylesheet" href="{{ asset('css/nextplay-admin-catalog-design-system-20261104.css') }}?v=8c449e39b9">
     @endif
     {{-- Shared admin UX fixes ship as versioned public assets (no Vite rebuild required). --}}
-    <link rel="stylesheet" href="{{ asset('css/nextplay-admin-ui-fixes-20261104.css') }}?v=1">
-    <link rel="stylesheet" href="{{ asset('css/nextplay-admin-alignment-fixes-20261104b.css') }}?v=2">
+    <link rel="stylesheet" href="{{ asset('css/nextplay-admin-ui-fixes-20261104.css') }}?v=49124ffe9d">
+    <link rel="stylesheet" href="{{ asset('css/nextplay-admin-alignment-fixes-20261104b.css') }}?v=1942f2eb39">
     @if($commerceFormSystemActive)
-        <link rel="stylesheet" href="{{ asset('css/nextplay-admin-commerce-forms.css') }}?v=20261114a">
+        <link rel="stylesheet" href="{{ asset('css/nextplay-admin-commerce-forms.css') }}?v=98dcffe7cc">
     @endif
     <script defer src="{{ asset('js/nextplay-admin-ui-fixes-20261104.js') }}?v=1"></script>
     @if(request()->routeIs('admin.dashboard'))
-        <link rel="stylesheet" href="{{ asset('css/nextplay-dashboard-prototype.css') }}?v=20261113d">
+        <link rel="stylesheet" href="{{ asset('css/nextplay-dashboard-prototype.css') }}?v=8d67ee981d">
         <script defer src="{{ asset('js/nextplay-dashboard-prototype.js') }}?v=20261113d"></script>
     @endif
     @stack('admin-page-styles')
@@ -98,13 +98,13 @@
                     $canAdmin = static fn (string $permission): bool => (bool) ($adminUser?->canAdmin($permission) ?? false);
                 @endphp
 
-                <p class="px-3 pb-2 text-[10px] font-black uppercase tracking-[.2em] text-slate-500">Main Menu</p>
+                <p class="px-3 pb-2 text-[length:var(--np-type-micro)] font-black uppercase tracking-[.2em] text-slate-500">Main Menu</p>
                 @if($canAdmin('dashboard.view'))
                     <x-admin.sidebar-link :href="route('admin.dashboard')" :active="request()->routeIs('admin.dashboard')" icon="▦">Dashboard</x-admin.sidebar-link>
                 @endif
 
                 @if($canAdmin('products.view') || $canAdmin('product_detail_controls.view') || $canAdmin('categories.view') || $canAdmin('attributes.view') || $canAdmin('menus.view') || $canAdmin('media.view') || $canAdmin('customization.view'))
-                    <p class="mt-6 px-3 pb-2 text-[10px] font-black uppercase tracking-[.2em] text-slate-500">Catalog</p>
+                    <p class="mt-6 px-3 pb-2 text-[length:var(--np-type-micro)] font-black uppercase tracking-[.2em] text-slate-500">Catalog</p>
                     @if($canAdmin('products.view'))
                         <x-admin.sidebar-link :href="route('admin.products.index')" :active="request()->routeIs('admin.products.*')" icon="◇">Products</x-admin.sidebar-link>
                     @endif
@@ -144,7 +144,7 @@
                 @endif
 
                 @if($canAdmin('products.view') || $canAdmin('customization.view') || $canAdmin('shipping.view') || $canAdmin('coupons.view') || $canAdmin('coupons.manage') || $canAdmin('orders.view'))
-                    <p class="mt-6 px-3 pb-2 text-[10px] font-black uppercase tracking-[.2em] text-slate-500">Master Data</p>
+                    <p class="mt-6 px-3 pb-2 text-[length:var(--np-type-micro)] font-black uppercase tracking-[.2em] text-slate-500">Master Data</p>
                     @php
                         $customizationMenuGroups = \App\Enums\JerseyCustomizationType::menuGroups();
                         $primaryCustomizationMenuGroups = array_filter(
@@ -365,7 +365,7 @@
                 @endif
 
                 @if($canAdmin('orders.view') || $canAdmin('contact_requests.view') || $canAdmin('returns.view') || $canAdmin('customers.view') || $canAdmin('coupons.view') || $canAdmin('coupons.manage'))
-                    <p class="mt-6 px-3 pb-2 text-[10px] font-black uppercase tracking-[.2em] text-slate-500">Commerce</p>
+                    <p class="mt-6 px-3 pb-2 text-[length:var(--np-type-micro)] font-black uppercase tracking-[.2em] text-slate-500">Commerce</p>
                     @if($canAdmin('orders.view'))
                         <x-admin.sidebar-link :href="route('admin.orders.index')" :active="request()->routeIs('admin.orders.*')" icon="▣">Orders</x-admin.sidebar-link>
                         <x-admin.sidebar-link :href="route('admin.bulk-quotes.index')" :active="request()->routeIs('admin.bulk-quotes.*')" icon="▤">Bulk Quote Requests</x-admin.sidebar-link>
@@ -402,7 +402,7 @@
                 @endif
 
                 @if($canAdmin('header_topbar.view') || $canAdmin('storefront_branding.view') || $canAdmin('about_page.view') || $canAdmin('shipping_delivery_page.view') || $canAdmin('size_guide_page.view') || $canAdmin('artwork_guidelines_page.view') || $canAdmin('how_to_order_page.view') || $canAdmin('returns_policy_page.view') || $canAdmin('contact_page.view') || $canAdmin('terms_page.view') || $canAdmin('privacy_page.view') || $canAdmin('payment_page.view') || $canAdmin('sustainability_page.view') || $canAdmin('homepage_sections.view') || $canAdmin('homepage_slides.view') || $canAdmin('newsletters.view') || $canAdmin('rural_surcharges.view') || $canAdmin('payment_methods.view'))
-                    <p class="mt-6 px-3 pb-2 text-[10px] font-black uppercase tracking-[.2em] text-slate-500">Store</p>
+                    <p class="mt-6 px-3 pb-2 text-[length:var(--np-type-micro)] font-black uppercase tracking-[.2em] text-slate-500">Store</p>
                     @if($canAdmin('storefront_branding.view'))
                         <x-admin.sidebar-link :href="route('admin.storefront-branding.edit')" :active="request()->routeIs('admin.storefront-branding.*')" icon="◆">Storefront Branding</x-admin.sidebar-link>
                     @endif
@@ -513,7 +513,7 @@
                 @endif
 
                 @if($canAdmin('users.view') || $canAdmin('role_matrix.view'))
-                    <p class="mt-6 px-3 pb-2 text-[10px] font-black uppercase tracking-[.2em] text-slate-500">Access Control</p>
+                    <p class="mt-6 px-3 pb-2 text-[length:var(--np-type-micro)] font-black uppercase tracking-[.2em] text-slate-500">Access Control</p>
                     @if($canAdmin('users.view'))
                         <x-admin.sidebar-link :href="route('admin.users.index')" :active="request()->routeIs('admin.users.*')" icon="♚">Admin Users</x-admin.sidebar-link>
                     @endif
@@ -525,7 +525,7 @@
             <x-admin.sidebar-scroll-restore />
 
             <div class="shrink-0 border-t border-white/10 p-3">
-                <p class="mb-3 px-1 text-[10px] font-black uppercase tracking-[.2em] text-slate-500">Manage Store</p>
+                <p class="mb-3 px-1 text-[length:var(--np-type-micro)] font-black uppercase tracking-[.2em] text-slate-500">Manage Store</p>
                 <a href="{{ route('home') }}" target="_blank" rel="noopener" class="mb-3 block rounded-xl border border-white/15 bg-white/5 p-3 transition hover:bg-white/10">
                     <p class="truncate text-sm font-black text-white">NextPlay Athletic Store</p>
                     <p class="mt-1 truncate text-xs font-semibold text-slate-300">nextplay.com ↗</p>
@@ -587,11 +587,11 @@
                 <div class="flex min-w-0 items-center gap-4">
                     <button type="button" class="grid h-12 w-12 shrink-0 place-items-center rounded-xl border border-slate-200 text-xl lg:hidden" @click="sidebarOpen = true" aria-label="Open sidebar" aria-controls="admin-sidebar">☰</button>
                     <div class="min-w-0" data-admin-header-copy>
-                        <p class="text-[11px] font-black uppercase tracking-[.28em] text-brand-red">{{ $eyebrow ?? 'Administration' }}</p>
+                        <p class="text-[length:var(--np-type-fine)] font-black uppercase tracking-[.28em] text-brand-red">{{ $eyebrow ?? 'Administration' }}</p>
                         <h1 @class([
                             'truncate font-black leading-tight text-brand-ink',
-                            'text-xl sm:text-2xl lg:text-[28px]' => $compactHeader,
-                            'text-2xl sm:text-3xl lg:text-[34px]' => ! $compactHeader,
+                            'text-xl sm:text-2xl lg:text-[length:var(--np-type-feature)]' => $compactHeader,
+                            'text-2xl sm:text-3xl lg:text-[length:calc(var(--np-type-unit)*2.125)]' => ! $compactHeader,
                         ])>{{ $title }}</h1>
                         @if($subtitle)
                             <p class="mt-1 max-w-2xl truncate text-sm font-medium text-slate-500">{{ $subtitle }}</p>

@@ -1,5 +1,5 @@
 @props(['order'])
-<aside class="rounded-[26px] border border-slate-200 bg-white p-5 shadow-card lg:sticky lg:top-28">
+<aside class="rounded-[26px] border border-slate-200 bg-white p-5 lg:sticky lg:top-28">
     <h3 class="text-lg font-black text-brand-ink">Order Summary</h3>
     @if($order->awaitingQuotePrice())
         <p class="mt-4 text-sm leading-6 text-slate-600">This bulk quotation order is awaiting final invoice pricing from sales. No payment is due yet.</p>

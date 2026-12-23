@@ -1,0 +1,62 @@
+/* Account prototype dialogs: one width, one type scale, one footer. No generic
+   storefront form, header or footer selectors. Native dialogs use the top layer. */
+.acct-area dialog.acct-modal {
+    position:fixed; inset:0; margin:auto; box-sizing:border-box;
+    width:min(37.5rem, calc(100% - 2rem)); max-width:none;
+    max-height:calc(100vh - 2rem); max-height:calc(100dvh - 2rem);
+    padding:0; border:1px solid var(--acct-line); border-radius:var(--nps-radius);
+    background:var(--acct-panel); color:var(--acct-ink);
+    box-shadow:none;
+    font:400 var(--acct-body)/1.45 var(--nps-font); overflow:hidden;
+}
+.acct-area dialog.acct-modal:not([open]) { display:none; }
+.acct-area .acct-modal [hidden] { display:none !important; }
+.acct-area dialog.acct-modal[open] { display:flex; flex-direction:column; }
+.acct-area dialog.acct-modal::backdrop { background:color-mix(in srgb, var(--acct-ink) 53%, transparent); }
+html:has(body.acct-area dialog.acct-modal:modal) { overflow:hidden; }
+.acct-area .acct-modal-head,.acct-area .acct-modal-foot {
+    display:flex; flex:0 0 auto; align-items:center; gap:.5rem;
+    padding:1rem 1.375rem; background:var(--acct-panel);
+}
+.acct-area .acct-modal-head { justify-content:space-between; border-bottom:1px solid var(--acct-line); }
+.acct-area .acct-modal-head h2 { margin:0; color:var(--acct-ink); font:700 var(--nps-h4)/1.3 var(--nps-font); letter-spacing:-.015em; text-transform:none; }
+.acct-area .acct-modal-cross { flex:none; display:grid; place-items:center; width:var(--np-button-height-compact); height:var(--np-button-height-compact); padding:0; color:var(--acct-ink); background:var(--acct-panel); border:1px solid var(--acct-line); border-radius:calc(var(--acct-radius) * .8); font:700 var(--acct-body)/1 var(--nps-font); text-decoration:none; cursor:pointer; }
+.acct-area .acct-modal :focus-visible { outline:2px solid var(--nps-focus); outline-offset:2px; }
+.acct-area .acct-modal > form { display:flex; flex-direction:column; margin:0; min-height:0; overflow:hidden; }
+.acct-area .acct-modal-body { min-height:0; padding:1.375rem; overflow-y:auto; overscroll-behavior:contain; scroll-padding-block:1rem; }
+.acct-area .acct-modal-fields { display:grid; grid-template-columns:repeat(2,minmax(0,1fr)); gap:.9rem .875rem; align-items:start; }
+.acct-area .acct-modal-field { display:flex; flex-direction:column; gap:.35rem; min-width:0; }
+.acct-area .acct-modal-wide { grid-column:1/-1; }
+.acct-area .acct-modal label.acct-modal-field { color:var(--acct-ink); font:700 var(--acct-small)/1.45 var(--nps-font); }
+.acct-area .acct-modal-field > label,.acct-area .acct-modal-field > legend { display:block; margin:0; color:var(--acct-ink); font:700 var(--acct-small)/1.45 var(--nps-font); }
+.acct-area .acct-modal-field :is(input:not([type="hidden"]):not([type="radio"]):not([type="checkbox"]),select,textarea) {
+    box-sizing:border-box; display:block; min-width:0; width:100%; min-height:2.8rem; margin:0;
+    padding:.6rem .75rem; border:1px solid var(--nps-border); border-radius:calc(var(--acct-radius) * .8);
+    background-color:var(--acct-panel); color:var(--acct-ink); box-shadow:none;
+    font:400 var(--acct-body)/1.45 var(--nps-font);
+}
+.acct-area .acct-modal-field :is(input,textarea)::placeholder { color:var(--acct-muted); opacity:.88; }
+.acct-area .acct-modal-field select { appearance:auto; padding-inline-end:.35rem; }
+.acct-area .acct-modal-field textarea { min-height:5.85rem; resize:vertical; }
+.acct-area .acct-modal-field input[type="file"] { min-height:2.55rem; padding:.45rem .55rem; }
+.acct-area .acct-modal-field [aria-invalid="true"] { border-color:var(--nps-error); }
+.acct-area .acct-modal-field :is(small,.nps-help) { margin:0; color:var(--acct-muted); font-size:var(--acct-caption); }
+.acct-area .acct-modal-foot { justify-content:flex-end; border-top:1px solid var(--acct-line); padding-block:.8rem; }
+.acct-area .acct-modal-foot .acct-button { min-height:var(--np-button-height); }
+.acct-area .acct-modal-foot .acct-button:not(.acct-button--navy) { color:var(--acct-muted); }
+@media(max-width:34rem) {
+    .acct-area dialog.acct-modal { width:calc(100% - 1rem); max-height:calc(100vh - 1rem); max-height:calc(100dvh - 1rem); }
+    .acct-area .acct-modal-head,.acct-area .acct-modal-foot,.acct-area .acct-modal-body { padding-inline:1rem; }
+    .acct-area .acct-modal-fields { grid-template-columns:minmax(0,1fr); }
+    .acct-area .acct-modal-head { padding-block:.75rem; }
+}
+/* Use the product customizer's .np-proto-upload-dropzone as-is. Only the
+   field's placement, helper text and chosen-file row belong to My Account. */
+.acct-area .acct-modal-upload { display:grid; gap:.35rem; min-width:0; }
+.acct-area .acct-modal-upload > label:first-child { font:700 var(--acct-small)/1.45 var(--nps-font); color:var(--acct-ink); }
+.acct-area .acct-modal-upload :is(small,.np-shared-artwork-help) { color:var(--acct-muted); font:400 var(--acct-small)/1.45 var(--nps-font); }
+.acct-area .acct-modal-upload > .np-proto-upload-dropzone:focus-within,
+.acct-area .acct-modal-upload > .np-proto-upload-dropzone.is-dragging { outline:2px solid var(--nps-focus); outline-offset:2px; }
+.acct-area .acct-modal-upload > [data-acct-file-choice] { display:flex; align-items:center; justify-content:space-between; gap:.5rem; }
+.acct-area .acct-modal-upload [data-acct-file-name] { min-width:0; overflow-wrap:anywhere; }
+.acct-area .acct-modal-upload small.nps-error { color:var(--nps-error); }

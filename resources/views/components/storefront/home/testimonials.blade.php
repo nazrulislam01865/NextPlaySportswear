@@ -65,7 +65,7 @@
             --np-navy: var(--np-color-navy-dark);
             --np-green: var(--np-color-success);
             --np-radius: 24px;
-            --np-shadow: 0 18px 45px rgba(15, 23, 42, .10);
+            --np-shadow: var(--np-surface-elevation, none);
             position: relative;
             overflow: hidden;
             padding: 82px 0;
@@ -96,7 +96,7 @@
             align-items: center;
             gap: 9px;
             color: var(--np-red);
-            font-size: 12px;
+            font-size: var(--nps-eyebrow);
             font-weight: 900;
             letter-spacing: .14em;
             text-transform: uppercase;
@@ -113,7 +113,7 @@
         .np-testimonials-title {
             max-width: 720px;
             margin: 14px 0 16px;
-            font-size: clamp(34px, 4.6vw, 56px);
+            font-size: clamp(calc(var(--np-type-unit) * 2.125), calc(4.6vw * var(--np-type-scale)), calc(var(--np-type-unit) * 3.5));
             line-height: .98;
             font-weight: 950;
             letter-spacing: -.055em;
@@ -124,7 +124,7 @@
             max-width: 690px;
             margin: 0;
             color: var(--np-muted);
-            font-size: 18px;
+            font-size: var(--nps-lead);
             line-height: 1.7;
         }
 
@@ -137,16 +137,16 @@
 
         .np-testimonials-btn {
             display: inline-flex;
-            min-height: 46px;
+            min-height: calc(var(--np-button-unit) * 2.875);
             align-items: center;
             justify-content: center;
-            gap: 8px;
+            gap: var(--np-button-gap);
             border-radius: 999px;
             border: 1px solid var(--np-line);
             background: var(--np-white);
-            padding: 12px 18px;
+            padding: var(--np-button-padding-y-lg) var(--np-button-padding-x);
             color: var(--np-ink);
-            font-size: 14px;
+            font-size: var(--nps-small);
             font-weight: 900;
             text-decoration: none;
             transition: transform .2s ease, box-shadow .2s ease, background .2s ease;
@@ -154,14 +154,14 @@
 
         .np-testimonials-btn:hover {
             transform: translateY(-1px);
-            box-shadow: 0 10px 24px rgba(15, 23, 42, .10);
+            box-shadow: var(--np-surface-elevation, none);
         }
 
         .np-testimonials-btn.is-red {
             border-color: var(--np-red);
             background: var(--np-red);
             color: #fff;
-            box-shadow: 0 14px 30px rgba(239, 35, 60, .22);
+            box-shadow: var(--np-surface-elevation, none);
         }
 
         .np-testimonials-btn.is-red:hover { background: var(--np-red-dark); }
@@ -174,14 +174,14 @@
             border-radius: 22px;
             background: rgba(255, 255, 255, .90);
             padding: clamp(18px, 2vw, 22px);
-            box-shadow: 0 16px 36px rgba(15, 23, 42, .08);
+            box-shadow: var(--np-surface-elevation, none);
             backdrop-filter: blur(8px);
         }
 
         .np-review-platforms-header h3 {
             margin: 0 0 8px;
             color: var(--np-ink);
-            font-size: clamp(15px, 1.5vw, 18px);
+            font-size: clamp(var(--nps-menu), calc(1.5vw * var(--np-type-scale)), var(--nps-lead));
             font-weight: 950;
             letter-spacing: .09em;
             text-transform: uppercase;
@@ -190,7 +190,7 @@
         .np-review-platforms-header p {
             margin: 0;
             color: var(--np-muted);
-            font-size: clamp(14px, 1.6vw, 16px);
+            font-size: clamp(var(--nps-small), calc(1.6vw * var(--np-type-scale)), var(--nps-body));
             line-height: 1.5;
         }
 
@@ -213,14 +213,14 @@
             padding: clamp(14px, 1.7vw, 18px);
             color: var(--np-ink);
             text-decoration: none;
-            box-shadow: 0 8px 22px rgba(15, 23, 42, .05);
+            box-shadow: var(--np-surface-elevation, none);
             transition: transform .22s ease, box-shadow .22s ease, border-color .22s ease;
         }
 
         .np-review-platform-card:hover {
             transform: translateY(-3px);
             border-color: rgba(239, 35, 60, .35);
-            box-shadow: 0 18px 38px rgba(15, 23, 42, .12);
+            box-shadow: var(--np-surface-elevation, none);
         }
 
         .np-review-platform-brand {
@@ -250,7 +250,7 @@
         .np-review-platform-brand strong {
             display: block;
             color: var(--np-ink);
-            font-size: clamp(15px, 1.55vw, 19px);
+            font-size: clamp(var(--nps-menu), calc(1.55vw * var(--np-type-scale)), calc(var(--np-type-unit) * 1.1875));
             font-weight: 950;
             line-height: 1.12;
             letter-spacing: -.035em;
@@ -260,23 +260,23 @@
             display: block;
             margin-top: 4px;
             color: var(--np-muted);
-            font-size: 13px;
+            font-size: var(--nps-caption);
             line-height: 1.35;
         }
 
         .np-review-platform-brand .np-stars {
             display: block;
             color: var(--np-gold);
-            font-size: clamp(13px, 1.4vw, 16px);
+            font-size: clamp(var(--nps-caption), calc(1.4vw * var(--np-type-scale)), var(--nps-body));
             letter-spacing: 2px;
         }
 
         .np-review-platform-action {
             display: flex;
             align-items: center;
-            gap: 8px;
+            gap: var(--np-button-gap);
             color: var(--np-red);
-            font-size: clamp(13px, 1.45vw, 15px);
+            font-size: clamp(var(--nps-caption), calc(1.45vw * var(--np-type-scale)), var(--nps-menu));
             font-weight: 950;
             line-height: 1.1;
         }
@@ -313,7 +313,7 @@
             border-top: 1px solid var(--np-line);
             padding-top: 14px;
             color: var(--np-muted);
-            font-size: clamp(13px, 1.35vw, 15px);
+            font-size: clamp(var(--nps-caption), calc(1.35vw * var(--np-type-scale)), var(--nps-menu));
             line-height: 1.35;
         }
 
@@ -355,7 +355,7 @@
             flex-wrap: wrap;
             gap: 10px;
             align-items: baseline;
-            font-size: 46px;
+            font-size: calc(var(--np-type-unit) * 2.875);
             font-weight: 950;
             letter-spacing: -.05em;
         }
@@ -368,7 +368,7 @@
 
         .np-featured-quote {
             margin: 50px 0 36px;
-            font-size: clamp(24px, 3vw, 36px);
+            font-size: clamp(var(--nps-h3), calc(3vw * var(--np-type-scale)), calc(var(--np-type-unit) * 2.25));
             font-weight: 850;
             line-height: 1.25;
             letter-spacing: -.03em;
@@ -389,7 +389,7 @@
             place-items: center;
             border-radius: 16px;
             color: #fff;
-            font-size: 14px;
+            font-size: var(--nps-small);
             font-weight: 950;
             letter-spacing: -.02em;
         }
@@ -406,7 +406,7 @@
             display: block;
             margin-top: 4px;
             color: #cbd5e1;
-            font-size: 13px;
+            font-size: var(--nps-caption);
             line-height: 1.4;
         }
 
@@ -420,7 +420,7 @@
 
         .np-testimonials-row-head h3 {
             margin: 0;
-            font-size: clamp(24px, 3vw, 34px);
+            font-size: clamp(var(--nps-h3), calc(3vw * var(--np-type-scale)), calc(var(--np-type-unit) * 2.125));
             font-weight: 950;
             letter-spacing: -.04em;
         }
@@ -439,22 +439,22 @@
 
         .np-testimonials-arrow {
             display: grid;
-            width: 46px;
-            height: 46px;
+            width: calc(var(--np-button-unit) * 2.875);
+            height: calc(var(--np-button-unit) * 2.875);
             place-items: center;
             border: 1px solid var(--np-line);
             border-radius: 999px;
             background: #fff;
             color: var(--np-ink);
-            font-size: 20px;
+            font-size: var(--nps-h4);
             font-weight: 950;
-            box-shadow: 0 8px 20px rgba(15, 23, 42, .06);
+            box-shadow: var(--np-surface-elevation, none);
             transition: transform .2s ease, box-shadow .2s ease;
         }
 
         .np-testimonials-arrow:hover {
             transform: translateY(-1px);
-            box-shadow: 0 12px 26px rgba(15, 23, 42, .11);
+            box-shadow: var(--np-surface-elevation, none);
         }
 
         .np-testimonials-track {
@@ -480,7 +480,7 @@
             border-radius: var(--np-radius);
             background: #fff;
             padding: 24px;
-            box-shadow: 0 10px 30px rgba(15, 23, 42, .06);
+            box-shadow: var(--np-surface-elevation, none);
             transition: transform .25s ease, box-shadow .25s ease;
         }
 
@@ -504,7 +504,7 @@
             background: #ecfdf5;
             color: #15803d;
             padding: 7px 10px;
-            font-size: 12px;
+            font-size: var(--nps-eyebrow);
             font-weight: 950;
             white-space: nowrap;
         }
@@ -512,7 +512,7 @@
         .np-testimonial-quote {
             margin: 22px 0 28px;
             color: #334155;
-            font-size: 18px;
+            font-size: var(--nps-lead);
             line-height: 1.62;
         }
 
@@ -532,7 +532,7 @@
 
         .np-story-tag {
             color: var(--np-muted);
-            font-size: 12px;
+            font-size: var(--nps-eyebrow);
             font-weight: 900;
         }
 
@@ -541,7 +541,7 @@
             background: transparent;
             color: var(--np-navy);
             padding: 0;
-            font-size: 14px;
+            font-size: var(--nps-small);
             font-weight: 950;
         }
 
@@ -566,7 +566,7 @@
 
         .np-testimonial-stat strong {
             display: block;
-            font-size: 30px;
+            font-size: var(--np-customer-ui-title-mobile-size);
             font-weight: 950;
             letter-spacing: -.04em;
         }
@@ -575,7 +575,7 @@
             display: block;
             margin-top: 4px;
             color: var(--np-muted);
-            font-size: 13px;
+            font-size: var(--nps-caption);
             font-weight: 750;
         }
 
@@ -599,7 +599,7 @@
             border-radius: 26px;
             background: #fff;
             padding: 30px;
-            box-shadow: 0 30px 80px rgba(0, 0, 0, .25);
+            box-shadow: var(--np-surface-elevation, none);
             animation: npTestimonialPop .2s ease;
         }
 
@@ -613,21 +613,21 @@
             top: 16px;
             right: 18px;
             display: grid;
-            width: 38px;
-            height: 38px;
+            width: calc(var(--np-button-unit) * 2.375);
+            height: calc(var(--np-button-unit) * 2.375);
             place-items: center;
             border: 1px solid var(--np-line);
             border-radius: 999px;
             background: #fff;
             color: var(--np-ink);
-            font-size: 20px;
+            font-size: var(--nps-h4);
             font-weight: 800;
         }
 
         .np-modal-quote {
             margin: 24px 0;
             color: var(--np-ink);
-            font-size: clamp(22px, 3vw, 28px);
+            font-size: clamp(var(--np-type-subtitle), calc(3vw * var(--np-type-scale)), var(--np-type-feature));
             line-height: 1.45;
             letter-spacing: -.025em;
         }
@@ -663,10 +663,10 @@
         @media (max-width: 700px) {
             .np-testimonials-v2 { padding: 62px 0; }
             .np-testimonials-shell { width: min(100% - 24px, 1180px); }
-            .np-testimonials-title { font-size: clamp(34px, 12vw, 44px); }
-            .np-testimonials-lead { font-size: 16px; }
+            .np-testimonials-title { font-size: clamp(calc(var(--np-type-unit) * 2.125), calc(12vw * var(--np-type-scale)), calc(var(--np-type-unit) * 2.75)); }
+            .np-testimonials-lead { font-size: var(--nps-body); }
             .np-featured-review { min-height: 320px; padding: 24px; border-radius: 26px; }
-            .np-featured-rating { font-size: 36px; }
+            .np-featured-rating { font-size: calc(var(--np-type-unit) * 2.25); }
             .np-featured-quote { margin: 38px 0 28px; }
             .np-testimonials-row-head { align-items: flex-start; flex-direction: column; }
             .np-testimonials-track { grid-auto-columns: minmax(286px, 86vw); }
@@ -675,9 +675,9 @@
             .np-review-platforms-grid { grid-template-columns: minmax(0, 1fr); gap: 14px; margin-top: 18px; }
             .np-review-platform-card { min-height: 144px; gap: 18px; border-radius: 18px; }
             .np-review-platform-brand { align-items: flex-start; gap: 14px; }
-            .np-review-platform-brand small { font-size: 15px; }
+            .np-review-platform-brand small { font-size: var(--nps-menu); }
             .np-review-platform-external { width: 28px; height: 28px; border-radius: 7px; }
-            .np-review-platforms-note { align-items: flex-start; font-size: 15px; }
+            .np-review-platforms-note { align-items: flex-start; font-size: var(--nps-menu); }
         }
 
 
@@ -710,7 +710,7 @@
 
         .np-testimonials-eyebrow {
             gap: 13px;
-            font-size: 16px;
+            font-size: var(--nps-body);
             font-weight: 800;
             letter-spacing: .16em;
         }
@@ -723,7 +723,7 @@
         .np-testimonials-title {
             max-width: 760px;
             margin: 26px 0 22px;
-            font-size: clamp(58px, 4.75vw, 78px);
+            font-size: clamp(calc(var(--np-type-unit) * 3.625), calc(4.75vw * var(--np-type-scale)), calc(var(--np-type-unit) * 4.875));
             line-height: .98;
             font-weight: 800;
             letter-spacing: -.052em;
@@ -732,7 +732,7 @@
         .np-testimonials-lead {
             max-width: 800px;
             color: #718096;
-            font-size: clamp(20px, 1.55vw, 25px);
+            font-size: clamp(var(--nps-h4), calc(1.55vw * var(--np-type-scale)), calc(var(--np-type-unit) * 1.5625));
             line-height: 1.52;
         }
 
@@ -742,34 +742,34 @@
         }
 
         .np-testimonials-btn {
-            min-height: 60px;
-            padding: 15px 25px;
+            min-height: calc(var(--np-button-unit) * 3.75);
+            padding: calc(var(--np-button-unit) * 0.9375) calc(var(--np-button-unit) * 1.5625);
             border-color: var(--np-color-border);
-            font-size: 17px;
+            font-size: calc(var(--np-type-unit) * 1.0625);
             font-weight: 800;
         }
 
         .np-testimonials-btn.is-red {
-            padding-inline: 29px;
-            box-shadow: 0 16px 30px rgba(239, 35, 60, .22);
+            padding-inline: calc(var(--np-button-unit) * 1.8125);
+            box-shadow: var(--np-surface-elevation, none);
         }
 
         .np-review-platforms {
             margin-top: 36px;
             border-radius: 26px;
             padding: 29px 28px 25px;
-            box-shadow: 0 18px 40px rgba(15, 23, 42, .08);
+            box-shadow: var(--np-surface-elevation, none);
         }
 
         .np-review-platforms-header h3 {
             margin-bottom: 12px;
-            font-size: 21px;
+            font-size: calc(var(--np-type-unit) * 1.3125);
             font-weight: 800;
             letter-spacing: .09em;
         }
 
         .np-review-platforms-header p {
-            font-size: 18px;
+            font-size: var(--nps-lead);
             line-height: 1.45;
         }
 
@@ -783,7 +783,7 @@
             gap: 20px;
             border-radius: 20px;
             padding: 23px 21px 20px;
-            box-shadow: 0 7px 18px rgba(15, 23, 42, .035);
+            box-shadow: var(--np-surface-elevation, none);
         }
 
         .np-review-platform-brand {
@@ -797,25 +797,25 @@
         }
 
         .np-review-platform-brand strong {
-            font-size: 22px;
+            font-size: var(--np-type-subtitle);
             font-weight: 800;
             line-height: 1.08;
         }
 
         .np-review-platform-brand small {
             margin-top: 5px;
-            font-size: 16px;
+            font-size: var(--nps-body);
             line-height: 1.25;
         }
 
         .np-review-platform-brand .np-stars {
-            font-size: 20px;
+            font-size: var(--nps-h4);
             line-height: 1;
             letter-spacing: 2px;
         }
 
         .np-review-platform-action {
-            font-size: 17px;
+            font-size: calc(var(--np-type-unit) * 1.0625);
             font-weight: 800;
         }
 
@@ -834,7 +834,7 @@
             gap: 11px;
             margin-top: 20px;
             padding-top: 18px;
-            font-size: 17px;
+            font-size: calc(var(--np-type-unit) * 1.0625);
         }
 
         .np-review-platforms-note svg {
@@ -849,7 +849,7 @@
             border-radius: 36px;
             padding: 48px 40px 46px;
             background: linear-gradient(145deg, #0d172c 0%, #1d2a40 100%);
-            box-shadow: 0 24px 55px rgba(15, 23, 42, .14);
+            box-shadow: var(--np-surface-elevation, none);
         }
 
         .np-featured-review::after {
@@ -863,20 +863,20 @@
         .np-featured-rating {
             align-items: center;
             gap: 18px;
-            font-size: 57px;
+            font-size: calc(var(--np-type-unit) * 3.5625);
             font-weight: 800;
             line-height: 1;
         }
 
         .np-featured-rating .np-stars {
-            font-size: 56px;
+            font-size: calc(var(--np-type-unit) * 3.5);
             letter-spacing: 4px;
         }
 
         .np-featured-quote {
             max-width: 510px;
             margin: 78px 0 36px;
-            font-size: clamp(38px, 2.8vw, 48px);
+            font-size: clamp(calc(var(--np-type-unit) * 2.375), calc(2.8vw * var(--np-type-scale)), var(--np-title-1-size));
             font-weight: 800;
             line-height: 1.28;
             letter-spacing: -.035em;
@@ -890,17 +890,17 @@
             width: 66px;
             height: 66px;
             border-radius: 18px;
-            font-size: 17px;
+            font-size: calc(var(--np-type-unit) * 1.0625);
         }
 
         .np-featured-person strong {
-            font-size: 18px;
+            font-size: var(--nps-lead);
             font-weight: 800;
         }
 
         .np-featured-person small {
             margin-top: 7px;
-            font-size: 16px;
+            font-size: var(--nps-body);
         }
 
         @media (max-width: 1180px) {
@@ -909,14 +909,14 @@
                 grid-template-columns: minmax(0, 1.12fr) minmax(430px, .88fr);
                 gap: 36px;
             }
-            .np-testimonials-title { font-size: clamp(50px, 5vw, 64px); }
+            .np-testimonials-title { font-size: clamp(calc(var(--np-type-unit) * 3.125), calc(5vw * var(--np-type-scale)), calc(var(--np-type-unit) * 4)); }
             .np-featured-review { min-height: 720px; padding: 40px 34px; }
-            .np-featured-rating { font-size: 48px; }
-            .np-featured-rating .np-stars { font-size: 44px; }
-            .np-featured-quote { margin-top: 62px; font-size: clamp(34px, 3.4vw, 42px); }
+            .np-featured-rating { font-size: var(--np-title-1-size); }
+            .np-featured-rating .np-stars { font-size: calc(var(--np-type-unit) * 2.75); }
+            .np-featured-quote { margin-top: 62px; font-size: clamp(calc(var(--np-type-unit) * 2.125), calc(3.4vw * var(--np-type-scale)), calc(var(--np-type-unit) * 2.625)); }
             .np-review-platform-card { padding: 19px 16px; }
-            .np-review-platform-brand strong { font-size: 18px; }
-            .np-review-platform-brand small { font-size: 14px; }
+            .np-review-platform-brand strong { font-size: var(--nps-lead); }
+            .np-review-platform-brand small { font-size: var(--nps-small); }
             .np-review-platform-icon { width: 46px; height: 46px; }
         }
 
@@ -931,28 +931,28 @@
         @media (max-width: 700px) {
             .np-testimonials-v2 { padding: 48px 0 58px; }
             .np-testimonials-shell { width: min(100% - 24px, 1180px); }
-            .np-testimonials-eyebrow { font-size: 12px; }
+            .np-testimonials-eyebrow { font-size: var(--nps-eyebrow); }
             .np-testimonials-eyebrow::before { width: 28px; height: 3px; }
-            .np-testimonials-title { margin-top: 18px; font-size: clamp(42px, 12vw, 56px); }
-            .np-testimonials-lead { font-size: 17px; }
+            .np-testimonials-title { margin-top: 18px; font-size: clamp(calc(var(--np-type-unit) * 2.625), calc(12vw * var(--np-type-scale)), calc(var(--np-type-unit) * 3.5)); }
+            .np-testimonials-lead { font-size: calc(var(--np-type-unit) * 1.0625); }
             .np-testimonials-actions { margin-top: 26px; }
-            .np-testimonials-btn { min-height: 50px; padding: 12px 17px; font-size: 14px; }
+            .np-testimonials-btn { min-height: calc(var(--np-button-unit) * 3.125); padding: var(--np-button-padding-y-lg) calc(var(--np-button-unit) * 1.0625); font-size: var(--nps-small); }
             .np-review-platforms { margin-top: 28px; padding: 21px 18px 18px; border-radius: 22px; }
-            .np-review-platforms-header h3 { font-size: 17px; }
-            .np-review-platforms-header p { font-size: 15px; }
+            .np-review-platforms-header h3 { font-size: calc(var(--np-type-unit) * 1.0625); }
+            .np-review-platforms-header p { font-size: var(--nps-menu); }
             .np-review-platforms-grid { grid-template-columns: minmax(0, 1fr); }
             .np-review-platform-card { min-height: 132px; padding: 16px; }
-            .np-review-platform-brand strong { font-size: 18px; }
-            .np-review-platform-brand small { font-size: 14px; }
-            .np-review-platform-action { font-size: 14px; }
-            .np-review-platforms-note { font-size: 14px; }
+            .np-review-platform-brand strong { font-size: var(--nps-lead); }
+            .np-review-platform-brand small { font-size: var(--nps-small); }
+            .np-review-platform-action { font-size: var(--nps-small); }
+            .np-review-platforms-note { font-size: var(--nps-small); }
             .np-featured-review { min-height: 520px; padding: 30px 24px; border-radius: 28px; }
-            .np-featured-rating { gap: 10px; font-size: 42px; }
-            .np-featured-rating .np-stars { font-size: 32px; letter-spacing: 2px; }
-            .np-featured-quote { margin-top: 48px; font-size: clamp(30px, 9vw, 40px); }
+            .np-featured-rating { gap: 10px; font-size: calc(var(--np-type-unit) * 2.625); }
+            .np-featured-rating .np-stars { font-size: var(--nps-h2); letter-spacing: 2px; }
+            .np-featured-quote { margin-top: 48px; font-size: clamp(var(--np-customer-ui-title-mobile-size), calc(9vw * var(--np-type-scale)), var(--nps-h1)); }
             .np-testimonial-avatar { width: 56px; height: 56px; }
-            .np-featured-person strong { font-size: 16px; }
-            .np-featured-person small { font-size: 14px; }
+            .np-featured-person strong { font-size: var(--nps-body); }
+            .np-featured-person small { font-size: var(--nps-small); }
         }
 
         /* Compact, lighter upper-section typography and review-platform cards. */
@@ -967,12 +967,12 @@
 
         .np-review-platforms-header h3 {
             margin-bottom: 8px;
-            font-size: 19px;
+            font-size: calc(var(--np-type-unit) * 1.1875);
             font-weight: 700;
         }
 
         .np-review-platforms-header p {
-            font-size: 16px;
+            font-size: var(--nps-body);
             line-height: 1.4;
         }
 
@@ -1002,7 +1002,7 @@
         }
 
         .np-review-platform-brand strong {
-            font-size: 18px;
+            font-size: var(--nps-lead);
             font-weight: 650;
             line-height: 1.15;
             letter-spacing: -.02em;
@@ -1011,18 +1011,18 @@
 
         .np-review-platform-brand small {
             margin-top: 3px;
-            font-size: 14px;
+            font-size: var(--nps-small);
             line-height: 1.25;
             white-space: nowrap;
         }
 
         .np-review-platform-brand .np-stars {
-            font-size: 17px;
+            font-size: calc(var(--np-type-unit) * 1.0625);
             letter-spacing: 1.5px;
         }
 
         .np-review-platform-action {
-            font-size: 14px;
+            font-size: var(--nps-small);
             font-weight: 650;
         }
 
@@ -1040,7 +1040,7 @@
         .np-review-platforms-note {
             margin-top: 16px;
             padding-top: 14px;
-            font-size: 15px;
+            font-size: var(--nps-menu);
         }
 
         .np-featured-rating { font-weight: 700; }
@@ -1053,17 +1053,17 @@
             .np-review-platform-card { padding-inline: 13px; }
             .np-review-platform-icon { width: 40px; height: 40px; }
             .np-review-platform-brand { gap: 9px; }
-            .np-review-platform-brand strong { font-size: 16px; }
-            .np-review-platform-brand small { font-size: 12.5px; }
-            .np-review-platform-action { font-size: 13px; }
+            .np-review-platform-brand strong { font-size: var(--nps-body); }
+            .np-review-platform-brand small { font-size: calc(var(--np-type-unit) * 0.78125); }
+            .np-review-platform-action { font-size: var(--nps-caption); }
         }
 
         @media (max-width: 700px) {
             .np-review-platforms { padding: 19px 16px 16px; }
             .np-review-platform-card { min-height: 126px; padding: 15px; }
             .np-review-platform-icon { width: 42px; height: 42px; }
-            .np-review-platform-brand strong { font-size: 17px; }
-            .np-review-platform-brand small { font-size: 13px; }
+            .np-review-platform-brand strong { font-size: calc(var(--np-type-unit) * 1.0625); }
+            .np-review-platform-brand small { font-size: var(--nps-caption); }
         }
 
         /* Final compact customer-words sizing: shorter section and calmer typography. */
@@ -1082,7 +1082,7 @@
         }
 
         .np-testimonials-eyebrow {
-            font-size: 14px;
+            font-size: var(--nps-small);
             font-weight: 650;
         }
 
@@ -1094,7 +1094,7 @@
         .np-testimonials-title {
             max-width: 700px;
             margin: 18px 0 16px;
-            font-size: clamp(48px, 4vw, 64px);
+            font-size: clamp(var(--np-title-1-size), calc(4vw * var(--np-type-scale)), calc(var(--np-type-unit) * 4));
             line-height: 1.01;
             font-weight: 650;
             letter-spacing: -.045em;
@@ -1102,7 +1102,7 @@
 
         .np-testimonials-lead {
             max-width: 760px;
-            font-size: clamp(17px, 1.25vw, 21px);
+            font-size: clamp(calc(var(--np-type-unit) * 1.0625), calc(1.25vw * var(--np-type-scale)), calc(var(--np-type-unit) * 1.3125));
             line-height: 1.48;
         }
 
@@ -1112,33 +1112,33 @@
         }
 
         .np-testimonials-btn {
-            min-height: 50px;
-            padding: 12px 21px;
-            font-size: 15px;
+            min-height: calc(var(--np-button-unit) * 3.125);
+            padding: var(--np-button-padding-y-lg) calc(var(--np-button-unit) * 1.3125);
+            font-size: var(--nps-menu);
             font-weight: 600;
         }
 
         .np-testimonials-btn.is-red {
-            padding-inline: 24px;
-            box-shadow: 0 12px 24px rgba(239, 35, 60, .18);
+            padding-inline: var(--np-button-padding-x-xl);
+            box-shadow: var(--np-surface-elevation, none);
         }
 
         .np-review-platforms {
             margin-top: 24px;
             border-radius: 22px;
             padding: 20px 20px 17px;
-            box-shadow: 0 14px 30px rgba(15, 23, 42, .07);
+            box-shadow: var(--np-surface-elevation, none);
         }
 
         .np-review-platforms-header h3 {
             margin-bottom: 6px;
-            font-size: 17px;
+            font-size: calc(var(--np-type-unit) * 1.0625);
             font-weight: 650;
             letter-spacing: .075em;
         }
 
         .np-review-platforms-header p {
-            font-size: 15px;
+            font-size: var(--nps-menu);
             line-height: 1.35;
         }
 
@@ -1164,22 +1164,22 @@
         }
 
         .np-review-platform-brand strong {
-            font-size: 16px;
+            font-size: var(--nps-body);
             font-weight: 600;
         }
 
         .np-review-platform-brand small {
             margin-top: 2px;
-            font-size: 12.5px;
+            font-size: calc(var(--np-type-unit) * 0.78125);
         }
 
         .np-review-platform-brand .np-stars {
-            font-size: 15px;
+            font-size: var(--nps-menu);
             letter-spacing: 1px;
         }
 
         .np-review-platform-action {
-            font-size: 13px;
+            font-size: var(--nps-caption);
             font-weight: 600;
         }
 
@@ -1191,14 +1191,14 @@
         .np-review-platforms-note {
             margin-top: 13px;
             padding-top: 12px;
-            font-size: 13.5px;
+            font-size: calc(var(--np-type-unit) * 0.84375);
         }
 
         .np-featured-review {
             min-height: 650px;
             border-radius: 30px;
             padding: 34px 32px 32px;
-            box-shadow: 0 20px 44px rgba(15, 23, 42, .12);
+            box-shadow: var(--np-surface-elevation, none);
         }
 
         .np-featured-review::after {
@@ -1210,19 +1210,19 @@
 
         .np-featured-rating {
             gap: 13px;
-            font-size: 45px;
+            font-size: calc(var(--np-type-unit) * 2.8125);
             font-weight: 650;
         }
 
         .np-featured-rating .np-stars {
-            font-size: 42px;
+            font-size: calc(var(--np-type-unit) * 2.625);
             letter-spacing: 3px;
         }
 
         .np-featured-quote {
             max-width: 500px;
             margin: 50px 0 28px;
-            font-size: clamp(31px, 2.35vw, 39px);
+            font-size: clamp(calc(var(--np-type-unit) * 1.9375), calc(2.35vw * var(--np-type-scale)), calc(var(--np-type-unit) * 2.4375));
             font-weight: 600;
             line-height: 1.24;
             letter-spacing: -.028em;
@@ -1232,17 +1232,17 @@
             width: 58px;
             height: 58px;
             border-radius: 16px;
-            font-size: 15px;
+            font-size: var(--nps-menu);
         }
 
         .np-featured-person strong {
-            font-size: 16px;
+            font-size: var(--nps-body);
             font-weight: 600;
         }
 
         .np-featured-person small {
             margin-top: 5px;
-            font-size: 14px;
+            font-size: var(--nps-small);
         }
 
         @media (max-width: 1180px) and (min-width: 981px) {
@@ -1250,16 +1250,16 @@
                 grid-template-columns: minmax(0, 1.14fr) minmax(400px, .86fr);
                 gap: 30px;
             }
-            .np-testimonials-title { font-size: clamp(44px, 4.6vw, 56px); }
+            .np-testimonials-title { font-size: clamp(calc(var(--np-type-unit) * 2.75), calc(4.6vw * var(--np-type-scale)), calc(var(--np-type-unit) * 3.5)); }
             .np-featured-review { min-height: 590px; padding: 30px 28px; }
-            .np-featured-rating { font-size: 40px; }
-            .np-featured-rating .np-stars { font-size: 35px; }
-            .np-featured-quote { margin-top: 40px; font-size: clamp(29px, 3vw, 35px); }
+            .np-featured-rating { font-size: var(--nps-h1); }
+            .np-featured-rating .np-stars { font-size: calc(var(--np-type-unit) * 2.1875); }
+            .np-featured-quote { margin-top: 40px; font-size: clamp(calc(var(--np-type-unit) * 1.8125), calc(3vw * var(--np-type-scale)), calc(var(--np-type-unit) * 2.1875)); }
             .np-review-platform-card { min-height: 120px; padding-inline: 11px; }
             .np-review-platform-icon { width: 36px; height: 36px; }
-            .np-review-platform-brand strong { font-size: 14px; }
-            .np-review-platform-brand small { font-size: 11.5px; }
-            .np-review-platform-action { font-size: 12px; }
+            .np-review-platform-brand strong { font-size: var(--nps-small); }
+            .np-review-platform-brand small { font-size: calc(var(--np-type-unit) * 0.71875); }
+            .np-review-platform-action { font-size: var(--nps-eyebrow); }
         }
 
         @media (max-width: 980px) {
@@ -1270,16 +1270,16 @@
 
         @media (max-width: 700px) {
             .np-testimonials-v2 { padding: 38px 0 48px; }
-            .np-testimonials-title { margin-top: 15px; font-size: clamp(36px, 10vw, 48px); }
-            .np-testimonials-lead { font-size: 16px; line-height: 1.5; }
+            .np-testimonials-title { margin-top: 15px; font-size: clamp(calc(var(--np-type-unit) * 2.25), calc(10vw * var(--np-type-scale)), var(--np-title-1-size)); }
+            .np-testimonials-lead { font-size: var(--nps-body); line-height: 1.5; }
             .np-testimonials-actions { margin-top: 22px; }
-            .np-testimonials-btn { min-height: 46px; padding: 11px 16px; font-size: 13.5px; }
+            .np-testimonials-btn { min-height: calc(var(--np-button-unit) * 2.875); padding: calc(var(--np-button-unit) * 0.6875) var(--np-button-unit); font-size: calc(var(--np-type-unit) * 0.84375); }
             .np-review-platforms { margin-top: 22px; padding: 17px 15px 15px; }
             .np-review-platform-card { min-height: 116px; padding: 13px; }
             .np-featured-review { min-height: 430px; padding: 27px 22px; border-radius: 25px; }
-            .np-featured-rating { font-size: 36px; }
-            .np-featured-rating .np-stars { font-size: 28px; letter-spacing: 2px; }
-            .np-featured-quote { margin-top: 34px; font-size: clamp(26px, 7.8vw, 34px); }
+            .np-featured-rating { font-size: calc(var(--np-type-unit) * 2.25); }
+            .np-featured-rating .np-stars { font-size: var(--np-type-feature); letter-spacing: 2px; }
+            .np-featured-quote { margin-top: 34px; font-size: clamp(calc(var(--np-type-unit) * 1.625), calc(7.8vw * var(--np-type-scale)), calc(var(--np-type-unit) * 2.125)); }
         }
 
         /* Phase 3: legacy prototype layers remain for non-button layout only.

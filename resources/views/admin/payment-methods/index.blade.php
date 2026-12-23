@@ -15,7 +15,7 @@
                         <th class="px-4 py-4 font-bold">Amount Rules</th>
                         <th class="px-4 py-4 font-bold">Behavior</th>
                         <th class="px-4 py-4 font-bold">Status</th>
-                        <th class="px-5 py-4 text-right font-bold sticky right-0 bg-slate-50 z-10 border-l border-slate-200/60 shadow-[-6px_0_10px_-4px_rgba(0,0,0,0.04)]">Access</th>
+                        <th class="px-5 py-4 text-right font-bold sticky right-0 bg-slate-50 z-10 border-l border-slate-200/60">Access</th>
                     </tr>
                 </thead>
                 <tbody class="divide-y divide-slate-100 text-slate-700">
@@ -40,10 +40,10 @@
                                         />
                                     </div>
                                     <div class="min-w-0 flex flex-col items-start gap-1">
-                                        <span class="admin-status-pill px-2 py-0.5 text-[11px] font-bold {{ $method->show_in_footer && $method->is_active ? 'bg-indigo-50 text-indigo-700' : 'bg-slate-100 text-slate-500' }}">
+                                        <span class="admin-status-pill px-2 py-0.5 text-[length:var(--np-type-fine)] font-bold {{ $method->show_in_footer && $method->is_active ? 'bg-indigo-50 text-indigo-700' : 'bg-slate-100 text-slate-500' }}">
                                             {{ $method->show_in_footer && $method->is_active ? 'In footer' : 'Hidden' }}
                                         </span>
-                                        <span class="text-[10px] font-semibold text-slate-400">{{ filled($method->footer_icon_path) ? 'Custom icon' : 'Fallback mark' }}</span>
+                                        <span class="text-[length:var(--np-type-micro)] font-semibold text-slate-400">{{ filled($method->footer_icon_path) ? 'Custom icon' : 'Fallback mark' }}</span>
                                     </div>
                                 </div>
                             </td>
@@ -55,12 +55,12 @@
                                     $showBadge = filled($method->badge) && strtolower($method->badge) !== strtolower($method->provider) && strtolower($method->badge) !== strtolower($method->payment_type);
                                 @endphp
                                 <div class="mt-1 flex items-center gap-1.5 flex-wrap">
-                                    <span class="inline-flex items-center gap-1 rounded-full px-2 py-0.5 text-[11px] font-bold {{ $gatewayReady ? 'bg-emerald-50 text-emerald-700' : 'bg-amber-50 text-amber-700' }}">
+                                    <span class="inline-flex items-center gap-1 rounded-full px-2 py-0.5 text-[length:var(--np-type-fine)] font-bold {{ $gatewayReady ? 'bg-emerald-50 text-emerald-700' : 'bg-amber-50 text-amber-700' }}">
                                         <span class="h-1.5 w-1.5 rounded-full {{ $gatewayReady ? 'bg-emerald-500' : 'bg-amber-500' }}"></span>
                                         {{ $gatewayReady ? 'Configured' : 'Needs setup' }}
                                     </span>
                                     @if($showBadge)
-                                        <span class="rounded-full bg-slate-100 px-2 py-0.5 text-[10px] font-bold text-slate-600">{{ $method->badge }}</span>
+                                        <span class="rounded-full bg-slate-100 px-2 py-0.5 text-[length:var(--np-type-micro)] font-bold text-slate-600">{{ $method->badge }}</span>
                                     @endif
                                 </div>
                             </td>
@@ -102,7 +102,7 @@
                                     @endif
                                 </div>
                             </td>
-                            <td class="px-5 py-4 text-right sticky right-0 bg-white group-hover:bg-slate-50/90 transition-colors z-10 border-l border-slate-100 shadow-[-6px_0_10px_-4px_rgba(0,0,0,0.04)]">
+                            <td class="px-5 py-4 text-right sticky right-0 bg-white group-hover:bg-slate-50/90 transition-colors z-10 border-l border-slate-100">
                                 <span class="text-xs font-semibold text-slate-500">Read only</span>
                             </td>
                         </tr>

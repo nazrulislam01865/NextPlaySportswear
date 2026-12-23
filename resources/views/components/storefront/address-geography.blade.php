@@ -15,7 +15,7 @@
     $isAccount = $variant === 'account';
     $fieldClass = $isBulk ? 'bulk-quote-field bulk-quote-half' : ($isReferral ? 'np-referral-field' : '');
     $selectClass = $isBulk || $isReferral ? '' : ($isAccount
-        ? 'h-12 w-full rounded-2xl border border-slate-300 bg-white px-4 text-sm font-semibold text-slate-800 shadow-sm outline-none transition focus:border-brand-blue focus:ring-4 focus:ring-brand-blue/10'
+        ? 'h-12 w-full rounded-2xl border border-slate-300 bg-white px-4 text-sm font-semibold text-slate-800  outline-none transition focus:border-brand-blue focus:ring-4 focus:ring-brand-blue/10'
         : 'mt-2 h-12 w-full rounded-2xl border border-slate-300 bg-slate-50 px-4 text-sm font-semibold text-slate-800 outline-none transition focus:border-brand-blue focus:bg-white');
     $labelClass = $isBulk || $isReferral ? '' : ($isAccount ? 'mb-2 block text-sm font-black text-slate-800' : 'text-sm font-black text-brand-ink');
 @endphp

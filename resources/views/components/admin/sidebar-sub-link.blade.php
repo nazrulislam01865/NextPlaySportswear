@@ -7,6 +7,6 @@
     'bg-brand-red text-white' => $active,
     'text-slate-400 hover:bg-white/10 hover:text-white' => ! $active,
 ])>
-    <span class="text-[10px]">•</span>
+    <span class="text-[length:var(--np-type-micro)]">•</span>
     <span class="min-w-0 truncate" data-sidebar-label>{{ $slot }}</span>
 </a>

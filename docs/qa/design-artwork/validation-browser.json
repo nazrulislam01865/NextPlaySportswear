@@ -1,0 +1,9 @@
+{
+  "checks": [
+    "Unsupported plain-text reference refused with actual accepted image formats and no queued file",
+    "Empty design brief prevents cart submit without creating a line",
+    "Per-product ordinary uploader accepts 2 and rejects 3 at its configured 2-file cap; Help limit does not leak"
+  ],
+  "page_errors": [],
+  "status": "pass"
+}

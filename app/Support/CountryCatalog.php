@@ -272,6 +272,10 @@ class CountryCatalog
     public static function ensureRegistered(string $isoCode, ?string $fallbackName = null): CountryCallingCode
     {
         $isoCode = strtoupper(trim($isoCode));
+        $plan = PhoneNumberPlan::metadata($isoCode);
+        if (! $plan) {
+            throw \Illuminate\Validation\ValidationException::withMessages(['iso_code' => 'Choose a supported country with a published telephone numbering plan.']);
+        }
         $existing = CountryCallingCode::query()->where('iso_code', $isoCode)->first();
 
         if ($existing) {
@@ -280,7 +284,7 @@ class CountryCatalog
 
         $catalog = self::find($isoCode);
         $name = $catalog['name'] ?? trim((string) $fallbackName) ?: $isoCode;
-        $dial = $catalog['dial'] ?? '+1';
+        $dial = $plan['dial'];
 
         $maxOrder = (int) CountryCallingCode::query()->max('sort_order');
 

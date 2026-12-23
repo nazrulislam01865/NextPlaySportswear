@@ -83,7 +83,7 @@
                             <div class="flex items-center justify-between">
                                 <div>
                                     <p class="text-xs font-bold text-slate-800">Show Logo</p>
-                                    <p class="text-[11px] text-slate-400">Display the NextPlay logo at the top of the email.</p>
+                                    <p class="text-[length:var(--np-type-fine)] text-slate-400">Display the NextPlay logo at the top of the email.</p>
                                 </div>
                                 <input type="hidden" name="show_logo" :value="showLogo ? 1 : 0">
                                 <button
@@ -102,7 +102,7 @@
                             <div class="flex items-center justify-between border-t border-slate-100 pt-3.5">
                                 <div>
                                     <p class="text-xs font-bold text-slate-800">Show Greeting</p>
-                                    <p class="text-[11px] text-slate-400">Display a personalized greeting (e.g., Hi {Customer Name}).</p>
+                                    <p class="text-[length:var(--np-type-fine)] text-slate-400">Display a personalized greeting (e.g., Hi {Customer Name}).</p>
                                 </div>
                                 <input type="hidden" name="show_greeting" :value="showGreeting ? 1 : 0">
                                 <button
@@ -134,7 +134,7 @@
                             <div class="flex items-center justify-between">
                                 <div>
                                     <p class="text-xs font-bold text-slate-800">Show Previous Estimate</p>
-                                    <p class="text-[11px] text-slate-400">Display the previous estimated delivery date.</p>
+                                    <p class="text-[length:var(--np-type-fine)] text-slate-400">Display the previous estimated delivery date.</p>
                                 </div>
                                 <input type="hidden" name="show_previous_estimate" :value="showPreviousEstimate ? 1 : 0">
                                 <button
@@ -153,7 +153,7 @@
                             <div class="flex items-center justify-between border-t border-slate-100 pt-3.5">
                                 <div>
                                     <p class="text-xs font-bold text-slate-800">Show Updated Estimate</p>
-                                    <p class="text-[11px] text-slate-400">Display the new estimated delivery date.</p>
+                                    <p class="text-[length:var(--np-type-fine)] text-slate-400">Display the new estimated delivery date.</p>
                                 </div>
                                 <input type="hidden" name="show_updated_estimate" :value="showUpdatedEstimate ? 1 : 0">
                                 <button
@@ -172,7 +172,7 @@
                             <div class="flex items-center justify-between border-t border-slate-100 pt-3.5">
                                 <div>
                                     <p class="text-xs font-bold text-slate-800">Show Holiday Reason</p>
-                                    <p class="text-[11px] text-slate-400">Display the reason for the delay (e.g., holiday, weather, etc.).</p>
+                                    <p class="text-[length:var(--np-type-fine)] text-slate-400">Display the reason for the delay (e.g., holiday, weather, etc.).</p>
                                 </div>
                                 <input type="hidden" name="show_holiday_reason" :value="showHolidayReason ? 1 : 0">
                                 <button
@@ -191,7 +191,7 @@
                             <div class="flex items-center justify-between border-t border-slate-100 pt-3.5">
                                 <div>
                                     <p class="text-xs font-bold text-slate-800">Show Estimated Delivery Card</p>
-                                    <p class="text-[11px] text-slate-400">Display a highlighted card with delivery information.</p>
+                                    <p class="text-[length:var(--np-type-fine)] text-slate-400">Display a highlighted card with delivery information.</p>
                                 </div>
                                 <input type="hidden" name="show_delivery_card" :value="showDeliveryCard ? 1 : 0">
                                 <button
@@ -222,7 +222,7 @@
                             <div class="flex items-center justify-between">
                                 <div>
                                     <p class="text-xs font-bold text-slate-800">Show Order Number</p>
-                                    <p class="text-[11px] text-slate-400">Display the order number in the email.</p>
+                                    <p class="text-[length:var(--np-type-fine)] text-slate-400">Display the order number in the email.</p>
                                 </div>
                                 <input type="hidden" name="show_order_number" :value="showOrderNumber ? 1 : 0">
                                 <button
@@ -253,7 +253,7 @@
                             <div class="flex items-center justify-between">
                                 <div>
                                     <p class="text-xs font-bold text-slate-800">Show CTA Button</p>
-                                    <p class="text-[11px] text-slate-400">Display the primary call-to-action button (e.g., View Order).</p>
+                                    <p class="text-[length:var(--np-type-fine)] text-slate-400">Display the primary call-to-action button (e.g., View Order).</p>
                                 </div>
                                 <input type="hidden" name="show_cta_button" :value="showCtaButton ? 1 : 0">
                                 <button
@@ -285,7 +285,7 @@
                             <div class="flex items-center justify-between">
                                 <div>
                                     <p class="text-xs font-bold text-slate-800">Show Support Contact</p>
-                                    <p class="text-[11px] text-slate-400">Display customer support contact information.</p>
+                                    <p class="text-[length:var(--np-type-fine)] text-slate-400">Display customer support contact information.</p>
                                 </div>
                                 <input type="hidden" name="show_support_contact" :value="showSupportContact ? 1 : 0">
                                 <button
@@ -304,7 +304,7 @@
                             <div class="flex items-center justify-between border-t border-slate-100 pt-3.5">
                                 <div>
                                     <p class="text-xs font-bold text-slate-800">Show Social Links</p>
-                                    <p class="text-[11px] text-slate-400">Display social media links.</p>
+                                    <p class="text-[length:var(--np-type-fine)] text-slate-400">Display social media links.</p>
                                 </div>
                                 <input type="hidden" name="show_social_links" :value="showSocialLinks ? 1 : 0">
                                 <button
@@ -323,7 +323,7 @@
                             <div class="flex items-center justify-between border-t border-slate-100 pt-3.5">
                                 <div>
                                     <p class="text-xs font-bold text-slate-800">Show Footer Note</p>
-                                    <p class="text-[11px] text-slate-400">Display the footer note with legal or promotional text.</p>
+                                    <p class="text-[length:var(--np-type-fine)] text-slate-400">Display the footer note with legal or promotional text.</p>
                                 </div>
                                 <input type="hidden" name="show_footer_note" :value="showFooterNote ? 1 : 0">
                                 <button
@@ -365,7 +365,7 @@
                             </div>
                             <span
                                 :class="showLogo ? 'bg-emerald-50 text-emerald-700 border-emerald-200' : 'bg-slate-50 text-slate-400 border-slate-200'"
-                                class="rounded-full border px-2.5 py-0.5 text-[10px] font-bold"
+                                class="rounded-full border px-2.5 py-0.5 text-[length:var(--np-type-micro)] font-bold"
                                 x-text="showLogo ? 'Logo (Visible)' : 'Logo (Hidden)'"
                             ></span>
                         </div>
@@ -374,11 +374,11 @@
                         <div class="flex items-center justify-between border-t border-slate-100 pt-3">
                             <div :class="showGreeting ? 'opacity-100' : 'opacity-25'" class="transition-opacity">
                                 <h4 class="text-sm font-extrabold text-brand-ink">Hi Alex,</h4>
-                                <p class="text-[11px] text-slate-500 mt-0.5">Your delivery estimate has been updated. Here are the latest details for your order.</p>
+                                <p class="text-[length:var(--np-type-fine)] text-slate-500 mt-0.5">Your delivery estimate has been updated. Here are the latest details for your order.</p>
                             </div>
                             <span
                                 :class="showGreeting ? 'bg-emerald-50 text-emerald-700 border-emerald-200' : 'bg-slate-50 text-slate-400 border-slate-200'"
-                                class="rounded-full border px-2.5 py-0.5 text-[10px] font-bold"
+                                class="rounded-full border px-2.5 py-0.5 text-[length:var(--np-type-micro)] font-bold"
                                 x-text="showGreeting ? 'Greeting (Visible)' : 'Greeting (Hidden)'"
                             ></span>
                         </div>
@@ -398,7 +398,7 @@
                                 </div>
                                 <span
                                     :class="showDeliveryCard ? 'bg-emerald-50 text-emerald-700 border-emerald-200' : 'bg-slate-50 text-slate-400 border-slate-200'"
-                                    class="rounded-full border px-2 py-0.5 text-[10px] font-bold"
+                                    class="rounded-full border px-2 py-0.5 text-[length:var(--np-type-micro)] font-bold"
                                     x-text="showDeliveryCard ? 'Delivery Card (Visible)' : 'Delivery Card (Hidden)'"
                                 ></span>
                             </div>
@@ -406,7 +406,7 @@
                             <div class="flex items-center justify-around text-center py-1">
                                 <template x-if="showPreviousEstimate">
                                     <div>
-                                        <span class="block text-[10px] uppercase font-bold text-slate-400">Previous Estimate</span>
+                                        <span class="block text-[length:var(--np-type-micro)] uppercase font-bold text-slate-400">Previous Estimate</span>
                                         <span class="text-xs font-semibold text-slate-600 line-through">Thu, Oct 17, 2024</span>
                                     </div>
                                 </template>
@@ -414,7 +414,7 @@
                                     <span class="text-slate-400">→</span>
                                 </template>
                                 <div>
-                                    <span class="block text-[10px] uppercase font-bold text-slate-400">Updated Estimate</span>
+                                    <span class="block text-[length:var(--np-type-micro)] uppercase font-bold text-slate-400">Updated Estimate</span>
                                     <span class="text-xs font-black text-brand-ink">Mon, Oct 21, 2024</span>
                                 </div>
                             </div>
@@ -424,14 +424,14 @@
                         <div class="flex items-center justify-between gap-2">
                             <div
                                 :class="showHolidayReason ? 'opacity-100' : 'opacity-25'"
-                                class="flex-1 rounded-xl border border-amber-200 bg-amber-50 p-2.5 text-[11px] font-semibold text-amber-900 flex items-center gap-2 transition-opacity"
+                                class="flex-1 rounded-xl border border-amber-200 bg-amber-50 p-2.5 text-[length:var(--np-type-fine)] font-semibold text-amber-900 flex items-center gap-2 transition-opacity"
                             >
                                 <span>📅</span>
                                 <span>Delayed due to upcoming holiday</span>
                             </div>
                             <span
                                 :class="showHolidayReason ? 'bg-emerald-50 text-emerald-700 border-emerald-200' : 'bg-slate-50 text-slate-400 border-slate-200'"
-                                class="rounded-full border px-2 py-0.5 text-[10px] font-bold shrink-0"
+                                class="rounded-full border px-2 py-0.5 text-[length:var(--np-type-micro)] font-bold shrink-0"
                                 x-text="showHolidayReason ? 'Holiday Reason (Visible)' : 'Holiday Reason (Hidden)'"
                             ></span>
                         </div>
@@ -443,7 +443,7 @@
                             </div>
                             <span
                                 :class="showOrderNumber ? 'bg-emerald-50 text-emerald-700 border-emerald-200' : 'bg-slate-50 text-slate-400 border-slate-200'"
-                                class="rounded-full border px-2.5 py-0.5 text-[10px] font-bold"
+                                class="rounded-full border px-2.5 py-0.5 text-[length:var(--np-type-micro)] font-bold"
                                 x-text="showOrderNumber ? 'Order Number (Visible)' : 'Order Number (Hidden)'"
                             ></span>
                         </div>
@@ -461,7 +461,7 @@
                             </div>
                             <span
                                 :class="showCtaButton ? 'bg-emerald-50 text-emerald-700 border-emerald-200' : 'bg-slate-50 text-slate-400 border-slate-200'"
-                                class="rounded-full border px-2.5 py-0.5 text-[10px] font-bold shrink-0"
+                                class="rounded-full border px-2.5 py-0.5 text-[length:var(--np-type-micro)] font-bold shrink-0"
                                 x-text="showCtaButton ? 'CTA Button (Visible)' : 'CTA Button (Hidden)'"
                             ></span>
                         </div>
@@ -471,13 +471,13 @@
                             <div :class="showSupportContact ? 'opacity-100' : 'opacity-25'" class="transition-opacity flex items-center gap-2">
                                 <span class="text-base">🎧</span>
                                 <div>
-                                    <p class="font-bold text-slate-800 text-[11px]">Need Help?</p>
-                                    <p class="text-[10px] text-slate-500">Contact our support team at {{ $branding->support_email }} or call {{ $branding->support_phone }}</p>
+                                    <p class="font-bold text-slate-800 text-[length:var(--np-type-fine)]">Need Help?</p>
+                                    <p class="text-[length:var(--np-type-micro)] text-slate-500">Contact our support team at {{ $branding->support_email }} or call {{ $branding->support_phone }}</p>
                                 </div>
                             </div>
                             <span
                                 :class="showSupportContact ? 'bg-emerald-50 text-emerald-700 border-emerald-200' : 'bg-slate-50 text-slate-400 border-slate-200'"
-                                class="rounded-full border px-2 py-0.5 text-[10px] font-bold shrink-0"
+                                class="rounded-full border px-2 py-0.5 text-[length:var(--np-type-micro)] font-bold shrink-0"
                                 x-text="showSupportContact ? 'Support Contact (Visible)' : 'Support Contact (Hidden)'"
                             ></span>
                         </div>
@@ -485,27 +485,27 @@
                         <!-- Social Links -->
                         <div class="flex items-center justify-between border-t border-slate-100 pt-3">
                             <div :class="showSocialLinks ? 'opacity-100' : 'opacity-30'" class="flex items-center gap-2 transition-opacity">
-                                <span class="grid h-6 w-6 place-items-center rounded-full bg-slate-100 text-[10px] font-bold text-slate-600">f</span>
-                                <span class="grid h-6 w-6 place-items-center rounded-full bg-slate-100 text-[9px] font-bold text-slate-600">📷</span>
-                                <span class="grid h-6 w-6 place-items-center rounded-full bg-slate-100 text-[10px] font-bold text-slate-600">𝕏</span>
-                                <span class="grid h-6 w-6 place-items-center rounded-full bg-slate-100 text-[9px] font-bold text-slate-600">▶</span>
+                                <span class="grid h-6 w-6 place-items-center rounded-full bg-slate-100 text-[length:var(--np-type-micro)] font-bold text-slate-600">f</span>
+                                <span class="grid h-6 w-6 place-items-center rounded-full bg-slate-100 text-[length:calc(var(--np-type-unit)*0.5625)] font-bold text-slate-600">📷</span>
+                                <span class="grid h-6 w-6 place-items-center rounded-full bg-slate-100 text-[length:var(--np-type-micro)] font-bold text-slate-600">𝕏</span>
+                                <span class="grid h-6 w-6 place-items-center rounded-full bg-slate-100 text-[length:calc(var(--np-type-unit)*0.5625)] font-bold text-slate-600">▶</span>
                             </div>
                             <span
                                 :class="showSocialLinks ? 'bg-emerald-50 text-emerald-700 border-emerald-200' : 'bg-slate-50 text-slate-400 border-slate-200'"
-                                class="rounded-full border px-2 py-0.5 text-[10px] font-bold"
+                                class="rounded-full border px-2 py-0.5 text-[length:var(--np-type-micro)] font-bold"
                                 x-text="showSocialLinks ? 'Social Links (Visible)' : 'Social Links (Hidden)'"
                             ></span>
                         </div>
 
                         <!-- Footer Note -->
                         <div class="flex items-center justify-between border-t border-slate-100 pt-3">
-                            <div :class="showFooterNote ? 'opacity-100' : 'opacity-25'" class="text-[10px] text-slate-400 transition-opacity">
+                            <div :class="showFooterNote ? 'opacity-100' : 'opacity-25'" class="text-[length:var(--np-type-micro)] text-slate-400 transition-opacity">
                                 <p>Play More. Live Better.</p>
                                 <p>© 2024 NextPlay. All rights reserved.</p>
                             </div>
                             <span
                                 :class="showFooterNote ? 'bg-emerald-50 text-emerald-700 border-emerald-200' : 'bg-slate-50 text-slate-400 border-slate-200'"
-                                class="rounded-full border px-2 py-0.5 text-[10px] font-bold"
+                                class="rounded-full border px-2 py-0.5 text-[length:var(--np-type-micro)] font-bold"
                                 x-text="showFooterNote ? 'Footer Note (Visible)' : 'Footer Note (Hidden)'"
                             ></span>
                         </div>

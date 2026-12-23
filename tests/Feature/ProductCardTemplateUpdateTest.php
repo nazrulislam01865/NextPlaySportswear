@@ -185,7 +185,7 @@ class ProductCardTemplateUpdateTest extends TestCase
         $this->assertStringNotContainsString('np-product-card', $beforeCentralizedBlock);
 
         $centralizedBlock = strstr($css, '/* '.$marker);
-        $this->assertStringContainsString('border-radius: 0;', $centralizedBlock);
+        $this->assertMatchesRegularExpression('/\.np-product-card--canonical\s*\{[^}]*border-radius:\s*var\(--np-card-radius\)/s', $centralizedBlock);
         $this->assertStringContainsString('padding: 0;', $centralizedBlock);
         $this->assertStringContainsString('border-radius: .4rem;', $centralizedBlock);
         $this->assertStringNotContainsString('.home-page .home-product-section article.np-product-card', $centralizedBlock);

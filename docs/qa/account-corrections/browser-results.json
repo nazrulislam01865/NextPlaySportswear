@@ -1,0 +1,146 @@
+{
+  "checks": [
+    {
+      "screen": "orders 1440px",
+      "status": "pass"
+    },
+    {
+      "screen": "detail 1440px",
+      "status": "pass"
+    },
+    {
+      "screen": "bulk-quotes 1440px",
+      "status": "pass"
+    },
+    {
+      "screen": "rewards 1440px",
+      "status": "pass"
+    },
+    {
+      "screen": "addresses 1440px",
+      "status": "pass"
+    },
+    {
+      "screen": "payment 1440px",
+      "status": "pass"
+    },
+    {
+      "screen": "profile 1440px",
+      "status": "pass"
+    },
+    {
+      "screen": "support 1440px",
+      "status": "pass"
+    },
+    {
+      "screen": "orders 768px",
+      "status": "pass"
+    },
+    {
+      "screen": "detail 768px",
+      "status": "pass"
+    },
+    {
+      "screen": "bulk-quotes 768px",
+      "status": "pass"
+    },
+    {
+      "screen": "rewards 768px",
+      "status": "pass"
+    },
+    {
+      "screen": "addresses 768px",
+      "status": "pass"
+    },
+    {
+      "screen": "payment 768px",
+      "status": "pass"
+    },
+    {
+      "screen": "profile 768px",
+      "status": "pass"
+    },
+    {
+      "screen": "support 768px",
+      "status": "pass"
+    },
+    {
+      "screen": "orders 390px",
+      "status": "pass"
+    },
+    {
+      "screen": "detail 390px",
+      "status": "pass"
+    },
+    {
+      "screen": "bulk-quotes 390px",
+      "status": "pass"
+    },
+    {
+      "screen": "rewards 390px",
+      "status": "pass"
+    },
+    {
+      "screen": "addresses 390px",
+      "status": "pass"
+    },
+    {
+      "screen": "payment 390px",
+      "status": "pass"
+    },
+    {
+      "screen": "profile 390px",
+      "status": "pass"
+    },
+    {
+      "screen": "support 390px",
+      "status": "pass"
+    },
+    {
+      "screen": "quote popup 1440px",
+      "status": "pass"
+    },
+    {
+      "screen": "ticket popup 1440px",
+      "status": "pass"
+    },
+    {
+      "screen": "address popup 1440px",
+      "status": "pass"
+    },
+    {
+      "screen": "quote popup 390px",
+      "status": "pass"
+    },
+    {
+      "screen": "ticket popup 390px",
+      "status": "pass"
+    },
+    {
+      "screen": "address popup 390px",
+      "status": "pass"
+    },
+    {
+      "screen": "USA national phone exact-digit browser validation",
+      "status": "pass",
+      "note": "Retested exact same rule with native country input in address popup; original script targeted enhanced hidden select."
+    },
+    {
+      "screen": "support ticket persisted through popup",
+      "status": "pass"
+    },
+    {
+      "screen": "bulk quote details confirmation",
+      "status": "pass"
+    },
+    {
+      "screen": "owned address postcode lookup",
+      "status": "pass"
+    },
+    {
+      "screen": "cross-customer order denied",
+      "status": "pass"
+    }
+  ],
+  "page_errors": []
+}

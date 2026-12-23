@@ -1,0 +1,52 @@
+/* Admin shares the same prototype tokens as storefront. Legacy catalog, dashboard
+ * and page styles load after Vite and sometimes use !important; a named layer
+ * lets this one geometry rule win without touching the old layout or chrome.
+ * Only the surface is rounded; do not clip menus, change border widths, or
+ * round entire page grids, sidebar chrome, joined controls, pills or avatars. */
+@layer np-admin-surfaces {
+    :where(.admin-clean-ui, .admin-auth-ui) :where(
+        .admin-section-card, .admin-modern-section-card, .admin-modern-summary-card,
+        .admin-filter-bar, .np-card, .np-side-card, .np-config-panel,
+        .np-content-accordion__section, .np-pdui-section, .np-dash-panel, .np-dash-kpi,
+        .pt-card, .pt-main-panel, .pt-aside-panel, .pt-fields-panel, .pt-list-card,
+        .np-quote-panel, .np-bq-card, .np-bq-quotation-card, .np-bqic-card,
+        .np-sale-product-card, .np-sample-order-card, .np-geo-section,
+        .np-mg-card, .np-mu-card, .np-media-card, .np-gallery-page-card, .np-design-card,
+        .category-stat-card, .category-filter-card, .category-bulk-card, .category-tools-panel,
+        .category-table-card, .category-secondary-panel, .category-product-attach-card, .category-product-bulk-card,
+        .product-stat-card, .product-filter-card, .product-search-panel, .product-bulk-card,
+        .product-production-bulk-card, .product-table-card, .np-product-spec-panel,
+        .np-product-spec-card, .np-product-highlights-card, .np-product-content-single__surface,
+        .np-production-rules-panel, .np-production-method-card, .np-production-column-card,
+        .np-production-offer-card, .np-production-range-card, .np-production-charge-panel,
+        .np-placement-preview-card, .np-store-preview-shell, .np-sale-banner-device-card,
+        .np-media-modal__panel, .product-production-modal__panel, .category-delete-panel,
+        .category-delete-dialog, .category-picker-panel, .admin-notification-panel,
+        .np-production-table-wrap, .np-geo-table-shell, .np-table-wrap, .admin-modern-info-box,
+        .np-form-error-summary, [data-admin-confirmation], dialog, .category-import-form,
+        .category-import-guide, .category-row-menu-panel, .product-row-menu__panel,
+        .product-bulk-actions-row, .np-pdui-page-intro, .np-pdui-notice, .np-pdui-savebar,
+        .np-design-main, .np-customer-filters, .np-geo-import-file,
+        .np-mg-details, .np-mg-empty, .np-mg-notice, .np-mu-notice, .np-quote-empty,
+        .np-quote-preview, .admin-notification-page-item, .np-media-empty,
+        .category-product-attach-empty, .np-banner-list-item, .np-mega-card,
+        .admin-modern-product-preview
+    ),
+    :where(.admin-clean-ui, .admin-auth-ui) :where(section, article, fieldset, form, aside, details):where(.border, .shadow-card),
+    :where(.admin-clean-ui, .admin-auth-ui) :where(section, article, fieldset, form, aside, details)[class*="rounded-"]:not(.rounded-full),
+    :where(.admin-clean-ui) :where(div, a):where(.shadow-card, .rounded-3xl):not(.rounded-full),
+    :where(.admin-clean-ui) :where(div, label):where(.rounded-xl, .rounded-2xl, .rounded-lg, .rounded-md, [class*="rounded-["]):where(.border,.border-2):not(.rounded-full) {
+        border-radius: var(--np-card-radius) !important;
+    }
+
+    /* Independently bounded inner surfaces and upload targets, not form fields. */
+    :where(.admin-clean-ui) :is(
+        .np-pdui-control-card, .np-nested-card, .category-delete-detail-card,
+        .np-upload-zone, .np-mu-dropzone, .np-quote-dropzone, .np-sale-banner-dropzone,
+        .np-geo-upload-surface, .np-mu-file, .pt-shared-box, .np-roster-toggle-card,
+        .category-upload-picker, .category-banner-preview, .np-content-file, .np-pdui-icon-field,
+        .np-pdui-toggle-label
+    ) {
+        border-radius: var(--np-inner-card-radius) !important;
+    }
+}

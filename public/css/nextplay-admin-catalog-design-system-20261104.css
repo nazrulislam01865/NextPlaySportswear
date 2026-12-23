@@ -24,11 +24,11 @@ body.admin-clean-ui.np-catalog-system {
     --np-catalog-cta-hover: var(--np-color-secondary-hover, #ad4023);
     --np-catalog-control-height: 48px;
     --np-catalog-control-radius: 8px;
-    --np-catalog-control-font: 16px;
-    --np-catalog-label-font: 14px;
-    --np-catalog-help-font: 13px;
-    --np-catalog-button-font: 16px;
-    --np-catalog-button-height: 48px;
+    --np-catalog-control-font: var(--nps-body);
+    --np-catalog-label-font: var(--nps-small);
+    --np-catalog-help-font: var(--nps-caption);
+    --np-catalog-button-font: var(--nps-body);
+    --np-catalog-button-height: var(--np-button-height-lg);
     --np-catalog-button-weight: 600;
     /* Override legacy compact component tokens once, rather than per page. */
     --admin-font-sans: var(--np-catalog-font);
@@ -170,13 +170,13 @@ body.np-catalog-system #admin-main-content :is(
     display: inline-flex;
     align-items: center;
     justify-content: center;
-    gap: 8px;
+    gap: calc(var(--np-button-unit) * 0.5);
     min-height: var(--np-catalog-button-height) !important;
     height: auto;
     border-width: 1px !important;
     border-style: solid !important;
     border-radius: var(--np-catalog-control-radius) !important;
-    padding: 10px 20px !important;
+    padding: calc(var(--np-button-unit) * 0.625) calc(var(--np-button-unit) * 1.25) !important;
     font-family: var(--np-catalog-font) !important;
     font-size: var(--np-catalog-button-font) !important;
     line-height: 1.4 !important;

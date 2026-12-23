@@ -89,7 +89,7 @@
 
 @if(in_array($section->key, ['hero', 'best_selling_gear'], true))
     @push('admin-page-styles')
-        <link rel="stylesheet" href="{{ asset('css/nps-content-editor.css') }}?v=20261022c">
+        <link rel="stylesheet" href="{{ asset('css/nps-content-editor.css') }}?v=cc5eb8ba91">
     @endpush
     @push('admin-page-scripts')
         <script src="{{ asset('js/nps-editor-file-picker.js') }}?v=20261022c" defer></script>
@@ -987,8 +987,8 @@
                                                             <span class="mt-1 block text-xs font-medium text-slate-500" x-text="option.path"></span>
                                                         </span>
                                                         <span class="flex shrink-0 flex-col items-end gap-1">
-                                                            <span class="rounded-full bg-slate-100 px-2.5 py-1 text-[10px] font-black uppercase tracking-wider text-slate-600" x-text="option.level_label"></span>
-                                                            <span x-show="isCategoryAlreadyAdded(option.id) && !isCategorySelected(option.id)" x-cloak class="text-[10px] font-black uppercase tracking-wider text-amber-700">Already added</span>
+                                                            <span class="rounded-full bg-slate-100 px-2.5 py-1 text-[length:var(--np-type-micro)] font-black uppercase tracking-wider text-slate-600" x-text="option.level_label"></span>
+                                                            <span x-show="isCategoryAlreadyAdded(option.id) && !isCategorySelected(option.id)" x-cloak class="text-[length:var(--np-type-micro)] font-black uppercase tracking-wider text-amber-700">Already added</span>
                                                         </span>
                                                     </button>
                                                 </template>
@@ -1102,7 +1102,7 @@
                                     <h3 class="text-sm font-black text-brand-ink">Ordering process card images</h3>
                                     <p class="mt-1 text-xs font-medium leading-5 text-slate-500">Upload or replace the photo for each ordering card. The storefront uses a 282:262 image frame and shows the supplied prototype image until you upload a replacement.</p>
                                 </div>
-                                <div class="flex shrink-0 flex-wrap items-center gap-2 text-[11px] font-bold text-slate-500">
+                                <div class="flex shrink-0 flex-wrap items-center gap-2 text-[length:var(--np-type-fine)] font-bold text-slate-500">
                                     <span class="rounded-full border border-slate-200 bg-white px-3 py-1.5">282:262 ratio</span>
                                     <span class="rounded-full border border-slate-200 bg-white px-3 py-1.5">10 MB max</span>
                                 </div>
@@ -1127,24 +1127,24 @@
                                                                 <circle cx="24" cy="24" r="18" stroke="currentColor" stroke-width="2.5" opacity=".45"/>
                                                                 <path d="M16 24.5l5 5L32.5 18" stroke="currentColor" stroke-width="3" stroke-linecap="round" stroke-linejoin="round"/>
                                                             </svg>
-                                                            <span class="mt-0.5 block text-[9px] font-black uppercase tracking-wide">Default</span>
+                                                            <span class="mt-0.5 block text-[length:calc(var(--np-type-unit)*0.5625)] font-black uppercase tracking-wide">Default</span>
                                                         </div>
                                                     </div>
                                                 </template>
-                                                <span class="absolute inset-x-0 bottom-0 translate-y-full bg-brand-navy/90 px-1.5 py-1 text-center text-[9px] font-black uppercase tracking-wide text-white transition group-hover:translate-y-0" x-text="item.image ? 'Change' : 'Upload'"></span>
+                                                <span class="absolute inset-x-0 bottom-0 translate-y-full bg-brand-navy/90 px-1.5 py-1 text-center text-[length:calc(var(--np-type-unit)*0.5625)] font-black uppercase tracking-wide text-white transition group-hover:translate-y-0" x-text="item.image ? 'Change' : 'Upload'"></span>
                                             </label>
 
                                             <div class="min-w-0 flex-1 pt-0.5">
                                                 <div class="flex items-center gap-2">
-                                                    <span class="text-[10px] font-black uppercase tracking-[.14em] text-slate-400" x-text="`Step ${index + 1}`"></span>
+                                                    <span class="text-[length:var(--np-type-micro)] font-black uppercase tracking-[.14em] text-slate-400" x-text="`Step ${index + 1}`"></span>
                                                     <span
-                                                        class="rounded-full px-2 py-0.5 text-[9px] font-black uppercase tracking-wide"
+                                                        class="rounded-full px-2 py-0.5 text-[length:calc(var(--np-type-unit)*0.5625)] font-black uppercase tracking-wide"
                                                         :class="item.image ? 'bg-emerald-50 text-emerald-700' : 'bg-slate-100 text-slate-500'"
                                                         x-text="item.image_pending ? 'New image' : (item.image_is_default ? 'Default image' : (item.image ? 'Custom image' : 'No image'))"
                                                     ></span>
                                                 </div>
                                                 <h4 class="mt-1 line-clamp-2 text-sm font-black leading-5 text-brand-ink" x-text="item.title || `Process step ${index + 1}`"></h4>
-                                                <p class="mt-1 text-[10px] font-semibold leading-4 text-slate-400">Shown above the step title on the homepage.</p>
+                                                <p class="mt-1 text-[length:var(--np-type-micro)] font-semibold leading-4 text-slate-400">Shown above the step title on the homepage.</p>
                                             </div>
                                         </div>
 
@@ -1171,19 +1171,19 @@
 
                                         <button type="button"
                                                 x-show="!item.image_is_default || item.image_pending"
-                                                class="mt-2 text-[11px] font-bold text-slate-600 underline decoration-slate-300 underline-offset-2 hover:text-brand-red"
+                                                class="mt-2 text-[length:var(--np-type-fine)] font-bold text-slate-600 underline decoration-slate-300 underline-offset-2 hover:text-brand-red"
                                                 @click="resetProcessImage(index)">Use prototype image</button>
 
                                         <div class="mt-2 min-h-[32px]">
-                                            <p x-show="item.upload_error" x-cloak class="text-[10px] font-bold leading-4 text-red-600" x-text="item.upload_error"></p>
-                                            <p x-show="item.image_pending && !item.upload_error" x-cloak class="text-[10px] font-bold leading-4 text-emerald-700">
+                                            <p x-show="item.upload_error" x-cloak class="text-[length:var(--np-type-micro)] font-bold leading-4 text-red-600" x-text="item.upload_error"></p>
+                                            <p x-show="item.image_pending && !item.upload_error" x-cloak class="text-[length:var(--np-type-micro)] font-bold leading-4 text-emerald-700">
                                                 <span class="block truncate" x-text="item.upload_name || 'New image selected'"></span>
                                                 <span class="font-semibold text-slate-500">Save changes to publish.</span>
                                             </p>
-                                            <p x-show="!item.image_pending && !item.upload_error" class="text-[10px] font-semibold leading-4 text-slate-400">JPG, PNG, WebP or AVIF · up to 10 MB</p>
+                                            <p x-show="!item.image_pending && !item.upload_error" class="text-[length:var(--np-type-micro)] font-semibold leading-4 text-slate-400">JPG, PNG, WebP or AVIF · up to 10 MB</p>
                                         </div>
 
-                                        <label class="mt-2 block text-[11px] font-black text-slate-600">
+                                        <label class="mt-2 block text-[length:var(--np-type-fine)] font-black text-slate-600">
                                             <span>Alt text <span class="font-semibold text-slate-400">(optional)</span></span>
                                             <input
                                                 type="text"

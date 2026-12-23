@@ -1,20 +1,20 @@
 /* Only the six selected NextPlay storefront content editors. Uses existing brand colors and font. */
 .np-editor { --np-editor-ink: var(--color-brand-dark, #061f44); --np-editor-accent: var(--color-brand-red, #cf5d38); }
 .np-editor-guide { display:grid; gap:16px; padding:20px 22px; background:linear-gradient(125deg,#fff 0%,#fbf8f5 100%); border:1px solid #e2e8f0; border-radius:18px; }
-.np-editor-guide__eyebrow { color:#c45331; display:block; font-size:11px; font-weight:800; letter-spacing:.1em; text-transform:uppercase; }
-.np-editor-guide__intro h2 { margin:5px 0 0; color:#061f44; font-size:19px; font-weight:800; line-height:1.3; }
-.np-editor-guide__intro p { margin:6px 0 0; color:#64748b; font-size:13px; line-height:1.65; }
+.np-editor-guide__eyebrow { color:#c45331; display:block; font-size:var(--np-type-fine); font-weight:800; letter-spacing:.1em; text-transform:uppercase; }
+.np-editor-guide__intro h2 { margin:5px 0 0; color:#061f44; font-size:calc(var(--nps-h5) * 1.055556); font-weight:800; line-height:1.3; }
+.np-editor-guide__intro p { margin:6px 0 0; color:#64748b; font-size:var(--nps-caption); line-height:1.65; }
 .np-editor-guide__steps { display:flex; gap:8px; flex-wrap:wrap; }
-.np-editor-guide__step { display:inline-flex; align-items:center; gap:8px; text-decoration:none; border:1px solid #dce3ed; border-radius:10px; background:#fff; color:#203650; padding:9px 12px; font-size:12px; font-weight:750; transition:background .15s, border-color .15s; }
+.np-editor-guide__step { display:inline-flex; align-items:center; gap:8px; text-decoration:none; border:1px solid #dce3ed; border-radius:10px; background:#fff; color:#203650; padding:9px 12px; font-size:var(--nps-eyebrow); font-weight:750; transition:background .15s, border-color .15s; }
 .np-editor-guide__step:hover { border-color:#cf5d38; background:#fff8f5; color:#933c22; }
 .np-editor-guide__step:focus-visible { outline:3px solid #fb9d78; outline-offset:2px; }
-.np-editor-guide__number { color:#b94e2c; font-size:10px; font-weight:850; font-variant-numeric:tabular-nums; }
-.np-editor .admin-section-card { scroll-margin-top:115px; border-radius:18px; box-shadow:0 3px 14px rgba(6,31,68,.035); }
+.np-editor-guide__number { color:#b94e2c; font-size:var(--np-type-micro); font-weight:850; font-variant-numeric:tabular-nums; }
+.np-editor .admin-section-card { scroll-margin-top:115px; border-radius:18px; box-shadow: none; }
 .np-editor .admin-section-card__header { margin-bottom:18px; padding-bottom:15px; }
-.np-editor .admin-section-card__title { font-size:18px; line-height:1.35; }
-.np-editor .admin-section-card__description { max-width:880px; color:#60738b; font-size:13px; line-height:1.6; }
+.np-editor .admin-section-card__title { font-size:var(--nps-h5); line-height:1.35; }
+.np-editor .admin-section-card__description { max-width:880px; color:#60738b; font-size:var(--nps-caption); line-height:1.6; }
 .np-editor .admin-label { color:#263850; font-weight:700; gap:7px; }
-.np-editor .admin-label small { font-size:12px; line-height:1.5; }
+.np-editor .admin-label small { font-size:var(--nps-eyebrow); line-height:1.5; }
 .np-editor .admin-input:focus-visible, .np-editor .admin-textarea:focus-visible { outline:2px solid rgba(207,93,56,.4); outline-offset:2px; border-color:#cf5d38; }
 /* Explicit file-picker presentation: native controls are retained for form upload
    and accessibility, but their browser-dependent buttons are not used for layout. */
@@ -33,7 +33,7 @@
     background: #fff;
     color: var(--np-editor-ink);
     cursor: pointer;
-    font-size: 13px;
+    font-size: var(--nps-caption);
     font-weight: 500;
     line-height: 1.4;
 }
@@ -48,7 +48,7 @@
     border-radius: 7px;
     background: var(--np-editor-ink);
     color: #fff;
-    font-size: 13px;
+    font-size: var(--nps-caption);
     font-weight: 700;
     line-height: 1;
     white-space: nowrap;
@@ -62,7 +62,7 @@
     color: #475569;
     text-overflow: ellipsis;
     white-space: nowrap;
-    font-size: 13px;
+    font-size: var(--nps-caption);
     font-weight: 500;
     pointer-events: none;
 }
@@ -98,16 +98,16 @@ body.admin-clean-ui #admin-main-content .np-editor input[type="file"].np-editor-
 }
 @media (max-width: 520px) {
     .np-editor .np-editor-file-picker { gap: 10px; min-height: 56px; padding: 8px; }
-    .np-editor .np-editor-file-picker__choose { padding-inline: 11px; font-size: 12px; }
-    .np-editor .np-editor-file-picker__name { font-size: 12px; }
+    .np-editor .np-editor-file-picker__choose { padding-inline: 11px; font-size: var(--nps-eyebrow); }
+    .np-editor .np-editor-file-picker__name { font-size: var(--nps-eyebrow); }
 }
 .np-editor .np-editor-optional { border:1px solid #e2e8f0; border-radius:12px; background:#fff; padding:12px 14px; }
-.np-editor .np-editor-optional > summary { list-style-position:outside; color:#304862; cursor:pointer; font-size:12px; font-weight:750; }
+.np-editor .np-editor-optional > summary { list-style-position:outside; color:#304862; cursor:pointer; font-size:var(--nps-eyebrow); font-weight:750; }
 .np-editor .np-editor-optional[open] > summary { margin-bottom:13px; }
-.np-editor .np-editor-help { color:#64748b; font-size:12px; line-height:1.6; }
-.np-editor .np-editor-savebar { position:sticky; bottom:10px; z-index:28; display:flex; flex-wrap:wrap; gap:10px; justify-content:flex-end; align-items:center; background:rgba(255,255,255,.98); border:1px solid #dce3ed; border-radius:14px; padding:13px 16px; box-shadow:0 8px 32px rgba(6,31,68,.1); backdrop-filter:blur(12px); }
-.np-editor .np-editor-savebar .btn { min-height:42px; }
-.np-editor .np-editor-savebar .np-editor-savehint { margin-right:auto; color:#64748b; font-size:12px; line-height:1.5; }
+.np-editor .np-editor-help { color:#64748b; font-size:var(--nps-eyebrow); line-height:1.6; }
+.np-editor .np-editor-savebar { position:sticky; bottom:10px; z-index:28; display:flex; flex-wrap:wrap; gap:10px; justify-content:flex-end; align-items:center; background:rgba(255,255,255,.98); border:1px solid #dce3ed; border-radius:14px; padding:13px 16px; box-shadow: none; backdrop-filter:blur(12px); }
+.np-editor .np-editor-savebar .btn { min-height: calc(var(--np-button-unit) * 2.625); }
+.np-editor .np-editor-savebar .np-editor-savehint { margin-right:auto; color:#64748b; font-size:var(--nps-eyebrow); line-height:1.5; }
 .np-editor .np-editor-category-nav { z-index:20; top:72px; }
 .np-editor .np-editor-category-nav a { white-space:nowrap; transition:color .15s,background .15s; }
 .np-editor .np-editor-category-nav a:focus-visible { outline:2px solid #cf5d38; outline-offset:2px; }

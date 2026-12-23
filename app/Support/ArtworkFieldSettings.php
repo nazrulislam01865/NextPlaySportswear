@@ -7,6 +7,7 @@ final class ArtworkFieldSettings
 {
     public const SECTION_TITLE = 'Artwork & Design Instructions';
     public const MAX_FILES = 12;
+    public const MAX_REFERENCE_FILES = 15;
     public const MAX_FILE_SIZE_MB = 25;
     public const IMAGE_TYPES = ['png', 'jpg', 'jpeg', 'webp'];
     public const FILE_TYPES = ['pdf', 'svg', 'png', 'jpg', 'jpeg', 'webp', 'doc', 'docx', 'txt', 'csv'];

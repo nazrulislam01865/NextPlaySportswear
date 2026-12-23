@@ -94,7 +94,7 @@
                                                 alt="{{ $item->primaryImage->name }}"
                                             >
                                         @else
-                                            <span class="text-[10px] font-black text-slate-400">None</span>
+                                            <span class="text-[length:var(--np-type-micro)] font-black text-slate-400">None</span>
                                         @endif
                                     </div>
                                     @if($item->images_count > 1)

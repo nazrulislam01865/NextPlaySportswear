@@ -48,8 +48,14 @@ return Application::configure(basePath: dirname(__DIR__))
         // request regardless of whether sessions are stored in Redis, SQL or
         // files.
         $middleware->web(append: [
+            \App\Http\Middleware\CaptureCartSessionForLogin::class,
             \App\Http\Middleware\EnforceCustomerSessionVersion::class,
         ]);
+
+        $middleware->appendToPriorityList(
+            \Illuminate\Session\Middleware\StartSession::class,
+            \App\Http\Middleware\CaptureCartSessionForLogin::class,
+        );
 
         // Laravel prioritizes authentication route middleware by default.
         // Check the checkout pause before auth so visitors are directed to the

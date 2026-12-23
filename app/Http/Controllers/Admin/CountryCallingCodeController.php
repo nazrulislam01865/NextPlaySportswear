@@ -72,6 +72,10 @@ class CountryCallingCodeController extends Controller
             'country_name' => ['nullable', 'string', 'max:120'],
         ]);
 
+        if (! \App\Support\PhoneNumberPlan::metadata($validated['iso_code'])) {
+            return response()->json(['message' => 'Choose a country with a supported telephone numbering plan.'], 422);
+        }
+
         $record = \App\Support\CountryCatalog::ensureRegistered($validated['iso_code'], $validated['country_name'] ?? null);
 
         return response()->json([

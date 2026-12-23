@@ -19,7 +19,7 @@
             {{ $sport['title'] }}
         </h3>
 
-        <a href="{{ $sport['url'] }}" class="mt-2 inline-flex text-[11px] font-black uppercase tracking-wide text-brand-red">
+        <a href="{{ $sport['url'] }}" class="mt-2 inline-flex text-[length:var(--np-type-fine)] font-black uppercase tracking-wide text-brand-red">
             Shop {{ $sport['title'] }} Gear
         </a>
     </div>

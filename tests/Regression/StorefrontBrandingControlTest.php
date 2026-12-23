@@ -23,7 +23,7 @@ foreach ($files as $label => $path) {
 
 $routes = file_get_contents($root.'/routes/web.php') ?: '';
 $rbac = file_get_contents($root.'/app/Support/AdminRbac.php') ?: '';
-$header = file_get_contents($root.'/resources/views/components/storefront/header.blade.php') ?: '';
+$header = file_get_contents($root.'/resources/views/components/storefront/menu/main-row.blade.php') ?: '';
 $footer = file_get_contents($root.'/resources/views/components/storefront/footer.blade.php') ?: '';
 $layout = file_get_contents($root.'/resources/views/components/layouts/storefront.blade.php') ?: '';
 $error = file_get_contents($root.'/resources/views/errors/error.blade.php') ?: '';

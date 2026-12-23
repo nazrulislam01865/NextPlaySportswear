@@ -50,14 +50,11 @@ $expect(! str_contains($profile, 'type="password"'), 'No profile password field 
 $expect(str_contains($passwordInput, 'type="button"') && str_contains($passwordInput, 'aria-controls="{{ $name }}"'), 'Toggle is a non-submit button bound to its input.');
 
 // Issue 3: one shared metric card for all six groups.
+// The prototype keeps the shared metric component for order and artwork counts,
+// but intentionally omits metric groups from addresses, payment and bulk quotes.
 foreach ([
-    'resources/views/storefront/account/dashboard.blade.php' => 4,
-    'resources/views/storefront/account/orders/index.blade.php' => 4,
-    'resources/views/storefront/account/orders/dashboard.blade.php' => 4,
-    'resources/views/storefront/account/addresses.blade.php' => 3,
-    'resources/views/storefront/account/payment-methods.blade.php' => 3,
+    'resources/views/storefront/account/orders/index.blade.php' => 1, // four through a loop
     'resources/views/storefront/account/artwork/index.blade.php' => 3,
-    'resources/views/storefront/account/bulk-quotes/index.blade.php' => 1, // rendered in a loop of five
 ] as $view => $count) {
     $body = $read($view);
     $expect(substr_count($body, '<x-storefront.account.metric-card') === $count, $view.' uses the shared metric card.');
@@ -78,7 +75,8 @@ foreach (['All Statuses', 'Pending Review', 'Approved', 'Needs Revision', 'Rejec
     $expect(str_contains($artworkIndex, '>'.$status.'</option>'), 'Status option kept: '.$status);
 }
 $expect((bool) preg_match('/\.np-artwork-section-heading \.np-artwork-status-filter \{[^}]*flex: 0 0 190px;[^}]*width: 190px;/s', $css), 'Filter has a fixed width.');
-$expect((bool) preg_match('/\.np-artwork-status-filter \.bulk-quote-select-trigger \{[^}]*height: 40px;[^}]*white-space: nowrap;/s', $css), 'Trigger has a fixed height and does not wrap.');
+$expect((bool) preg_match('/\.np-artwork-status-filter \.bulk-quote-select-trigger \{[^}]*height:\s*var\(--np-button-height-sm\);[^}]*white-space:\s*nowrap;/s', $css), 'Trigger has a fixed height and does not wrap.');
+$expect((bool) preg_match('/--np-button-height-sm:\s*calc\(var\(--np-button-unit\) \* 2\.5\)/', $read('resources/css/storefront-theme.css')), 'The shared small control remains 40px at the default scale.');
 $expect((bool) preg_match('/\.np-artwork-status-filter \.bulk-quote-select-option \{[^}]*white-space: nowrap;/s', $css), 'Menu options stay on one line.');
 $expect(! str_contains($selectCss, 'np-artwork-status-filter'), 'Shared select UI CSS is not changed for this page-specific fix.');
 

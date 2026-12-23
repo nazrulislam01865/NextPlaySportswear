@@ -61,7 +61,7 @@
         <section class="rounded-2xl border border-slate-200 bg-slate-50/70 p-4">
             <div class="flex items-center justify-between gap-3">
                 <h5 class="font-black text-brand-ink">Selected Sizes</h5>
-                <span class="rounded-full bg-white px-2.5 py-1 text-[11px] font-black text-slate-500">{{ $selectedSizes->sum('quantity') ?: $item->quantity }} pieces</span>
+                <span class="rounded-full bg-white px-2.5 py-1 text-[length:var(--np-type-fine)] font-black text-slate-500">{{ $selectedSizes->sum('quantity') ?: $item->quantity }} pieces</span>
             </div>
 
             @if($selectedSizes->isNotEmpty())
@@ -86,7 +86,7 @@
         <section class="rounded-2xl border border-slate-200 bg-slate-50/70 p-4">
             <div class="flex items-center justify-between gap-3">
                 <h5 class="font-black text-brand-ink">{{ \App\Support\ArtworkFieldSettings::SECTION_TITLE }}</h5>
-                <span class="rounded-full bg-white px-2.5 py-1 text-[11px] font-black text-slate-500">{{ $artworkFiles->count() }} file(s)</span>
+                <span class="rounded-full bg-white px-2.5 py-1 text-[length:var(--np-type-fine)] font-black text-slate-500">{{ $artworkFiles->count() }} file(s)</span>
             </div>
 
             @if(($artworkHelp['mode'] ?? null) === 'existing')<p class="mt-2 text-sm font-bold">Use Existing Design</p>@endif

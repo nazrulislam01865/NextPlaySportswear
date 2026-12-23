@@ -1,0 +1,66 @@
+{
+  "browser": "Chromium via real local Laravel app and admin upload form, independent synthetic DB and storage, no external services",
+  "checks": [
+    {
+      "state": "built-in",
+      "role": "guest",
+      "viewport": 1440,
+      "checks": "header + drawer use the expected decoded image; no placeholder styling; no overflow"
+    },
+    {
+      "state": "built-in",
+      "role": "customer",
+      "viewport": 390,
+      "checks": "header + drawer use the expected decoded image; no placeholder styling; no overflow"
+    },
+    {
+      "state": "uploaded",
+      "role": "guest",
+      "viewport": 1440,
+      "checks": "header + drawer use the expected decoded image; no placeholder styling; no overflow"
+    },
+    {
+      "state": "uploaded",
+      "role": "customer",
+      "viewport": 390,
+      "checks": "header + drawer use the expected decoded image; no placeholder styling; no overflow"
+    },
+    {
+      "state": "replaced",
+      "role": "guest",
+      "viewport": 1440,
+      "checks": "header + drawer use the expected decoded image; no placeholder styling; no overflow"
+    },
+    {
+      "state": "replaced",
+      "role": "customer",
+      "viewport": 390,
+      "checks": "header + drawer use the expected decoded image; no placeholder styling; no overflow"
+    },
+    {
+      "state": "stored path no longer available",
+      "role": "guest",
+      "viewport": 1440,
+      "checks": "header + drawer use the expected decoded image; no placeholder styling; no overflow"
+    },
+    {
+      "state": "stored path no longer available",
+      "role": "customer",
+      "viewport": 390,
+      "checks": "header + drawer use the expected decoded image; no placeholder styling; no overflow"
+    },
+    {
+      "state": "removed",
+      "role": "guest",
+      "viewport": 1440,
+      "checks": "header + drawer use the expected decoded image; no placeholder styling; no overflow"
+    },
+    {
+      "state": "removed",
+      "role": "customer",
+      "viewport": 390,
+      "checks": "header + drawer use the expected decoded image; no placeholder styling; no overflow"
+    }
+  ],
+  "errors": []
+}

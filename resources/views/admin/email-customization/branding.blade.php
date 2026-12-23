@@ -113,7 +113,7 @@
                                 </button>
                             </div>
                         </div>
-                        <p class="text-[11px] text-slate-400 pl-0 sm:pl-28">Recommended: 200 × 60px (PNG, SVG, or JPEG). Transparent background preferred.</p>
+                        <p class="text-[length:var(--np-type-fine)] text-slate-400 pl-0 sm:pl-28">Recommended: 200 × 60px (PNG, SVG, or JPEG). Transparent background preferred.</p>
                     </div>
 
                     <!-- Header Style Card -->
@@ -201,7 +201,7 @@
                                     maxlength="500"
                                     class="admin-input h-auto min-h-[105px] py-2.5 text-xs w-full leading-relaxed resize-y"
                                 ></textarea>
-                                <div class="mt-1 flex justify-end text-[10px] text-slate-400">
+                                <div class="mt-1 flex justify-end text-[length:var(--np-type-micro)] text-slate-400">
                                     <span x-text="footerText.length"></span>/500
                                 </div>
                             </div>
@@ -246,25 +246,25 @@
                             <div class="flex-1 grid gap-2 sm:grid-cols-4">
                                 <!-- Facebook -->
                                 <div>
-                                    <label class="block text-[11px] font-bold text-slate-600 mb-1">Facebook</label>
+                                    <label class="block text-[length:var(--np-type-fine)] font-bold text-slate-600 mb-1">Facebook</label>
                                     <input type="url" x-model="socialFb" name="social_facebook" class="admin-input text-xs w-full py-1.5" placeholder="https://facebook.com/nextplay">
                                 </div>
 
                                 <!-- Instagram -->
                                 <div>
-                                    <label class="block text-[11px] font-bold text-slate-600 mb-1">Instagram</label>
+                                    <label class="block text-[length:var(--np-type-fine)] font-bold text-slate-600 mb-1">Instagram</label>
                                     <input type="url" x-model="socialIg" name="social_instagram" class="admin-input text-xs w-full py-1.5" placeholder="https://instagram.com/nextplay">
                                 </div>
 
                                 <!-- X Twitter -->
                                 <div>
-                                    <label class="block text-[11px] font-bold text-slate-600 mb-1">X (Twitter)</label>
+                                    <label class="block text-[length:var(--np-type-fine)] font-bold text-slate-600 mb-1">X (Twitter)</label>
                                     <input type="url" x-model="socialX" name="social_twitter" class="admin-input text-xs w-full py-1.5" placeholder="https://twitter.com/nextplay">
                                 </div>
 
                                 <!-- YouTube -->
                                 <div>
-                                    <label class="block text-[11px] font-bold text-slate-600 mb-1">YouTube</label>
+                                    <label class="block text-[length:var(--np-type-fine)] font-bold text-slate-600 mb-1">YouTube</label>
                                     <input type="url" x-model="socialYt" name="social_youtube" class="admin-input text-xs w-full py-1.5" placeholder="https://youtube.com/nextplay">
                                 </div>
                             </div>
@@ -337,7 +337,7 @@
                                 </div>
 
                                 <!-- Footer -->
-                                <div class="border-t border-slate-100 pt-4 text-center text-[10px] text-slate-400 space-y-1.5">
+                                <div class="border-t border-slate-100 pt-4 text-center text-[length:var(--np-type-micro)] text-slate-400 space-y-1.5">
                                     <p class="whitespace-pre-line leading-relaxed font-medium" x-text="footerText"></p>
                                     <div class="flex items-center justify-center gap-3 pt-1 text-slate-600 font-semibold">
                                         <span class="flex items-center gap-1">

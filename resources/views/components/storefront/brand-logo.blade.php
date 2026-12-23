@@ -11,7 +11,7 @@
         ? \App\Support\StorefrontBranding::hasFooterImageLogo()
         : \App\Support\StorefrontBranding::hasCustomLogo();
     $logoAlt = $alt ?: config('storefront.name', 'NextPlay Sportswear');
-    $variant = in_array($variant, ['header', 'footer', 'document', 'error'], true) ? $variant : 'header';
+    $variant = in_array($variant, ['header', 'navigation', 'footer', 'document', 'error'], true) ? $variant : 'header';
 
     $imageStyle = match ($variant) {
         'footer' => 'display:block;max-width:190px;width:auto;max-height:48px;height:auto;object-fit:contain;object-position:left center;background:transparent;',
@@ -21,7 +21,11 @@
     };
 @endphp
 
-@if($hasCustomLogo)
+@if($variant === 'navigation')
+    {{-- The shared storefront wordmark, overridden by the merchant's configured logo. --}}
+    @php($navigationFallback = asset('images/checkout-wordmark.png'))
+    <img src="{{ $hasCustomLogo ? $logoUrl : $navigationFallback }}" data-brand-fallback-src="{{ $navigationFallback }}" alt="{{ $logoAlt }}" {{ $attributes }}>
+@elseif($hasCustomLogo)
     @if(request()->routeIs('checkout.*', 'order.confirmation'))
         <img src="{{ $logoUrl }}" alt="{{ $logoAlt }}" style="{{ $imageStyle }}" onerror="this.style.display='none';this.hidden=true;this.nextElementSibling.hidden=false;this.nextElementSibling.style.display='block'" {{ $attributes }}>
         <img src="{{ asset('images/checkout-wordmark.png') }}" alt="{{ $logoAlt }}" style="width:clamp(160px,15.4vw,205px);max-width:100%;height:auto;object-fit:contain;object-position:left center;" hidden>

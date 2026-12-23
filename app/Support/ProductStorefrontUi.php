@@ -39,28 +39,28 @@ class ProductStorefrontUi
             'order_summary_artwork_icon' => null,
             'order_summary_shipping_icon' => null,
 
-            'artwork_step_title' => ArtworkFieldSettings::SECTION_TITLE,
-            'artwork_step_description' => 'Add your design files, choose from existing designs, or request our design support.',
-            'artwork_upload_tab_title' => 'Upload Artwork',
-            'artwork_upload_tab_description' => 'Upload your files for us to review.',
+            'artwork_step_title' => 'Design & Artwork',
+            'artwork_step_description' => 'Choose how you would like your product to be designed.',
+            'artwork_upload_tab_title' => 'Upload Your Design',
+            'artwork_upload_tab_description' => 'Already have a design? Upload your artwork files.',
             'artwork_upload_tab_icon' => null,
-            'artwork_existing_tab_title' => 'Use Existing Design',
-            'artwork_existing_tab_description' => 'Choose from the designs.',
+            'artwork_existing_tab_title' => 'Use Our Design',
+            'artwork_existing_tab_description' => 'Choose one of our available designs and make it yours.',
             'artwork_existing_tab_icon' => null,
-            'artwork_help_tab_title' => 'Need Help with Artwork?',
-            'artwork_help_tab_description' => 'Our design team will assist you.',
+            'artwork_help_tab_title' => 'Get Design Help',
+            'artwork_help_tab_description' => 'Let our design team help bring your ideas to life.',
             'artwork_help_tab_icon' => null,
-            'artwork_drop_title' => 'Drag & drop files here',
-            'artwork_browse_text' => 'or click to browse',
+            'artwork_drop_title' => 'Drag and drop your files here',
+            'artwork_browse_text' => 'or browse files',
             'artwork_drop_icon' => null,
             'artwork_formats_label' => 'Supported file formats',
             'artwork_max_size_label' => 'Max file size',
             'artwork_multiple_files_text' => 'You can upload multiple files.',
             'artwork_next_title' => 'What happens next?',
-            'artwork_next_lines' => "We will review your artwork for print readiness.\nIf any adjustments are needed, our team will contact you.\nYou can continue to the next step now, or save and come back later.",
+            'artwork_next_lines' => 'Our team will review and prepare your artwork for approval. Production will only begin once you have approved the final design.',
             'artwork_info_icon' => null,
             'artwork_help_next_title' => 'What happens next?',
-            'artwork_help_next_lines' => "Our design team will prepare options based on your requirements.\nWe will send the artwork to you for approval through the normal order communication process.\nYou can continue to the next step now.",
+            'artwork_help_next_lines' => 'Our team will review and prepare your artwork for approval. Production will only begin once you have approved the final design.',
 
             'production_step_title' => 'Production & Shipping',
             'production_step_description' => 'Production time is calculated automatically from your quantity. Choose the shipping method that works for your order.',
@@ -184,12 +184,29 @@ class ProductStorefrontUi
      */
     private static function normalize(array $stored): array
     {
-        $settings = array_replace(self::defaults(), array_intersect_key($stored, self::defaults()));
-        if (in_array($settings['artwork_step_title'], ['Upload Artwork', 'Upload Custom Artwork'], true)) $settings['artwork_step_title'] = ArtworkFieldSettings::SECTION_TITLE;
-
-        // Upgrade old saved defaults while retaining intentionally customized labels.
-        if ($settings['artwork_upload_tab_title'] === 'Upload New Artwork') $settings['artwork_upload_tab_title'] = self::defaults()['artwork_upload_tab_title'];
-        if ($settings['artwork_existing_tab_description'] === 'Choose from your previously uploaded designs.') $settings['artwork_existing_tab_description'] = self::defaults()['artwork_existing_tab_description'];
+        $defaults = self::defaults();
+        $settings = array_replace($defaults, array_intersect_key($stored, $defaults));
+        // Older admin saves may contain shipped defaults. Update exact old copies on
+        // display only: merchant wording and the stored database record are untouched.
+        $previous = [
+            'artwork_step_title' => ['Artwork & Design Instructions', 'Upload Artwork', 'Upload Custom Artwork'],
+            'artwork_step_description' => ['Add your design files, choose from existing designs, or request our design support.'],
+            'artwork_existing_tab_title' => ['Use Existing Design'],
+            'artwork_existing_tab_description' => ['Choose from the designs.', 'Choose from your previously uploaded designs.'],
+            'artwork_upload_tab_title' => ['Upload Artwork', 'Upload New Artwork'],
+            'artwork_upload_tab_description' => ['Upload your files for us to review.'],
+            'artwork_help_tab_title' => ['Need Help with Artwork?'],
+            'artwork_help_tab_description' => ['Our design team will assist you.'],
+            'artwork_drop_title' => ['Drag & drop files here'],
+            'artwork_browse_text' => ['or click to browse'],
+            'artwork_next_lines' => ["We will review your artwork for print readiness.\nIf any adjustments are needed, our team will contact you.\nYou can continue to the next step now, or save and come back later."],
+            'artwork_help_next_lines' => ["Our design team will prepare options based on your requirements.\nWe will send the artwork to you for approval through the normal order communication process.\nYou can continue to the next step now."],
+        ];
+        foreach ($previous as $key => $values) {
+            if (in_array($settings[$key], $values, true)) {
+                $settings[$key] = $defaults[$key];
+            }
+        }
 
         foreach (self::booleanKeys() as $key) {
             $settings[$key] = filter_var($settings[$key], FILTER_VALIDATE_BOOLEAN);

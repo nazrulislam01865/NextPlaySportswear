@@ -28,7 +28,7 @@ body.np-catalog-system #admin-main-content .product-filter-form .product-control
     min-height: 48px !important;
     margin: 0 !important;
     border-radius: 8px !important;
-    font-size: 16px !important;
+    font-size: var(--nps-body) !important;
     text-overflow: ellipsis;
 }
 body.np-catalog-system #admin-main-content .product-filter-form .product-search-control {
@@ -64,13 +64,13 @@ body.np-catalog-system #admin-main-content .product-filter-form .product-add-but
 body.np-catalog-system #admin-main-content .product-filter-form :is(
     .product-filter-button, .product-filter-clear, .product-add-button
 ) {
-    min-width: 110px;
-    height: 48px !important;
-    min-height: 48px !important;
-    padding: 0 18px !important;
+    min-width: calc(var(--np-button-unit) * 6.875);
+    height: var(--np-button-height-lg) !important;
+    min-height: var(--np-button-height-lg) !important;
+    padding: 0 calc(var(--np-button-unit) * 1.125) !important;
     border-radius: 8px !important;
     white-space: nowrap;
-    font-size: 16px !important;
+    font-size: var(--nps-body) !important;
 }
 
 /* BULK ACTIONS: same grid for both halves and same Apply button dimensions. */
@@ -111,20 +111,20 @@ body.np-catalog-system #admin-main-content .product-bulk-actions-row .product-bu
     min-height: 48px !important;
     margin: 0 !important;
     border-radius: 8px !important;
-    font-size: 16px !important;
+    font-size: var(--nps-body) !important;
 }
 body.np-catalog-system #admin-main-content .product-bulk-actions-row .product-bulk-button {
     display: inline-flex;
-    width: 110px;
-    min-width: 110px;
-    height: 48px !important;
-    min-height: 48px !important;
+    width: calc(var(--np-button-unit) * 6.875);
+    min-width: calc(var(--np-button-unit) * 6.875);
+    height: var(--np-button-height-lg) !important;
+    min-height: var(--np-button-height-lg) !important;
     align-items: center;
     justify-content: center;
-    padding: 0 16px !important;
+    padding: 0 calc(var(--np-button-unit) * 1) !important;
     margin: 0 !important;
     border-radius: 8px !important;
-    font-size: 16px !important;
+    font-size: var(--nps-body) !important;
 }
 
 /* PRODUCT DETAIL CONTROLS: don't force a 196px upload button into a
@@ -161,12 +161,12 @@ body.np-catalog-system #admin-main-content .np-pdui-upload-button {
     flex: 0 0 auto;
     width: auto;
     min-width: 0 !important;
-    min-height: 48px !important;
+    min-height: var(--np-button-height-lg) !important;
     max-width: 100%;
     justify-content: center;
     align-items: center;
-    padding: 10px 14px !important;
-    font-size: 14px !important;
+    padding: calc(var(--np-button-unit) * 0.625) calc(var(--np-button-unit) * 0.875) !important;
+    font-size: var(--nps-small) !important;
     border-radius: 8px !important;
     white-space: nowrap;
 }
@@ -203,9 +203,9 @@ body.np-catalog-system #admin-main-content .np-product-highlight-icon-actions {
 body.np-catalog-system #admin-main-content .np-product-highlight-icon-actions .np-secondary-button {
     width: auto;
     min-width: 0 !important;
-    min-height: 48px !important;
-    padding: 9px 14px !important;
-    font-size: 14px !important;
+    min-height: var(--np-button-height-lg) !important;
+    padding: calc(var(--np-button-unit) * 0.5625) var(--np-button-padding-x-sm) !important;
+    font-size: var(--nps-small) !important;
     white-space: nowrap;
 }
 body.np-catalog-system #admin-main-content .np-product-highlight-icon-help {
@@ -255,7 +255,7 @@ body.np-catalog-system #admin-main-content .np-mg-search input[type="search"] {
     box-shadow: none !important;
     outline: none !important;
     background: transparent !important;
-    font-size: 16px !important;
+    font-size: var(--nps-body) !important;
 }
 body.np-catalog-system #admin-main-content .np-mg-search:focus-within {
     outline: 3px solid var(--np-catalog-focus, #2164c5);
@@ -269,7 +269,7 @@ body.np-catalog-system #admin-main-content .np-mg-filters > .np-mg-select {
     height: 48px !important;
     min-height: 48px !important;
     border-radius: 8px !important;
-    font-size: 16px !important;
+    font-size: var(--nps-body) !important;
 }
 body.np-catalog-system #admin-main-content .np-mg-view-switch {
     display: flex;
@@ -282,8 +282,8 @@ body.np-catalog-system #admin-main-content .np-mg-view-switch button {
     display: grid;
     place-items: center;
     flex: 0 0 44px;
-    width: 44px;
-    height: 48px;
+    width: calc(var(--np-button-unit) * 2.75);
+    height: var(--np-button-height-lg);
     border-radius: 8px;
 }
 
@@ -341,7 +341,7 @@ body.np-catalog-system #admin-main-content .np-admin-search-shell input[type="se
     box-shadow: none !important;
     outline: none !important;
     background: transparent !important;
-    font-size: 16px !important;
+    font-size: var(--nps-body) !important;
 }
 body.np-catalog-system #admin-main-content .np-admin-search-shell:focus-within {
     outline: 3px solid var(--np-catalog-focus, #2164c5);
@@ -365,7 +365,7 @@ body.np-catalog-system #admin-main-content .np-menu-toolbar :is(.btn, .np-menu-t
     min-height: 48px !important;
     padding: 0 16px !important;
     border-radius: 8px !important;
-    font-size: 16px !important;
+    font-size: var(--nps-body) !important;
     white-space: nowrap;
 }
 

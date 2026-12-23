@@ -105,7 +105,7 @@ final class StorefrontRedirect
         // The verification notice and success screens are auth flow states,
         // never post-login destinations. Preserving a stale intended URL to
         // either would trap an already-verified customer in the old screen.
-        foreach (['/admin', '/login', '/register', '/logout', '/forgot-password', '/reset-password', '/email/verify', '/email/verified'] as $blockedPath) {
+        foreach (['/admin', '/login', '/register', '/logout', '/forgot-password', '/reset-password', '/email/verify', '/email/verified', '/auth/google'] as $blockedPath) {
             if ($normalizedPath === $blockedPath || Str::startsWith($normalizedPath, $blockedPath.'/')) {
                 return null;
             }

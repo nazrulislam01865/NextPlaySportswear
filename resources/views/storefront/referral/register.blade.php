@@ -21,6 +21,8 @@
                         <div class="np-referral-form-alert" role="alert">{{ $errors->first() }}</div>
                     @endif
 
+                    @error('google')<p class="np-referral-form-alert" role="alert">{{ $message }}</p>@enderror
+
                     {{-- Referral signup shares the same verified-email lifecycle as regular signup. --}}
                     @if ($step === 1)
                         <p class="np-referral-register-card__intro">Verify your email address before completing your referral account.</p>
@@ -33,6 +35,15 @@
                             <p id="referral-register-email-error" class="np-referral-form-alert" data-auth-error-for="email" role="alert" @if(!$errors->has('email')) hidden @endif>@error('email'){{ $message }}@enderror</p>
                             <button type="submit" class="btn btn-secondary np-referral-register-submit">SEND VERIFICATION CODE <x-storefront.referral.icon name="arrow-right" :size="20" /></button>
                         </form>
+                        @if ($googleAuthEnabled)
+                            <form method="POST" action="{{ route('auth.google.register') }}" class="nps-form np-auth-google" aria-label="Sign up with Google" data-single-submit>
+                                @csrf
+                                @if (! empty($redirectUrl))<input type="hidden" name="redirect" value="{{ $redirectUrl }}">@endif
+                                <div class="np-referral-register-or"><span>OR</span></div>
+                                <x-storefront.auth.register-terms :short="true" />
+                                <x-storefront.auth.google-button label="Sign up with Google" />
+                            </form>
+                        @endif
                     @elseif ($step === 2)
                         <p class="np-referral-register-card__intro">Enter the six-digit code sent to <strong>{{ $pendingEmail }}</strong>.</p>
                         @if(session('status'))<p class="np-referral-register-card__intro" role="status">{{ session('status') }}</p>@endif

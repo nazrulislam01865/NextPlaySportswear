@@ -17,7 +17,7 @@
         margin: 0 auto;
         color: var(--np-color-heading);
         font-family: var(--np-font-body);
-        font-size: 14px;
+        font-size: var(--nps-small);
         line-height: 1.35;
     }
 
@@ -39,7 +39,7 @@
     .admin-modern-heading-actions small {
         grid-column: 1 / -1;
         color: #6d7785;
-        font-size: 10px;
+        font-size: var(--np-type-micro);
         font-weight: 400;
         text-align: right;
     }
@@ -73,7 +73,7 @@
         border-color: var(--np-color-secondary);
         background: var(--np-color-secondary);
         color: #fff;
-        box-shadow: 0 5px 13px rgba(207, 93, 56, .18);
+        box-shadow: none;
     }
 
     .admin-modern-campaign-grid {
@@ -95,7 +95,7 @@
         border: 1px solid #e0e6ee;
         border-radius: var(--admin-modern-card-radius);
         background: #fff;
-        box-shadow: 0 1px 3px rgba(15, 23, 42, .025);
+        box-shadow: none;
     }
 
     .admin-modern-section-card {
@@ -113,7 +113,7 @@
     .admin-modern-section-heading h2 {
         margin: 0;
         color: var(--np-color-primary);
-        font-size: 16px;
+        font-size: var(--nps-body);
         font-weight: 900;
         line-height: 1.2;
     }
@@ -125,7 +125,7 @@
     .admin-modern-section-heading p {
         margin: 0;
         color: #6b7687;
-        font-size: 10.5px;
+        font-size: calc(var(--np-type-micro) * 1.05);
         font-weight: 400;
     }
 
@@ -154,7 +154,7 @@
         display: block;
         margin-bottom: 6px;
         color: #22334d;
-        font-size: 10.5px;
+        font-size: calc(var(--np-type-micro) * 1.05);
         font-weight: 700;
         line-height: 1.2;
     }
@@ -166,7 +166,7 @@
 
     .admin-modern-field > span:first-child small {
         color: #707c8d;
-        font-size: 10px;
+        font-size: var(--np-type-micro);
         font-weight: 400;
     }
 
@@ -187,7 +187,7 @@
         background: #fff;
         color: #23344b;
         font-family: var(--np-font-body);
-        font-size: 11px;
+        font-size: var(--np-type-fine);
         font-weight: 500;
         outline: 0;
         transition: border-color .14s ease, box-shadow .14s ease;
@@ -208,7 +208,7 @@
     .admin-modern-time-control:focus-within,
     .admin-modern-select-shell:focus-within {
         border-color: var(--np-color-primary);
-        box-shadow: 0 0 0 2px rgba(6, 31, 68, .08);
+        box-shadow: none; outline: 2px solid var(--np-button-focus-ring-color, #2766c2); outline-offset: 0;
     }
 
     .admin-modern-field > small,
@@ -219,7 +219,7 @@
         display: block;
         margin-top: 5px;
         color: #788393;
-        font-size: 9.5px;
+        font-size: calc(var(--np-type-micro) * 0.95);
         font-weight: 400;
         line-height: 1.35;
     }
@@ -239,7 +239,7 @@
         background: transparent;
         padding: 0 8px 0 18px;
         color: #23344b;
-        font-size: 11px;
+        font-size: var(--np-type-fine);
         font-weight: 500;
     }
 
@@ -281,18 +281,18 @@
     }
 
     .admin-modern-segmented button {
-        min-height: 36px;
+        min-height: var(--np-button-height-compact);
         display: flex;
         align-items: center;
         justify-content: center;
-        gap: 11px;
+        gap: calc(var(--np-button-unit) * 0.6875);
         border: 0;
         border-right: 1px solid #ccd4df;
         background: #fff;
         color: #24354c;
-        padding: 0 15px;
+        padding: 0 calc(var(--np-button-unit) * 0.9375);
         font-family: inherit;
-        font-size: 10.5px;
+        font-size: calc(var(--np-type-micro) * 1.05);
         font-weight: 500;
         cursor: pointer;
     }
@@ -302,7 +302,7 @@
     }
 
     .admin-modern-segmented button b {
-        font-size: 16px;
+        font-size: var(--nps-body);
         line-height: 1;
     }
 
@@ -332,7 +332,7 @@
         background: transparent;
         padding: 0 11px;
         color: #23344b;
-        font-size: 11px;
+        font-size: var(--np-type-fine);
         font-weight: 500;
     }
 
@@ -343,7 +343,7 @@
         border-left: 1px solid #cfd7e2;
         background: #f8fafc;
         color: #314158;
-        font-size: 12px;
+        font-size: var(--nps-eyebrow);
     }
 
     .admin-modern-input-prefix > b {
@@ -353,7 +353,7 @@
         border-right: 1px solid #cfd7e2;
         background: #f8fafc;
         color: #314158;
-        font-size: 12px;
+        font-size: var(--nps-eyebrow);
     }
 
     .admin-modern-example-pricing {
@@ -365,7 +365,7 @@
     .admin-modern-example-pricing > p {
         margin: 0 0 9px;
         color: #3b4b60;
-        font-size: 10px;
+        font-size: var(--np-type-micro);
     }
 
     .admin-modern-example-pricing > p strong {
@@ -392,7 +392,7 @@
     .admin-modern-example-pricing dl > div {
         margin: 6px 0;
         color: #566277;
-        font-size: 10px;
+        font-size: var(--np-type-micro);
     }
 
     .admin-modern-example-pricing dd {
@@ -409,12 +409,12 @@
         border-top: 1px solid #e2e7ed;
         padding-top: 9px;
         color: var(--np-color-primary);
-        font-size: 11px;
+        font-size: var(--np-type-fine);
         font-weight: 700;
     }
 
     .admin-modern-example-sale strong {
-        font-size: 16px;
+        font-size: var(--nps-body);
         font-weight: 900;
     }
 
@@ -446,7 +446,7 @@
         flex: none;
         place-items: center;
         color: var(--np-color-primary);
-        font-size: 11px;
+        font-size: var(--np-type-fine);
         font-style: normal;
     }
 
@@ -468,7 +468,7 @@
         background: #fff;
         padding: 0 8px;
         color: #26374e;
-        font-size: 10.5px;
+        font-size: calc(var(--np-type-micro) * 1.05);
         font-weight: 500;
     }
 
@@ -484,7 +484,7 @@
 
     .admin-modern-timezone-row i {
         color: #6a788c;
-        font-size: 13px;
+        font-size: var(--nps-caption);
         font-style: normal;
     }
 
@@ -503,14 +503,14 @@
     }
 
     .admin-modern-weekdays button {
-        min-width: 49px;
-        height: 31px;
+        min-width: calc(var(--np-button-unit) * 3.0625);
+        height: calc(var(--np-button-unit) * 1.9375);
         border: 1px solid #d7dee7;
         border-radius: 5px;
         background: #f8fafc;
         color: #3c4b60;
         font-family: inherit;
-        font-size: 10px;
+        font-size: var(--np-type-micro);
         font-weight: 500;
         cursor: pointer;
     }
@@ -528,7 +528,7 @@
         min-width: 276px;
         margin-bottom: -1px;
         color: #26374e;
-        font-size: 10.5px;
+        font-size: calc(var(--np-type-micro) * 1.05);
         cursor: pointer;
     }
 
@@ -557,7 +557,7 @@
         height: 16px;
         border-radius: 50%;
         background: #fff;
-        box-shadow: 0 1px 3px rgba(15, 23, 42, .18);
+        box-shadow: none;
         transition: transform .16s ease;
     }
 
@@ -593,7 +593,7 @@
         align-items: center;
         gap: 8px;
         color: #304056;
-        font-size: 10px;
+        font-size: var(--np-type-micro);
         font-weight: 500;
         white-space: nowrap;
         cursor: pointer;
@@ -638,7 +638,7 @@
         outline: 0;
         background: transparent;
         color: #26374e;
-        font-size: 10.5px;
+        font-size: calc(var(--np-type-micro) * 1.05);
     }
 
     .admin-modern-search-control input::placeholder,
@@ -662,7 +662,7 @@
         background: #edf2f6;
         padding: 0 8px;
         color: #334359;
-        font-size: 9.5px;
+        font-size: calc(var(--np-type-micro) * 0.95);
     }
 
     .admin-modern-chips b {
@@ -674,7 +674,7 @@
         background: transparent;
         padding: 0;
         color: #738095;
-        font-size: 14px;
+        font-size: var(--nps-small);
         line-height: 1;
         cursor: pointer;
     }
@@ -683,7 +683,7 @@
         display: block;
         margin-top: 4px;
         color: #6f7a8a;
-        font-size: 9.5px;
+        font-size: calc(var(--np-type-micro) * 0.95);
     }
 
     .admin-modern-category-structure {
@@ -692,14 +692,14 @@
         background: #f7f9fb;
         padding: 8px 11px;
         color: #5a6678;
-        font-size: 9.5px;
+        font-size: calc(var(--np-type-micro) * 0.95);
         line-height: 1.75;
     }
 
     .admin-modern-category-structure p {
         margin: 0 0 1px;
         color: #4f5d71;
-        font-size: 9.5px;
+        font-size: calc(var(--np-type-micro) * 0.95);
         font-weight: 600;
     }
 
@@ -725,7 +725,7 @@
     .admin-modern-exclude-row > small {
         margin-bottom: 8px;
         color: #7f8998;
-        font-size: 9px;
+        font-size: calc(var(--np-type-micro) * 0.9);
         line-height: 1.25;
     }
 
@@ -746,7 +746,7 @@
         align-items: flex-start;
         gap: 9px;
         color: #29394e;
-        font-size: 10px;
+        font-size: var(--np-type-micro);
         cursor: pointer;
     }
 
@@ -780,7 +780,7 @@
         background: #f3f6f9;
         padding: 10px;
         color: #34445a;
-        font-size: 9.5px;
+        font-size: calc(var(--np-type-micro) * 0.95);
     }
 
     .admin-modern-info-box > i {
@@ -806,7 +806,7 @@
     .admin-modern-summary-card > header h2 {
         margin: 0;
         color: var(--np-color-primary);
-        font-size: 18px;
+        font-size: var(--nps-h5);
         font-weight: 900;
         line-height: 1.15;
     }
@@ -814,7 +814,7 @@
     .admin-modern-summary-card > header p {
         margin: 4px 0 12px;
         color: #6b7686;
-        font-size: 10.5px;
+        font-size: calc(var(--np-type-micro) * 1.05);
     }
 
     .admin-modern-sale-banner {
@@ -832,7 +832,7 @@
         display: block;
         max-width: 180px;
         color: var(--np-color-primary);
-        font-size: 22px;
+        font-size: var(--np-type-subtitle);
         font-weight: 900;
         line-height: .96;
         text-transform: uppercase;
@@ -849,7 +849,7 @@
         background: var(--np-color-secondary);
         padding: 0 16px;
         color: #fff;
-        font-size: 11px;
+        font-size: var(--np-type-fine);
         font-weight: 800;
     }
 
@@ -892,14 +892,14 @@
     .admin-modern-summary-section h3 {
         margin: 0 0 7px;
         color: var(--np-color-primary);
-        font-size: 12px;
+        font-size: var(--nps-eyebrow);
         font-weight: 900;
         line-height: 1.2;
     }
 
     .admin-modern-summary-section h3 span {
         color: #6f7a89;
-        font-size: 9.5px;
+        font-size: calc(var(--np-type-micro) * 0.95);
         font-weight: 400;
     }
 
@@ -915,7 +915,7 @@
         border-bottom: 1px solid #e8ecf1;
         padding: 7px 1px;
         color: #36465b;
-        font-size: 10px;
+        font-size: var(--np-type-micro);
         line-height: 1.28;
     }
 
@@ -940,7 +940,7 @@
         display: block;
         margin-top: 1px;
         color: #6f7b8d;
-        font-size: 9.3px;
+        font-size: calc(var(--np-type-micro) * 0.93);
         font-weight: 400;
         line-height: 1.35;
     }
@@ -993,7 +993,7 @@
 
     .admin-modern-product-preview-copy > strong {
         color: #2e3f54;
-        font-size: 10.5px;
+        font-size: calc(var(--np-type-micro) * 1.05);
         font-weight: 600;
         line-height: 1.35;
     }
@@ -1008,12 +1008,12 @@
 
     .admin-modern-product-preview-copy del {
         color: #5f6a78;
-        font-size: 11px;
+        font-size: var(--np-type-fine);
     }
 
     .admin-modern-product-preview-copy > div b {
         color: var(--np-color-secondary);
-        font-size: 14px;
+        font-size: var(--nps-small);
         font-weight: 900;
     }
 
@@ -1026,7 +1026,7 @@
         background: #fff0ec;
         padding: 0 9px;
         color: var(--np-color-secondary);
-        font-size: 9px;
+        font-size: calc(var(--np-type-micro) * 0.9);
         font-weight: 700;
     }
 
@@ -1063,7 +1063,7 @@
     .admin-modern-banner-placement p {
         margin: 0;
         color: #536176;
-        font-size: 9.5px;
+        font-size: calc(var(--np-type-micro) * 0.95);
         line-height: 1.35;
     }
 
@@ -1090,7 +1090,7 @@
         padding: 0;
         color: #2f78bd;
         font-family: inherit;
-        font-size: 9.5px;
+        font-size: calc(var(--np-type-micro) * 0.95);
         font-weight: 700;
         cursor: pointer;
     }
@@ -1219,14 +1219,14 @@
         border: 1px solid #cfd7e2;
         border-radius: var(--admin-modern-control-radius);
         background: #fff;
-        box-shadow: 0 12px 28px rgba(15, 23, 42, .12);
+        box-shadow: none;
     }
 
     .admin-modern-search-results > p {
         margin: 0;
         padding: 10px 12px;
         color: #748094;
-        font-size: 10px;
+        font-size: var(--np-type-micro);
         font-weight: 500;
     }
 
@@ -1236,7 +1236,7 @@
         border: 0;
         border-bottom: 1px solid #edf1f5;
         background: #fff;
-        padding: 9px 11px;
+        padding: calc(var(--np-button-unit) * 0.5625) calc(var(--np-button-unit) * 0.6875);
         text-align: left;
         cursor: pointer;
     }
@@ -1258,7 +1258,7 @@
 
     .admin-modern-search-results > button strong {
         color: #273850;
-        font-size: 10.5px;
+        font-size: calc(var(--np-type-micro) * 1.05);
         font-weight: 700;
     }
 
@@ -1266,7 +1266,7 @@
         margin-top: 2px;
         overflow: hidden;
         color: #7b8796;
-        font-size: 9px;
+        font-size: calc(var(--np-type-micro) * 0.9);
         font-weight: 500;
         text-overflow: ellipsis;
         white-space: nowrap;
@@ -1278,7 +1278,7 @@
         background: #f7f9fb;
         padding: 10px 11px;
         color: #5e6c7e;
-        font-size: 10px;
+        font-size: var(--np-type-micro);
         font-weight: 500;
     }
 
@@ -1316,7 +1316,7 @@
 
     .admin-modern-banner-picker > p {
         padding: 8px;
-        font-size: 9.5px;
+        font-size: calc(var(--np-type-micro) * 0.95);
     }
 
     .admin-modern-banner-picker > p a {
@@ -1328,11 +1328,11 @@
         width: 100%;
         display: flex;
         align-items: center;
-        gap: 9px;
+        gap: calc(var(--np-button-unit) * 0.5625);
         border: 0;
         border-bottom: 1px solid #edf1f5;
         background: #fff;
-        padding: 7px;
+        padding: calc(var(--np-button-unit) * 0.4375);
         text-align: left;
         cursor: pointer;
     }
@@ -1365,14 +1365,14 @@
 
     .admin-modern-banner-picker > button strong {
         color: #39495e;
-        font-size: 9.5px;
+        font-size: calc(var(--np-type-micro) * 0.95);
         font-weight: 700;
     }
 
     .admin-modern-banner-picker > button small {
         margin-top: 2px;
         color: #7b8796;
-        font-size: 8.5px;
+        font-size: calc(var(--np-type-micro) * 0.85);
         font-weight: 500;
     }
 }

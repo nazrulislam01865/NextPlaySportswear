@@ -1,0 +1,1263 @@
+{
+ "test": "Real Chromium, isolated local NextPlay, synthetic signed-in admin and Login. Includes native controls, glyphs and nested labels (not all are standalone typography or resizable buttons). No deployment.",
+ "method": "Record baseline and final document scroll widths, load status, page errors, font face status. Change shared font and button scales independently to 125%, measure computed text and visible action dimensions, then restore before screenshots. Width/height compared before scale probes.",
+ "routesPerViewport": 18,
+ "viewports": [
+  390,
+  1440
+ ],
+ "passedLoads": 36,
+ "worseOverflow": [],
+ "badLoads": [],
+ "textScaled": [
+  7361,
+  7361
+ ],
+ "buttonScaled": [
+  478,
+  484
+ ],
+ "byPage": {
+  "1440:login": {
+   "http": 200,
+   "textScaled": [
+    10,
+    10
+   ],
+   "buttonScaled": [
+    2,
+    2
+   ],
+   "pageWidthBeforeAfter": [
+    1440,
+    1440
+   ],
+   "expose": true,
+   "errors": 0
+  },
+  "1440:dashboard": {
+   "http": 200,
+   "textScaled": [
+    211,
+    211
+   ],
+   "buttonScaled": [
+    14,
+    16
+   ],
+   "pageWidthBeforeAfter": [
+    1440,
+    1440
+   ],
+   "expose": true,
+   "errors": 0
+  },
+  "1440:orders": {
+   "http": 200,
+   "textScaled": [
+    151,
+    151
+   ],
+   "buttonScaled": [
+    5,
+    5
+   ],
+   "pageWidthBeforeAfter": [
+    1440,
+    1440
+   ],
+   "expose": true,
+   "errors": 0
+  },
+  "1440:categories": {
+   "http": 200,
+   "textScaled": [
+    823,
+    823
+   ],
+   "buttonScaled": [
+    86,
+    86
+   ],
+   "pageWidthBeforeAfter": [
+    1440,
+    1440
+   ],
+   "expose": true,
+   "errors": 0
+  },
+  "1440:products": {
+   "http": 200,
+   "textScaled": [
+    134,
+    134
+   ],
+   "buttonScaled": [
+    9,
+    9
+   ],
+   "pageWidthBeforeAfter": [
+    1596,
+    1596
+   ],
+   "expose": true,
+   "errors": 0
+  },
+  "1440:product-controls": {
+   "http": 200,
+   "textScaled": [
+    280,
+    280
+   ],
+   "buttonScaled": [
+    3,
+    3
+   ],
+   "pageWidthBeforeAfter": [
+    2565,
+    2565
+   ],
+   "expose": true,
+   "errors": 0
+  },
+  "1440:branding": {
+   "http": 200,
+   "textScaled": [
+    109,
+    109
+   ],
+   "buttonScaled": [
+    4,
+    4
+   ],
+   "pageWidthBeforeAfter": [
+    1440,
+    1440
+   ],
+   "expose": true,
+   "errors": 0
+  },
+  "1440:media-upload": {
+   "http": 200,
+   "textScaled": [
+    95,
+    95
+   ],
+   "buttonScaled": [
+    3,
+    3
+   ],
+   "pageWidthBeforeAfter": [
+    1704,
+    1704
+   ],
+   "expose": true,
+   "errors": 0
+  },
+  "1440:media": {
+   "http": 200,
+   "textScaled": [
+    102,
+    102
+   ],
+   "buttonScaled": [
+    16,
+    16
+   ],
+   "pageWidthBeforeAfter": [
+    1440,
+    1440
+   ],
+   "expose": true,
+   "errors": 0
+  },
+  "1440:customers": {
+   "http": 200,
+   "textScaled": [
+    124,
+    124
+   ],
+   "buttonScaled": [
+    8,
+    8
+   ],
+   "pageWidthBeforeAfter": [
+    1440,
+    1440
+   ],
+   "expose": true,
+   "errors": 0
+  },
+  "1440:notifications": {
+   "http": 200,
+   "textScaled": [
+    81,
+    81
+   ],
+   "buttonScaled": [
+    3,
+    3
+   ],
+   "pageWidthBeforeAfter": [
+    1440,
+    1440
+   ],
+   "expose": true,
+   "errors": 0
+  },
+  "1440:roles": {
+   "http": 200,
+   "textScaled": [
+    309,
+    309
+   ],
+   "buttonScaled": [
+    3,
+    3
+   ],
+   "pageWidthBeforeAfter": [
+    1440,
+    1440
+   ],
+   "expose": true,
+   "errors": 0
+  },
+  "1440:topbar": {
+   "http": 200,
+   "textScaled": [
+    145,
+    145
+   ],
+   "buttonScaled": [
+    4,
+    4
+   ],
+   "pageWidthBeforeAfter": [
+    1440,
+    1440
+   ],
+   "expose": true,
+   "errors": 0
+  },
+  "1440:quotes": {
+   "http": 200,
+   "textScaled": [
+    117,
+    117
+   ],
+   "buttonScaled": [
+    7,
+    7
+   ],
+   "pageWidthBeforeAfter": [
+    1440,
+    1440
+   ],
+   "expose": true,
+   "errors": 0
+  },
+  "1440:countries": {
+   "http": 200,
+   "textScaled": [
+    283,
+    283
+   ],
+   "buttonScaled": [
+    11,
+    11
+   ],
+   "pageWidthBeforeAfter": [
+    1440,
+    1440
+   ],
+   "expose": true,
+   "errors": 0
+  },
+  "1440:method": {
+   "http": 200,
+   "textScaled": [
+    235,
+    235
+   ],
+   "buttonScaled": [
+    5,
+    5
+   ],
+   "pageWidthBeforeAfter": [
+    1440,
+    1440
+   ],
+   "expose": true,
+   "errors": 0
+  },
+  "1440:product-editor": {
+   "http": 200,
+   "textScaled": [
+    272,
+    272
+   ],
+   "buttonScaled": [
+    50,
+    51
+   ],
+   "pageWidthBeforeAfter": [
+    1788,
+    1788
+   ],
+   "expose": true,
+   "errors": 0
+  },
+  "1440:category-editor": {
+   "http": 200,
+   "textScaled": [
+    196,
+    196
+   ],
+   "buttonScaled": [
+    6,
+    6
+   ],
+   "pageWidthBeforeAfter": [
+    1440,
+    1440
+   ],
+   "expose": true,
+   "errors": 0
+  },
+  "390:login": {
+   "http": 200,
+   "textScaled": [
+    10,
+    10
+   ],
+   "buttonScaled": [
+    2,
+    2
+   ],
+   "pageWidthBeforeAfter": [
+    390,
+    390
+   ],
+   "expose": true,
+   "errors": 0
+  },
+  "390:dashboard": {
+   "http": 200,
+   "textScaled": [
+    212,
+    212
+   ],
+   "buttonScaled": [
+    14,
+    16
+   ],
+   "pageWidthBeforeAfter": [
+    390,
+    390
+   ],
+   "expose": true,
+   "errors": 0
+  },
+  "390:orders": {
+   "http": 200,
+   "textScaled": [
+    152,
+    152
+   ],
+   "buttonScaled": [
+    5,
+    5
+   ],
+   "pageWidthBeforeAfter": [
+    390,
+    390
+   ],
+   "expose": true,
+   "errors": 0
+  },
+  "390:categories": {
+   "http": 200,
+   "textScaled": [
+    815,
+    815
+   ],
+   "buttonScaled": [
+    86,
+    86
+   ],
+   "pageWidthBeforeAfter": [
+    390,
+    390
+   ],
+   "expose": true,
+   "errors": 0
+  },
+  "390:products": {
+   "http": 200,
+   "textScaled": [
+    135,
+    135
+   ],
+   "buttonScaled": [
+    9,
+    9
+   ],
+   "pageWidthBeforeAfter": [
+    1362,
+    1362
+   ],
+   "expose": true,
+   "errors": 0
+  },
+  "390:product-controls": {
+   "http": 200,
+   "textScaled": [
+    281,
+    281
+   ],
+   "buttonScaled": [
+    3,
+    3
+   ],
+   "pageWidthBeforeAfter": [
+    506,
+    506
+   ],
+   "expose": true,
+   "errors": 0
+  },
+  "390:branding": {
+   "http": 200,
+   "textScaled": [
+    110,
+    110
+   ],
+   "buttonScaled": [
+    4,
+    4
+   ],
+   "pageWidthBeforeAfter": [
+    390,
+    390
+   ],
+   "expose": true,
+   "errors": 0
+  },
+  "390:media-upload": {
+   "http": 200,
+   "textScaled": [
+    96,
+    96
+   ],
+   "buttonScaled": [
+    3,
+    3
+   ],
+   "pageWidthBeforeAfter": [
+    413,
+    413
+   ],
+   "expose": true,
+   "errors": 0
+  },
+  "390:media": {
+   "http": 200,
+   "textScaled": [
+    102,
+    102
+   ],
+   "buttonScaled": [
+    16,
+    16
+   ],
+   "pageWidthBeforeAfter": [
+    390,
+    390
+   ],
+   "expose": true,
+   "errors": 0
+  },
+  "390:customers": {
+   "http": 200,
+   "textScaled": [
+    125,
+    125
+   ],
+   "buttonScaled": [
+    8,
+    8
+   ],
+   "pageWidthBeforeAfter": [
+    390,
+    390
+   ],
+   "expose": true,
+   "errors": 0
+  },
+  "390:notifications": {
+   "http": 200,
+   "textScaled": [
+    82,
+    82
+   ],
+   "buttonScaled": [
+    3,
+    3
+   ],
+   "pageWidthBeforeAfter": [
+    390,
+    390
+   ],
+   "expose": true,
+   "errors": 0
+  },
+  "390:roles": {
+   "http": 200,
+   "textScaled": [
+    310,
+    310
+   ],
+   "buttonScaled": [
+    3,
+    3
+   ],
+   "pageWidthBeforeAfter": [
+    390,
+    390
+   ],
+   "expose": true,
+   "errors": 0
+  },
+  "390:topbar": {
+   "http": 200,
+   "textScaled": [
+    146,
+    146
+   ],
+   "buttonScaled": [
+    4,
+    4
+   ],
+   "pageWidthBeforeAfter": [
+    390,
+    390
+   ],
+   "expose": true,
+   "errors": 0
+  },
+  "390:quotes": {
+   "http": 200,
+   "textScaled": [
+    118,
+    118
+   ],
+   "buttonScaled": [
+    7,
+    7
+   ],
+   "pageWidthBeforeAfter": [
+    390,
+    390
+   ],
+   "expose": true,
+   "errors": 0
+  },
+  "390:countries": {
+   "http": 200,
+   "textScaled": [
+    284,
+    284
+   ],
+   "buttonScaled": [
+    11,
+    11
+   ],
+   "pageWidthBeforeAfter": [
+    390,
+    390
+   ],
+   "expose": true,
+   "errors": 0
+  },
+  "390:method": {
+   "http": 200,
+   "textScaled": [
+    236,
+    236
+   ],
+   "buttonScaled": [
+    5,
+    5
+   ],
+   "pageWidthBeforeAfter": [
+    390,
+    390
+   ],
+   "expose": true,
+   "errors": 0
+  },
+  "390:product-editor": {
+   "http": 200,
+   "textScaled": [
+    273,
+    273
+   ],
+   "buttonScaled": [
+    50,
+    51
+   ],
+   "pageWidthBeforeAfter": [
+    502,
+    502
+   ],
+   "expose": true,
+   "errors": 0
+  },
+  "390:category-editor": {
+   "http": 200,
+   "textScaled": [
+    197,
+    197
+   ],
+   "buttonScaled": [
+    6,
+    6
+   ],
+   "pageWidthBeforeAfter": [
+    390,
+    390
+   ],
+   "expose": true,
+   "errors": 0
+  }
+ },
+ "examples": {
+  "1440:dashboard": {
+   "samples": [
+    {
+     "element": "button.min-h-11 w-full rounded-xl border border-white/15 px-4 py-2.5 text-left text-sm font-bold hover:bg-white/10",
+     "px": 12.48
+    },
+    {
+     "element": "h1.truncate font-black leading-tight text-brand-ink text-2xl sm:text-3xl lg:text-[length:calc(var(--np-type-unit)",
+     "px": 24.7999
+    },
+    {
+     "element": "h1.",
+     "px": 23.2
+    },
+    {
+     "element": "button.np-dash-screen-reader-only",
+     "px": 14
+    }
+   ],
+   "buttonExamples": [
+    {
+     "element": "button.is-active",
+     "before": [
+      44,
+      44,
+      8,
+      12,
+      78.8281
+     ],
+     "after": [
+      55,
+      55,
+      10,
+      15,
+      84.8281
+     ],
+     "responds": true
+    },
+    {
+     "element": "button.",
+     "before": [
+      44,
+      44,
+      8,
+      12,
+      66
+     ],
+     "after": [
+      55,
+      55,
+      10,
+      15,
+      72
+     ],
+     "responds": true
+    }
+   ],
+   "fixedExamples": []
+  },
+  "1440:orders": {
+   "samples": [
+    {
+     "element": "button.min-h-11 w-full rounded-xl border border-white/15 px-4 py-2.5 text-left text-sm font-bold hover:bg-white/10",
+     "px": 12.48
+    },
+    {
+     "element": "h1.truncate font-black leading-tight text-brand-ink text-2xl sm:text-3xl lg:text-[length:calc(var(--np-type-unit)",
+     "px": 24.7999
+    },
+    {
+     "element": "button.btn btn-red",
+     "px": 16
+    },
+    {
+     "element": "h2.text-xl font-black",
+     "px": 16
+    }
+   ],
+   "buttonExamples": [
+    {
+     "element": "button.np-as-trigger is-placeholder",
+     "before": [
+      48,
+      48,
+      0,
+      10,
+      212.969
+     ],
+     "after": [
+      48,
+      48,
+      0,
+      12.5,
+      208.562
+     ],
+     "responds": true
+    },
+    {
+     "element": "button.np-as-trigger is-placeholder",
+     "before": [
+      48,
+      48,
+      0,
+      10,
+      212.969
+     ],
+     "after": [
+      48,
+      48,
+      0,
+      12.5,
+      208.578
+     ],
+     "responds": true
+    }
+   ],
+   "fixedExamples": []
+  },
+  "1440:categories": {
+   "samples": [
+    {
+     "element": "button.min-h-11 w-full rounded-xl border border-white/15 px-4 py-2.5 text-left text-sm font-bold hover:bg-white/10",
+     "px": 12.48
+    },
+    {
+     "element": "h1.truncate font-black leading-tight text-brand-ink text-xl sm:text-2xl lg:text-[length:var(--np-type-feature)]",
+     "px": 24.7999
+    },
+    {
+     "element": "button.category-filter-button np-primary-button",
+     "px": 16
+    },
+    {
+     "element": "button.category-import-button category-import-button--compact np-primary-button",
+     "px": 16
+    }
+   ],
+   "buttonExamples": [
+    {
+     "element": "button.np-as-trigger is-placeholder",
+     "before": [
+      48,
+      48,
+      0,
+      13,
+      210.172
+     ],
+     "after": [
+      60,
+      60,
+      0,
+      16.25,
+      208.109
+     ],
+     "responds": true
+    },
+    {
+     "element": "button.np-as-trigger is-placeholder",
+     "before": [
+      48,
+      48,
+      0,
+      13,
+      229.266
+     ],
+     "after": [
+      60,
+      60,
+      0,
+      16.25,
+      227.016
+     ],
+     "responds": true
+    }
+   ],
+   "fixedExamples": []
+  },
+  "1440:product-controls": {
+   "samples": [
+    {
+     "element": "button.min-h-11 w-full rounded-xl border border-white/15 px-4 py-2.5 text-left text-sm font-bold hover:bg-white/10",
+     "px": 12.48
+    },
+    {
+     "element": "h1.truncate font-black leading-tight text-brand-ink text-2xl sm:text-3xl lg:text-[length:calc(var(--np-type-unit)",
+     "px": 24.7999
+    },
+    {
+     "element": "h2.",
+     "px": 16
+    },
+    {
+     "element": "h2.",
+     "px": 16
+    }
+   ],
+   "buttonExamples": [
+    {
+     "element": "a.btn btn-white",
+     "before": [
+      48,
+      48,
+      10,
+      20,
+      146
+     ],
+     "after": [
+      60,
+      60,
+      12.5,
+      25,
+      156
+     ],
+     "responds": true
+    },
+    {
+     "element": "a.btn btn-white",
+     "before": [
+      48,
+      48,
+      10,
+      20,
+      89
+     ],
+     "after": [
+      60,
+      60,
+      12.5,
+      25,
+      99
+     ],
+     "responds": true
+    }
+   ],
+   "fixedExamples": []
+  },
+  "1440:media-upload": {
+   "samples": [
+    {
+     "element": "button.min-h-11 w-full rounded-xl border border-white/15 px-4 py-2.5 text-left text-sm font-bold hover:bg-white/10",
+     "px": 12.48
+    },
+    {
+     "element": "h1.truncate font-black leading-tight text-brand-ink text-2xl sm:text-3xl lg:text-[length:calc(var(--np-type-unit)",
+     "px": 24.7999
+    },
+    {
+     "element": "h1.",
+     "px": 23.2
+    },
+    {
+     "element": "h2.",
+     "px": 16
+    }
+   ],
+   "buttonExamples": [
+    {
+     "element": "a.btn btn-white np-mu-back",
+     "before": [
+      48,
+      48,
+      10,
+      20,
+      219
+     ],
+     "after": [
+      60,
+      60,
+      12.5,
+      25,
+      230.5
+     ],
+     "responds": true
+    },
+    {
+     "element": "button.btn btn-red np-mu-browse",
+     "before": [
+      48,
+      48,
+      10,
+      20,
+      156
+     ],
+     "after": [
+      60,
+      60,
+      12.5,
+      25,
+      167.5
+     ],
+     "responds": true
+    }
+   ],
+   "fixedExamples": []
+  },
+  "390:login": {
+   "samples": [
+    {
+     "element": "h1.text-3xl font-black tracking-tight text-brand-ink",
+     "px": 30
+    },
+    {
+     "element": "button.btn btn-red w-full py-4",
+     "px": 16
+    }
+   ],
+   "buttonExamples": [
+    {
+     "element": "button.absolute inset-y-0 right-0 grid w-12 cursor-pointer place-items-center text-slate-500 transition hover:text-br",
+     "before": [
+      48,
+      0,
+      0,
+      0,
+      48
+     ],
+     "after": [
+      50,
+      0,
+      0,
+      0,
+      60
+     ],
+     "responds": true
+    },
+    {
+     "element": "button.btn btn-red w-full py-4",
+     "before": [
+      48,
+      44,
+      16,
+      18,
+      292
+     ],
+     "after": [
+      56,
+      55,
+      20,
+      22.5,
+      292
+     ],
+     "responds": true
+    }
+   ],
+   "fixedExamples": []
+  }
+ },
+ "interactionChecks": {
+  "1440": {
+   "dashboard-chart-changed": true,
+   "dashboard-card": [
+    "5px",
+    "hidden",
+    "1px"
+   ],
+   "dashboard-date-range": [
+    "8px",
+    "visible",
+    "1px"
+   ],
+   "category-dialog": [
+    "5px",
+    "hidden",
+    "0px"
+   ],
+   "category-dialog-dismissed-without-delete": true,
+   "media-file-selector-opened": true,
+   "upload-target": [
+    "4px",
+    "visible",
+    "2px"
+   ],
+   "admin-product-section": [
+    "5px",
+    "hidden",
+    "1px"
+   ],
+   "admin-product-inner-card": [
+    "4px",
+    "visible",
+    "1px"
+   ],
+   "pageErrors": []
+  },
+  "390": {
+   "dashboard-chart-changed": true,
+   "dashboard-card": [
+    "5px",
+    "hidden",
+    "1px"
+   ],
+   "dashboard-date-range": [
+    "8px",
+    "visible",
+    "1px"
+   ],
+   "category-dialog": [
+    "5px",
+    "hidden",
+    "0px"
+   ],
+   "category-dialog-dismissed-without-delete": true,
+   "media-file-selector-opened": true,
+   "upload-target": [
+    "4px",
+    "visible",
+    "2px"
+   ],
+   "admin-product-section": [
+    "5px",
+    "hidden",
+    "1px"
+   ],
+   "admin-product-inner-card": [
+    "4px",
+    "visible",
+    "1px"
+   ],
+   "pageErrors": []
+  }
+ },
+ "finalManifestSha256": "1e099850b6ac6ba88b43eeec06a67bb99e3f1b3e0c1f46587d4360cbd6039cfe",
+ "finalStaticVersion": "9119a3119d",
+ "finalSmoke": "After the versioned two-control CSS fix: auth + product rows + product detail editor checked again at 390/1440; exact defaults and 125% geometry asserted.",
+ "lastControls": {
+  "1440:products": [
+   {
+    "element": "button.product-row-menu__trigger",
+    "before": [
+     32,
+     32,
+     0,
+     0,
+     32
+    ],
+    "after": [
+     40,
+     40,
+     0,
+     0,
+     40
+    ],
+    "responds": true
+   },
+   {
+    "element": "button.product-row-menu__trigger",
+    "before": [
+     32,
+     32,
+     0,
+     0,
+     32
+    ],
+    "after": [
+     40,
+     40,
+     0,
+     0,
+     40
+    ],
+    "responds": true
+   }
+  ],
+  "1440:product-editor": [
+   {
+    "element": "button.np-product-content-single__jump",
+    "before": [
+     28,
+     0,
+     7,
+     11,
+     106.422
+    ],
+    "after": [
+     31.5,
+     0,
+     8.75,
+     13.75,
+     111.922
+    ],
+    "responds": true
+   },
+   {
+    "element": "button.np-product-content-single__jump",
+    "before": [
+     28,
+     0,
+     7,
+     11,
+     179.703
+    ],
+    "after": [
+     31.5,
+     0,
+     8.75,
+     13.75,
+     185.203
+    ],
+    "responds": true
+   },
+   {
+    "element": "button.np-product-content-single__jump",
+    "before": [
+     28,
+     0,
+     7,
+     11,
+     104.422
+    ],
+    "after": [
+     31.5,
+     0,
+     8.75,
+     13.75,
+     109.922
+    ],
+    "responds": true
+   }
+  ],
+  "390:products": [
+   {
+    "element": "button.product-row-menu__trigger",
+    "before": [
+     32,
+     32,
+     0,
+     0,
+     32
+    ],
+    "after": [
+     40,
+     40,
+     0,
+     0,
+     40
+    ],
+    "responds": true
+   },
+   {
+    "element": "button.product-row-menu__trigger",
+    "before": [
+     32,
+     32,
+     0,
+     0,
+     32
+    ],
+    "after": [
+     40,
+     40,
+     0,
+     0,
+     40
+    ],
+    "responds": true
+   }
+  ],
+  "390:product-editor": [
+   {
+    "element": "button.np-product-content-single__jump",
+    "before": [
+     28,
+     0,
+     7,
+     11,
+     106.422
+    ],
+    "after": [
+     31.5,
+     0,
+     8.75,
+     13.75,
+     111.922
+    ],
+    "responds": true
+   },
+   {
+    "element": "button.np-product-content-single__jump",
+    "before": [
+     28,
+     0,
+     7,
+     11,
+     179.703
+    ],
+    "after": [
+     31.5,
+     0,
+     8.75,
+     13.75,
+     185.203
+    ],
+    "responds": true
+   },
+   {
+    "element": "button.np-product-content-single__jump",
+    "before": [
+     28,
+     0,
+     7,
+     11,
+     104.422
+    ],
+    "after": [
+     31.5,
+     0,
+     8.75,
+     13.75,
+     109.922
+    ],
+    "responds": true
+   }
+  ]
+ },
+ "intentionallyNotButtonSized": {
+  "button.np-dash-screen-reader-only": [
+   "1440:dashboard",
+   "390:dashboard"
+  ],
+  "div.np-dash-ring": [
+   "1440:dashboard",
+   "390:dashboard"
+  ],
+  "div.np-upload-zone": [
+   "1440:product-editor",
+   "390:product-editor"
+  ]
+ }
+}

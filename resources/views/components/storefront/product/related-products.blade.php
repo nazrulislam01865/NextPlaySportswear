@@ -49,7 +49,7 @@
                 margin: 0;
                 color: var(--np-color-primary);
                 font-family: var(--np-font-heading);
-                font-size: clamp(1.8rem, 3vw, 2.75rem);
+                font-size: clamp(var(--np-type-feature), calc(3vw * var(--np-type-scale)), calc(var(--np-type-unit) * 2.75));
                 font-weight: 800;
                 line-height: 1;
                 letter-spacing: -.025em;
@@ -68,7 +68,7 @@
                 border-radius: .75rem;
                 background: #fff;
                 color: var(--np-color-primary);
-                font-size: .82rem;
+                font-size: var(--nps-caption);
                 font-weight: 800;
                 transition: border-color .16s ease, color .16s ease, background .16s ease;
             }
@@ -108,7 +108,7 @@
 
                 .np-related-products__header h2 {
                     min-width: 0;
-                    font-size: clamp(1.125rem, 4.5vw, 1.5rem);
+                    font-size: clamp(var(--nps-h5), calc(4.5vw * var(--np-type-scale)), var(--nps-h3));
                     line-height: 1.2;
                     text-transform: none;
                 }
@@ -116,7 +116,7 @@
                 .np-related-products__header > a {
                     min-height: 2.75rem;
                     padding: .5rem .65rem;
-                    font-size: .72rem;
+                    font-size: var(--nps-eyebrow);
                 }
             }
         </style>

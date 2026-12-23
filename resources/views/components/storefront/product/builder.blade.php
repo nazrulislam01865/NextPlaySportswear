@@ -51,6 +51,7 @@
         'artwork_upload' => $product['artwork_upload'] ?? ['enabled' => false],
         'artwork_template' => $product['artwork_template'] ?? null,
         'artwork_file_limit' => \App\Support\ArtworkFieldSettings::MAX_FILES,
+        'artwork_reference_file_limit' => \App\Support\ArtworkFieldSettings::MAX_REFERENCE_FILES,
         'old_shared_artwork_values' => (array) data_get(json_decode((string) old('configuration_json', '{}'), true), 'shared_artwork_values', []),
         'artwork_preferences' => $product['artwork_preferences'] ?? [],
         'existing_design_enabled' => (bool) ($product['existing_design_enabled'] ?? true),
@@ -205,9 +206,9 @@
 @endphp
 
 @once
-<link rel="stylesheet" href="{{ asset('assets/item-personalization-20261027.css') }}?v=17">
+<link rel="stylesheet" href="{{ asset('assets/item-personalization-20261027.css') }}?v={{ filemtime(public_path('assets/item-personalization-20261027.css')) }}">
 @if($builderConfig['existing_design_url'] || !empty($existingArtwork))
-<link rel="stylesheet" href="{{ asset('css/nextplay-design-gallery.css') }}?v=20261209-ui11">
+<link rel="stylesheet" href="{{ asset('css/nextplay-design-gallery.css') }}?v={{ filemtime(public_path('css/nextplay-design-gallery.css')) }}">
 <script src="{{ asset('js/nextplay-design-gallery.js') }}?v=20261205-ui8"></script>
 @endif
 <script>
@@ -322,7 +323,6 @@ window.productBuilderFabricPricing = function (config = {}) {
         activeCustomizerStep: 1,
         maxCustomizerStep: Number(config.customizer_step_count || 6),
         openCustomizerSteps: Object.fromEntries(Array.from({ length: Number(config.customizer_step_count || 6) }, (_, index) => [index + 1, true])),
-        mobileOrderSummaryOpen: false,
         completedCustomizerStep: Object.keys(config.initial_state || {}).length ? Math.max(0, Number(config.customizer_step_count || 6) - 1) : 0,
         skuCopied: false,
         designPager: config.existing_design_enabled !== false && config.existing_design_url ? window.npDesignPager(config.existing_design_url) : null,
@@ -646,14 +646,7 @@ window.productBuilderFabricPricing = function (config = {}) {
             if (!this.openCustomizerSteps) this.openCustomizerSteps = Object.fromEntries(Array.from({ length: Number(this.maxCustomizerStep || 1) }, (_, index) => [index + 1, true]));
             this.openCustomizerSteps[next] = true;
             this.activeCustomizerStep = next;
-            this.mobileOrderSummaryOpen = false;
             this.scrollCustomizerStepIntoView(next);
-        },
-        toggleMobileOrderSummary() {
-            this.mobileOrderSummaryOpen = !this.mobileOrderSummaryOpen;
-        },
-        closeMobileOrderSummary() {
-            this.mobileOrderSummaryOpen = false;
         },
         advanceCustomizerStep(step) {
             const current = Math.max(1, Math.min(Number(this.maxCustomizerStep || 1), Number(this.activeCustomizerStep || 1)));
@@ -1076,7 +1069,8 @@ window.productBuilderFabricPricing = function (config = {}) {
                 discount = Math.min(price, Math.max(0, discount));
                 bestPrice = Math.min(bestPrice, Math.max(0, price - discount));
             }
-            return Number(bestPrice.toFixed(2));
+            // Match the server currency half-up rule, including half-cent offers.
+            return Math.round((bestPrice + Number.EPSILON * Math.max(1, bestPrice)) * 100) / 100;
         },
         effectiveProductPrice(original, tier = null) {
             const originalPrice = Math.max(0, Number(original || 0));
@@ -1087,7 +1081,7 @@ window.productBuilderFabricPricing = function (config = {}) {
             // Native product discounts and live campaigns compete; they never stack.
             return Math.min(Math.round((discounted + Number.EPSILON) * 100) / 100, this.campaignPrice(originalPrice));
         },
-        tierPrice() {
+        tierPrice(beforeOffers = false) {
             if (config.main_price_scoped && !this.selectedSizePriceTable()) return 0;
             const quantity = Math.max(this.totalQuantity ? this.totalQuantity() : 1, Number(config.minimum_quantity || 1));
             const table = this.activePriceTable();
@@ -1102,7 +1096,7 @@ window.productBuilderFabricPricing = function (config = {}) {
             const original = tablePrice !== null && Number.isFinite(tablePrice) && tablePrice >= 0
                 ? tablePrice
                 : Number(matchingTier?.unit ?? config.base_price ?? 0);
-            return this.effectiveProductPrice(original, matchingTier);
+            return beforeOffers ? original : this.effectiveProductPrice(original, matchingTier);
         },
         // Each visible product-price cell carries the exact source price and its
         // non-stacking campaign/native offer. Non-price columns stay untouched.
@@ -1195,6 +1189,10 @@ window.productBuilderFabricPricing = function (config = {}) {
             const quantity = Math.max(0, Number(this.totalQuantity?.() || 0));
             const method = (config.shipping_methods || []).find(item => item.id === this.shippingMethod);
             return Math.max(0, Number(method?.extra_charge_per_piece || 0) * quantity);
+        },
+        reviewShippingRateKnown() {
+            const method = (config.shipping_methods || []).find(item => String(item.id) === String(this.shippingMethod));
+            return Boolean(method && !method.is_quote_based && (!this.shippingUsesPriceTable(method) || this.shippingTableRate(method) !== null));
         },
         shippingEstimatedAmount() {
             return Math.max(0, this.shippingCombinedAmount() - this.shippingExtraChargeAmount());
@@ -1490,7 +1488,7 @@ window.productBuilderFabricPricing = function (config = {}) {
                             :back-step="$priceStep"
                             back-label="Back: Price & Fabric"
                             :next-step="$showRosterStep ? $rosterStep : $artworkStep"
-                            :next-label="$showRosterStep ? ('Next: '.\App\Support\ProductRoster::DEFAULT_TITLE) : 'Next: '.\App\Support\ArtworkFieldSettings::SECTION_TITLE"
+                            :next-label="$showRosterStep ? ('Next: '.\App\Support\ProductRoster::DEFAULT_TITLE) : 'Next: '.$ui['artwork_step_title']"
                         />
                         </div>
                     </section>
@@ -1659,7 +1657,7 @@ window.productBuilderFabricPricing = function (config = {}) {
                             @endif
                         </div>
 
-                        <x-storefront.product.customizer.navigation :step="$rosterStep" :back-step="$sizeStep" :back-label="'Back: '.$sizeQuantityTitle" :next-step="$artworkStep" :next-label="'Next: '.\App\Support\ArtworkFieldSettings::SECTION_TITLE" />
+                        <x-storefront.product.customizer.navigation :step="$rosterStep" :back-step="$sizeStep" :back-label="'Back: '.$sizeQuantityTitle" :next-step="$artworkStep" :next-label="'Next: '.$ui['artwork_step_title']" />
                         </div>
                     </section>
                     @endif
@@ -1674,7 +1672,7 @@ window.productBuilderFabricPricing = function (config = {}) {
 
                         <div id="np-product-step-panel-{{ $artworkStep }}" class="np-proto-step-expanded" x-show="isCustomizerStepOpen({{ $artworkStep }})" x-cloak>
                             <div class="np-proto-step-content">
-                            <div class="np-proto-artwork-tabs" role="tablist" aria-label="Artwork options" @unless($builderConfig['existing_design_enabled']) style="--np-artwork-tab-count: 2" @endunless>
+                            <div class="np-proto-artwork-tabs" role="tablist" aria-label="Design option" @unless($builderConfig['existing_design_enabled']) style="--np-artwork-tab-count: 2" @endunless>
                                 @if($builderConfig['existing_design_enabled'])
                                 <button type="button" :class="artworkMode === 'existing' ? 'is-active' : ''" @click="setArtworkMode('existing')"><x-storefront.product.ui-icon :src="$ui['artwork_existing_tab_icon']" name="image" /><span><strong>{{ $ui['artwork_existing_tab_title'] }}</strong><small>{{ $ui['artwork_existing_tab_description'] }}</small></span></button>
                                 @endif
@@ -1685,7 +1683,7 @@ window.productBuilderFabricPricing = function (config = {}) {
                             @if($builderConfig['existing_design_enabled'])
                             <div x-show="artworkMode === 'existing'" x-cloak @if($builderConfig['existing_design_url']) x-init="observeExistingDesigns($el)" @endif>
                                 @if($builderConfig['existing_design_url'])
-                                    <div class="np-proto-existing-header"><div><h4>Existing Designs</h4><p>Choose a design for this product.</p></div></div>
+                                    <div class="np-proto-existing-header"><div><h4>Available Designs</h4><p>Select a design for your product.</p></div></div>
                                     <div class="np-design-store-filter" x-show="designGroupPager.rows.length || designGroupPager.next" x-cloak><select x-show="designGroupPager.rows.length" x-model="designGroup" @change="loadExistingDesigns()" aria-label="Design group"><option value="">All designs</option><template x-for="group in designGroupPager.rows" :key="group.id"><option :value="group.id" x-text="group.name"></option></template></select><button type="button" class="btn btn-white" x-show="designGroupPager.next" @click="loadDesignGroups(true)">More groups</button></div>
                                     <div class="np-proto-design-grid">
                                         <template x-for="item in designPager.rows" :key="item.id">
@@ -1720,18 +1718,24 @@ window.productBuilderFabricPricing = function (config = {}) {
 
                             @endif
                             <div x-show="sharedArtworkVisible()" x-cloak class="np-shared-artwork-form">
-                                <p class="np-individual-note">These details apply once to all items in the product configuration.</p>
+                                <p class="np-individual-note" x-show="artworkMode === 'existing'">Your selected design will be used for all items in this product configuration.</p>
+                                <div class="np-proto-existing-header" x-show="artworkMode === 'upload'"><div><h4>Upload Your Artwork</h4><p>Upload your own design, artwork or reference files for this product.</p></div></div>
                                 @if(!empty($builderConfig['artwork_template']))
                                     <x-storefront.product.customizer.artwork-fields :template="$builderConfig['artwork_template']" :ui="$ui" />
                                 @elseif((bool) ($artworkUpload['enabled'] ?? false))
                                     <div class="np-individual-field np-individual-field--wide">
-                                        <label class="np-individual-label" for="np-legacy-artwork-upload">{{ $artworkUpload['title'] ?? 'Artwork files' }} @if($artworkUpload['required'] ?? false)<span class="np-field-required" aria-label="Required">*</span>@else<small>(Optional)</small>@endif</label>
+                                        <label class="np-individual-label" for="np-legacy-artwork-upload">@if(filled($artworkUpload['title'] ?? null) && $artworkUpload['title'] !== 'Upload Custom Artwork'){{ $artworkUpload['title'] }}@else<span x-show="artworkMode === 'existing'">Add Your Files</span><span x-show="artworkMode === 'upload'">Artwork Files</span>@endif @if($artworkUpload['required'] ?? false)<span class="np-field-required" aria-label="Required">*</span>@else<small>(Optional)</small>@endif</label>
                                         <label class="np-proto-upload-dropzone" @dragover.prevent @drop.prevent="dropArtworkFiles($event, 'artwork')">
                                             <x-storefront.product.customizer.upload-dropzone-content :ui="$ui" />
                                             <input x-ref="artworkInput" id="np-legacy-artwork-upload" type="file" name="artwork_files[]" multiple accept="{{ collect($artworkUpload['accepted_types'] ?? [])->map(fn ($type) => '.'.ltrim($type, '.'))->implode(',') }}" @change="handleArtworkFiles($event, 'artwork')">
                                         </label>
-                                        <small class="np-shared-artwork-help">{{ $ui['artwork_formats_label'] }}: {{ collect($artworkUpload['accepted_types'] ?? [])->map(fn ($type) => strtoupper($type))->implode(', ') }} · {{ (int) ($artworkUpload['max_file_size_mb'] ?? 15) }} MB / file · Up to {{ (int) ($artworkUpload['max_files'] ?? 5) }} file(s)</small>
-                                        @if(filled($artworkUpload['description'] ?? null))<small class="np-shared-artwork-help">{{ $artworkUpload['description'] }}</small>@endif
+                                        <small class="np-shared-artwork-help">{{ $ui['artwork_formats_label'] }}: {{ collect($artworkUpload['accepted_types'] ?? [])->map(fn ($type) => strtoupper($type))->implode(', ') }} · Up to {{ (int) ($artworkUpload['max_file_size_mb'] ?? 15) }} MB per file · Maximum {{ (int) ($artworkUpload['max_files'] ?? 5) }} {{ (int) ($artworkUpload['max_files'] ?? 5) === 1 ? 'file' : 'files' }}</small>
+                                        @if(filled($artworkUpload['description'] ?? null) && $artworkUpload['description'] !== 'Upload one or more artwork files for the production team.')
+                                            <small class="np-shared-artwork-help">{{ $artworkUpload['description'] }}</small>
+                                        @else
+                                            <small class="np-shared-artwork-help" x-show="artworkMode === 'existing'">Add your logo, team name, reference images or other files to customise the selected design.</small>
+                                            @if($artworkUpload['required'] ?? false)<small class="np-shared-artwork-help" x-show="artworkMode === 'upload'">Upload at least one file to continue with this option.</small>@endif
+                                        @endif
                                     </div>
 
                                 @else
@@ -1755,34 +1759,7 @@ window.productBuilderFabricPricing = function (config = {}) {
                                 <div class="np-proto-info-panel"><x-storefront.product.ui-icon :src="$ui['artwork_info_icon']" name="info" /><div><strong>{{ $ui['artwork_next_title'] }}</strong><ul>@foreach(\App\Support\ProductStorefrontUi::lines($ui['artwork_next_lines']) as $line)<li>{{ $line }}</li>@endforeach</ul></div></div>
                             </div>
 
-                            <div x-show="artworkMode === 'help'" x-cloak>
-                                <div class="np-proto-help-grid">
-                                    <div class="np-proto-help-form">
-                                        <label><strong>Describe Your Ideas <span class="np-required">*</span></strong><textarea maxlength="500" x-model="artworkHelpNotes" @input="sync()" placeholder="Example: I want a design similar to this image, with our logo and player numbers."></textarea><small><span x-text="artworkHelpNotes.length"></span>/500</small></label>
-                                        <div class="np-proto-help-upload"><strong>Reference Images <span>(Optional)</span></strong><label class="np-proto-upload-dropzone is-compact" @dragover.prevent @drop.prevent="dropArtworkFiles($event, 'reference')"><x-storefront.product.ui-icon :src="$ui['artwork_drop_icon']" name="upload" /><strong>Drag &amp; drop images here</strong><span>or click to browse</span><input x-ref="referenceInput" type="file" name="artwork_reference_files[]" multiple accept="image/png,image/jpeg,image/webp" @change="handleArtworkFiles($event, 'reference')"></label>
-                                        <div class="np-proto-uploaded-files" x-show="artworkFiles.some(file => file.purpose === 'reference')" x-cloak>
-                                            <div class="np-proto-uploaded-files__head"><h4>Reference Images (<span x-text="artworkFiles.filter(file => file.purpose === 'reference').length"></span>)</h4></div>
-                                            <template x-for="file in artworkFiles.filter(file => file.purpose === 'reference')" :key="file.key"><div class="np-proto-file-row"><span class="np-proto-file-thumb"><img :src="file.previewUrl || file.url" :alt="file.name"></span><strong x-text="file.name"></strong><small x-text="file.sizeLabel"></small><button type="button" class="np-proto-icon-button" @click="removeArtworkFile(artworkFiles.findIndex(item => item.key === file.key))" aria-label="Remove reference image">×</button></div></template>
-                                        </div>
-                                        </div>
-                                        <div class="np-proto-help-preferences">
-                                            <div class="np-proto-color-picker"><strong>Color Preference <span>(Optional)</span></strong>
-                                                <div x-show="(config.artwork_preferences?.pantone || []).length">
-                                                    <template x-for="color in (config.artwork_preferences?.pantone || [])" :key="color.id"><button type="button" class="np-pantone-choice" :class="String(artworkHelpColor) === String(color.id) ? 'is-selected' : ''" :aria-pressed="String(artworkHelpColor) === String(color.id)" :style="`--swatch:${color.hex_color}`" @click="artworkHelpColor = String(artworkHelpColor) === String(color.id) ? null : color.id; sync()" :title="`${color.name} (${color.code})`" :aria-label="`Pantone ${color.code} — ${color.name}`"><span class="np-pantone-code" x-text="color.code || color.hex_color"></span></button></template>
-                                                    <button type="button" class="is-more" x-show="artworkHelpColor !== null && artworkHelpColor !== ''" x-cloak @click="artworkHelpColor = null; sync()" aria-label="Clear Pantone color preference">Clear</button>
-                                                </div><p x-show="!(config.artwork_preferences?.pantone || []).length" class="text-sm text-slate-500">No Pantone colors configured for this product.</p>
-                                                <small x-show="selectedArtworkColor()" x-text="selectedArtworkColor() ? `${selectedArtworkColor().name} — Pantone ${selectedArtworkColor().code}` : ''"></small>
-                                            </div>
-                                            <div class="np-proto-style-picker"><strong>Design Style <span>(Optional)</span></strong><div>
-                                                <template x-for="style in (config.artwork_preferences?.style || [])" :key="style.id"><button type="button" :class="String(artworkHelpStyle) === String(style.id) ? 'is-selected' : ''" :aria-pressed="String(artworkHelpStyle) === String(style.id)" @click="artworkHelpStyle = String(artworkHelpStyle) === String(style.id) ? null : style.id; sync()" x-text="style.name"></button></template>
-                                                <span x-show="!(config.artwork_preferences?.style || []).length" class="text-sm text-slate-500">No styles configured for this product.</span>
-                                                </div></div>
-                                        </div>
-                                    </div>
-                                    <aside class="np-proto-inspiration"><h4>Design Inspiration</h4><p>Images from this product, for reference when describing your ideas.</p><div class="np-proto-inspiration-grid">@forelse(collect($product['gallery'] ?? [])->filter(fn ($image) => filled($image['url'] ?? null) && !str_contains($image['url'], 'product-placeholder.svg'))->take(6) as $image)<figure><img src="{{ $image['url'] }}" alt="{{ $image['alt'] ?? $product['title'] }}" loading="lazy"></figure>@empty<p>No design images available for this product yet.</p>@endforelse</div></aside>
-                                </div>
-                                <div class="np-proto-info-panel"><x-storefront.product.ui-icon :src="$ui['artwork_info_icon']" name="info" /><div><strong>{{ $ui['artwork_help_next_title'] }}</strong><ul>@foreach(\App\Support\ProductStorefrontUi::lines($ui['artwork_help_next_lines']) as $line)<li>{{ $line }}</li>@endforeach</ul></div></div>
-                            </div>
+                            <x-storefront.product.customizer.design-help :ui="$ui" />
                         </div>
 
                         <x-storefront.product.customizer.navigation
@@ -1790,7 +1767,7 @@ window.productBuilderFabricPricing = function (config = {}) {
                             :back-step="$showRosterStep ? $rosterStep : $sizeStep"
                             :back-label="$showRosterStep ? 'Back: '.($customizerSteps[$rosterStep]['title'] ?? 'Personalization') : 'Back: '.$sizeQuantityTitle"
                             :next-step="$productionStep"
-                            next-label="Next: Production & Shipping"
+                            :next-label="'Continue to '.$ui['production_step_title']"
                         />
                         </div>
                     </section>
@@ -1841,166 +1818,28 @@ window.productBuilderFabricPricing = function (config = {}) {
                             <div class="np-proto-important-notes"><x-storefront.product.ui-icon :src="$ui['important_notes_icon']" name="info" /><div><strong>{{ $ui['important_notes_title'] }}</strong><ul>@foreach(\App\Support\ProductStorefrontUi::lines($ui['important_notes_lines']) as $line)<li>{{ $line }}</li>@endforeach</ul></div></div>
                         </div>
 
-                        <x-storefront.product.customizer.navigation :step="$productionStep" :back-step="$artworkStep" :back-label="'Back: '.\App\Support\ArtworkFieldSettings::SECTION_TITLE" :next-step="$reviewStep" next-label="Next: Review & Add to Cart" />
+                        <x-storefront.product.customizer.navigation :step="$productionStep" :back-step="$artworkStep" :back-label="'Back: '.$ui['artwork_step_title']" :next-step="$reviewStep" next-label="Next: Review & Add to Cart" />
                         </div>
                     </section>
 
-                    {{-- REVIEW & ADD TO CART --}}
-                    <section class="np-proto-step-card" id="review-add-to-cart">
+                    {{-- REVIEW & ADD TO CART: current data from the existing configurator. --}}
+                    <section class="np-proto-step-card np-review-prototype" id="review-add-to-cart">
                         <x-storefront.product.customizer.step-header
                             :number="$reviewStep"
                             :title="$customizerSteps[$reviewStep]['title']"
-                            :description="$customizerSteps[$reviewStep]['description']"
+                            description="Check your selections before adding your custom order to the cart."
                         />
                         <div id="np-product-step-panel-{{ $reviewStep }}" class="np-proto-step-expanded" x-show="isCustomizerStepOpen({{ $reviewStep }})" x-cloak>
-                            <div class="np-proto-step-content">
-                                <div class="np-product-review-card np-product-review-card--single">
-                                    <div class="np-product-review-summary">
-                                        <div class="np-product-review-card-title">
-                                            <h3>Order Summary</h3>
-                                            <button type="button" @click="openCustomizerStep(1)">Edit</button>
-                                        </div>
-
-                                        <div class="np-product-review-product">
-                                            <img src="{{ $product['image'] }}" alt="{{ $product['alt'] ?? $product['title'] }}">
-                                            <div>
-                                                <strong>{{ $product['title'] }}</strong>
-                                                @if(filled($product['sku'] ?? null))
-                                                    <small>SKU: {{ $product['sku'] }}</small>
-                                                @endif
-                                                @if($materialGroup)
-                                                    <small x-text="`Fabric: ${optionValue(@js($materialGroup), selections[@js($materialGroup['id'])])?.label || 'Configured'}`"></small>
-                                                @endif
-                                                <small x-show="selectedSizePriceTable()" x-text="selectedSizePriceTable() ? `Pricing: ${selectedSizePriceTable().label}` : ''"></small>
-                                                <small><span x-text="totalQuantity()"></span> total pieces</small>
-                                            </div>
-                                        </div>
-
-                                        <div class="np-product-review-section">
-                                            <div class="np-product-review-card-title">
-                                                <h4>Selected Options</h4>
-                                                <button type="button" @click="openCustomizerStep(1)">Edit</button>
-                                            </div>
-                                            <div class="np-review-detail-list">
-                                                @if($materialGroup)
-                                                    <div>
-                                                        <span>{{ $materialGroup['label'] ?? 'Fabric' }}</span>
-                                                        <strong x-text="optionGroupSummary(@js($materialGroup))"></strong>
-                                                    </div>
-                                                @endif
-                                                @foreach($reviewOptionGroups as $group)
-                                                    <div>
-                                                        <span>{{ $group['label'] }}</span>
-                                                        <strong x-text="optionGroupSummary(@js($group))"></strong>
-                                                    </div>
-                                                @endforeach
-                                            </div>
-                                        </div>
-
-                                        <div class="np-product-review-sizes np-product-review-section">
-                                            <div class="np-product-review-card-title">
-                                                <h4>Sizes &amp; Quantities</h4>
-                                                <button type="button" @click="openCustomizerStep(2)">Edit</button>
-                                            </div>
-                                            @if(!empty($product['size_groups']))
-                                                @foreach($product['size_groups'] as $group)
-                                                    <div class="np-review-size-matrix">
-                                                        @foreach($group['sizes'] as $size)
-                                                            @php $key = $group['id'].':'.$size['code']; @endphp
-                                                            <div :class="Number(quantities[@js($key)] || 0) > 0 ? 'is-selected' : ''">
-                                                                <strong>{{ $size['label'] }}</strong>
-                                                                <span x-text="quantities[@js($key)] || 0"></span>
-                                                            </div>
-                                                        @endforeach
-                                                        <div class="is-total">
-                                                            <strong>Total</strong>
-                                                            <span x-text="totalQuantity()"></span>
-                                                        </div>
-                                                    </div>
-                                                @endforeach
-                                            @else
-                                                <div class="np-review-size-matrix">
-                                                    <div class="is-total"><strong>Total</strong><span x-text="totalQuantity()"></span></div>
-                                                </div>
-                                            @endif
-                                            @if(!empty($sample['available']))
-                                                <div class="np-review-detail-list">
-                                                    <div><span>Sample request</span><strong x-text="sampleSummary()"></strong></div>
-                                                </div>
-                                            @endif
-                                        </div>
-
-                                        @if($showRosterStep)
-                                        <div class="np-product-review-section">
-                                            <div class="np-product-review-card-title">
-                                                <h4>{{ $customizerSteps[$rosterStep]['title'] ?? 'Player Names & Numbers' }}</h4>
-                                                <button type="button" @click="openCustomizerStep({{ $rosterStep }})">Edit</button>
-                                            </div>
-                                            @if($rosterEnabled)
-                                                <div class="np-review-roster-summary" x-show="rosterEnabled" x-cloak>
-                                                    <div class="np-review-detail-list">
-                                                        <div><span>{{ ($roster['template_id'] ?? null) ? 'Entries' : 'Players' }}</span><strong x-text="`${rosterRows.length} {{ ($roster['template_id'] ?? null) ? 'entries' : 'players' }}`"></strong></div>
-                                                    </div>
-                                                    <div class="np-review-roster-list">
-                                                        <template x-for="(row, rowIndex) in rosterRows" :key="`review:${row.size_key || 'item'}:${rowIndex}`">
-                                                            <div class="np-review-roster-row">
-                                                                <span class="is-index" x-text="rowIndex + 1"></span>
-                                                                <strong x-text="row.size_label || '—'"></strong>
-                                                                @foreach($enabledRosterFields as $field)
-                                                                    <span><small>{{ $field['label'] }}</small><b x-text="row.values[@js($field['key'])] || '—'"></b></span>
-                                                                @endforeach
-                                                            </div>
-                                                        </template>
-                                                    </div>
-                                                </div>
-                                                <p class="np-review-empty" x-show="!rosterEnabled" x-cloak>Personalization details are not enabled for this order.</p>
-                                            @else
-                                                <p class="np-review-empty">Personalization details are not required for this product.</p>
-                                            @endif
-                                        </div>
-
-                                        @endif
-
-                                        <div class="np-product-review-section">
-                                            <div class="np-product-review-card-title">
-                                                <h4>Artwork</h4>
-                                                <button type="button" @click="openCustomizerStep({{ $artworkStep }})">Edit</button>
-                                            </div>
-                                            <div class="np-review-detail-list">
-                                                <div><span>Status</span><strong x-text="artworkMode === 'help' ? 'Design help requested' : artworkLabel()"></strong></div>
-                                                @foreach($builderConfig['artwork_template']['fields'] ?? [] as $field)
-                                                    @if(!in_array($field['type'], ['file','image'], true))<div x-show="artworkMode!=='help' && sharedArtworkValues[@js($field['key'])]"><span>{{ $field['label'] }}</span><strong x-text="sharedArtworkValues[@js($field['key'])]"></strong></div>@endif
-                                                @endforeach
-                                            </div>
-                                            <div class="np-review-artwork-list" x-show="currentArtworkFiles().length" x-cloak>
-                                                <template x-for="file in currentArtworkFiles()" :key="file.key || file.name">
-                                                    <span x-text="file.name"></span>
-                                                </template>
-                                            </div>
-                                        </div>
-
-                                        <div class="np-product-review-section">
-                                            <div class="np-product-review-card-title">
-                                                <h4>Production &amp; Shipping</h4>
-                                                <button type="button" @click="openCustomizerStep({{ $productionStep }})">Edit</button>
-                                            </div>
-                                            <div class="np-review-detail-list">
-                                                <div x-show="currentProductionOptions().length > 0" x-cloak><span>Production time</span><strong x-text="productionDaysOnlyLabel()"></strong></div>
-                                                <div><span>Shipping</span><strong><span x-text="shippingLabel()"></span> · <span x-text="shippingDaysOnlyLabel()"></span></strong></div>
-                                                <div><span>{{ $ui['estimated_delivery_label'] }}</span><strong x-text="totalDeliveryDaysLabel()"></strong></div>
-                                            </div>
-                                        </div>
-                                        <x-storefront.product.customizer.order-actions :product="$product" :is-editing="$isEditing" :mobile-review="true" />
-                                    </div>
-
-
-                                </div>
+                            <div class="np-review-prototype__body">
+                                @include('components.storefront.product.customizer.review-options-sizes')
+                                @include('components.storefront.product.customizer.review-details')
                             </div>
                         </div>
                     </section>
                 </form>
 
-                <x-storefront.product.customizer.order-summary :product="$product" :material-group="$materialGroup" :size-range-label="$sizeRangeLabel" :is-editing="$isEditing" :roster-step="$rosterStep" :artwork-step="$artworkStep" :production-step="$productionStep" :ui="$ui" />
+                {{-- One price summary for every step; its submit button targets the form by ID. --}}
+                <x-storefront.product.customizer.review-price-summary :product="$product" :is-editing="$isEditing" />
             </div>
         </section>
 

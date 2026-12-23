@@ -1,118 +1,77 @@
-@props(['item', 'align' => 'left'])
+@props(['item', 'index' => 0, 'align' => 'left', 'browseItem' => null])
 @php
-    $children = $item->childrenRecursive ?? collect();
-    $isShopMega = str($item->label ?? '')->lower()->squish()->toString() === 'shop products'
-        || (($item->route_name ?? null) === 'categories.index');
-    $isActive = false;
-
-    if (($item->route_name ?? null) === 'categories.index') {
-        $isActive = request()->routeIs('categories.*');
-    } elseif (($item->route_name ?? null) && request()->routeIs($item->route_name)) {
-        $isActive = ! ($item->route_name === 'products.index' && request()->boolean('deals'));
-    } elseif (($item->link_type ?? null) === 'category' && request()->routeIs('categories.show')) {
-        $routeCategory = request()->route('category');
-        $routeSlug = is_object($routeCategory) ? ($routeCategory->slug ?? null) : $routeCategory;
-        $isActive = filled($routeSlug) && $routeSlug === ($item->category ?? null);
-    }
+    $children = $item->childrenRecursive;
+    $url = $item->resolvedUrl();
+    $isActive = $url !== '#' && url()->current() === $url;
+    $panelId = 'nph-panel-'.(int) $index.'-'.str($item->label)->slug();
+    $analytics = str($item->label)->slug('_');
+    $isSportIndex = str($item->label)->lower()->squish()->toString() === 'shop by sport' || str_ends_with($url, '#sports');
 @endphp
-<div @class([
-    'np-menu-item np-category-menu-item',
-    'np-menu-item-right' => $align === 'right',
-    'np-shop-menu-item' => $isShopMega,
-    'is-active' => $isActive,
-])>
-    <a
-        href="{{ $item->resolvedUrl() }}"
-        target="{{ $item->target }}"
-        @if($item->target === '_blank') rel="noopener noreferrer" @endif
-        class="np-category-link np-menu-link {{ $item->css_class }} {{ $isActive ? 'is-active' : '' }}"
-        @if($isActive) aria-current="page" @endif
-        @if($children->isNotEmpty()) aria-haspopup="true" aria-expanded="false" @endif
-        @if($isShopMega) data-shop-mega-trigger @endif
-        data-header-analytics="header_navigation_click"
-        data-header-analytics-label="{{ str($item->label)->slug('_') }}"
-    >
-        <span>{{ $item->label }}</span>
-        @if($children->isNotEmpty())
-            <svg class="np-category-caret" width="17" height="17" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
-                @if($isShopMega)
-                    <path d="m9 18 6-6-6-6" />
-                @else
-                    <path d="m6 9 6 6 6-6" />
-                @endif
-            </svg>
-        @endif
-    </a>
-
-    @if($children->isNotEmpty())
-        <div @class(['np-menu-panel', 'np-shop-panel' => $isShopMega]) role="group" aria-label="{{ $item->label }} submenu">
-            @if($item->resolvedUrl() !== '#')
-                <a
-                    class="np-menu-view-all"
-                    href="{{ $item->resolvedUrl() }}"
-                    target="{{ $item->target }}"
-                    @if($item->target === '_blank') rel="noopener noreferrer" @endif
-                    data-header-analytics="header_navigation_click"
-                    data-header-analytics-label="{{ str($item->label)->slug('_') }}_view_all"
-                >
-                    <span>View all {{ $item->label }}</span>
-                    <span aria-hidden="true">→</span>
-                </a>
-            @endif
-
-            <div @class(['np-mega-grid', 'np-standard-grid' => ! $isShopMega])>
-                @foreach($children as $child)
-                    <div class="np-mega-card">
-                        <a
-                            href="{{ $child->resolvedUrl() }}"
-                            target="{{ $child->target }}"
-                            @if($child->target === '_blank') rel="noopener noreferrer" @endif
-                            class="np-mega-title {{ $isShopMega ? 'np-mega-title-with-icon' : '' }}"
-                            data-header-analytics="header_navigation_click"
-                            data-header-analytics-label="category_{{ str($child->label)->slug('_') }}"
-                        >
-                            @if($isShopMega)
-                                <span class="np-mega-category-icon" aria-hidden="true">
-                                    <x-storefront.category-icon :label="$child->label" :icon-url="$child->icon_url" />
-                                </span>
-                            @endif
-                            <span>{{ $child->label }}</span>
-                        </a>
-
-                        @if($child->childrenRecursive->isNotEmpty())
-                            <div class="np-mega-sublist">
-                                @foreach($child->childrenRecursive as $grandchild)
-                                    <div class="np-mega-subitem">
-                                        <a
-                                            href="{{ $grandchild->resolvedUrl() }}"
-                                            target="{{ $grandchild->target }}"
-                                            @if($grandchild->target === '_blank') rel="noopener noreferrer" @endif
-                                            class="np-mega-subtitle"
-                                            data-header-analytics="header_navigation_click"
-                                            data-header-analytics-label="category_{{ str($grandchild->label)->slug('_') }}"
-                                        >{{ $grandchild->label }}</a>
-
-                                        @if($grandchild->childrenRecursive->isNotEmpty())
-                                            <div class="np-mega-leaf-list">
-                                                @foreach($grandchild->childrenRecursive as $leaf)
-                                                    <a
-                                                        href="{{ $leaf->resolvedUrl() }}"
-                                                        target="{{ $leaf->target }}"
-                                                        @if($leaf->target === '_blank') rel="noopener noreferrer" @endif
-                                                        class="np-mega-leaf"
-                                                        data-header-analytics="header_navigation_click"
-                                                        data-header-analytics-label="category_{{ str($leaf->label)->slug('_') }}"
-                                                    >{{ $leaf->label }}</a>
-                                                @endforeach
-                                            </div>
-                                        @endif
-                                    </div>
-                                @endforeach
+@if($children->isEmpty())
+    @if($url !== '#')
+        <a href="{{ $url }}" target="{{ $item->target }}" @if($item->target === '_blank') rel="noopener noreferrer" @endif
+            @class(['nph-nav__trigger', 'nph-nav__sale' => $item->route_name === 'sale.index', $item->css_class])
+            @if($isActive) aria-current="page" @endif
+            data-header-analytics="header_navigation_click" data-header-analytics-label="{{ $analytics }}">{{ $item->label }}</a>
+    @else
+        <span class="nph-nav__trigger">{{ $item->label }}</span>
+    @endif
+@else
+    <details class="nph-menu" data-nph-menu name="nph-desktop-navigation">
+        <summary class="nph-nav__trigger {{ $item->css_class }}" aria-controls="{{ $panelId }}"
+            data-header-analytics="header_navigation_click" data-header-analytics-label="{{ $analytics }}">
+            <span>{{ $item->label }}</span>
+            <svg class="nph-nav__caret" width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="m6 9 6 6 6-6"/></svg>
+        </summary>
+        <div id="{{ $panelId }}" class="nph-menu__panel" role="region" aria-label="{{ $item->label }} submenu">
+            <div class="nph-menu__inner">
+                <div class="nph-menu__head">
+                    @if($isSportIndex && $url !== '#')
+                        <a class="nph-menu__title" href="{{ $url }}" target="{{ $item->target }}" @if($item->target === '_blank') rel="noopener noreferrer" @endif
+                            data-header-analytics="header_navigation_click" data-header-analytics-label="{{ $analytics }}_view_all"><strong>{{ $item->label }}</strong></a>
+                    @else
+                        <strong>{{ $item->label }}</strong>
+                    @endif
+                    @if($isSportIndex)
+                        <a class="nph-menu__more" href="{{ $browseItem?->resolvedUrl() ?? route('products.index') }}"
+                            @if($browseItem?->target === '_blank') target="_blank" rel="noopener noreferrer" @endif data-header-analytics="header_navigation_click" data-header-analytics-label="all_products">All Products</a>
+                    @elseif($url !== '#')
+                        <a class="nph-menu__more" href="{{ $url }}" target="{{ $item->target }}" @if($item->target === '_blank') rel="noopener noreferrer" @endif
+                            data-header-analytics="header_navigation_click" data-header-analytics-label="{{ $analytics }}_view_all">View All {{ $item->label }}</a>
+                    @endif
+                </div>
+                <div class="nph-menu__grid" style="--nph-columns: {{ min(4, max(1, $children->count())) }}">
+                    @foreach($children as $group)
+                        @php($groupUrl = $group->resolvedUrl())
+                        <section class="nph-menu__group" aria-label="{{ $group->label }}">
+                            <div class="nph-menu__group-top">
+                                @if(filled($group->image_url ?? null) || filled($group->icon_url ?? null))
+                                    <x-storefront.menu.category-media :item="$group" class="nph-menu__media" />
+                                @endif
+                                <strong>
+                                    @if($groupUrl !== '#')
+                                        <a class="nph-menu__group-label" href="{{ $groupUrl }}" target="{{ $group->target }}" @if($group->target === '_blank') rel="noopener noreferrer" @endif
+                                            data-header-analytics="header_navigation_click" data-header-analytics-label="category_{{ str($group->label)->slug('_') }}">{{ $group->label }}</a>
+                                    @else
+                                        {{ $group->label }}
+                                    @endif
+                                </strong>
                             </div>
-                        @endif
-                    </div>
-                @endforeach
+                            @if($group->childrenRecursive->isNotEmpty())
+                                @include('components.storefront.menu.desktop-links', ['children' => $group->childrenRecursive])
+                            @endif
+                            @if($groupUrl !== '#')
+                                <a class="nph-menu__more" href="{{ $groupUrl }}" target="{{ $group->target }}" @if($group->target === '_blank') rel="noopener noreferrer" @endif
+                                    data-header-analytics="header_navigation_click" data-header-analytics-label="view_all_{{ str($group->label)->slug('_') }}">View All {{ $group->label }}</a>
+                            @endif
+                        </section>
+                    @endforeach
+                </div>
+                <div class="nph-menu__foot">
+                    <a href="{{ $browseItem?->resolvedUrl() ?? route('products.index') }}" @if($browseItem?->target === '_blank') target="_blank" rel="noopener noreferrer" @endif
+                        data-header-analytics="header_navigation_click" data-header-analytics-label="browse_all_products">Browse All Products</a>
+                </div>
             </div>
         </div>
-    @endif
-</div>
+    </details>
+@endif

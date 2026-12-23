@@ -1,0 +1,414 @@
+[
+ {
+  "width": 390,
+  "label": "artwork outer",
+  "status": "pass",
+  "visible": true,
+  "style": {
+   "r": [
+    "5px",
+    "5px",
+    "5px",
+    "5px"
+   ],
+   "br": [
+    "1px",
+    "1px",
+    "1px",
+    "1px"
+   ],
+   "bg": "rgb(255, 255, 255)",
+   "overflow": [
+    "hidden",
+    "hidden"
+   ]
+  }
+ },
+ {
+  "width": 390,
+  "label": "artwork header top corners",
+  "status": "pass",
+  "visible": true,
+  "style": {
+   "r": [
+    "5px",
+    "5px",
+    "0px",
+    "0px"
+   ],
+   "br": [
+    "0px",
+    "0px",
+    "0px",
+    "0px"
+   ],
+   "bg": "rgba(207, 93, 56, 0.055)",
+   "overflow": [
+    "visible",
+    "visible"
+   ]
+  }
+ },
+ {
+  "width": 390,
+  "label": "price summary outer",
+  "status": "pass",
+  "visible": true,
+  "style": {
+   "r": [
+    "5px",
+    "5px",
+    "5px",
+    "5px"
+   ],
+   "br": [
+    "1px",
+    "1px",
+    "1px",
+    "1px"
+   ],
+   "bg": "rgb(255, 255, 255)",
+   "overflow": [
+    "visible",
+    "visible"
+   ]
+  }
+ },
+ {
+  "width": 390,
+  "label": "price heading top corners",
+  "status": "pass",
+  "visible": true,
+  "style": {
+   "r": [
+    "5px",
+    "5px",
+    "0px",
+    "0px"
+   ],
+   "br": [
+    "0px",
+    "0px",
+    "0px",
+    "0px"
+   ],
+   "bg": "rgb(5, 30, 68)",
+   "overflow": [
+    "visible",
+    "visible"
+   ]
+  }
+ },
+ {
+  "width": 390,
+  "label": "artwork tab existing",
+  "status": "pass",
+  "visible": true,
+  "style": {
+   "r": [
+    "4px",
+    "4px",
+    "4px",
+    "4px"
+   ],
+   "br": [
+    "1px",
+    "1px",
+    "1px",
+    "1px"
+   ],
+   "bg": "rgb(255, 255, 255)",
+   "overflow": [
+    "visible",
+    "visible"
+   ]
+  }
+ },
+ {
+  "width": 390,
+  "label": "artwork tab upload",
+  "status": "pass",
+  "visible": true,
+  "style": {
+   "r": [
+    "4px",
+    "4px",
+    "4px",
+    "4px"
+   ],
+   "br": [
+    "1px",
+    "1px",
+    "1px",
+    "1px"
+   ],
+   "bg": "rgb(255, 255, 255)",
+   "overflow": [
+    "visible",
+    "visible"
+   ]
+  }
+ },
+ {
+  "width": 390,
+  "label": "artwork tab help",
+  "status": "pass",
+  "visible": true,
+  "style": {
+   "r": [
+    "4px",
+    "4px",
+    "4px",
+    "4px"
+   ],
+   "br": [
+    "1px",
+    "1px",
+    "1px",
+    "1px"
+   ],
+   "bg": "rgb(255, 255, 255)",
+   "overflow": [
+    "visible",
+    "visible"
+   ]
+  }
+ },
+ {
+  "width": 390,
+  "label": "help uploader visible",
+  "status": "pass",
+  "visible": true,
+  "style": {
+   "r": [
+    "4px",
+    "4px",
+    "4px",
+    "4px"
+   ],
+   "br": [
+    "1px",
+    "1px",
+    "1px",
+    "1px"
+   ],
+   "bg": "rgb(251, 253, 255)",
+   "overflow": [
+    "visible",
+    "visible"
+   ]
+  }
+ },
+ {
+  "width": 390,
+  "label": "remaining width/page errors",
+  "status": "pass",
+  "errors": []
+ },
+ {
+  "width": 1440,
+  "label": "artwork outer",
+  "status": "pass",
+  "visible": true,
+  "style": {
+   "r": [
+    "5px",
+    "5px",
+    "5px",
+    "5px"
+   ],
+   "br": [
+    "1px",
+    "1px",
+    "1px",
+    "1px"
+   ],
+   "bg": "rgb(255, 255, 255)",
+   "overflow": [
+    "hidden",
+    "hidden"
+   ]
+  }
+ },
+ {
+  "width": 1440,
+  "label": "artwork header top corners",
+  "status": "pass",
+  "visible": true,
+  "style": {
+   "r": [
+    "5px",
+    "5px",
+    "0px",
+    "0px"
+   ],
+   "br": [
+    "0px",
+    "0px",
+    "0px",
+    "0px"
+   ],
+   "bg": "rgba(207, 93, 56, 0.055)",
+   "overflow": [
+    "visible",
+    "visible"
+   ]
+  }
+ },
+ {
+  "width": 1440,
+  "label": "price summary outer",
+  "status": "pass",
+  "visible": true,
+  "style": {
+   "r": [
+    "5px",
+    "5px",
+    "5px",
+    "5px"
+   ],
+   "br": [
+    "1px",
+    "1px",
+    "1px",
+    "1px"
+   ],
+   "bg": "rgb(255, 255, 255)",
+   "overflow": [
+    "auto",
+    "auto"
+   ]
+  }
+ },
+ {
+  "width": 1440,
+  "label": "price heading top corners",
+  "status": "pass",
+  "visible": true,
+  "style": {
+   "r": [
+    "5px",
+    "5px",
+    "0px",
+    "0px"
+   ],
+   "br": [
+    "0px",
+    "0px",
+    "0px",
+    "0px"
+   ],
+   "bg": "rgb(5, 30, 68)",
+   "overflow": [
+    "visible",
+    "visible"
+   ]
+  }
+ },
+ {
+  "width": 1440,
+  "label": "artwork tab existing",
+  "status": "pass",
+  "visible": true,
+  "style": {
+   "r": [
+    "4px",
+    "4px",
+    "4px",
+    "4px"
+   ],
+   "br": [
+    "1px",
+    "1px",
+    "1px",
+    "1px"
+   ],
+   "bg": "rgb(255, 255, 255)",
+   "overflow": [
+    "visible",
+    "visible"
+   ]
+  }
+ },
+ {
+  "width": 1440,
+  "label": "artwork tab upload",
+  "status": "pass",
+  "visible": true,
+  "style": {
+   "r": [
+    "4px",
+    "4px",
+    "4px",
+    "4px"
+   ],
+   "br": [
+    "1px",
+    "1px",
+    "1px",
+    "1px"
+   ],
+   "bg": "rgb(255, 255, 255)",
+   "overflow": [
+    "visible",
+    "visible"
+   ]
+  }
+ },
+ {
+  "width": 1440,
+  "label": "artwork tab help",
+  "status": "pass",
+  "visible": true,
+  "style": {
+   "r": [
+    "4px",
+    "4px",
+    "4px",
+    "4px"
+   ],
+   "br": [
+    "1px",
+    "1px",
+    "1px",
+    "1px"
+   ],
+   "bg": "rgb(255, 255, 255)",
+   "overflow": [
+    "visible",
+    "visible"
+   ]
+  }
+ },
+ {
+  "width": 1440,
+  "label": "help uploader visible",
+  "status": "pass",
+  "visible": true,
+  "style": {
+   "r": [
+    "4px",
+    "4px",
+    "4px",
+    "4px"
+   ],
+   "br": [
+    "1px",
+    "1px",
+    "1px",
+    "1px"
+   ],
+   "bg": "rgb(251, 253, 255)",
+   "overflow": [
+    "visible",
+    "visible"
+   ]
+  }
+ },
+ {
+  "width": 1440,
+  "label": "remaining width/page errors",
+  "status": "pass",
+  "errors": []
+ }
+]

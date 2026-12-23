@@ -82,7 +82,7 @@
         <div class="overflow-hidden rounded-2xl border border-slate-200 bg-white shadow-sm">
             <div class="admin-table-scroll" tabindex="0" aria-label="Holiday calendars table">
                 <table class="admin-table min-w-[840px] text-xs">
-                    <thead class="bg-slate-50/70 text-left text-[11px] font-extrabold uppercase tracking-wider text-slate-500">
+                    <thead class="bg-slate-50/70 text-left text-[length:var(--np-type-fine)] font-extrabold uppercase tracking-wider text-slate-500">
                         <tr>
                             <th class="px-5 py-3.5">Calendar Name</th>
                             <th class="px-5 py-3.5">Country</th>
@@ -116,12 +116,12 @@
                                 </td>
                                 <td class="px-5 py-4 text-center">
                                     @if($calendar->is_active)
-                                        <span class="inline-flex items-center gap-1.5 rounded-full bg-emerald-50 px-2.5 py-1 text-[11px] font-bold text-emerald-700">
+                                        <span class="inline-flex items-center gap-1.5 rounded-full bg-emerald-50 px-2.5 py-1 text-[length:var(--np-type-fine)] font-bold text-emerald-700">
                                             <span class="h-1.5 w-1.5 rounded-full bg-emerald-600"></span>
                                             <span>Active</span>
                                         </span>
                                     @else
-                                        <span class="inline-flex items-center gap-1.5 rounded-full bg-rose-50 px-2.5 py-1 text-[11px] font-bold text-rose-700">
+                                        <span class="inline-flex items-center gap-1.5 rounded-full bg-rose-50 px-2.5 py-1 text-[length:var(--np-type-fine)] font-bold text-rose-700">
                                             <span class="h-1.5 w-1.5 rounded-full bg-rose-600"></span>
                                             <span>Inactive</span>
                                         </span>
@@ -161,7 +161,7 @@
                                 <td colspan="8" class="px-5 py-12 text-center text-slate-400">
                                     <span class="text-3xl block mb-2">📅</span>
                                     <p class="font-bold text-xs text-slate-600">No holiday calendars found.</p>
-                                    <p class="text-[11px] text-slate-400 mt-1">Try adjusting your filters or click "+ Add Holiday Calendar" above.</p>
+                                    <p class="text-[length:var(--np-type-fine)] text-slate-400 mt-1">Try adjusting your filters or click "+ Add Holiday Calendar" above.</p>
                                 </td>
                             </tr>
                         @endforelse

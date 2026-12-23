@@ -51,7 +51,7 @@
                             @foreach($roles as $role)
                                 <th class="px-4 py-4 text-center align-top">
                                     <span class="block whitespace-nowrap text-brand-ink">{{ $role->name }}</span>
-                                    <span class="mt-1 block text-[10px] font-bold normal-case tracking-normal text-slate-400">{{ number_format((int) ($roleUserCounts[$role->slug] ?? 0)) }} users</span>
+                                    <span class="mt-1 block text-[length:var(--np-type-micro)] font-bold normal-case tracking-normal text-slate-400">{{ number_format((int) ($roleUserCounts[$role->slug] ?? 0)) }} users</span>
                                 </th>
                             @endforeach
                         </tr>
@@ -66,13 +66,13 @@
                                     <td class="sticky left-0 z-10 bg-white px-5 py-4">
                                         <div class="max-w-[380px]">
                                             <div class="flex flex-wrap items-center gap-2">
-                                                <span class="rounded-full bg-slate-100 px-2.5 py-1 text-[10px] font-black uppercase tracking-wide text-slate-500">{{ $permission->action }}</span>
+                                                <span class="rounded-full bg-slate-100 px-2.5 py-1 text-[length:var(--np-type-micro)] font-black uppercase tracking-wide text-slate-500">{{ $permission->action }}</span>
                                                 <strong class="text-brand-ink">{{ $permission->label }}</strong>
                                             </div>
                                             @if($permission->description)
                                                 <p class="mt-1 text-xs leading-5 text-slate-500">{{ $permission->description }}</p>
                                             @endif
-                                            <code class="mt-2 inline-block rounded-lg bg-slate-100 px-2 py-1 text-[10px] font-bold text-slate-500">{{ $permission->key }}</code>
+                                            <code class="mt-2 inline-block rounded-lg bg-slate-100 px-2 py-1 text-[length:var(--np-type-micro)] font-bold text-slate-500">{{ $permission->key }}</code>
                                         </div>
                                     </td>
                                     @foreach($roles as $role)

@@ -12,7 +12,7 @@
     display: block;
     padding: 14px 0 16px;
     margin: 0;
-    font: 400 var(--nps-caption, 13px)/1.5 var(--nps-font);
+    font: 400 var(--nps-caption)/1.5 var(--nps-font);
     color: var(--nps-muted);
 }
 .storefront-clean-ui .np-gq-page--track .np-gq-track-breadcrumb ol {
@@ -52,13 +52,13 @@
 .storefront-clean-ui .np-gq-page--track .np-gq-page-head h1 {
     margin: 0;
     color: var(--nps-navy);
-    font: 700 28px/1.25 var(--nps-font);
+    font: 700 var(--np-type-feature)/1.25 var(--nps-font);
     letter-spacing: normal;
 }
 .storefront-clean-ui .np-gq-page--track .np-gq-page-head p {
     margin: 8px 0 0;
     color: var(--nps-muted);
-    font: 400 16px/1.5 var(--nps-font);
+    font: 400 var(--nps-body)/1.5 var(--nps-font);
 }
 
 /* Match the shared 48px form system; preserve the working lookup and errors. */
@@ -79,7 +79,7 @@
 }
 .storefront-clean-ui .np-gq-page--track form.nps-form.np-gq-search .np-gq-label-line {
     color: var(--nps-navy);
-    font: 600 14px/1.5 var(--nps-font);
+    font: 600 var(--nps-small)/1.5 var(--nps-font);
 }
 .storefront-clean-ui .np-gq-page--track form.nps-form.np-gq-search .np-gq-label-line .nps-required {
     color: var(--nps-error);
@@ -95,13 +95,13 @@
     border-radius: var(--nps-radius, 8px);
     background: var(--nps-surface);
     color: var(--nps-text);
-    font: 400 16px/1.5 var(--nps-font);
+    font: 400 var(--nps-body)/1.5 var(--nps-font);
     box-shadow: none;
 }
 .storefront-clean-ui .np-gq-page--track form.nps-form.np-gq-search .np-gq-field-error {
     margin: 0;
     color: var(--nps-error);
-    font: 400 13px/1.5 var(--nps-font);
+    font: 400 var(--nps-caption)/1.5 var(--nps-font);
 }
 .storefront-clean-ui .np-gq-page--track form.nps-form.np-gq-search input[aria-invalid="true"] {
     border-color: var(--nps-error);
@@ -112,18 +112,18 @@
     display: inline-flex;
     align-items: center;
     justify-content: center;
-    gap: 8px;
+    gap: var(--np-button-gap);
     align-self: start;
     width: 100%;
-    min-height: var(--nps-control, 48px);
+    min-height: var(--np-button-height-lg);
     margin: 29px 0 0;
-    padding: 12px 20px;
+    padding: var(--np-button-padding-y-lg) var(--np-button-padding-x-lg);
     border-radius: var(--nps-radius, 8px);
-    font: 600 16px/1.4 var(--nps-font);
+    font: 600 var(--nps-button-size)/1.4 var(--nps-font);
 }
 .storefront-clean-ui .np-gq-page--track form.nps-form.np-gq-search > .np-gq-track-submit svg {
-    width: 20px;
-    height: 20px;
+    width: calc(var(--np-button-icon-size) * 1.25);
+    height: calc(var(--np-button-icon-size) * 1.25);
 }
 
 @media (max-width: 860px) {
@@ -136,7 +136,7 @@
     }
 }
 @media (max-width: 640px) {
-    .storefront-clean-ui .np-gq-page--track .np-gq-page-head h1 { font-size: 24px; }
+    .storefront-clean-ui .np-gq-page--track .np-gq-page-head h1 { font-size: var(--nps-h3); }
     .storefront-clean-ui .np-gq-page--track form.nps-form.np-gq-search {
         grid-template-columns: minmax(0, 1fr);
         gap: 24px;

@@ -12,4 +12,4 @@
         default => 'bg-slate-50 text-slate-700 border-slate-200',
     };
 @endphp
-<span {{ $attributes->merge(['class' => 'admin-status-pill border px-3 py-1 text-[11px] font-black uppercase tracking-wide '.$tone]) }}>{{ str($value)->headline() }}</span>
+<span {{ $attributes->merge(['class' => 'admin-status-pill border px-3 py-1 text-[length:var(--np-type-fine)] font-black uppercase tracking-wide '.$tone]) }}>{{ str($value)->headline() }}</span>

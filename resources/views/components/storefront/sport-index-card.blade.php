@@ -21,12 +21,12 @@
         </h3>
 
         @if ($description !== '')
-            <p class="np-sport-card-description mt-3 text-[14px] leading-6 text-white/90 sm:text-[15px]">
+            <p class="np-sport-card-description mt-3 text-[length:var(--nps-small)] leading-6 text-white/90 sm:text-[length:var(--nps-menu)]">
                 {{ $description }}
             </p>
         @endif
 
-        <a href="{{ $sport['url'] }}" class="mt-4 inline-flex w-fit items-center text-[12px] font-black uppercase tracking-[.02em] text-white transition group-hover:text-white">
+        <a href="{{ $sport['url'] }}" class="mt-4 inline-flex w-fit items-center text-[length:var(--nps-eyebrow)] font-black uppercase tracking-[.02em] text-white transition group-hover:text-white">
             {{ $sport['link_label'] }} <span class="ml-1.5 text-brand-red" aria-hidden="true">→</span>
         </a>
     </div>

@@ -1,0 +1,21 @@
+@foreach($nodes as $node)
+    @php
+        $key = $path.'-'.$loop->index;
+        $url = $node->resolvedUrl();
+        $branch = $node->childrenRecursive->isNotEmpty();
+        $hasThumbnail = $level === 1 && (filled($node->image_url ?? null) || filled($node->icon_url ?? null) || ($node->link_type ?? null) === 'category');
+    @endphp
+    @if($branch)
+        <button type="button" class="nph-drawer__row" data-drawer-forward="{{ $key }}" aria-controls="np-drawer-{{ $key }}" aria-expanded="false">
+    @elseif($url !== '#')
+        <a class="nph-drawer__row" href="{{ $url }}" target="{{ $node->target }}" @if($node->target === '_blank') rel="noopener noreferrer" @endif
+           @if(request()->fullUrl() === $url) aria-current="page" @endif
+           data-header-analytics="header_navigation_click" data-header-analytics-label="mobile_{{ str($node->label)->slug('_') }}">
+    @else
+        <span class="nph-drawer__row">
+    @endif
+            @if($hasThumbnail)<x-storefront.menu.category-media :item="$node" class="nph-drawer__photo" />@endif
+            <span class="nph-drawer__row-name">{{ $node->label }}</span>
+            @if($branch)<span class="nph-drawer__chevron" aria-hidden="true"></span>@endif
+    @if($branch)</button>@elseif($url !== '#')</a>@else</span>@endif
+@endforeach

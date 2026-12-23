@@ -22,7 +22,7 @@
             @if ((float) ($cart['product_shipping_total'] ?? 0) > 0)
                 <dd class="np-cart-summary-shipping">
                     <span class="block text-sm font-bold text-brand-ink" data-cart-money="product_shipping_total">${{ number_format((float) $cart['product_shipping_total'], 2) }}</span>
-                    <span class="mt-0.5 block text-[10px] font-medium text-slate-500">Selected with products</span>
+                    <span class="mt-0.5 block text-[length:var(--np-type-micro)] font-medium text-slate-500">Selected with products</span>
                 </dd>
             @else
                 <dd class="np-cart-summary-shipping">Calculated at checkout</dd>

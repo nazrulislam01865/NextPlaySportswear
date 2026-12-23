@@ -57,12 +57,12 @@
         <div class="overflow-hidden border-y border-slate-200">
             <table class="w-full table-fixed border-collapse text-left">
                 <thead>
-                    <tr class="border-b border-slate-200 text-[11px] font-black uppercase tracking-[.04em] text-slate-700 sm:text-xs">
+                    <tr class="border-b border-slate-200 text-[length:var(--np-type-fine)] font-black uppercase tracking-[.04em] text-slate-700 sm:text-xs">
                         <th class="w-[34%] px-0 py-2 pr-4 sm:w-[31%]">Detail</th>
                         <th class="px-0 py-2">Information</th>
                     </tr>
                 </thead>
-                <tbody class="text-[13px] leading-5 text-slate-600 sm:text-sm">
+                <tbody class="text-[length:var(--nps-caption)] leading-5 text-slate-600 sm:text-sm">
                     @foreach($detailInformation as $label => $value)
                         <tr class="border-b border-slate-200 last:border-b-0">
                             <th class="break-words px-0 py-2 pr-4 text-left align-top font-medium text-slate-600">{{ $label }}</th>

@@ -149,13 +149,13 @@
     border: 1px solid #d8e0ec;
     border-radius: .75rem;
     background: #fff;
-    box-shadow: 0 1px 2px rgba(15, 23, 42, .04);
+    box-shadow: none;
     transition: border-color .16s ease, box-shadow .16s ease;
 }
 
 .np-sale-number-control:focus-within {
     border-color: #2467b7;
-    box-shadow: 0 0 0 3px rgba(36, 103, 183, .11);
+    box-shadow: none; outline: 3px solid var(--np-button-focus-ring-color, #2766c2); outline-offset: 0;
 }
 
 .np-sale-number-input {
@@ -167,7 +167,7 @@
     padding: 0 .9rem;
     color: #0f172a;
     font: inherit;
-    font-size: .875rem;
+    font-size: var(--nps-small);
     font-weight: 600;
     outline: none;
 }
@@ -195,7 +195,7 @@
     padding: 0 .8rem;
     background: #f8fafc;
     color: #475569;
-    font-size: .875rem;
+    font-size: var(--nps-small);
     font-weight: 900;
     user-select: none;
 }
@@ -220,7 +220,7 @@
 .np-sale-weekday-heading {
     margin: 0 0 .55rem;
     color: #334155;
-    font-size: .8125rem;
+    font-size: var(--nps-caption);
     font-weight: 800;
 }
 
@@ -255,7 +255,7 @@
     height: 1.075rem;
     border-radius: 999px;
     background: #fff;
-    box-shadow: 0 1px 3px rgba(15, 23, 42, .18);
+    box-shadow: none;
     transition: transform .16s ease;
 }
 
@@ -272,13 +272,13 @@
 }
 
 .np-sale-weekday-button {
-    min-height: 2.45rem;
+    min-height: calc(var(--np-button-unit) * 2.45);
     border: 1px solid #d8e0ec;
     border-radius: .45rem;
     background: #f8fafc;
     color: #334155;
-    padding: .45rem .55rem;
-    font-size: .75rem;
+    padding: calc(var(--np-button-unit) * 0.45) calc(var(--np-button-unit) * 0.55);
+    font-size: var(--nps-eyebrow);
     font-weight: 800;
     transition: background-color .16s ease, border-color .16s ease, color .16s ease, box-shadow .16s ease;
 }
@@ -292,7 +292,7 @@
     border-color: var(--np-color-primary, #061f44);
     background: var(--np-color-primary, #061f44);
     color: #fff;
-    box-shadow: 0 1px 2px rgba(6, 31, 68, .14);
+    box-shadow: none;
 }
 
 @media (max-width: 639px) {
@@ -329,7 +329,7 @@
     border: 1px solid #dbe3ef;
     border-radius: 1rem;
     background: #fff;
-    box-shadow: 0 1px 2px rgba(15, 23, 42, .03);
+    box-shadow: none;
 }
 
 .np-sale-banner-device-card__head {
@@ -343,17 +343,17 @@
 .np-sale-banner-device-card__title {
     margin: 0;
     color: var(--np-color-primary, #061f44);
-    font-size: .875rem;
+    font-size: var(--nps-small);
     font-weight: 900;
-    line-height: 1.25rem;
+    line-height: calc(var(--np-type-unit) * 1.25);
 }
 
 .np-sale-banner-device-card__hint {
     margin: .15rem 0 0;
     color: #64748b;
-    font-size: .75rem;
+    font-size: var(--nps-eyebrow);
     font-weight: 600;
-    line-height: 1.15rem;
+    line-height: calc(var(--np-type-unit) * 1.15);
 }
 
 .np-sale-banner-ratio {
@@ -366,7 +366,7 @@
     border-radius: 999px;
     background: #f8fafc;
     color: #51647d;
-    font-size: .7rem;
+    font-size: calc(var(--np-type-fine) * 1.018182);
     font-weight: 800;
     white-space: nowrap;
 }
@@ -403,17 +403,17 @@
 .np-sale-banner-placement__head h4 {
     margin: 0;
     color: var(--np-color-primary, #061f44);
-    font-size: .875rem;
+    font-size: var(--nps-small);
     font-weight: 900;
-    line-height: 1.25rem;
+    line-height: calc(var(--np-type-unit) * 1.25);
 }
 
 .np-sale-banner-placement__head p {
     margin: .15rem 0 0;
     color: #64748b;
-    font-size: .75rem;
+    font-size: var(--nps-eyebrow);
     font-weight: 600;
-    line-height: 1.15rem;
+    line-height: calc(var(--np-type-unit) * 1.15);
 }
 
 .np-sale-banner-placement__count {
@@ -425,7 +425,7 @@
     border-radius: 999px;
     background: #eaf1fa;
     color: var(--np-color-primary, #061f44);
-    font-size: .7rem;
+    font-size: calc(var(--np-type-fine) * 1.018182);
     font-weight: 900;
     white-space: nowrap;
 }
@@ -446,9 +446,9 @@
     border-radius: .75rem;
     background: #fff;
     color: #294462;
-    font-size: .78rem;
+    font-size: calc(var(--nps-eyebrow) * 1.04);
     font-weight: 800;
-    line-height: 1.15rem;
+    line-height: calc(var(--np-type-unit) * 1.15);
     cursor: pointer;
     transition: border-color .16s ease, box-shadow .16s ease, background-color .16s ease;
 }
@@ -470,7 +470,7 @@
     .np-sale-banner-placement .np-banner-check-list label:has(input:checked) {
         border-color: var(--np-color-primary, #061f44);
         background: #f2f7fd;
-        box-shadow: 0 0 0 1px rgba(6, 31, 68, .05);
+        box-shadow: none; outline: 1px solid rgba(6, 31, 68, .05); outline-offset: 0;
     }
 }
 

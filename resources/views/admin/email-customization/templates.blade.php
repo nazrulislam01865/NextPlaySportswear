@@ -125,7 +125,7 @@
         <div class="overflow-hidden rounded-2xl border border-slate-200 bg-white shadow-sm">
             <div class="admin-table-scroll" tabindex="0" aria-label="Email templates table">
                 <table class="admin-table min-w-[820px] text-xs">
-                    <thead class="bg-slate-50/70 text-left text-[11px] font-extrabold uppercase tracking-wider text-slate-500">
+                    <thead class="bg-slate-50/70 text-left text-[length:var(--np-type-fine)] font-extrabold uppercase tracking-wider text-slate-500">
                         <tr>
                             <th class="px-5 py-3.5">Template Name</th>
                             <th class="px-5 py-3.5">Trigger/Event</th>
@@ -175,12 +175,12 @@
                                                     {{ $tmpl->name }}
                                                 </a>
                                                 @if($tmpl->isCore())
-                                                    <span class="inline-flex items-center rounded-md bg-slate-100 px-1.5 py-0.5 text-[10px] font-bold text-slate-500">Core</span>
+                                                    <span class="inline-flex items-center rounded-md bg-slate-100 px-1.5 py-0.5 text-[length:var(--np-type-micro)] font-bold text-slate-500">Core</span>
                                                 @else
-                                                    <span class="inline-flex items-center rounded-md bg-amber-50 px-1.5 py-0.5 text-[10px] font-bold text-amber-700 border border-amber-200/60">Custom</span>
+                                                    <span class="inline-flex items-center rounded-md bg-amber-50 px-1.5 py-0.5 text-[length:var(--np-type-micro)] font-bold text-amber-700 border border-amber-200/60">Custom</span>
                                                 @endif
                                             </div>
-                                            <div class="text-[11px] text-slate-400 font-mono mt-0.5">{{ $tmpl->key }}</div>
+                                            <div class="text-[length:var(--np-type-fine)] text-slate-400 font-mono mt-0.5">{{ $tmpl->key }}</div>
                                         </div>
                                     </div>
                                 </td>
@@ -198,12 +198,12 @@
                                 <!-- Status Pill -->
                                 <td class="px-5 py-4 text-center">
                                     @if(strtolower((string) $tmpl->status) === 'published')
-                                        <span class="inline-flex items-center gap-1.5 rounded-full bg-emerald-50 px-2.5 py-1 text-[11px] font-bold text-emerald-700">
+                                        <span class="inline-flex items-center gap-1.5 rounded-full bg-emerald-50 px-2.5 py-1 text-[length:var(--np-type-fine)] font-bold text-emerald-700">
                                             <span class="h-1.5 w-1.5 rounded-full bg-emerald-600"></span>
                                             <span>Published</span>
                                         </span>
                                     @else
-                                        <span class="inline-flex items-center gap-1.5 rounded-full bg-amber-50 px-2.5 py-1 text-[11px] font-bold text-amber-700">
+                                        <span class="inline-flex items-center gap-1.5 rounded-full bg-amber-50 px-2.5 py-1 text-[length:var(--np-type-fine)] font-bold text-amber-700">
                                             <span class="h-1.5 w-1.5 rounded-full bg-amber-600"></span>
                                             <span>Draft</span>
                                         </span>
@@ -213,7 +213,7 @@
                                 <!-- Last Updated -->
                                 <td class="px-5 py-4 text-slate-500 font-medium whitespace-nowrap">
                                     <div>{{ \App\Support\ViewerTime::render($tmpl->updated_at, 'M d, Y') ?? 'Oct 21, 2024' }}</div>
-                                    <div class="text-[11px] text-slate-400">by {{ $tmpl->publisher?->name ?? 'Admin' }}</div>
+                                    <div class="text-[length:var(--np-type-fine)] text-slate-400">by {{ $tmpl->publisher?->name ?? 'Admin' }}</div>
                                 </td>
 
                                 <!-- Actions (Matching def.png: Edit, Preview, Duplicate) -->
@@ -297,7 +297,7 @@
                                 <td colspan="6" class="px-5 py-12 text-center text-slate-400">
                                     <span class="text-3xl block mb-2">✉</span>
                                     <p class="font-bold text-xs text-slate-600">No email templates found.</p>
-                                    <p class="text-[11px] text-slate-400 mt-1 mb-4">Try adjusting your filters above or create a new template.</p>
+                                    <p class="text-[length:var(--np-type-fine)] text-slate-400 mt-1 mb-4">Try adjusting your filters above or create a new template.</p>
                                     <button
                                         type="button"
                                         @click="showCreateModal = true"
@@ -357,7 +357,7 @@
                                 <span class="grid h-8 w-8 place-items-center rounded-xl bg-orange-100 text-[#CF5D38] text-sm font-black">✉</span>
                                 <div>
                                     <h3 class="text-sm font-black text-slate-800" id="modal-title">Create Email Template</h3>
-                                    <p class="text-[11px] text-slate-500">Quickly create a new transactional email template</p>
+                                    <p class="text-[length:var(--np-type-fine)] text-slate-500">Quickly create a new transactional email template</p>
                                 </div>
                             </div>
                             <button
@@ -412,7 +412,7 @@
                             </select>
                         </div>
 
-                        <div class="rounded-xl bg-amber-50/70 p-3 text-[11px] text-amber-900 border border-amber-200/60 leading-relaxed">
+                        <div class="rounded-xl bg-amber-50/70 p-3 text-[length:var(--np-type-fine)] text-amber-900 border border-amber-200/60 leading-relaxed">
                             💡 The template will be created in <strong>Draft mode (v1.0-draft)</strong> and you will be redirected to the interactive editor to customize the blocks, variables, and styling.
                         </div>
 

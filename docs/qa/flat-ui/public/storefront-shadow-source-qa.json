@@ -1,0 +1,260 @@
+{
+  "scope": "First-party main storefront, nav, homepage, public surfaces and pagination. Zero-blur flat state rings and purpose-specific borders are not elevation.",
+  "baselineDecorativeDeclarations": 185,
+  "updatedDecorativeDeclarations": 0,
+  "files": [
+    {
+      "file": "resources/css/storefront.css",
+      "baseline": {
+        "authored": 269,
+        "depth": 134
+      },
+      "updated": {
+        "authored": 267,
+        "depth": 0
+      }
+    },
+    {
+      "file": "resources/css/storefront-theme.css",
+      "baseline": {
+        "authored": 5,
+        "depth": 5
+      },
+      "updated": {
+        "authored": 5,
+        "depth": 0
+      }
+    },
+    {
+      "file": "resources/css/pagination.css",
+      "baseline": {
+        "authored": 6,
+        "depth": 4
+      },
+      "updated": {
+        "authored": 6,
+        "depth": 0
+      }
+    },
+    {
+      "file": "resources/css/nav-desktop.css",
+      "baseline": {
+        "authored": 1,
+        "depth": 1
+      },
+      "updated": {
+        "authored": 1,
+        "depth": 0
+      }
+    },
+    {
+      "file": "resources/css/nav-header.css",
+      "baseline": {
+        "authored": 7,
+        "depth": 1
+      },
+      "updated": {
+        "authored": 7,
+        "depth": 0
+      }
+    },
+    {
+      "file": "resources/css/nav-mobile.css",
+      "baseline": {
+        "authored": 1,
+        "depth": 1
+      },
+      "updated": {
+        "authored": 1,
+        "depth": 0
+      }
+    },
+    {
+      "file": "resources/css/nav-sticky.css",
+      "baseline": {
+        "authored": 0,
+        "depth": 0
+      },
+      "updated": {
+        "authored": 0,
+        "depth": 0
+      }
+    },
+    {
+      "file": "resources/css/nav-topbar.css",
+      "baseline": {
+        "authored": 2,
+        "depth": 1
+      },
+      "updated": {
+        "authored": 2,
+        "depth": 0
+      }
+    },
+    {
+      "file": "public/css/nextplay-catalog-focused-fixes-20261113.css",
+      "baseline": {
+        "authored": 4,
+        "depth": 0
+      },
+      "updated": {
+        "authored": 4,
+        "depth": 0
+      }
+    },
+    {
+      "file": "public/css/nextplay-content-design-system.css",
+      "baseline": {
+        "authored": 0,
+        "depth": 0
+      },
+      "updated": {
+        "authored": 0,
+        "depth": 0
+      }
+    },
+    {
+      "file": "public/css/nextplay-content-pages.css",
+      "baseline": {
+        "authored": 9,
+        "depth": 5
+      },
+      "updated": {
+        "authored": 9,
+        "depth": 0
+      }
+    },
+    {
+      "file": "public/css/nextplay-content-sidebar-shared.css",
+      "baseline": {
+        "authored": 1,
+        "depth": 0
+      },
+      "updated": {
+        "authored": 1,
+        "depth": 0
+      }
+    },
+    {
+      "file": "public/css/nextplay-design-gallery.css",
+      "baseline": {
+        "authored": 8,
+        "depth": 1
+      },
+      "updated": {
+        "authored": 7,
+        "depth": 0
+      }
+    },
+    {
+      "file": "public/css/nextplay-guide-unified.css",
+      "baseline": {
+        "authored": 4,
+        "depth": 0
+      },
+      "updated": {
+        "authored": 4,
+        "depth": 0
+      }
+    },
+    {
+      "file": "public/css/nextplay-managed-content-pages.css",
+      "baseline": {
+        "authored": 5,
+        "depth": 4
+      },
+      "updated": {
+        "authored": 4,
+        "depth": 0
+      }
+    },
+    {
+      "file": "public/css/nextplay-privacy-prototype.css",
+      "baseline": {
+        "authored": 0,
+        "depth": 0
+      },
+      "updated": {
+        "authored": 0,
+        "depth": 0
+      }
+    },
+    {
+      "file": "public/css/nextplay-shipping-delivery-new.css",
+      "baseline": {
+        "authored": 1,
+        "depth": 1
+      },
+      "updated": {
+        "authored": 1,
+        "depth": 0
+      }
+    },
+    {
+      "file": "public/css/nextplay-size-guide.css",
+      "baseline": {
+        "authored": 1,
+        "depth": 0
+      },
+      "updated": {
+        "authored": 1,
+        "depth": 0
+      }
+    },
+    {
+      "file": "resources/views/components/storefront/home/newsletter-signup.blade.php",
+      "baseline": {
+        "authored": 3,
+        "depth": 3
+      },
+      "updated": {
+        "authored": 3,
+        "depth": 0
+      }
+    },
+    {
+      "file": "resources/views/components/storefront/home/testimonials.blade.php",
+      "baseline": {
+        "authored": 22,
+        "depth": 17
+      },
+      "updated": {
+        "authored": 22,
+        "depth": 0
+      }
+    },
+    {
+      "file": "resources/views/components/storefront/sale-banner.blade.php",
+      "baseline": {
+        "authored": 3,
+        "depth": 1
+      },
+      "updated": {
+        "authored": 3,
+        "depth": 0
+      }
+    },
+    {
+      "file": "resources/views/errors/error.blade.php",
+      "baseline": {
+        "authored": 1,
+        "depth": 1
+      },
+      "updated": {
+        "authored": 1,
+        "depth": 0
+      }
+    },
+    {
+      "file": "resources/views/storefront/content/testimonials.blade.php",
+      "baseline": {
+        "authored": 8,
+        "depth": 5
+      },
+      "updated": {
+        "authored": 8,
+        "depth": 0
+      }
+    }
+  ]
+}

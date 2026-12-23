@@ -1,0 +1,30 @@
+{
+  "checks": [
+    {
+      "case": "Same product dropzone style on narrow phone with correct independent help file cap",
+      "result": true
+    },
+    {
+      "case": "16 files in one selection rejected; no staged file left",
+      "result": true
+    },
+    {
+      "case": "Selecting 14 then 1 works; adding one more retains the original 15",
+      "result": true
+    },
+    {
+      "case": "Actual cart save preserved 15 separate private reference files, their exact bytes, brief and displayed total",
+      "result": {
+        "count": 15,
+        "total": 60.5,
+        "quantity": 3
+      }
+    },
+    {
+      "case": "Existing cart line with 15 refs: no 16th allowed; remove-and-replace preserves 15 and same line",
+      "result": true
+    }
+  ],
+  "js_errors": [],
+  "status": "pass"
+}

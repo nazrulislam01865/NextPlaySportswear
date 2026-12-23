@@ -8,49 +8,47 @@
     'ancestors' => [],
 ])
 
-{{-- Shared presentation for every authenticated My Account screen. --}}
-<section class="np-account-typography np-account-prototype-hero" aria-labelledby="account-page-title">
-    <div class="np-account-prototype-container">
-        <h1 id="account-page-title">{{ $title }}</h1>
-        @if($subtitle)<p>{{ $subtitle }}</p>@endif
-    </div>
-</section>
-
-<section data-account-controls class="np-account-typography np-account-prototype-page {{ $contentOnly ? 'np-account-prototype-page--artwork' : '' }}">
-    <div class="np-account-prototype-container">
-        <nav class="np-account-trail" aria-label="Breadcrumb">
-            <a href="{{ route('home') }}">Home</a>
-            <span aria-hidden="true">/</span>
-            @unless(request()->routeIs('account.dashboard'))
-                <a href="{{ route('account.dashboard') }}">My Account</a>
-                <span aria-hidden="true">/</span>
-            @endunless
-            @foreach($ancestors as $label => $href)
-                <a href="{{ $href }}">{{ $label }}</a>
-                <span aria-hidden="true">/</span>
-            @endforeach
-            <span aria-current="page">{{ $title }}</span>
-        </nav>
+<section data-account-controls class="acct-frame acct-wrap" aria-labelledby="account-page-title">
+    <x-storefront.account.sidebar :account="$account" :navigation="$navigation" />
+    <div class="acct-content" id="account-content">
+        @if(count($ancestors))
+            <nav class="acct-trail" aria-label="Breadcrumb">
+                @foreach($ancestors as $label => $href)
+                    <a href="{{ $href }}">{{ $label }}</a><span aria-hidden="true">/</span>
+                @endforeach
+                <span aria-current="page">{{ $title }}</span>
+            </nav>
+        @else
+            <nav class="sr-only" aria-label="Breadcrumb">
+                <span>My Account</span><span aria-current="page">{{ $title }}</span>
+            </nav>
+        @endif
+        <header class="acct-page-head">
+            <div class="acct-page-intro">
+                <h1 id="account-page-title">{{ $title }}</h1>
+                @if(filled($subtitle))<p>{{ $subtitle }}</p>@endif
+                @isset($badges)<div class="acct-page-badges">{{ $badges }}</div>@endisset
+            </div>
+            @isset($actions)<div class="acct-page-actions">{{ $actions }}</div>@endisset
+        </header>
         @if (session('status'))
-            <div class="np-account-prototype-alert" role="status">{{ session('status') }}</div>
+            <div class="acct-alert" role="status">{{ session('status') }}</div>
         @endif
         @if (session('password_status'))
-            <div class="np-account-prototype-alert" role="status">{{ session('password_status') }}</div>
+            <div class="acct-alert" role="status">{{ session('password_status') }}</div>
         @endif
         @if ($errors->any())
-            <div class="np-account-prototype-alert np-account-prototype-alert--error" role="alert">
+            <div class="acct-alert acct-alert--error" role="alert">
                 <strong>Please review the information below.</strong>
                 <ul>@foreach ($errors->all() as $error)<li>{{ $error }}</li>@endforeach</ul>
             </div>
         @endif
 
-        @if ($fullWidth)
-            <div class="np-account-square-cards">{{ $slot }}</div>
+        @if(request()->routeIs('account.artwork.*', 'account.returns.*', 'account.refunds.*', 'account.credit-notes.*', 'account.downloads.*', 'account.bulk-quotes.show', 'account.bulk-quotes.changes', 'account.orders.pay', 'account.orders.reorder', 'account.orders.cancel', 'account.orders.change', 'account.orders.shipments', 'account.orders.shipments.*', 'account.orders.invoice', 'account.orders.returns.*', 'account.orders.exchanges.*'))
+            {{-- Existing forms and auxiliary screens retain their established field/control sizing. --}}
+            <div class="np-account-typography"><div class="np-account-prototype-content np-account-square-cards">{{ $slot }}</div></div>
         @else
-            <div class="np-account-prototype-layout">
-                <x-storefront.account.sidebar :account="$account" :navigation="$navigation" />
-                <div class="np-account-prototype-content np-account-square-cards" id="account-content">{{ $slot }}</div>
-            </div>
+            {{ $slot }}
         @endif
     </div>
 </section>

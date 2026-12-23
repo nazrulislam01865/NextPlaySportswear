@@ -1,7 +1,7 @@
 <x-layouts.storefront :seo="$seo">
     <section class="bg-slate-50 py-10 lg:py-14">
         <div class="site-container">
-            <div class="mb-6 flex flex-col justify-between gap-3 rounded-[24px] border border-slate-200 bg-white p-5 shadow-card sm:flex-row sm:items-center print:hidden">
+            <div class="mb-6 flex flex-col justify-between gap-3 rounded-[24px] border border-slate-200 bg-white p-5 sm:flex-row sm:items-center print:hidden">
                 <div>
                     <p class="text-xs font-black uppercase tracking-[.18em] text-brand-red">Secure invoice</p>
                     <h1 class="mt-1 text-3xl font-black text-brand-ink">Invoice Preview</h1>
@@ -13,7 +13,7 @@
                 </div>
             </div>
 
-            <article class="mx-auto max-w-5xl rounded-[28px] border border-slate-200 bg-white p-6 shadow-card print:border-0 print:shadow-none lg:p-9">
+            <article class="mx-auto max-w-5xl rounded-[28px] border border-slate-200 bg-white p-6 print:border-0 print:shadow-none lg:p-9">
                 <div class="flex flex-col justify-between gap-6 border-b border-slate-200 pb-6 sm:flex-row">
                     <div>
                         <a href="{{ route('home') }}" class="flex items-center gap-3 font-display text-2xl font-bold uppercase text-brand-ink" aria-label="{{ config('storefront.name') }} home">

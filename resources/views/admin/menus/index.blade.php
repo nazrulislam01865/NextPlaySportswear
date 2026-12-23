@@ -22,7 +22,7 @@
                         <div class="flex flex-wrap items-center gap-2">
                             <h2 class="truncate text-lg font-black text-brand-ink">{{ $menu->name }}</h2>
                             @if($isHeader)
-                                <span class="rounded-full bg-blue-50 px-2 py-1 text-[11px] font-bold text-blue-700">Header</span>
+                                <span class="rounded-full bg-blue-50 px-2 py-1 text-[length:var(--np-type-fine)] font-bold text-blue-700">Header</span>
                             @endif
                         </div>
                         <p class="mt-1 text-xs text-slate-500">{{ $locationLabel }}</p>

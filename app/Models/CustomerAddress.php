@@ -13,6 +13,8 @@ use Illuminate\Database\Eloquent\Relations\BelongsTo;
     'first_name',
     'last_name',
     'company_name',
+    'nickname',
+    'premises_type',
     'address_line_1',
     'address_line_2',
     'city',

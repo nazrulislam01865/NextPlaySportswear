@@ -1,0 +1,67 @@
+/*
+ * Geometry only. The named layer intentionally wins over unlayered legacy
+ * !important rules (including separately loaded, route-specific styles).
+ * Do not clip content: dropdowns, sticky summaries and keyboard focus may
+ * extend past a card. Full-width bands and controls do not inherit this rule.
+ */
+@layer nextplay-surface-geometry {
+    /* A class token ENDING in "-card"/"-panel" (not "-card-title" etc.)
+       denotes a component surface, including cards produced dynamically. */
+    .storefront-clean-ui :where(
+        .np-surface, .np-proto-step-card, .np-product-information-card, .np-product-card--canonical,
+        .np-account-prototype-sidebar, .np-filter-shell--clean, .np-content-sidebar, .np-content-sidebar-card,
+        [class$="-card"], [class*="-card "], [class$="__card"], [class*="__card "],
+        [class$="-panel"], [class*="-panel "], [class$="__panel"], [class*="__panel "],
+        #review-add-to-cart, .np-review-price, .np-cart-summary, .np-checkout__summary,
+        .np-referral-cart-summary, .np-referral-checkout-summary, .np-referral-confirmation-summary,
+        .np-artwork-order-summary, .np-track-result-summary, .np-cart-item, .np-referral-cart-item,
+        .np-checkout__shipment-shipping, .np-order-confirmation__payment, .npq-summary,
+        .np-account-dashboard-metrics, .np-account-dashboard-stat, .np-account-dashboard-status,
+        .np-account-team-help, .np-orders-filter-bar, .np-orders-empty-state, .np-rewards-referral-banner,
+        .np-content-policy-nav, .np-content-policy-article, .np-artwork-sidebar, .np-order-sidebar,
+        .np-returns-sidebar, .np-shipping-sidebar, .np-size-sidebar, .np-filter-shell,
+        .np-payment-section, .np-order-section, .np-returns-section, .np-artwork-section,
+        .np-privacy-document__section, .np-size-section, .np-shipping-section,
+        .np-category-content-block, .np-account-setup-list li, .np-rewards-help-row,
+        .acct-orders-metric, .acct-order-empty, .acct-orders-attention, .acct-modal,
+        .acct-rewards__balance, .acct-rewards__summary, .acct-alert, .np-od-block,
+        .np-settings__notice, .np-auth-proto__notice, .np-checkout__notice, .np-privacy-notice,
+        .np-track-info-box, .np-rating-box, .np-rq-message, .np-cart-empty,
+        .acct-side, .np-featured-story, .np-review-platforms, .faq-item,
+        .home-product-slider-empty, .np-testimonials-stats, .np-od-proof, .hero-carousel__slide,
+        .bulk-quote-section,
+        .np-artwork-support, .np-review-platform, .np-featured-review,
+        .npq-choice-box, .np-od-item, .np-review-card,
+        .np-product-information-card :is(article, details)
+    ):where(:not(.rounded-full, .nph-menu__panel)) {
+        border-radius: var(--np-card-radius) !important;
+    }
+    /* Utility-only cards: target card containers, not badges, form controls,
+       page shells or border-bottom-only list rows. */
+    .storefront-clean-ui main :where(
+        :is(section, article, aside, fieldset, details).border,
+        :is(div, a).border[class*="rounded-"][class*="bg-"],
+        [data-np-surface]
+    ):not(.rounded-full, [role="button"], [role="combobox"], .btn, [class*="swatch"], [class*="avatar"]) {
+        border-radius: var(--np-card-radius) !important;
+    }
+    .storefront-clean-ui :is(
+        .np-proto-data-table-wrap, .np-table-wrap, .np-size-table-scroll, .np-info-callout,
+        .np-filename-box, .np-search-preview-box, .np-formula-callout, .np-proto-empty-state,
+        .np-inner-surface, .np-proto-artwork-tabs > button, .np-proto-choice-card, .np-proto-option-card,
+        .np-proto-upload-dropzone, .np-artwork-dropzone, .np-design-help__drop, .npq-dropzone,
+        .np-design-help__files li, .np-design-help__next, .np-design-help__saved p,
+        .np-review-option, .np-settings__address, .np-checkout__review-product,
+        .np-checkout__readiness-row, .np-checkout__summary-information,
+        .np-cart-item-media, .np-artwork-preview--compact,
+        .np-track-timeline-step, .np-shipping-delivery-timeline-step
+    ) {
+        border-radius: var(--np-inner-card-radius) !important;
+    }
+    /* An opaque first/last child must follow its parent's edge, without
+       overflow:hidden on the parent or changes to the rest of that child. */
+    .storefront-clean-ui :where(.np-review-price__head, .np-proto-step-header, .acct-modal-head) {
+        border-start-start-radius: var(--np-card-radius) !important;
+        border-start-end-radius: var(--np-card-radius) !important;
+    }
+}

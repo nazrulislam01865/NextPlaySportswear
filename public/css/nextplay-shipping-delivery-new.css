@@ -16,7 +16,7 @@
 
     /* Breadcrumb */
     .np-shipping-breadcrumb {
-        font-size: 0.8125rem;
+        font-size: var(--nps-caption);
         line-height: 1.5;
         color: var(--np-color-muted, #52637a);
         margin-bottom: 1.25rem;
@@ -75,7 +75,7 @@
     }
 
     .np-shipping-subtitle {
-        font-size: 0.9375rem;
+        font-size: var(--nps-menu);
         line-height: 1.5;
         color: var(--np-color-muted, #52637a);
         margin: 0;
@@ -87,7 +87,7 @@
         background-color: #ffffff;
         border-radius: 0;
         border: 1px solid #e2e8f0;
-        box-shadow: 0 1px 3px 0 rgba(0, 0, 0, 0.04), 0 1px 2px -1px rgba(0, 0, 0, 0.04);
+        box-shadow: var(--np-surface-elevation, none);
         padding: 2.75rem 2.5rem;
         display: grid;
         grid-template-columns: 200px 1fr;
@@ -103,7 +103,7 @@
 
     .np-sidebar-title {
         font-family: var(--np-font-ui, "Expose", "Segoe UI", sans-serif);
-        font-size: 0.9375rem;
+        font-size: var(--nps-menu);
         font-weight: 700;
         color: var(--np-color-heading, #051e44);
         margin: 0 0 1.25rem 0;
@@ -117,7 +117,7 @@
     }
 
     .np-sidebar-link {
-        font-size: 0.8125rem;
+        font-size: var(--nps-caption);
         line-height: 1.35;
         color: var(--np-color-muted, #52637a);
         text-decoration: none;
@@ -164,7 +164,7 @@
     /* Section Number (Fixed Column) */
     .np-section-num {
         font-family: var(--np-font-ui, "Expose", "Segoe UI", sans-serif);
-        font-size: 1.25rem;
+        font-size: var(--nps-h4);
         font-weight: 700;
         color: var(--np-color-secondary, #CF5D38);
         width: 2.25rem;
@@ -182,7 +182,7 @@
 
     .np-section-heading {
         font-family: var(--np-font-ui, "Expose", "Segoe UI", sans-serif);
-        font-size: 1.25rem;
+        font-size: var(--nps-h4);
         font-weight: 700;
         color: var(--np-color-heading, #051e44);
         margin: 0 0 0.5rem 0;
@@ -192,7 +192,7 @@
     }
 
     .np-section-p {
-        font-size: 0.875rem;
+        font-size: var(--nps-small);
         line-height: 1.55;
         color: #334155;
         margin: 0 0 0.75rem 0;
@@ -208,7 +208,7 @@
         border-radius: 0;
         padding: 0.875rem 1.25rem;
         margin: 0.875rem 0;
-        font-size: 0.875rem;
+        font-size: var(--nps-small);
         font-weight: 700;
         color: var(--np-color-heading, #051e44);
         line-height: 1.45;
@@ -226,7 +226,7 @@
         width: 100%;
         border-collapse: collapse;
         text-align: left;
-        font-size: 0.8125rem;
+        font-size: var(--nps-caption);
     }
 
     .np-shipping-table th {
@@ -236,7 +236,7 @@
         font-weight: 700;
         padding: 0.75rem 1rem;
         border-bottom: 1px solid #e2e8f0;
-        font-size: 0.8125rem;
+        font-size: var(--nps-caption);
     }
 
     .np-shipping-table td {
@@ -267,7 +267,7 @@
     }
 
     .np-table-note {
-        font-size: 0.8125rem;
+        font-size: var(--nps-caption);
         line-height: 1.5;
         color: var(--np-color-muted, #52637a);
         margin: 0.5rem 0 0 0;
@@ -282,7 +282,7 @@
         display: flex;
         align-items: center;
         gap: 0.75rem;
-        font-size: 0.8125rem;
+        font-size: var(--nps-caption);
         color: var(--np-color-muted, #52637a);
         margin-top: 1rem;
     }
@@ -306,7 +306,7 @@
         display: flex;
         align-items: center;
         gap: 0.625rem;
-        font-size: 0.875rem;
+        font-size: var(--nps-small);
         line-height: 1.45;
         color: #334155;
     }
@@ -317,7 +317,7 @@
         border-radius: 50%;
         background-color: var(--np-color-secondary, #CF5D38);
         color: #ffffff;
-        font-size: 0.6875rem;
+        font-size: var(--np-type-fine);
         font-weight: 700;
         display: inline-flex;
         align-items: center;
@@ -337,13 +337,13 @@
     .np-track-btn {
         display: inline-flex;
         align-items: center;
-        gap: 0.5rem;
+        gap: var(--np-button-gap);
         background-color: var(--np-color-secondary, #CF5D38);
         color: #ffffff;
         font-family: var(--np-font-ui, "Expose", "Segoe UI", sans-serif);
-        font-size: 0.875rem;
+        font-size: var(--nps-small);
         font-weight: 700;
-        padding: 0.65rem 1.25rem;
+        padding: calc(var(--np-button-unit) * 0.65) var(--np-button-padding-x-lg);
         border-radius: 0;
         text-decoration: none;
         transition: all 0.15s ease;
@@ -355,7 +355,7 @@
     }
 
     .np-btn-chevron {
-        font-size: 1.125rem;
+        font-size: var(--nps-lead);
         line-height: 1;
         font-weight: 700;
         transition: transform 0.15s ease;
@@ -368,7 +368,7 @@
     /* Section 08: Help Row */
     .np-help-row {
         margin-top: 1.25rem;
-        font-size: 0.875rem;
+        font-size: var(--nps-small);
         color: #64748b;
         display: flex;
         align-items: center;
@@ -433,7 +433,7 @@
         }
 
         .np-shipping-title {
-        font-size: 1.875rem;
+        font-size: var(--np-customer-ui-title-mobile-size);
         }
 
         .np-shipping-section {
@@ -442,12 +442,12 @@
 
         .np-section-num {
         width: 1.75rem;
-        font-size: 1.125rem;
+        font-size: var(--nps-lead);
         line-height: 1.35;
         }
 
         .np-section-heading {
-        font-size: 1.125rem;
+        font-size: var(--nps-lead);
         line-height: 1.35;
         }
 
@@ -468,7 +468,7 @@
 .np-shipping-page .np-track-btn {
     font-family: var(--np-font-ui, "Expose", "Segoe UI", sans-serif);
     min-height: var(--nps-control, 48px); font-size: var(--nps-body, 1rem);
-    font-weight: 600; padding: 12px 20px;
+    font-weight: 600; padding: var(--np-button-padding-y-lg) var(--np-button-padding-x-lg);
     background: var(--np-color-action-secondary, #CF5D38); border-radius: var(--nps-radius, 8px);
     color: #fff; border: 1px solid transparent; text-decoration: none;
 }

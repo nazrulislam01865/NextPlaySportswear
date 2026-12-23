@@ -1,5 +1,8 @@
-@props(['product', 'materialGroup' => null, 'sizeRangeLabel' => 'Configured sizes', 'isEditing' => false, 'rosterStep' => null, 'artworkStep' => 4, 'productionStep' => 5, 'ui' => []])
+@props(['product', 'materialGroup' => null, 'sizeRangeLabel' => 'Configured sizes', 'isEditing' => false, 'rosterStep' => null, 'artworkStep' => 4, 'productionStep' => 5, 'reviewStep' => null, 'ui' => []])
 
+@if($reviewStep)
+    <template x-if="!showReviewPriceSummary()">
+@endif
 <aside class="np-custom-order-card" :inert="sizeChartOpen" :class="mobileOrderSummaryOpen ? 'is-mobile-open' : ''" aria-label="Your Custom Order">
     <div class="np-custom-order-mobile-bar">
         <div class="np-custom-order-mobile-capsule">
@@ -143,3 +146,7 @@
     <x-storefront.product.customizer.order-actions :product="$product" :is-editing="$isEditing" />
     </div>
 </aside>
+
+@if($reviewStep)
+    </template>
+@endif

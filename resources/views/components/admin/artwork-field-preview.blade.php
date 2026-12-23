@@ -1,5 +1,5 @@
 @once('personalization-preview-styles')
-<link rel="stylesheet" href="{{ asset('assets/personalization-color-options-20261027.css') }}?v=3">
+<link rel="stylesheet" href="{{ asset('assets/personalization-color-options-20261027.css') }}?v={{ filemtime(public_path('assets/personalization-color-options-20261027.css')) }}">
 @endonce
 @php
     // Resolve the existing global storefront design controls once, not per upload field.

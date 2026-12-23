@@ -38,18 +38,22 @@ class NextPlayProductsAccountTypographyTest extends TestCase
         $accountSection = file_get_contents(resource_path('views/storefront/account/section.blade.php'));
         $theme = file_get_contents(resource_path('css/storefront-theme.css'));
 
-        $this->assertSame(2, substr_count($frame, 'np-account-typography'));
+        $accountCss = file_get_contents(resource_path('css/account-prototype-frame.css'));
+        $this->assertStringContainsString('class="acct-frame acct-wrap"', $frame);
+        $this->assertStringContainsString('class="acct-page-head"', $frame);
+        $this->assertStringContainsString("acct-area", file_get_contents(resource_path('views/components/layouts/storefront.blade.php')));
+        foreach (['--acct-ink: var(--nps-navy)', '--acct-accent: var(--nps-orange)', '--acct-small: var(--nps-caption)', '--acct-body: var(--nps-small)', 'font-family: var(--nps-font)'] as $sharedRole) {
+            $this->assertStringContainsString($sharedRole, $accountCss);
+        }
+        foreach (['.acct-area .acct-page-head h1', '.acct-area .acct-menu-link', '.acct-area .acct-button', '.acct-area .acct-panel', '.acct-area .acct-tabs'] as $selector) {
+            $this->assertStringContainsString($selector, $accountCss);
+        }
         $this->assertStringContainsString('np-account-unavailable', $accountSection);
         foreach (['--nps-font:', '--nps-h1:', '--nps-h2:', '--nps-h3:', '--nps-body:',
             '--nps-small:', '--nps-button-size:', '--nps-control:'] as $token) {
             $this->assertStringContainsString($token, $theme);
         }
-        foreach (['np-account-prototype-hero h1', 'np-account-prototype-nav__link',
-            'np-account-prototype-content h2', 'np-account-prototype-content h3',
-            'np-account-welcome-card__description', 'np-account-unavailable .btn',
-            'np-account-prototype-content label:not(.sr-only)'] as $selector) {
-            $this->assertStringContainsString($selector, $css);
-        }
+        $this->assertStringContainsString('np-account-unavailable .btn', $css);
         $this->assertStringContainsString('not([type="checkbox"])', $css);
         $this->assertStringContainsString('not([type="radio"])', $css);
         $this->assertMatchesRegularExpression('/\?v=20[0-9a-z]+/',

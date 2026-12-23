@@ -5,6 +5,7 @@ namespace App\Http\Controllers\Storefront\Auth;
 use App\Http\Controllers\Controller;
 use App\Http\Requests\Storefront\Auth\LoginRequest;
 use App\Models\User;
+use App\Services\Auth\GoogleAuthenticationFlow;
 use App\Support\StorefrontRedirect;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
@@ -21,6 +22,7 @@ class AuthenticatedSessionController extends Controller
 
         return view('storefront.auth.login', [
             'redirectUrl' => $redirectUrl,
+            'googleAuthEnabled' => GoogleAuthenticationFlow::enabled(),
             'checkoutIntended' => str_contains((string) $redirectUrl, '/checkout'),
             'seo' => [
                 'title' => 'Customer Login | NextPlay Sportswear',

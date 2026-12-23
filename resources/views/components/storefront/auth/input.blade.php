@@ -25,7 +25,7 @@
         @if ($autocomplete) autocomplete="{{ $autocomplete }}" @endif
         @if ($required) required @endif
         {{ $attributes->merge([
-            'class' => 'h-12 w-full rounded-2xl border border-slate-300 bg-white px-4 text-sm font-semibold text-slate-800 shadow-sm outline-none transition placeholder:text-slate-400 focus:border-brand-blue focus:ring-4 focus:ring-brand-blue/10',
+            'class' => 'h-12 w-full rounded-2xl border border-slate-300 bg-white px-4 text-sm font-semibold text-slate-800  outline-none transition placeholder:text-slate-400 focus:border-brand-blue focus:ring-4 focus:ring-brand-blue/10',
         ]) }}
     >
 

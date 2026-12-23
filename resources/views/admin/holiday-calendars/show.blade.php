@@ -60,7 +60,7 @@
             </div>
             <div class="admin-table-scroll" tabindex="0" aria-label="Holiday dates table">
                 <table class="admin-table min-w-[640px] text-xs">
-                    <thead class="bg-slate-50/70 text-left text-[11px] font-extrabold uppercase tracking-wider text-slate-500">
+                    <thead class="bg-slate-50/70 text-left text-[length:var(--np-type-fine)] font-extrabold uppercase tracking-wider text-slate-500">
                         <tr>
                             <th class="px-6 py-3.5">Date</th>
                             <th class="px-6 py-3.5">Holiday Name</th>

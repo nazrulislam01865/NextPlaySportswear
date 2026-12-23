@@ -54,36 +54,29 @@ class BulkQuoteCenterController extends Controller
     public function index(Request $request): View
     {
         $base = BulkQuoteRequest::query()->where('user_id', $request->user()->id);
-        // Aggregate status counts in one query; only paginate actual visible quotes.
-        $groups = (clone $base)->select('status')->selectRaw('COUNT(*) as count')
-            ->groupBy('status')->pluck('count', 'status');
-        $counts = [
-            'all' => (int) $groups->sum(),
-            'pending' => (int) collect(['new', 'under_review', 'qualified', 'quotation_preparing'])->sum(fn ($s) => $groups[$s] ?? 0),
-            'sent' => (int) ($groups[BulkQuoteRequest::STATUS_QUOTATION_SENT] ?? 0),
-            'discussion' => (int) ($groups[BulkQuoteRequest::STATUS_CUSTOMER_RESPONDED] ?? 0),
-            'confirmed' => (int) collect(['accepted', 'converted'])->sum(fn ($s) => $groups[$s] ?? 0),
-            'closed' => (int) collect(['closed', 'rejected'])->sum(fn ($s) => $groups[$s] ?? 0),
-        ];
-        $filter = (string) $request->query('status', 'all');
-        if (! array_key_exists($filter, $counts)) {
-            $filter = 'all';
-        }
         $byTab = [
             'pending' => ['new', 'under_review', 'qualified', 'quotation_preparing'],
             'sent' => ['quotation_sent'],
             'discussion' => ['customer_responded'],
-            'confirmed' => ['accepted', 'converted'],
+            'confirmed' => ['accepted'],
+            'converted' => ['converted'],
             'closed' => ['closed', 'rejected'],
         ];
-        $query = clone $base;
-        if (isset($byTab[$filter])) {
-            $query->whereIn('status', $byTab[$filter]);
+        $filter = $request->query('status', 'all');
+        if (! is_string($filter) || ! isset($byTab[$filter])) {
+            $filter = 'all';
         }
-        $quotes = $query->withCount(['quoteFiles as current_files_count' => fn ($q) => $q->where('category', 'quotation')
-            ->whereColumn('version', 'bulk_quote_requests.quotation_version')])
-            ->latest('id')->paginate(12)->withQueryString();
-        return $this->page('index', $request, compact('quotes', 'counts', 'filter'));
+        // Retain access to archive states if this customer has any; don't
+        // introduce a permanently empty tab outside the reference design.
+        $hasClosed = $filter === 'closed' || (clone $base)->whereIn('status', $byTab['closed'])->exists();
+        if (isset($byTab[$filter])) {
+            $base->whereIn('status', $byTab[$filter]);
+        }
+        $quotes = $base->latest('id')->paginate(12)->withQueryString();
+        $countries = \App\Models\CountryCallingCode::query()->active()->ordered()->get(['id', 'country_name', 'iso_code', 'dial_code']);
+        $shipping = $request->user()->customerAddresses()->whereIn('type', ['shipping', 'both'])
+            ->orderByDesc('is_default')->orderBy('id')->first();
+        return $this->page('index', $request, compact('quotes', 'hasClosed', 'filter', 'countries', 'shipping'));
     }
 
     public function show(Request $request, string $reference): View

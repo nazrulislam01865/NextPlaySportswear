@@ -33,15 +33,15 @@ if ($task === '1' || $task === 'all') {
     $contains($theme, '--np-color-secondary: #CF5D38;', 'theme');
     $contains($theme, '--np-color-orange: #CF5D38;', 'theme');
     $contains($theme, '--np-font-ui: "Expose", "Segoe UI", sans-serif;', 'theme');
-    $contains($theme, '--np-title-1-size: 48px;', 'theme');
-    $contains($theme, '--np-body-1-size: 18px;', 'theme');
-    $contains($theme, '--np-cta-all-caps-regular-size: 16px;', 'theme');
+    $contains($theme, '--np-title-1-size: calc(var(--np-type-unit) * 3);', 'theme');
+    $contains($theme, '--np-body-1-size: calc(var(--np-type-unit) * 1.125);', 'theme');
+    $contains($theme, '--np-cta-all-caps-regular-size: var(--np-type-unit);', 'theme');
     $notContains($fontAssets, 'fonts.googleapis.com', 'font assets');
     $contains($layout, 'content="#051e44"', 'storefront layout');
     $exists('deploy/install-expose-fonts.sh');
-    foreach (['Regular','Medium','Bold','Black'] as $weight) {
-        $contains($theme, "Expose-{$weight}.woff2", 'font face');
-    }
+    $contains($theme, 'Expose-Variable.woff2', 'local variable font face');
+    $contains($theme, 'font-weight: 400 900;', 'variable font weight axis');
+    $exists('public/fonts/expose/Expose-Variable.woff2');
 }
 
 if ($task === '2' || $task === 'all') {
@@ -145,7 +145,7 @@ if ($task === '5' || $task === 'all') {
             }
             // Standalone typography CSS is intentionally applied after the
             // historic build. Legacy compiled styles outside this task remain.
-            $contains($publishedTypography, '--nps-h2: 2rem;', 'published typography');
+            $contains($publishedTypography, '--nps-h2: calc(var(--np-type-unit) * 2);', 'published typography');
         }
     }
 }

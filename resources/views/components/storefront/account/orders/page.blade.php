@@ -9,13 +9,9 @@
 
 <x-layouts.storefront :seo="$seo">
     <x-storefront.account.shell :title="$title" :subtitle="$subtitle" :account="$account" :navigation="$navigation">
-        <div class="np-account-order-tools">
-            <span class="np-account-order-tools__label">{{ $eyebrow }}</span>
-            @isset($actions)
-                <div class="np-account-order-tools__actions">{{ $actions }}</div>
-            @endisset
-        </div>
-
+        @isset($actions)
+            <x-slot:actions>{{ $actions }}</x-slot:actions>
+        @endisset
         {{ $slot }}
     </x-storefront.account.shell>
 </x-layouts.storefront>

@@ -9,7 +9,7 @@
         @method('PUT')
 
         <x-admin.storefront-editor-toolbar
-            description="Control the announcement, Track Order link, WhatsApp and social icons in the storefront's top header. Saving does not change the existing header layout or other pages."
+            description="Control the announcement and Track Order link in the storefront top bar. WhatsApp and social links appear under store information."
             :preview-url="route('home')"
             preview-label="Preview Storefront"
             save-label="Save Top Bar Settings"
@@ -27,12 +27,12 @@
             <div class="border-b border-slate-200 p-5 sm:p-6">
                 <p class="text-xs font-black uppercase tracking-[.18em] text-brand-red">Visibility &amp; announcement</p>
                 <h2 class="mt-2 text-xl font-black text-brand-ink">Top header bar</h2>
-                <p class="mt-2 text-sm text-slate-500">The announcement repeats across the original scrolling ticker. Disabling the entire bar hides all its links.</p>
+                <p class="mt-2 text-sm text-slate-500">The announcement appears beside the utility links. Disabling the entire bar hides all its links.</p>
             </div>
             <div class="space-y-5 p-5 sm:p-6">
                 @foreach([
                     ['key' => 'bar_enabled', 'label' => 'Show top header bar', 'hint' => 'Master switch for the entire top utility bar.'],
-                    ['key' => 'announcement_enabled', 'label' => 'Show scrolling announcement', 'hint' => 'Keep the animated announcement and its star icon visible.'],
+                    ['key' => 'announcement_enabled', 'label' => 'Show announcement', 'hint' => 'Display the announcement at the start of the top utility bar.'],
                 ] as $toggle)
                     <label class="flex cursor-pointer items-start gap-3 rounded-xl border border-slate-200 bg-slate-50 p-4">
                         <input type="hidden" name="{{ $toggle['key'] }}" value="0">
@@ -43,7 +43,7 @@
                 <div>
                     <label class="admin-label" for="topbar-announcement">Announcement text</label>
                     <input id="topbar-announcement" class="admin-input" name="announcement_text" type="text" maxlength="180" required value="{{ $value('announcement_text') }}" @disabled(! $canManage)>
-                    <p class="mt-1 text-xs text-slate-500">Use the • character to separate phrases. The original ticker appearance remains in place.</p>
+                    <p class="mt-1 text-xs text-slate-500">Use a short message that also reads well on a phone.</p>
                     @error('announcement_text')<p class="mt-1 text-xs font-bold text-red-600">{{ $message }}</p>@enderror
                 </div>
             </div>
@@ -112,7 +112,7 @@
                             <label class="flex items-center gap-3 text-sm font-bold text-brand-ink">
                                 <input type="hidden" name="{{ $network }}_enabled" value="0">
                                 <input type="checkbox" name="{{ $network }}_enabled" value="1" class="h-4 w-4 rounded border-slate-300 text-brand-red focus:ring-brand-red" @checked($enabled($network.'_enabled')) @disabled(! $canManage)>
-                                Show {{ $label }} icon
+                                Show {{ $label }} link
                             </label>
                             <div>
                                 <label class="admin-label" for="topbar-{{ $network }}">{{ $label }} profile URL</label>

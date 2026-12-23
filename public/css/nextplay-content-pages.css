@@ -6,7 +6,7 @@
             color: var(--nps-text, #26364b);
         }
         .np-about-redesign .nps-breadcrumb {
-            font-size: 0.8125rem;
+            font-size: var(--nps-caption);
             line-height: 1.5;
             color: var(--nps-muted, #52637a);
             margin-bottom: 1.25rem;
@@ -45,7 +45,7 @@
         }
         .np-about-redesign h1 {
             font-family: var(--nps-font, "Expose", system-ui, sans-serif);
-            font-size: 2.375rem;
+            font-size: calc(var(--np-type-unit) * 2.375);
             font-weight: 700;
             line-height: 1.15;
             letter-spacing: -0.025em;
@@ -64,12 +64,12 @@
             overflow: hidden;
             display: flex;
             flex-direction: column;
-            box-shadow: 0 1px 3px rgba(0, 0, 0, 0.04);
+            box-shadow: var(--np-surface-elevation, none);
             transition: transform 0.2s ease, box-shadow 0.2s ease;
         }
         .np-about-card:hover {
             transform: translateY(-2px);
-            box-shadow: 0 6px 16px rgba(5, 30, 68, 0.08);
+            box-shadow: var(--np-surface-elevation, none);
         }
         .np-about-card__img {
             width: 100%;
@@ -86,13 +86,13 @@
         }
         .np-about-card__title {
             font-family: var(--nps-font, "Expose", system-ui, sans-serif);
-            font-size: 1.125rem;
+            font-size: var(--nps-lead);
             font-weight: 700;
             color: var(--nps-navy, #051e44);
             margin: 0 0 0.5rem 0;
         }
         .np-about-card__desc {
-            font-size: 0.875rem;
+            font-size: var(--nps-small);
             line-height: 1.55;
             color: var(--nps-muted, #52637a);
             margin: 0;
@@ -166,7 +166,7 @@
                 gap: 0.75rem;
             }
             .np-about-redesign h1 {
-                font-size: 1.875rem;
+                font-size: var(--np-customer-ui-title-mobile-size);
             }
         }
 
@@ -188,7 +188,7 @@
 
         /* Breadcrumb */
         .np-returns-breadcrumb {
-            font-size: 0.8125rem;
+            font-size: var(--nps-caption);
             line-height: 1.5;
             color: #52637a;
             margin-bottom: 1.25rem;
@@ -238,7 +238,7 @@
 
         .np-returns-title {
             font-family: var(--nps-font, "Expose", system-ui, sans-serif);
-            font-size: 2.375rem;
+            font-size: calc(var(--np-type-unit) * 2.375);
             font-weight: 700;
             line-height: 1.2;
             letter-spacing: -0.02em;
@@ -247,7 +247,7 @@
         }
 
         .np-returns-subtitle {
-            font-size: 1rem;
+            font-size: var(--nps-body);
             color: #52637a;
             margin: 0;
             line-height: 1.5;
@@ -258,7 +258,7 @@
             background-color: #ffffff;
             border-radius: 1rem;
             border: 1px solid #e2e8f0;
-            box-shadow: 0 1px 3px 0 rgba(0, 0, 0, 0.04), 0 1px 2px -1px rgba(0, 0, 0, 0.04);
+            box-shadow: var(--np-surface-elevation, none);
             padding: 2.75rem 3rem;
             display: grid;
             grid-template-columns: 240px 1fr;
@@ -275,7 +275,7 @@
 
         .np-sidebar-title {
             font-family: var(--nps-font, "Expose", system-ui, sans-serif);
-            font-size: 1.0625rem;
+            font-size: calc(var(--np-type-unit) * 1.0625);
             font-weight: 700;
             color: #051e44;
             margin: 0 0 1.25rem 0;
@@ -297,7 +297,7 @@
 
         .np-sidebar-link {
             display: block;
-            font-size: 0.9375rem;
+            font-size: var(--nps-menu);
             line-height: 1.45;
             text-decoration: none;
             color: #52637a;
@@ -341,7 +341,7 @@
 
         .np-section-num {
             font-family: var(--nps-font, "Expose", system-ui, sans-serif);
-            font-size: 1.25rem;
+            font-size: var(--nps-h4);
             font-weight: 700;
             color: #d2532f;
             width: 2.25rem;
@@ -355,7 +355,7 @@
 
         .np-section-heading {
             font-family: var(--nps-font, "Expose", system-ui, sans-serif);
-            font-size: 1.25rem;
+            font-size: var(--nps-h4);
             font-weight: 700;
             color: #051e44;
             margin: 0 0 0.5rem 0;
@@ -364,7 +364,7 @@
         }
 
         .np-section-text {
-            font-size: 0.9375rem;
+            font-size: var(--nps-menu);
             line-height: 1.6;
             color: #52637a;
             margin: 0;
@@ -383,7 +383,7 @@
         .np-section-list li {
             position: relative;
             padding-left: 1.25rem;
-            font-size: 0.9375rem;
+            font-size: var(--nps-menu);
             line-height: 1.5;
             color: #52637a;
         }
@@ -404,7 +404,7 @@
             display: inline-flex;
             align-items: center;
             gap: 0.375rem;
-            font-size: 0.9375rem;
+            font-size: var(--nps-menu);
             font-weight: 600;
             color: #d2532f;
             text-decoration: none;
@@ -436,7 +436,7 @@
         }
 
         .np-disclaimer-text {
-            font-size: 0.8125rem;
+            font-size: var(--nps-caption);
             color: #64748b;
             margin: 0;
             line-height: 1.5;
@@ -482,7 +482,7 @@
             }
 
             .np-returns-title {
-                font-size: 1.75rem;
+                font-size: var(--np-type-feature);
             }
 
             .np-returns-card {
@@ -494,12 +494,12 @@
             }
 
             .np-section-num {
-                font-size: 1.125rem;
+                font-size: var(--nps-lead);
                 width: 1.75rem;
             }
 
             .np-section-heading {
-                font-size: 1.125rem;
+                font-size: var(--nps-lead);
             }
         }
 
@@ -521,7 +521,7 @@
 
         /* Breadcrumb */
         .np-contact-breadcrumb {
-            font-size: 0.8125rem;
+            font-size: var(--nps-caption);
             line-height: 1.5;
             color: #52637a;
             margin-bottom: 1.25rem;
@@ -571,7 +571,7 @@
 
         .np-contact-title {
             font-family: var(--nps-font, "Expose", system-ui, sans-serif);
-            font-size: 2.375rem;
+            font-size: calc(var(--np-type-unit) * 2.375);
             font-weight: 700;
             line-height: 1.2;
             letter-spacing: -0.02em;
@@ -580,7 +580,7 @@
         }
 
         .np-contact-subtitle {
-            font-size: 1rem;
+            font-size: var(--nps-body);
             color: #52637a;
             margin: 0;
             line-height: 1.5;
@@ -599,13 +599,13 @@
             background-color: #ffffff;
             border-radius: 1rem;
             border: 1px solid #e2e8f0;
-            box-shadow: 0 1px 3px 0 rgba(0, 0, 0, 0.04), 0 1px 2px -1px rgba(0, 0, 0, 0.04);
+            box-shadow: var(--np-surface-elevation, none);
             padding: 2.25rem 2rem;
         }
 
         .np-card-heading {
             font-family: var(--nps-font, "Expose", system-ui, sans-serif);
-            font-size: 1.375rem;
+            font-size: var(--np-type-subtitle);
             font-weight: 700;
             color: #051e44;
             margin: 0 0 1.75rem 0;
@@ -648,14 +648,14 @@
 
         .np-contact-item-title {
             font-family: var(--nps-font, "Expose", system-ui, sans-serif);
-            font-size: 0.9375rem;
+            font-size: var(--nps-menu);
             font-weight: 700;
             color: #051e44;
             margin: 0 0 0.25rem 0;
         }
 
         .np-contact-item-text {
-            font-size: 0.875rem;
+            font-size: var(--nps-small);
             line-height: 1.5;
             color: #52637a;
             margin: 0;
@@ -665,7 +665,7 @@
             display: inline-flex;
             align-items: center;
             gap: 0.35rem;
-            font-size: 0.875rem;
+            font-size: var(--nps-small);
             font-weight: 600;
             color: #d2532f;
             text-decoration: none;
@@ -693,7 +693,7 @@
         /* Follow Us */
         .np-follow-title {
             font-family: var(--nps-font, "Expose", system-ui, sans-serif);
-            font-size: 0.9375rem;
+            font-size: var(--nps-menu);
             font-weight: 700;
             color: #051e44;
             margin: 0 0 1rem 0;
@@ -706,8 +706,8 @@
         }
 
         .np-social-btn {
-            width: 36px;
-            height: 36px;
+            width: calc(var(--np-button-unit) * 2.25);
+            height: var(--np-button-height-compact);
             border-radius: 50%;
             border: 1px solid #e2e8f0;
             display: flex;
@@ -731,7 +731,7 @@
         }
 
         .np-card-footer-note {
-            font-size: 0.8125rem;
+            font-size: var(--nps-caption);
             line-height: 1.5;
             color: #64748b;
             margin: 2rem 0 0 0;
@@ -742,7 +742,7 @@
             background-color: #ffffff;
             border-radius: 1rem;
             border: 1px solid #e2e8f0;
-            box-shadow: 0 1px 3px 0 rgba(0, 0, 0, 0.04), 0 1px 2px -1px rgba(0, 0, 0, 0.04);
+            box-shadow: var(--np-surface-elevation, none);
             padding: 2.5rem 2.75rem;
         }
 
@@ -752,7 +752,7 @@
 
         .np-form-title {
             font-family: var(--nps-font, "Expose", system-ui, sans-serif);
-            font-size: 1.5rem;
+            font-size: var(--nps-h3);
             font-weight: 700;
             color: #051e44;
             margin: 0 0 0.35rem 0;
@@ -760,7 +760,7 @@
         }
 
         .np-form-subtitle {
-            font-size: 0.8125rem;
+            font-size: var(--nps-caption);
             color: #64748b;
             margin: 0;
         }
@@ -785,7 +785,7 @@
 
         .np-field-label {
             font-family: var(--nps-font, "Expose", system-ui, sans-serif);
-            font-size: 0.875rem;
+            font-size: var(--nps-small);
             font-weight: 600;
             color: #051e44;
             margin-bottom: 0.45rem;
@@ -801,7 +801,7 @@
         .np-optional-tag {
             color: #64748b;
             font-weight: 400;
-            font-size: 0.8125rem;
+            font-size: var(--nps-caption);
         }
 
         .np-input,
@@ -813,7 +813,7 @@
             border-radius: 0.5rem;
             border: 1px solid #e2e8f0;
             background-color: #ffffff;
-            font-size: 0.9375rem;
+            font-size: var(--nps-menu);
             color: #051e44;
             outline: none;
             transition: border-color 0.15s ease, box-shadow 0.15s ease;
@@ -823,14 +823,16 @@
         .np-input::placeholder,
         .np-textarea::placeholder {
             color: #94a3b8;
-            font-size: 0.9375rem;
+            font-size: var(--nps-menu);
         }
 
         .np-input:focus,
         .np-select:focus,
         .np-textarea:focus {
             border-color: #051e44;
-            box-shadow: 0 0 0 1px #051e44;
+            box-shadow: var(--np-surface-elevation, none);
+            outline-offset: 0px;
+            outline: 1px solid var(--np-button-focus-ring-color, #15477b);
         }
 
         .np-select {
@@ -866,7 +868,7 @@
             display: flex;
             align-items: center;
             gap: 0.5rem;
-            font-size: 0.8125rem;
+            font-size: var(--nps-caption);
             color: #52637a;
             margin: 0;
             line-height: 1.4;
@@ -913,7 +915,7 @@
             }
 
             .np-contact-title {
-                font-size: 1.75rem;
+                font-size: var(--np-type-feature);
             }
 
             .np-form-row-2 {
@@ -950,7 +952,7 @@
             margin-inline: auto;
         }
         .np-legal-document .nps-breadcrumb {
-            font-size: 0.8125rem;
+            font-size: var(--nps-caption);
             line-height: 1.5;
             color: var(--nps-muted, #52637a);
             margin-bottom: 1.5rem;
@@ -991,7 +993,7 @@
         }
         .np-legal-document h1 {
             font-family: var(--nps-font, "Expose", system-ui, sans-serif);
-            font-size: 2.375rem;
+            font-size: calc(var(--np-type-unit) * 2.375);
             font-weight: 700;
             line-height: 1.15;
             letter-spacing: -0.025em;
@@ -999,12 +1001,12 @@
             margin: 0 0 0.5rem 0;
         }
         .np-legal-document .np-legal-subtitle {
-            font-size: 0.875rem;
+            font-size: var(--nps-small);
             color: var(--nps-muted, #52637a);
             margin: 0 0 1.25rem 0;
         }
         .np-legal-document .np-legal-intro {
-            font-size: 1.0625rem;
+            font-size: calc(var(--np-type-unit) * 1.0625);
             line-height: 1.6;
             color: var(--nps-text, #26364b);
             margin: 0 0 2.25rem 0;
@@ -1014,7 +1016,7 @@
         }
         .np-legal-document h2 {
             font-family: var(--nps-font, "Expose", system-ui, sans-serif);
-            font-size: 1.375rem;
+            font-size: var(--np-type-subtitle);
             font-weight: 700;
             line-height: 1.35;
             letter-spacing: -0.015em;
@@ -1022,7 +1024,7 @@
             margin: 0 0 0.625rem 0;
         }
         .np-legal-document p {
-            font-size: 1rem;
+            font-size: var(--nps-body);
             line-height: 1.65;
             color: var(--nps-text, #26364b);
             margin: 0 0 0.75rem 0;
@@ -1042,7 +1044,7 @@
         .np-legal-document .np-back-to-top {
             display: inline-flex;
             align-items: center;
-            font-size: 0.875rem;
+            font-size: var(--nps-small);
             font-weight: 500;
             color: var(--nps-link, #a43e20);
             text-decoration: underline;
@@ -1055,13 +1057,13 @@
         }
         @media (max-width: 640px) {
             .np-legal-document h1 {
-                font-size: 1.75rem;
+                font-size: var(--np-type-feature);
             }
             .np-legal-document h2 {
-                font-size: 1.25rem;
+                font-size: var(--nps-h4);
             }
             .np-legal-document .np-legal-intro {
-                font-size: 1rem;
+                font-size: var(--nps-body);
             }
             .np-legal-document section {
                 margin-bottom: 1.75rem;
@@ -1121,17 +1123,17 @@
     color:var(--nps-orange);flex:0 0 36px;
 }
 .np-contact-page .np-social-btn{
-    background:transparent;border:0;padding:1px;margin:0;color:var(--nps-orange);
-    width:32px;height:32px;border-radius:0;
+    background:transparent;border:0;padding:calc(var(--np-button-unit) * 0.0625);margin:0;color:var(--nps-orange);
+    width:calc(var(--np-button-unit) * 2);height:var(--np-button-height-xs);border-radius:0;
 }
 .np-contact-page .np-social-btn:hover{background:transparent;color:var(--nps-orange-hover);}
 /* Form pattern: 48px controls, 14px labels, 8px label gap, 24px row gap. */
 .np-contact-page .np-form-row-2 {gap:24px;margin-bottom:24px;}
 .np-contact-page .np-form-group {margin-bottom:24px;min-width:0;gap:8px;}
 .np-contact-page .np-form-group.mb-0 {margin-bottom:0;}
-.np-contact-page .np-field-label {font-size:14px;line-height:1.5;font-weight:600;color:var(--nps-navy);margin:0;}
+.np-contact-page .np-field-label {font-size:var(--nps-small);line-height:1.5;font-weight:600;color:var(--nps-navy);margin:0;}
 .np-contact-page .np-req {color:var(--nps-error);}
-.np-contact-page .np-optional-tag{color:var(--nps-muted);font-size:14px;font-weight:400;}
+.np-contact-page .np-optional-tag{color:var(--nps-muted);font-size:var(--nps-small);font-weight:400;}
 .np-contact-page :is(.np-input,.np-select,.np-textarea){
     width:100%;max-width:100%;height:var(--nps-control);
     padding:12px 14px;border:1px solid var(--nps-border);border-radius:var(--nps-radius);

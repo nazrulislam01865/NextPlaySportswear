@@ -18,11 +18,12 @@
             <label class="admin-label">
                 ISO code
                 <input type="text" name="iso_code" value="{{ old('iso_code', $countryCallingCode->iso_code) }}" class="admin-input uppercase" maxlength="2" placeholder="US" required>
-                <span class="np-field-help">Two letters. Used to display the country flag.</span>
+                <span class="np-field-help">Two letters. This selects the flag and national phone-number lengths automatically.</span>
             </label>
             <label class="admin-label">
                 Calling code
-                <input type="text" name="dial_code" value="{{ old('dial_code', $countryCallingCode->dial_code) }}" class="admin-input" maxlength="12" placeholder="+1" required>
+                <input type="text" name="dial_code" value="{{ old('dial_code', $countryCallingCode->dial_code) }}" class="admin-input" maxlength="12" placeholder="Automatic from ISO code">
+                <span class="np-field-help">Leave blank to use the standard calling code for this country.</span>
             </label>
             <label class="admin-label">
                 Region field label

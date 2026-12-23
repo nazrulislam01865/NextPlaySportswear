@@ -171,14 +171,14 @@
                                                 <img class="h-full w-full object-cover" :src="option.image_url" :alt="option.name">
                                             </template>
                                             <template x-if="! option.image_url">
-                                                <span class="text-[10px] font-black text-slate-400">None</span>
+                                                <span class="text-[length:var(--np-type-micro)] font-black text-slate-400">None</span>
                                             </template>
                                         </div>
                                         <div class="min-w-0 flex-1">
                                             <div class="flex flex-wrap items-center gap-2">
                                                 <strong class="text-sm text-brand-ink" x-text="option.name"></strong>
                                                 <span
-                                                    class="rounded-full bg-amber-50 px-2 py-1 text-[10px] font-black uppercase tracking-wide text-amber-700"
+                                                    class="rounded-full bg-amber-50 px-2 py-1 text-[length:var(--np-type-micro)] font-black uppercase tracking-wide text-amber-700"
                                                     x-show="option.exists"
                                                 >
                                                     Already exists

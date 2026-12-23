@@ -1,9 +1,9 @@
 /* NextPlay item personalization: scoped neutral focus and upload controls. */
 .np-proto-roster-table .np-proto-table-input:focus,.np-roster-shared-fields input:focus,.np-item-personalization-section input:focus {outline:none!important;box-shadow:none!important;--tw-ring-shadow:0 0 #0000!important;border-color:#cbd5e1!important}
 .np-personalization-upload-input {display:flex;flex-direction:column;gap:.35rem;min-width:155px}
-.np-personalization-upload-input input[type=file] {height:auto;min-height:40px;padding:7px;max-width:100%;font-size:12px}
-.np-personalization-upload-input small {font-size:11px;overflow-wrap:anywhere;color:#64748b}
-.np-personalization-clear-file {font-size:12px;text-decoration:underline;align-self:flex-start;color:#b74232}
+.np-personalization-upload-input input[type=file] {height:auto;min-height:40px;padding:7px;max-width:100%;font-size:var(--nps-eyebrow)}
+.np-personalization-upload-input small {font-size:var(--np-type-fine);overflow-wrap:anywhere;color:#64748b}
+.np-personalization-clear-file {font-size:var(--nps-eyebrow);text-decoration:underline;align-self:flex-start;color:#b74232}
 .np-personalization-preview-image {width:72px;height:72px;object-fit:contain;border:1px solid #e2e8f0}
 .np-personalization-color-input {display:flex;align-items:center;gap:8px;min-width:115px}
 .np-personalization-color-input input[type=color] {width:60px;min-width:60px;padding:3px}
@@ -23,16 +23,16 @@
   display:flex!important;flex-direction:column;align-items:stretch;justify-content:start;
   width:100%!important;min-width:0!important;max-width:none!important;
   height:auto!important;padding:0!important;border:0!important;grid-column:auto!important;
-  font-size:13px;gap:7px;
+  font-size:var(--nps-caption);gap:7px;
 }
 .storefront-clean-ui .np-product-detail-prototype .np-proto-roster-table tbody td:nth-child(1),
 .storefront-clean-ui .np-product-detail-prototype .np-proto-roster-table tbody td:nth-child(2) {
   display:block!important;border-bottom:1px solid #e5eaf2!important;padding:0 0 12px!important;
 }
 .storefront-clean-ui .np-product-detail-prototype .np-proto-roster-table tbody td:nth-child(1)::before,
-.storefront-clean-ui .np-product-detail-prototype .np-proto-roster-table tbody td:nth-child(2)::before {display:inline!important;content:attr(data-label) ': ';color:#728198;font-size:12px;margin-right:6px;}
+.storefront-clean-ui .np-product-detail-prototype .np-proto-roster-table tbody td:nth-child(2)::before {display:inline!important;content:attr(data-label) ': ';color:#728198;font-size:var(--nps-eyebrow);margin-right:6px;}
 .storefront-clean-ui .np-product-detail-prototype .np-proto-roster-table tbody td:nth-child(n+3):not(:last-child)::before {
-  display:block!important;content:attr(data-label);font-weight:700;font-size:13px;color:var(--np-color-primary,#10274b);margin:0 0 2px;
+  display:block!important;content:attr(data-label);font-weight:700;font-size:var(--nps-caption);color:var(--np-color-primary,#10274b);margin:0 0 2px;
 }
 .storefront-clean-ui .np-product-detail-prototype .np-proto-roster-table tbody td:last-child {
   grid-column:1/-1!important;display:flex!important;align-items:center;justify-content:center!important;
@@ -70,11 +70,11 @@
     gap: 2px !important;
 }
 .storefront-clean-ui .np-product-detail-prototype .np-personalization-upload-zone > strong {
-    font-size: 12px !important;
+    font-size: var(--nps-eyebrow) !important;
     line-height: 1.25;
 }
 .storefront-clean-ui .np-product-detail-prototype .np-personalization-upload-zone > span {
-    font-size: 11px !important;
+    font-size: var(--np-type-fine) !important;
     line-height: 1.2;
 }
 
@@ -124,11 +124,11 @@
     max-height: 20px !important;
 }
 .storefront-clean-ui .np-product-detail-prototype .np-personalization-upload-zone > strong {
-    font-size: 11px !important;
+    font-size: var(--np-type-fine) !important;
     line-height: 1.15 !important;
 }
 .storefront-clean-ui .np-product-detail-prototype .np-personalization-upload-zone > span:not(.np-configurable-ui-icon) {
-    font-size: 10px !important;
+    font-size: var(--np-type-micro) !important;
     line-height: 1.1 !important;
 }
 /* Give icons one pixel of inner breathing room without changing their outer size. */
@@ -203,7 +203,7 @@
 }
 .storefront-clean-ui .np-product-detail-prototype .np-roster-shared-fields > .np-roster-shared-field > span {
     color: var(--np-color-primary);
-    font-size: 12px;
+    font-size: var(--nps-eyebrow);
     font-weight: 800;
     overflow-wrap: anywhere;
 }
@@ -324,7 +324,7 @@
     max-width: 100%;
     min-width: 0;
     color: var(--np-color-heading, #10274b);
-    font-size: max(11px, var(--nps-caption, 11px));
+    font-size: max(var(--np-type-fine), var(--nps-caption, 11px));
     font-weight: 500;
     line-height: 1.25;
     text-align: center;
@@ -333,7 +333,7 @@
 }
 .storefront-clean-ui .np-product-detail-prototype .np-pantone-choice.is-selected::before {
     border-color: var(--np-color-secondary, #d55a33);
-    box-shadow: 0 0 0 1px var(--np-color-secondary, #d55a33);
+    outline: 1px solid var(--np-color-secondary, #d55a33);
 }
 .storefront-clean-ui .np-product-detail-prototype .np-pantone-choice.is-selected .np-pantone-code {
     font-weight: 700;

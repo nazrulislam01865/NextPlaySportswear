@@ -23,7 +23,7 @@
                     <div class="min-w-0">
                         <p class="text-xs font-semibold leading-4 text-slate-600">{{ $card['label'] }}</p>
                         <p class="mt-1 text-2xl font-black leading-none text-brand-ink">{{ number_format((int) $card['value']) }}</p>
-                        <p class="mt-1 truncate text-[11px] font-medium text-slate-400">{{ $card['note'] }}</p>
+                        <p class="mt-1 truncate text-[length:var(--np-type-fine)] font-medium text-slate-400">{{ $card['note'] }}</p>
                     </div>
                 </div>
             </article>

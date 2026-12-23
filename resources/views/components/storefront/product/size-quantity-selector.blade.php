@@ -11,7 +11,7 @@
 
 <section
     id="choose-sizes"
-    class="overflow-hidden rounded-[28px] border border-slate-200 bg-white shadow-hero"
+    class="overflow-hidden rounded-[28px] border border-slate-200 bg-white"
     x-data="{
         basePrice: {{ $basePrice }},
         sizeChartOpen: false,
@@ -39,12 +39,12 @@
             <div class="grid w-full min-w-0 gap-3 sm:grid-cols-2 lg:w-auto lg:min-w-[380px]">
                 <button
                     type="button"
-                    class="inline-flex min-h-[54px] items-center justify-center rounded-2xl border-2 border-brand-red bg-white px-5 text-center text-sm font-black text-brand-ink shadow-sm transition hover:-translate-y-0.5 hover:bg-red-50"
+                    class="inline-flex min-h-[54px] items-center justify-center rounded-2xl border-2 border-brand-red bg-white px-5 text-center text-sm font-black text-brand-ink transition hover:-translate-y-0.5 hover:bg-red-50"
                     @click="sizeChartOpen = true"
                 >
                     View Size Chart
                 </button>
-                <div class="flex min-h-[54px] items-center justify-center rounded-2xl bg-white px-5 text-center text-sm font-black text-brand-ink shadow-sm sm:text-base">
+                <div class="flex min-h-[54px] items-center justify-center rounded-2xl bg-white px-5 text-center text-sm font-black text-brand-ink sm:text-base">
                     Total Qty: <span class="mx-1 text-brand-red" x-text="totalQty()">0</span>
                     <span class="mx-1 text-slate-300">|</span>
                     Price: $<span x-text="totalPrice()">0.00</span>
@@ -74,7 +74,7 @@
                                 @php
                                     $fieldKey = $group['key'] . '-' . \Illuminate\Support\Str::slug($size);
                                 @endphp
-                                <label class="min-w-0 rounded-2xl border border-slate-200 bg-slate-50 p-3 text-center focus-within:shadow-soft focus-within:border-brand-red focus-within:bg-white">
+                                <label class="min-w-0 rounded-2xl border border-slate-200 bg-slate-50 p-3 text-center focus-within:border-brand-red focus-within:bg-white">
                                     <span class="mb-2 block truncate text-sm font-black uppercase tracking-wide text-brand-red" title="{{ $size }}">{{ $size }}</span>
                                     <input
                                         type="number"
@@ -114,7 +114,7 @@
         x-transition.opacity
         @keydown.escape.window="sizeChartOpen = false"
     >
-        <div class="max-h-[96dvh] w-full max-w-5xl overflow-hidden rounded-2xl bg-white shadow-hero sm:max-h-[90vh] sm:rounded-3xl" @click.outside="sizeChartOpen = false">
+        <div class="max-h-[96dvh] w-full max-w-5xl overflow-hidden rounded-2xl bg-white sm:max-h-[90vh] sm:rounded-3xl" @click.outside="sizeChartOpen = false">
             <div class="flex items-start justify-between gap-3 border-b border-slate-200 px-4 py-3 sm:px-5 sm:py-4">
                 <div>
                     <p class="text-xs font-black uppercase tracking-[.18em] text-brand-red">Size guide</p>

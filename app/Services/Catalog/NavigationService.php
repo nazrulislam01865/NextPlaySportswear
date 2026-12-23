@@ -11,13 +11,16 @@ use Illuminate\Support\Facades\Cache;
 
 class NavigationService
 {
-    private const CACHE_VERSION = 'v11';
+    private const CACHE_VERSION = 'v12';
 
     /** @var array<string, Collection<int, NavigationItem>> */
     private array $runtimeItems = [];
 
-    /** @var Collection<int, string>|null */
-    private ?Collection $runtimeReachableCategorySlugs = null;
+    /** @var Collection<int, array<string, mixed>>|null */
+    private ?Collection $runtimeCategoryRows = null;
+
+    /** @var Collection<int, NavigationItem>|null */
+    private ?Collection $runtimeHeaderNavigation = null;
 
     private const LOCATIONS = [
         'header-primary',
@@ -66,6 +69,7 @@ class NavigationService
     {
         return [
             'header' => $this->items('header-primary'),
+            'header_navigation' => $this->headerNavigation(),
             'footer_shop' => $this->items('footer-shop'),
             'footer_sports' => $this->items('footer-sports'),
             'footer_support' => $this->items('footer-support'),
@@ -73,9 +77,58 @@ class NavigationService
         ];
     }
 
+    /**
+     * Present the merchant's category browser as first-level mega menus. Explicit
+     * admin links retain their original label, destination, target and ordering.
+     * Only the canonical category-index slot expands, and only from publishable
+     * data. Footer menus and the original administration contract stay unchanged.
+     *
+     * @return Collection<int, NavigationItem>
+     */
+    public function headerNavigation(): Collection
+    {
+        if ($this->runtimeHeaderNavigation !== null) {
+            return $this->runtimeHeaderNavigation;
+        }
+
+        $menu = $this->items('header-primary');
+        $explicitCategories = $menu->where('link_type', 'category')->pluck('category')->flip();
+        $expanded = false;
+
+        return $this->runtimeHeaderNavigation = $menu->flatMap(function (NavigationItem $item) use ($explicitCategories, &$expanded): array {
+            if ($expanded || $item->link_type !== 'route' || $item->route_name !== 'categories.index' || $item->childrenRecursive->isEmpty()) {
+                return [$item];
+            }
+
+            $expanded = true;
+            [$sports, $collections] = $item->childrenRecursive
+                ->reject(fn (NavigationItem $node): bool => $explicitCategories->has($node->category))
+                ->partition(fn (NavigationItem $node): bool => $node->category_type === 'sport');
+
+            if ($sports->isNotEmpty()) {
+                $collections->prepend(new NavigationItem(
+                    label: 'Shop by Sport',
+                    link_type: 'custom',
+                    category: null,
+                    icon_url: null,
+                    route_name: null,
+                    url: route('categories.index', [], false).'#sports',
+                    target: $item->target,
+                    css_class: '',
+                    childrenRecursive: $sports->values(),
+                ));
+            }
+
+            return $collections->isEmpty() ? [$item] : $collections->values()->all();
+        })->values();
+    }
+
     public function flushCache(): void
     {
         $this->runtimeItems = [];
+        $this->runtimeHeaderNavigation = null;
+        $this->runtimeCategoryRows = null;
+        Cache::forget($this->categoryRowsCacheKey());
 
         foreach (self::LOCATIONS as $location) {
             Cache::forget($this->cacheKey($location));
@@ -109,7 +162,7 @@ class NavigationService
 
         $menuId = (int) $menu->id;
 
-        $reachableCategories = $this->reachableCategorySlugs();
+        $reachableCategories = $this->categoryRows();
 
         /** @var Collection<int, MenuItem> $items */
         $items = MenuItem::query()
@@ -155,8 +208,10 @@ class NavigationService
                         'label' => (string) $item->label,
                         'link_type' => (string) $item->link_type,
                         'category_slug' => $item->category_id !== null
-                            ? $reachableCategories->get((int) $item->category_id)
+                            ? ($reachableCategories->get((int) $item->category_id)['slug'] ?? null)
                             : null,
+                        'image_url' => $item->link_type === 'category' ? ($reachableCategories->get((int) $item->category_id)['image_url'] ?? null) : null,
+                        'category_type' => $item->link_type === 'category' ? ($reachableCategories->get((int) $item->category_id)['category_type'] ?? null) : null,
                         'route_name' => $item->route_name,
                         'url' => $item->url,
                         'target' => $item->target === '_blank' ? '_blank' : '_self',
@@ -229,25 +284,58 @@ class NavigationService
             ->all();
     }
 
-    /** @return Collection<int, string> */
-    private function reachableCategorySlugs(): Collection
+    private function categoryRowsCacheKey(): string
     {
-        if ($this->runtimeReachableCategorySlugs !== null) {
-            return $this->runtimeReachableCategorySlugs;
+        return 'catalog.navigation.visible-media.'.self::CACHE_VERSION.'.'.(int) Cache::get('catalog.category-facets.version', 1);
+    }
+
+    /**
+     * Fetch only public menu fields, once across every header, footer and nested card.
+     *
+     * @return Collection<int, array<string, mixed>>
+     */
+    private function categoryRows(): Collection
+    {
+        if ($this->runtimeCategoryRows !== null) {
+            return $this->runtimeCategoryRows;
         }
 
-        $cacheVersion = (int) Cache::get('catalog.category-facets.version', 1);
-        $cacheKey = 'catalog.navigation.reachable-categories.'.self::CACHE_VERSION.'.'.$cacheVersion;
         $ttl = max(60, (int) config('catalog.navigation_cache_seconds', 3600));
-
-        $rows = Cache::remember($cacheKey, $ttl, fn (): array => Category::query()
+        $rows = Cache::remember($this->categoryRowsCacheKey(), $ttl, fn (): array => Category::query()
             ->storefrontReachable(menuOnly: true)
-            ->pluck('slug', 'id')
-            ->mapWithKeys(fn (mixed $slug, mixed $id): array => [(int) $id => (string) $slug])
+            ->ordered()
+            ->get(['id', 'parent_id', 'name', 'menu_label', 'slug', 'category_type', 'icon_path', 'icon_url',
+                'thumbnail_path', 'thumbnail_url', 'image_path', 'image_url', 'banner_path', 'banner_url'])
+            ->mapWithKeys(fn (Category $category): array => [(int) $category->id => [
+                'id' => (int) $category->id,
+                'parent_id' => $category->parent_id === null ? null : (int) $category->parent_id,
+                'slug' => (string) $category->slug,
+                'label' => $category->displayLabel(),
+                'category_type' => (string) $category->category_type,
+                'icon_url' => $category->uploadedIconUrl(),
+                'image_url' => $category->uploadedThumbnailUrl() ?: $category->uploadedBannerUrl(),
+            ]])
             ->all());
 
-        return $this->runtimeReachableCategorySlugs = collect($rows)
-            ->mapWithKeys(fn (mixed $slug, mixed $id): array => [(int) $id => (string) $slug]);
+        // A just-imported category may not have all closure rows yet. Starting at
+        // visible roots also prevents an explicit admin link to an orphan (or
+        // an active child under a hidden parent) from exposing its image/slug.
+        $byParent = collect($rows)->groupBy(fn (array $row): int => (int) ($row['parent_id'] ?? 0));
+        $reachable = [];
+        $walk = function (int $parentId, int $depth) use (&$walk, &$reachable, $byParent): void {
+            if ($depth > 20) {
+                return;
+            }
+            foreach (($byParent[$parentId] ?? []) as $row) {
+                if (! isset($reachable[$row['id']])) {
+                    $reachable[$row['id']] = $row;
+                    $walk($row['id'], $depth + 1);
+                }
+            }
+        };
+        $walk(0, 0);
+
+        return $this->runtimeCategoryRows = collect($reachable);
     }
 
     /**
@@ -263,27 +351,32 @@ class NavigationService
             ->filter(fn (mixed $item): bool => is_array($item))
             ->values();
 
-        $existingSale = $items->first(fn (array $item): bool =>
-            ($item['link_type'] ?? null) === 'route' && ($item['route_name'] ?? null) === 'sale.index'
+        $namedSale = fn (array $item): bool =>
+            ($item['link_type'] ?? null) === 'route' && ($item['route_name'] ?? null) === 'sale.index';
+        $saleUrls = [rtrim(route('sale.index', [], false), '/'), rtrim(route('sale.index'), '/')];
+        $saleDestination = fn (array $item): bool => $namedSale($item) || (
+            ($item['link_type'] ?? null) === 'custom'
+            && in_array(rtrim(trim((string) ($item['url'] ?? '')), '/'), $saleUrls, true)
         );
+        $saleAliases = $items->filter($saleDestination);
+        $existingSale = $saleAliases->first($namedSale) ?? $saleAliases->first();
+        $items = $items->reject($saleDestination)->values();
 
-        $items = $items
-            ->reject(fn (array $item): bool =>
-                ($item['link_type'] ?? null) === 'route' && ($item['route_name'] ?? null) === 'sale.index'
-            )
-            ->values();
-
-        $saleItem = is_array($existingSale) ? $existingSale : [
+        $saleItem = array_merge($existingSale ?? [
             'label' => 'Sale',
-            'link_type' => 'route',
             'category_slug' => null,
             'icon_url' => null,
-            'route_name' => 'sale.index',
-            'url' => null,
             'target' => '_self',
             'css_class' => '',
-            'children' => [],
-        ];
+        ], [
+            'link_type' => 'route',
+            'route_name' => 'sale.index',
+            'url' => null,
+            // Preserve nested merchant links when multiple menu rows point to
+            // the exact Sale page. A filtered, external, or other URL is not an alias.
+            'children' => $saleAliases->flatMap(fn (array $row): array => $row['children'] ?? [])
+                ->unique()->values()->all(),
+        ]);
 
         $allProductsIndex = $items->search(fn (array $item): bool =>
             ($item['link_type'] ?? null) === 'route' && ($item['route_name'] ?? null) === 'products.index'
@@ -363,13 +456,7 @@ class NavigationService
     /** @return array<int, array<string, mixed>> */
     private function buildDynamicCategoryNavigation(): array
     {
-        /** @var Collection<int, Category> $categories */
-        $categories = Category::query()
-            ->storefrontReachable(menuOnly: true)
-            ->ordered()
-            ->get(['id', 'parent_id', 'name', 'menu_label', 'slug', 'icon_path', 'icon_url', 'icon_alt']);
-
-        $byParent = $categories->groupBy(fn (Category $category): int => (int) ($category->parent_id ?? 0));
+        $byParent = $this->categoryRows()->groupBy(fn (array $category): int => (int) ($category['parent_id'] ?? 0));
         $visited = [];
 
         $build = function (int $parentId, int $depth = 0) use (&$build, &$visited, $byParent): array {
@@ -378,8 +465,8 @@ class NavigationService
             }
 
             return ($byParent->get($parentId) ?? collect())
-                ->map(function (Category $category) use (&$build, &$visited, $depth): ?array {
-                    $id = (int) $category->id;
+                ->map(function (array $category) use (&$build, &$visited, $depth): ?array {
+                    $id = (int) $category['id'];
                     if (isset($visited[$id])) {
                         return null;
                     }
@@ -389,10 +476,12 @@ class NavigationService
                     unset($visited[$id]);
 
                     return [
-                        'label' => $category->displayLabel(),
+                        'label' => $category['label'],
                         'link_type' => 'category',
-                        'category_slug' => $category->slug,
-                        'icon_url' => $depth === 0 ? $category->uploadedIconUrl() : null,
+                        'category_slug' => $category['slug'],
+                        'category_type' => $category['category_type'],
+                        'image_url' => $category['image_url'],
+                        'icon_url' => $depth === 0 ? $category['icon_url'] : null,
                         'route_name' => null,
                         'url' => null,
                         'target' => '_self',

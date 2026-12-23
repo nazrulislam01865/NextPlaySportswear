@@ -1,6 +1,6 @@
 @push('admin-page-styles')
-    <link rel="stylesheet" href="{{ asset('css/admin-bulk-quote-icons.css') }}?v=20261101action-icons1">
-    <link rel="stylesheet" href="{{ asset('css/admin-bulk-quote-contact.css') }}?v=20261031a">
+    <link rel="stylesheet" href="{{ asset('css/admin-bulk-quote-icons.css') }}?v=5b65c78200">
+    <link rel="stylesheet" href="{{ asset('css/admin-bulk-quote-contact.css') }}?v=9208013cf0">
 @endpush
 
 <x-layouts.admin

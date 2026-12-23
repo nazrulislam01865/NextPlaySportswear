@@ -41,7 +41,7 @@
             <div class="min-w-0">
                 <div class="flex items-center gap-2 mb-1">
                     <span class="font-extrabold text-amber-950 text-xs">Delivery estimate updated</span>
-                    <span class="font-black uppercase tracking-wider text-[10px] bg-amber-200/90 text-amber-900 px-2 py-0.5 rounded-full">Holiday Notice</span>
+                    <span class="font-black uppercase tracking-wider text-[length:var(--np-type-micro)] bg-amber-200/90 text-amber-900 px-2 py-0.5 rounded-full">Holiday Notice</span>
                     @if (filled($estimatedDelivery))
                         <span class="font-extrabold text-amber-900">· {{ $estimatedDelivery }}</span>
                     @endif

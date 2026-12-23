@@ -1,0 +1,9 @@
+{
+  "browser_cases": 54,
+  "http_200": 54,
+  "no_horizontal_overflow": 54,
+  "single_global_header_and_footer": 54,
+  "unchanged_footer_text_and_destinations": 54,
+  "unchanged_body_text_and_destinations": 54,
+  "page_errors": []
+}

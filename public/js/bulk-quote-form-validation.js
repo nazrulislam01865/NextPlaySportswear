@@ -46,8 +46,8 @@
         if (name === 'email' && value && (!/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(value) || field.validity.typeMismatch)) {
             return 'Enter a valid email address.';
         }
-        if (name === 'phone' && value && !/^[0-9+()\-.\s]+$/.test(value)) {
-            return 'Please enter a valid phone or WhatsApp number.';
+        if (name === 'phone' && value && !field.validity.valid) {
+            return field.validationMessage || 'Enter the correct number of digits for this calling code.';
         }
         if (minLength[name] && value && value.length < minLength[name]) {
             return name === 'artwork_details' ? messages[name] : `Enter at least ${minLength[name]} characters.`;

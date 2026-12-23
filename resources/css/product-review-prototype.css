@@ -1,0 +1,200 @@
+/* The form and the single Price Summary are siblings in the existing product
+   grid. Its columns never change with the active step or scroll position. */
+.storefront-clean-ui .np-product-customizer-grid > .np-product-config-form {
+    grid-template-columns: minmax(0, 1fr);
+}
+#review-add-to-cart.np-review-prototype, .storefront-clean-ui .np-review-price {
+    --review-line: color-mix(in srgb, var(--nps-border) 56%, var(--nps-surface));
+    --review-wash: color-mix(in srgb, var(--nps-orange) 6%, var(--nps-surface));
+    --review-r: calc(var(--nps-radius) * .75);
+    box-sizing: border-box; min-width: 0; max-width: 100%; margin: 0;
+    font-family: var(--nps-font); font-size: var(--nps-menu); line-height: 1.45;
+    color: var(--nps-navy); background: var(--nps-surface);
+    border: 1px solid var(--review-line); border-radius: var(--review-r); box-shadow: none;
+}
+/* Review uses the same header, state and keyboard-operable chevron as every
+   other configurator step. Only the content below that header is specialized. */
+#review-add-to-cart.np-review-prototype .np-proto-step-expanded {padding: 0; border-top: 1px solid var(--review-line);}
+#review-add-to-cart.np-review-prototype .np-review-prototype__body {min-width: 0; padding: 0 22px;}
+#review-add-to-cart .np-review-product {
+    display: flex; align-items: center; gap: 17px; padding: 22px 0; border-bottom: 1px solid var(--review-line);
+}
+#review-add-to-cart .np-review-product-thumb {
+    display: grid; flex: none; place-items: center; width: 104px; height: 105px; max-width: 100%;
+    border-radius: 5px; background: var(--nps-soft); overflow: hidden; object-fit: contain;
+}
+#review-add-to-cart .np-review-product-thumb img,
+#review-add-to-cart .np-review-option-visual img,
+#review-add-to-cart .np-review-design-thumb img {display: block; width: 100%; height: 100%; object-fit: contain;}
+#review-add-to-cart :is(.np-review-product-copy,.np-review-option-copy,.np-review-design-info,.np-review-field) {min-width: 0; overflow-wrap: anywhere;}
+#review-add-to-cart .np-review-product-copy :is(h2,h3,strong) {
+    display: block; margin: 0 0 5px; font-size: var(--nps-h5); line-height: 1.3;
+    color: var(--nps-navy); font-weight: var(--np-font-weight-bold); text-transform: none; letter-spacing: 0;
+}
+#review-add-to-cart :is(.np-review-product-copy small,.np-review-small,.np-review-artwork-status) {
+    display: block; margin: 0; color: var(--nps-muted); font-size: var(--nps-caption); line-height: 1.45; overflow-wrap: anywhere;
+}
+#review-add-to-cart .np-review-group {padding: 17px 0; border: 0; border-bottom: 1px solid var(--review-line);}
+#review-add-to-cart .np-review-group:last-child, #review-add-to-cart .np-review-group:has(+ .np-review-bottom-note) {border-bottom: 0;}
+#review-add-to-cart .np-review-group-head {display: flex; align-items: center; justify-content: space-between; gap: 8px; margin: 0 0 10px;}
+#review-add-to-cart .np-review-group-head :is(h2,h3,h4) {
+    margin: 0; color: var(--nps-navy); font-size: var(--nps-h6); font-weight: var(--np-font-weight-bold);
+    line-height: 1.45; text-transform: none; letter-spacing: 0;
+}
+#review-add-to-cart .np-review-edit {
+    flex: none; margin: 0; padding: calc(var(--np-button-unit) * 0.1875) 0 calc(var(--np-button-unit) * 0.1875) calc(var(--np-button-unit) * 0.75); border: 0; background: transparent; color: var(--nps-link);
+    font-size: var(--nps-small); font-weight: 600; line-height: 1.45; text-decoration: none; cursor: pointer;
+}
+#review-add-to-cart .np-review-edit:hover {text-decoration: underline;}
+#review-add-to-cart :is(.np-review-edit,.np-review-option-visual,.np-review-design-thumb):focus-visible,
+.np-review-price :is(a,button):focus-visible {outline: 2px solid var(--nps-focus); outline-offset: 2px;}
+#review-add-to-cart :is(.np-review-options-grid,.np-review-fields) {
+    display: grid; grid-template-columns: repeat(2,minmax(0,1fr)); gap: 13px 20px; margin: 0;
+}
+#review-add-to-cart .np-review-option, #review-add-to-cart .np-review-inline-detail {
+    display: flex; align-items: center; min-width: 0; gap: 10px;
+}
+#review-add-to-cart .np-review-option-visual {
+    display: grid; flex: 0 0 48px; width: 48px; height: 48px; padding: 0; place-items: center;
+    border: 1px solid var(--review-line); border-radius: 4px; overflow: hidden; background: var(--nps-surface); object-fit: contain;
+}
+#review-add-to-cart button.np-review-option-visual:hover {border-color: var(--nps-orange);}
+#review-add-to-cart :is(.np-review-option-copy,.np-review-field) > :is(span,small,dt) {
+    display: block; margin: 0 0 2px; font-size: var(--nps-eyebrow); line-height: 1.45; color: var(--nps-muted);
+}
+#review-add-to-cart :is(.np-review-option-copy,.np-review-field,.np-review-design-info) > :is(b,strong,dd) {
+    display: block; margin: 0; color: var(--nps-navy); font-size: var(--nps-small); font-weight: var(--np-font-weight-bold); line-height: 1.45;
+}
+#review-add-to-cart .np-review-size-row {display: flex; align-items: stretch; flex-wrap: wrap; gap: 10px; min-width: 0;}
+#review-add-to-cart .np-review-size-chip {
+    display: block; max-width: 100%; min-width: 76px; padding: 7px 10px; text-align: center; overflow-wrap: anywhere;
+    border: 1px solid var(--review-line); border-radius: 4px; background: color-mix(in srgb,var(--nps-soft) 63%,var(--nps-surface));
+}
+#review-add-to-cart .np-review-size-chip :is(b,strong) {display: block; color: var(--nps-navy); font-size: var(--nps-small);}
+#review-add-to-cart .np-review-size-chip span {display: block; color: var(--nps-muted); font-size: var(--nps-caption);}
+#review-add-to-cart .np-review-size-total {align-self: center; margin-inline-start: auto; color: var(--nps-muted); font-size: var(--nps-small);}
+#review-add-to-cart .np-review-size-total :is(b,strong) {color: var(--nps-navy);}
+#review-add-to-cart .np-review-sample {margin: 10px 0 0; font-size: var(--nps-caption); color: var(--nps-muted);}
+#review-add-to-cart .np-review-inline-detail {gap: 12px;}
+#review-add-to-cart .np-review-inline-detail + .np-review-inline-detail {margin-top: 10px;}
+#review-add-to-cart .np-review-design-thumb {
+    display: grid; flex: none; width: 66px; height: 54px; padding: 0; place-items: center;
+    border: none; border-radius: 4px; overflow: hidden; background: var(--nps-soft); object-fit: contain;
+}
+#review-add-to-cart .np-review-design-info {flex: 1;}
+#review-add-to-cart .np-review-artwork-status {margin-top: 3px;}
+#review-add-to-cart .np-review-approval {
+    display: flex; align-items: flex-start; gap: 10px; padding: 11px 13px; margin: 13px 0 0;
+    background: color-mix(in srgb,var(--nps-focus) 8%,var(--nps-surface)); color: var(--nps-text);
+    border-radius: 5px; font-size: var(--nps-caption); line-height: 1.45;
+}
+#review-add-to-cart .np-review-check {
+    display: grid; flex: none; width: 18px; height: 18px; place-items: center;
+    border: 1px solid var(--nps-muted); border-radius: 50%; font-size: var(--nps-eyebrow);
+}
+#review-add-to-cart .np-review-bottom-note {margin: 12px 0 17px; color: var(--nps-muted); font-size: var(--nps-eyebrow); overflow-wrap: anywhere;}
+
+/* Keep the single summary below the measured storefront header on desktop. */
+.storefront-clean-ui .np-review-price {
+    position: sticky; top: calc(var(--np-header-actual-height, 157px) + 12px);
+    align-self: start; width: 100%; overflow: auto;
+    scroll-margin-block-start: calc(var(--np-header-actual-height, 157px) + 12px);
+}
+.np-review-price .np-review-price__head {
+    padding: 15px 18px; color: var(--nps-inverse); background: var(--nps-navy);
+}
+.np-review-price .np-review-price__head h3 {
+    margin: 0; color: inherit; font-size: var(--nps-h6); line-height: 1.45; font-weight: var(--np-font-weight-bold);
+    text-transform: none; letter-spacing: 0;
+}
+.np-review-price .np-review-price__body {padding: 16px 17px 17px; min-width: 0;}
+.np-review-price .np-review-price__line {
+    display: flex; align-items: flex-start; justify-content: space-between; gap: 12px;
+    margin: 0 0 13px; font-size: var(--nps-small); line-height: 1.45; color: var(--nps-navy);
+}
+.np-review-price .np-review-price__line > :first-child {min-width: 0; overflow-wrap: anywhere;}
+.np-review-price .np-review-price__line :is(strong,b) {
+    flex: none; white-space: nowrap; font-weight: var(--np-font-weight-bold); font-variant-numeric: tabular-nums;
+}
+.np-review-price .np-review-price__line small {
+    display: block; margin-top: 2px; color: var(--nps-muted); font-size: var(--nps-eyebrow);
+}
+.np-review-price .np-review-price__divider {display: block; height: 0; border: 0; border-top: 1px solid var(--review-line); margin: 15px 0;}
+.np-review-price .np-review-price__total {
+    display: flex; align-items: center; justify-content: space-between; flex-wrap: wrap; gap: 4px 8px;
+    background: color-mix(in srgb,var(--nps-orange) 9%,var(--nps-surface)); padding: 13px 12px; border-radius: 4px; margin: 0 0 12px;
+}
+.np-review-price .np-review-price__total > span {font-size: var(--nps-h6); line-height: 1.35; font-weight: var(--np-font-weight-bold);}
+.np-review-price .np-review-price__total small {
+    display: block; margin-top: 3px; color: var(--nps-muted); font-size: var(--np-type-fine); font-weight: var(--np-font-weight-regular);
+}
+.np-review-price .np-review-price__total > :is(strong,b) {
+    margin-inline-start: auto; text-align: end; overflow-wrap: anywhere; font-variant-numeric: tabular-nums;
+    color: var(--nps-link); font-size: var(--nps-h3); letter-spacing: -.02em;
+}
+.storefront-clean-ui .np-review-price .np-custom-order-actions {display: grid; gap: 8px; padding: 0; margin: 0;}
+.storefront-clean-ui .np-review-price .np-custom-order-actions .btn {
+    width: 100%; min-height: calc(var(--np-button-unit) * 2.875); display: inline-flex; align-items: center; justify-content: center;
+    margin: 0; padding: calc(var(--np-button-unit) * 0.6875) calc(var(--np-button-unit) * 0.625); border: 1px solid var(--review-line); border-radius: 4px; box-shadow: none;
+    font-family: var(--nps-font); font-size: var(--nps-menu); line-height: 1.4; font-weight: var(--np-font-weight-bold);
+    letter-spacing: 0; text-transform: none; color: var(--nps-navy); background: var(--nps-surface); text-decoration: none;
+}
+.storefront-clean-ui .np-review-price .np-custom-order-actions .np-custom-order-add-to-cart {
+    color: var(--nps-inverse); background: var(--nps-orange); border-color: var(--nps-orange);
+}
+.storefront-clean-ui .np-review-price .np-custom-order-actions .btn:hover {background: var(--nps-soft);}
+.storefront-clean-ui .np-review-price .np-custom-order-actions .np-custom-order-add-to-cart:hover {background: var(--nps-orange-hover);}
+.storefront-clean-ui .np-review-price .np-custom-order-actions .btn:disabled {opacity: .65; cursor: not-allowed;}
+.storefront-clean-ui .np-review-price .np-custom-order-actions .btn > :is(svg,[aria-hidden="true"]) {display: none;}
+.np-review-price .np-review-price__note {margin: 10px 0 0; text-align: center; color: var(--nps-muted); font-size: var(--nps-eyebrow); line-height: 1.45;}
+.np-review-price .np-review-price__dock-total {display: none;}
+
+@media (max-width: 850px) {
+    #review-add-to-cart.np-review-prototype .np-review-prototype__body {padding-inline: 16px;}
+    #review-add-to-cart .np-review-product-copy :is(h2,h3,strong) {font-size: var(--nps-h6);}
+}
+@media (max-width: 690px) {
+    #review-add-to-cart .np-review-product {padding-block: 16px;}
+    #review-add-to-cart .np-review-product-thumb {width: 78px; height: 82px;}
+    #review-add-to-cart :is(.np-review-options-grid,.np-review-fields) {gap: 12px;}
+    #review-add-to-cart .np-review-size-total {width: 100%; margin-inline-start: 0;}
+}
+
+/* The existing configurator stacks at 1023px. Keep the real card in document
+   order after the form; its own total link and submit button form one dock. */
+@media (max-width: 1023px) {
+    .storefront-clean-ui .np-product-customizer-grid > .np-review-price {
+        position: static; top: auto; order: 2; overflow: visible;
+    }
+    body.storefront-clean-ui:has(.np-product-customizer-grid > .np-review-price) {
+        padding-block-end: calc(80px + env(safe-area-inset-bottom));
+    }
+    .np-review-price .np-review-price__submit-wrap {
+        position: fixed; inset: auto 0 0; z-index: 120; display: flex; justify-content: space-between; align-items: center; gap: 12px;
+        padding: 12px max(16px,env(safe-area-inset-right)) calc(12px + env(safe-area-inset-bottom)) max(16px,env(safe-area-inset-left));
+        background: var(--nps-surface); border-top: 1px solid var(--review-line); box-shadow: none;
+    }
+    .np-review-price .np-review-price__dock-total {display: grid; flex: 1 1 auto; align-content: center;
+        min-height: var(--np-button-height); min-width: 0; color: var(--nps-navy); text-decoration: none;}
+    .np-review-price .np-review-price__dock-total small {color: var(--nps-muted); font-size: var(--nps-eyebrow);}
+    .np-review-price .np-review-price__dock-total strong {font-size: var(--nps-h4); line-height: 1.2; overflow-wrap: anywhere;}
+    .storefront-clean-ui .np-review-price .np-custom-order-actions .np-review-price__submit-wrap .btn {
+        flex: none; width: auto; padding-inline: clamp(calc(var(--np-button-unit) * 0.75),calc(5vw * var(--np-button-scale)),calc(var(--np-button-unit) * 1.4375));
+    }
+}
+@media (max-width: 480px) {
+    #review-add-to-cart .np-review-options-grid {grid-template-columns: minmax(0,1fr); gap: 13px;}
+}
+#review-add-to-cart .np-review-empty {margin: 0; padding: 0; color: var(--nps-muted); font-size: var(--nps-caption);}
+#review-add-to-cart .np-review-personal-row {font-size: var(--nps-small); overflow-wrap: anywhere;}
+#review-add-to-cart .np-review-personal-row + .np-review-personal-row {margin-top: 8px;}
+
+/* Very long catalogs can add many individual surcharge rows. Keep the
+   actions reachable without covering them with the persistent store header. */
+@media (min-width: 1024px) {
+    .storefront-clean-ui .np-product-customizer-grid > .np-review-price {
+        max-height: calc(100dvh - var(--np-header-actual-height, 157px) - 24px);
+        overflow: auto;
+    }
+    .np-review-price .np-review-price__head {position: sticky; z-index: 1; top: 0;}
+}

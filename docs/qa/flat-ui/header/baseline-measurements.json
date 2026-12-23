@@ -1,0 +1,884 @@
+[
+  {
+    "width": 320,
+    "version": "old",
+    "measurements": [
+      [
+        ".np-menu-link",
+        "15px",
+        "500",
+        0,
+        0,
+        "Home"
+      ],
+      [
+        ".np-menu-link span",
+        "15px",
+        "500",
+        0,
+        0,
+        "Home"
+      ],
+      [
+        ".np-utility-message",
+        "11px",
+        "750",
+        0,
+        0,
+        "CUSTOM TEAM GEAR \u2022  BUILT FOR "
+      ],
+      [
+        ".np-utility-marquee-item",
+        "11px",
+        "750",
+        0,
+        0,
+        "CUSTOM TEAM GEAR \u2022  BUILT FOR "
+      ],
+      [
+        ".np-utility-link",
+        "15px",
+        "500",
+        0,
+        0,
+        "Track Order"
+      ],
+      [
+        ".np-brand-logo img",
+        null
+      ]
+    ],
+    "scrollWidth": 320
+  },
+  {
+    "width": 390,
+    "version": "old",
+    "measurements": [
+      [
+        ".np-menu-link",
+        "15px",
+        "500",
+        0,
+        0,
+        "Home"
+      ],
+      [
+        ".np-menu-link span",
+        "15px",
+        "500",
+        0,
+        0,
+        "Home"
+      ],
+      [
+        ".np-utility-message",
+        "11px",
+        "750",
+        0,
+        0,
+        "CUSTOM TEAM GEAR \u2022  BUILT FOR "
+      ],
+      [
+        ".np-utility-marquee-item",
+        "11px",
+        "750",
+        0,
+        0,
+        "CUSTOM TEAM GEAR \u2022  BUILT FOR "
+      ],
+      [
+        ".np-utility-link",
+        "15px",
+        "500",
+        0,
+        0,
+        "Track Order"
+      ],
+      [
+        ".np-brand-logo img",
+        null
+      ]
+    ],
+    "scrollWidth": 390
+  },
+  {
+    "width": 768,
+    "version": "old",
+    "measurements": [
+      [
+        ".np-menu-link",
+        "15px",
+        "500",
+        0,
+        0,
+        "Home"
+      ],
+      [
+        ".np-menu-link span",
+        "15px",
+        "500",
+        0,
+        0,
+        "Home"
+      ],
+      [
+        ".np-utility-message",
+        "12px",
+        "750",
+        0,
+        0,
+        "CUSTOM TEAM GEAR \u2022  BUILT FOR "
+      ],
+      [
+        ".np-utility-marquee-item",
+        "12px",
+        "750",
+        0,
+        0,
+        "CUSTOM TEAM GEAR \u2022  BUILT FOR "
+      ],
+      [
+        ".np-utility-link",
+        "15px",
+        "500",
+        0,
+        0,
+        "Track Order"
+      ],
+      [
+        ".np-brand-logo img",
+        null
+      ]
+    ],
+    "scrollWidth": 768
+  },
+  {
+    "width": 981,
+    "version": "old",
+    "measurements": [
+      [
+        ".np-menu-link",
+        "15px",
+        "500",
+        0,
+        0,
+        "Home"
+      ],
+      [
+        ".np-menu-link span",
+        "15px",
+        "500",
+        0,
+        0,
+        "Home"
+      ],
+      [
+        ".np-utility-message",
+        "12px",
+        "750",
+        0,
+        0,
+        "CUSTOM TEAM GEAR \u2022  BUILT FOR "
+      ],
+      [
+        ".np-utility-marquee-item",
+        "12px",
+        "750",
+        0,
+        0,
+        "CUSTOM TEAM GEAR \u2022  BUILT FOR "
+      ],
+      [
+        ".np-utility-link",
+        "15px",
+        "500",
+        0,
+        0,
+        "Track Order"
+      ],
+      [
+        ".np-brand-logo img",
+        null
+      ]
+    ],
+    "scrollWidth": 981
+  },
+  {
+    "width": 1024,
+    "version": "old",
+    "measurements": [
+      [
+        ".np-menu-link",
+        "15px",
+        "500",
+        51,
+        52,
+        "Home"
+      ],
+      [
+        ".np-menu-link span",
+        "15px",
+        "500",
+        37,
+        21,
+        "Home"
+      ],
+      [
+        ".np-utility-message",
+        "12px",
+        "800",
+        579,
+        15,
+        "CUSTOM TEAM GEAR \u2022  BUILT FOR "
+      ],
+      [
+        ".np-utility-marquee-item",
+        "12px",
+        "800",
+        291,
+        14,
+        "CUSTOM TEAM GEAR \u2022  BUILT FOR "
+      ],
+      [
+        ".np-utility-link",
+        "15px",
+        "500",
+        75,
+        42,
+        "Track Order"
+      ],
+      [
+        ".np-brand-logo img",
+        null
+      ]
+    ],
+    "scrollWidth": 1024
+  },
+  {
+    "width": 1150,
+    "version": "old",
+    "measurements": [
+      [
+        ".np-menu-link",
+        "15px",
+        "500",
+        58,
+        52,
+        "Home"
+      ],
+      [
+        ".np-menu-link span",
+        "15px",
+        "500",
+        37,
+        21,
+        "Home"
+      ],
+      [
+        ".np-utility-message",
+        "12px",
+        "800",
+        579,
+        15,
+        "CUSTOM TEAM GEAR \u2022  BUILT FOR "
+      ],
+      [
+        ".np-utility-marquee-item",
+        "12px",
+        "800",
+        291,
+        14,
+        "CUSTOM TEAM GEAR \u2022  BUILT FOR "
+      ],
+      [
+        ".np-utility-link",
+        "15px",
+        "500",
+        75,
+        42,
+        "Track Order"
+      ],
+      [
+        ".np-brand-logo img",
+        null
+      ]
+    ],
+    "scrollWidth": 1150
+  },
+  {
+    "width": 1280,
+    "version": "old",
+    "measurements": [
+      [
+        ".np-menu-link",
+        "15px",
+        "500",
+        64,
+        52,
+        "Home"
+      ],
+      [
+        ".np-menu-link span",
+        "15px",
+        "500",
+        37,
+        21,
+        "Home"
+      ],
+      [
+        ".np-utility-message",
+        "13px",
+        "750",
+        681,
+        15,
+        "CUSTOM TEAM GEAR \u2022  BUILT FOR "
+      ],
+      [
+        ".np-utility-marquee-item",
+        "13px",
+        "750",
+        376,
+        13,
+        "CUSTOM TEAM GEAR \u2022  BUILT FOR "
+      ],
+      [
+        ".np-utility-link",
+        "15px",
+        "500",
+        96,
+        42,
+        "Track Order"
+      ],
+      [
+        ".np-brand-logo img",
+        null
+      ]
+    ],
+    "scrollWidth": 1280
+  },
+  {
+    "width": 1440,
+    "version": "old",
+    "measurements": [
+      [
+        ".np-menu-link",
+        "15px",
+        "500",
+        72,
+        52,
+        "Home"
+      ],
+      [
+        ".np-menu-link span",
+        "15px",
+        "500",
+        37,
+        21,
+        "Home"
+      ],
+      [
+        ".np-utility-message",
+        "13px",
+        "750",
+        825,
+        15,
+        "CUSTOM TEAM GEAR \u2022  BUILT FOR "
+      ],
+      [
+        ".np-utility-marquee-item",
+        "13px",
+        "750",
+        376,
+        13,
+        "CUSTOM TEAM GEAR \u2022  BUILT FOR "
+      ],
+      [
+        ".np-utility-link",
+        "15px",
+        "500",
+        96,
+        42,
+        "Track Order"
+      ],
+      [
+        ".np-brand-logo img",
+        null
+      ]
+    ],
+    "scrollWidth": 1440
+  },
+  {
+    "width": 1920,
+    "version": "old",
+    "measurements": [
+      [
+        ".np-menu-link",
+        "15px",
+        "500",
+        96,
+        52,
+        "Home"
+      ],
+      [
+        ".np-menu-link span",
+        "15px",
+        "500",
+        37,
+        21,
+        "Home"
+      ],
+      [
+        ".np-utility-message",
+        "13px",
+        "750",
+        1257,
+        15,
+        "CUSTOM TEAM GEAR \u2022  BUILT FOR "
+      ],
+      [
+        ".np-utility-marquee-item",
+        "13px",
+        "750",
+        376,
+        13,
+        "CUSTOM TEAM GEAR \u2022  BUILT FOR "
+      ],
+      [
+        ".np-utility-link",
+        "15px",
+        "500",
+        96,
+        42,
+        "Track Order"
+      ],
+      [
+        ".np-brand-logo img",
+        null
+      ]
+    ],
+    "scrollWidth": 1920
+  },
+  {
+    "width": 320,
+    "version": "baseline",
+    "measurements": [
+      [
+        ".nph-nav__trigger",
+        "13px",
+        "650",
+        0,
+        0,
+        "Home"
+      ],
+      [
+        ".np-nav-utility__title",
+        "12px",
+        "400",
+        165,
+        18,
+        "Custom Sportswear & Teamwear"
+      ],
+      [
+        ".np-nav-utility__region summary",
+        "12px",
+        "600",
+        82,
+        26,
+        "\ud83c\uddfa\ud83c\uddf8US \u00b7 USD"
+      ],
+      [
+        ".np-nav-utility__quick",
+        "12px",
+        "400",
+        0,
+        0,
+        "Track Order"
+      ],
+      [
+        ".np-head-brand img",
+        "15px",
+        "400",
+        139,
+        30,
+        ""
+      ]
+    ],
+    "scrollWidth": 320
+  },
+  {
+    "width": 390,
+    "version": "baseline",
+    "measurements": [
+      [
+        ".nph-nav__trigger",
+        "13px",
+        "650",
+        0,
+        0,
+        "Home"
+      ],
+      [
+        ".np-nav-utility__title",
+        "12px",
+        "400",
+        165,
+        18,
+        "Custom Sportswear & Teamwear"
+      ],
+      [
+        ".np-nav-utility__region summary",
+        "12px",
+        "600",
+        82,
+        26,
+        "\ud83c\uddfa\ud83c\uddf8US \u00b7 USD"
+      ],
+      [
+        ".np-nav-utility__quick",
+        "12px",
+        "400",
+        0,
+        0,
+        "Track Order"
+      ],
+      [
+        ".np-head-brand img",
+        "15px",
+        "400",
+        139,
+        30,
+        ""
+      ]
+    ],
+    "scrollWidth": 390
+  },
+  {
+    "width": 768,
+    "version": "baseline",
+    "measurements": [
+      [
+        ".nph-nav__trigger",
+        "13px",
+        "650",
+        0,
+        0,
+        "Home"
+      ],
+      [
+        ".np-nav-utility__title",
+        "12px",
+        "400",
+        165,
+        18,
+        "Custom Sportswear & Teamwear"
+      ],
+      [
+        ".np-nav-utility__region summary",
+        "12px",
+        "600",
+        82,
+        26,
+        "\ud83c\uddfa\ud83c\uddf8US \u00b7 USD"
+      ],
+      [
+        ".np-nav-utility__quick",
+        "12px",
+        "400",
+        0,
+        0,
+        "Track Order"
+      ],
+      [
+        ".np-head-brand img",
+        "15px",
+        "400",
+        151,
+        32,
+        ""
+      ]
+    ],
+    "scrollWidth": 768
+  },
+  {
+    "width": 981,
+    "version": "baseline",
+    "measurements": [
+      [
+        ".nph-nav__trigger",
+        "13px",
+        "650",
+        34,
+        50,
+        "Home"
+      ],
+      [
+        ".np-nav-utility__title",
+        "12px",
+        "400",
+        165,
+        18,
+        "Custom Sportswear & Teamwear"
+      ],
+      [
+        ".np-nav-utility__region summary",
+        "12px",
+        "600",
+        101,
+        26,
+        "\ud83c\uddfa\ud83c\uddf8US \u00b7 USD"
+      ],
+      [
+        ".np-nav-utility__quick",
+        "12px",
+        "400",
+        55,
+        26,
+        "Track Order"
+      ],
+      [
+        ".np-head-brand img",
+        "15px",
+        "400",
+        178,
+        38,
+        ""
+      ]
+    ],
+    "scrollWidth": 981
+  },
+  {
+    "width": 1024,
+    "version": "baseline",
+    "measurements": [
+      [
+        ".nph-nav__trigger",
+        "13px",
+        "650",
+        34,
+        50,
+        "Home"
+      ],
+      [
+        ".np-nav-utility__title",
+        "12px",
+        "400",
+        165,
+        18,
+        "Custom Sportswear & Teamwear"
+      ],
+      [
+        ".np-nav-utility__region summary",
+        "12px",
+        "600",
+        101,
+        26,
+        "\ud83c\uddfa\ud83c\uddf8US \u00b7 USD"
+      ],
+      [
+        ".np-nav-utility__quick",
+        "12px",
+        "400",
+        55,
+        26,
+        "Track Order"
+      ],
+      [
+        ".np-head-brand img",
+        "15px",
+        "400",
+        178,
+        38,
+        ""
+      ]
+    ],
+    "scrollWidth": 1024
+  },
+  {
+    "width": 1150,
+    "version": "baseline",
+    "measurements": [
+      [
+        ".nph-nav__trigger",
+        "13px",
+        "650",
+        34,
+        50,
+        "Home"
+      ],
+      [
+        ".np-nav-utility__title",
+        "12px",
+        "400",
+        165,
+        18,
+        "Custom Sportswear & Teamwear"
+      ],
+      [
+        ".np-nav-utility__region summary",
+        "12px",
+        "600",
+        101,
+        26,
+        "\ud83c\uddfa\ud83c\uddf8US \u00b7 USD"
+      ],
+      [
+        ".np-nav-utility__quick",
+        "12px",
+        "400",
+        55,
+        26,
+        "Track Order"
+      ],
+      [
+        ".np-head-brand img",
+        "15px",
+        "400",
+        178,
+        38,
+        ""
+      ]
+    ],
+    "scrollWidth": 1150
+  },
+  {
+    "width": 1280,
+    "version": "baseline",
+    "measurements": [
+      [
+        ".nph-nav__trigger",
+        "14px",
+        "650",
+        37,
+        51,
+        "Home"
+      ],
+      [
+        ".np-nav-utility__title",
+        "12px",
+        "400",
+        165,
+        18,
+        "Custom Sportswear & Teamwear"
+      ],
+      [
+        ".np-nav-utility__region summary",
+        "12px",
+        "600",
+        101,
+        26,
+        "\ud83c\uddfa\ud83c\uddf8US \u00b7 USD"
+      ],
+      [
+        ".np-nav-utility__quick",
+        "12px",
+        "400",
+        55,
+        26,
+        "Track Order"
+      ],
+      [
+        ".np-head-brand img",
+        "15px",
+        "400",
+        178,
+        38,
+        ""
+      ]
+    ],
+    "scrollWidth": 1280
+  },
+  {
+    "width": 1440,
+    "version": "baseline",
+    "measurements": [
+      [
+        ".nph-nav__trigger",
+        "14px",
+        "650",
+        37,
+        51,
+        "Home"
+      ],
+      [
+        ".np-nav-utility__title",
+        "12px",
+        "400",
+        165,
+        18,
+        "Custom Sportswear & Teamwear"
+      ],
+      [
+        ".np-nav-utility__region summary",
+        "12px",
+        "600",
+        101,
+        26,
+        "\ud83c\uddfa\ud83c\uddf8US \u00b7 USD"
+      ],
+      [
+        ".np-nav-utility__quick",
+        "12px",
+        "400",
+        55,
+        26,
+        "Track Order"
+      ],
+      [
+        ".np-head-brand img",
+        "15px",
+        "400",
+        178,
+        38,
+        ""
+      ]
+    ],
+    "scrollWidth": 1440
+  },
+  {
+    "width": 1920,
+    "version": "baseline",
+    "measurements": [
+      [
+        ".nph-nav__trigger",
+        "14px",
+        "650",
+        37,
+        51,
+        "Home"
+      ],
+      [
+        ".np-nav-utility__title",
+        "12px",
+        "400",
+        165,
+        18,
+        "Custom Sportswear & Teamwear"
+      ],
+      [
+        ".np-nav-utility__region summary",
+        "12px",
+        "600",
+        101,
+        26,
+        "\ud83c\uddfa\ud83c\uddf8US \u00b7 USD"
+      ],
+      [
+        ".np-nav-utility__quick",
+        "12px",
+        "400",
+        55,
+        26,
+        "Track Order"
+      ],
+      [
+        ".np-head-brand img",
+        "15px",
+        "400",
+        178,
+        38,
+        ""
+      ]
+    ],
+    "scrollWidth": 1920
+  }
+]

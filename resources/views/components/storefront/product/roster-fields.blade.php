@@ -4,7 +4,7 @@
     'hasSizeGroups' => false,
 ])
 
-<section class="rounded-[28px] border border-slate-200 bg-white shadow-card" id="product-roster">
+<section class="rounded-[28px] border border-slate-200 bg-white" id="product-roster">
     <div class="flex items-start gap-4 border-b border-slate-200 bg-gradient-to-r from-white to-blue-50 p-5 sm:p-6">
         <span class="grid h-11 w-11 shrink-0 place-items-center rounded-full bg-brand-dark font-black text-white">{{ $stepNumber }}</span>
         <div class="min-w-0 flex-1">

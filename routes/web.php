@@ -6,6 +6,7 @@ use App\Http\Controllers\Storefront\Account\PaymentMethodController;
 use App\Http\Controllers\Storefront\Account\ProfileController;
 use App\Http\Controllers\Storefront\Auth\AuthenticatedSessionController;
 use App\Http\Controllers\Storefront\Auth\EmailVerificationController;
+use App\Http\Controllers\Storefront\Auth\GoogleAuthenticationController;
 use App\Http\Controllers\Storefront\Auth\NewPasswordController;
 use App\Http\Controllers\Storefront\Auth\PasswordResetLinkController;
 use App\Http\Controllers\Storefront\Auth\RegisteredUserController;
@@ -503,6 +504,12 @@ Route::middleware(['guest:web', 'not.admin'])->group(function () {
         ->middleware('throttle:registration-complete')
         ->name('register.store');
 
+    Route::middleware('throttle:google-auth')->prefix('auth/google')->name('auth.google.')->group(function () {
+        Route::get('/redirect', [GoogleAuthenticationController::class, 'redirect'])->name('redirect');
+        Route::post('/register', [GoogleAuthenticationController::class, 'register'])->name('register');
+        Route::get('/callback', [GoogleAuthenticationController::class, 'callback'])->name('callback');
+    });
+
     Route::get('/forgot-password', [PasswordResetLinkController::class, 'create'])
         ->name('password.request');
     Route::post('/forgot-password', [PasswordResetLinkController::class, 'store'])
@@ -552,6 +559,9 @@ Route::middleware(['not.admin', 'auth:web', 'customer', 'verified'])->prefix('ac
     Route::post('/addresses', [AddressController::class, 'store'])
         ->middleware('throttle:10,1')
         ->name('addresses.store');
+    Route::patch('/addresses/{address}', [AddressController::class, 'update'])
+        ->middleware('throttle:10,1')
+        ->name('addresses.update');
     Route::patch('/addresses/{address}/default', [AddressController::class, 'makeDefault'])->name('addresses.default');
     Route::delete('/addresses/{address}', [AddressController::class, 'destroy'])->name('addresses.destroy');
 
@@ -560,8 +570,13 @@ Route::middleware(['not.admin', 'auth:web', 'customer', 'verified'])->prefix('ac
     Route::delete('/payment-methods/{paymentMethod}', [PaymentMethodController::class, 'destroy'])->name('payment-methods.destroy');
 
 
+    Route::get('/support', [\App\Http\Controllers\Storefront\Account\SupportCenterController::class, 'index'])->name('support.index');
+    Route::post('/support', [\App\Http\Controllers\Storefront\Account\SupportCenterController::class, 'store'])->middleware('throttle:6,1')->name('support.store');
+    Route::get('/support/{ticket}', [\App\Http\Controllers\Storefront\Account\SupportCenterController::class, 'show'])->whereNumber('ticket')->name('support.show');
+
     // Authenticated customer quote center: all records and files are owner-scoped.
     Route::get('/bulk-quotes', [\App\Http\Controllers\Storefront\Account\BulkQuoteCenterController::class, 'index'])->name('bulk-quotes.index');
+    Route::post('/bulk-quotes', [BulkQuoteController::class, 'store'])->middleware('throttle:bulk-quote')->name('bulk-quotes.store');
     Route::get('/bulk-quotes/{reference}', [\App\Http\Controllers\Storefront\Account\BulkQuoteCenterController::class, 'show'])->name('bulk-quotes.show');
     Route::get('/bulk-quotes/{reference}/changes', [\App\Http\Controllers\Storefront\Account\BulkQuoteCenterController::class, 'changes'])->name('bulk-quotes.changes');
     Route::post('/bulk-quotes/{reference}/changes', [\App\Http\Controllers\Storefront\Account\BulkQuoteCenterController::class, 'sendChanges'])->middleware('throttle:6,1')->name('bulk-quotes.changes.send');

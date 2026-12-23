@@ -9,7 +9,9 @@ $shipping = $read('resources/views/components/storefront/checkout/shipment-card.
 $controller = $read('app/Http/Controllers/Storefront/Checkout/CheckoutController.php');
 $provider = $read('app/Providers/AppServiceProvider.php');
 $dropdown = $read('public/js/nextplay-checkout-dropdown.js');
-$float = $read('public/js/nextplay-cart-float.js');
+$actionJs = $read('resources/js/nav-header.js');
+$headerJs = $read('resources/js/storefront.js');
+$headerCss = $read('resources/css/nav-header.css');
 $layout = $read('resources/views/components/layouts/storefront.blade.php');
 $product = $read('resources/views/components/storefront/product/builder.blade.php');
 $assert(str_contains($summary, '$lineMerchandise') && str_contains($summary, '$lineShipping'), 'Product and shipping amounts must be separate.');
@@ -18,8 +20,8 @@ $assert(str_contains($review, 'line_subtotal') && str_contains($review, 'customi
 $assert(str_contains($shipping, '$shippingLines') && str_contains($shipping, 'Configured shipping'), 'Combined shipment must list configured product methods.');
 $assert(str_contains($controller, 'npCheckoutCartSummary') && str_contains($provider, 'npCheckoutCartSummary'), 'Cart header must reuse authoritative checkout prices.');
 $assert(str_contains($dropdown, 'select.value = option.value') && str_contains($dropdown, "dispatchEvent(new Event('change'"), 'Styled selector must preserve original form binding.');
-$assert(str_contains($float, 'document.body.append(preview)'), 'Cart preview must escape header clipping.');
-$assert(str_contains($layout, 'nextplay-checkout-dropdown.js') && str_contains($layout, 'nextplay-cart-float.js'), 'Frontend assets must load.');
+$assert(str_contains($actionJs, 'panel.hidden = false') && str_contains($headerCss, '.np-head-panel'), 'Cart preview must use the shared header disclosure.');
+$assert(str_contains($layout, 'nextplay-checkout-dropdown.js') && str_contains($headerJs, './nav-header.js') && !str_contains($layout, 'nextplay-cart-float.js'), 'Frontend assets must load.');
 $assert(str_contains($product, 'chooseShippingMethod(@js('), 'Product shipping dropdown must reuse configured shipping selection.');
 $assert(is_file($root.'/public/css/nextplay-checkout-patches.css'), 'Styling must be included without asset rebuild.');
 $base = [5*3.81, 14*3.81]; $shippingLines=[5.54,0];

@@ -1,0 +1,1025 @@
+{
+  "conditions": "Chromium. Identical isolated synthetic fixture, same viewport, real credentialed admin guard, each separate baseline and candidate. Counts are distinct type/class combinations per page and width, not individual DOM nodes. No live network.",
+  "comparisons": [
+    {
+      "pageWidth": "1440:login",
+      "http": 200,
+      "errors": [],
+      "documentWidth": 1440,
+      "baselineDocumentWidth": 1440,
+      "changedSurfaces": [
+        [
+          "section w-full max-w-md rounded-[28px] border border-white/10 bg-white p-7 text-slate-900 shadow-2xl sm:p-9",
+          "16px",
+          "5px"
+        ]
+      ]
+    },
+    {
+      "pageWidth": "1440:dashboard",
+      "http": 200,
+      "errors": [],
+      "documentWidth": 1440,
+      "baselineDocumentWidth": 1440,
+      "changedSurfaces": [
+        [
+          "div np-dash-kpi np-dash-kpi-peach",
+          "10px",
+          "5px"
+        ],
+        [
+          "div np-dash-kpi np-dash-kpi-mint",
+          "10px",
+          "5px"
+        ],
+        [
+          "div np-dash-kpi np-dash-kpi-blue",
+          "10px",
+          "5px"
+        ],
+        [
+          "div np-dash-kpi np-dash-kpi-purple",
+          "10px",
+          "5px"
+        ],
+        [
+          "section np-dash-panel np-dash-sales",
+          "10px",
+          "5px"
+        ],
+        [
+          "section np-dash-panel np-dash-order-status",
+          "10px",
+          "5px"
+        ],
+        [
+          "section np-dash-panel np-dash-recent",
+          "10px",
+          "5px"
+        ],
+        [
+          "section np-dash-panel np-dash-products",
+          "10px",
+          "5px"
+        ],
+        [
+          "section np-dash-panel np-dash-pipeline",
+          "10px",
+          "5px"
+        ],
+        [
+          "section np-dash-panel np-dash-fulfillment",
+          "10px",
+          "5px"
+        ],
+        [
+          "section np-dash-panel np-dash-quick",
+          "10px",
+          "5px"
+        ],
+        [
+          "section np-dash-panel np-dash-notifications",
+          "10px",
+          "5px"
+        ],
+        [
+          "section np-dash-panel np-dash-health",
+          "10px",
+          "5px"
+        ],
+        [
+          "section np-dash-panel np-dash-heads",
+          "10px",
+          "5px"
+        ]
+      ]
+    },
+    {
+      "pageWidth": "1440:orders",
+      "http": 200,
+      "errors": [],
+      "documentWidth": 1440,
+      "baselineDocumentWidth": 1440,
+      "changedSurfaces": [
+        [
+          "form admin-filter-bar mb-6 rounded-3xl border border-slate-200 bg-white p-4 shadow-card",
+          "12.48px",
+          "5px"
+        ],
+        [
+          "section overflow-hidden rounded-3xl border border-slate-200 bg-white shadow-card",
+          "12.48px",
+          "5px"
+        ]
+      ]
+    },
+    {
+      "pageWidth": "1440:categories",
+      "http": 200,
+      "errors": [],
+      "documentWidth": 1440,
+      "baselineDocumentWidth": 1440,
+      "changedSurfaces": [
+        [
+          "div category-tools-panel",
+          "10.4px",
+          "5px"
+        ],
+        [
+          "article category-stat-card",
+          "12px",
+          "5px"
+        ],
+        [
+          "section category-filter-card",
+          "12px",
+          "5px"
+        ],
+        [
+          "form category-import-form category-upload-form",
+          "12px",
+          "5px"
+        ],
+        [
+          "label category-file-picker category-upload-picker",
+          "12px",
+          "4px"
+        ],
+        [
+          "aside category-import-guide",
+          "12px",
+          "5px"
+        ],
+        [
+          "form category-bulk-card",
+          "12px",
+          "5px"
+        ],
+        [
+          "section category-table-card",
+          "12px",
+          "5px"
+        ],
+        [
+          "div category-row-menu-panel",
+          "10.4px",
+          "5px"
+        ],
+        [
+          "details category-secondary-panel scroll-mt-24",
+          "12px",
+          "5px"
+        ],
+        [
+          "div category-banner-preview relative mt-5 grid min-h-48 place-items-center overflow-hidden rounded-2xl border border-slate-200 text-white",
+          "12.48px",
+          "4px"
+        ]
+      ]
+    },
+    {
+      "pageWidth": "1440:products",
+      "http": 200,
+      "errors": [],
+      "documentWidth": 1596,
+      "baselineDocumentWidth": 1596,
+      "changedSurfaces": [
+        [
+          "article product-stat-card",
+          "11.52px",
+          "5px"
+        ],
+        [
+          "section product-filter-card",
+          "12px",
+          "5px"
+        ],
+        [
+          "div product-bulk-actions-row",
+          "12px",
+          "5px"
+        ],
+        [
+          "form product-bulk-card",
+          "0px",
+          "5px"
+        ],
+        [
+          "form product-bulk-card product-production-bulk-card",
+          "0px",
+          "5px"
+        ],
+        [
+          "section product-table-card",
+          "12px",
+          "5px"
+        ]
+      ]
+    },
+    {
+      "pageWidth": "1440:product-controls",
+      "http": 200,
+      "errors": [],
+      "documentWidth": 2565,
+      "baselineDocumentWidth": 2565,
+      "changedSurfaces": [
+        [
+          "section np-pdui-page-intro",
+          "8px",
+          "5px"
+        ],
+        [
+          "section np-pdui-section",
+          "8px",
+          "5px"
+        ],
+        [
+          "article np-pdui-control-card",
+          "8px",
+          "4px"
+        ],
+        [
+          "label np-pdui-toggle-label",
+          "8px",
+          "4px"
+        ],
+        [
+          "div np-pdui-icon-field",
+          "8px",
+          "4px"
+        ],
+        [
+          "div np-pdui-notice",
+          "8px",
+          "5px"
+        ],
+        [
+          "div np-pdui-savebar",
+          "8px",
+          "5px"
+        ]
+      ]
+    },
+    {
+      "pageWidth": "1440:branding",
+      "http": 200,
+      "errors": [],
+      "documentWidth": 1440,
+      "baselineDocumentWidth": 1440,
+      "changedSurfaces": [
+        [
+          "section rounded-3xl border border-slate-200 bg-white shadow-card",
+          "12.48px",
+          "5px"
+        ],
+        [
+          "div np-content-file",
+          "10.4px",
+          "4px"
+        ],
+        [
+          "div rounded-2xl border border-slate-200 bg-slate-50 p-4",
+          "12.48px",
+          "5px"
+        ],
+        [
+          "div mt-3 flex min-h-36 items-center justify-center rounded-xl border border-slate-200 bg-white p-5",
+          "12px",
+          "5px"
+        ],
+        [
+          "div mt-3 flex min-h-36 items-center justify-center rounded-xl border border-slate-200 bg-brand-dark p-5",
+          "12px",
+          "5px"
+        ],
+        [
+          "div sticky bottom-4 z-20 flex flex-wrap items-center justify-between gap-3 rounded-2xl border border-slate-200 bg-white/95 p-4 shadow-lg backdrop-blur",
+          "12.48px",
+          "5px"
+        ]
+      ]
+    },
+    {
+      "pageWidth": "1440:media-upload",
+      "http": 200,
+      "errors": [],
+      "documentWidth": 1704,
+      "baselineDocumentWidth": 1704,
+      "changedSurfaces": [
+        [
+          "section np-mu-card np-mu-workspace",
+          "8px",
+          "5px"
+        ],
+        [
+          "div np-mu-dropzone",
+          "6px",
+          "4px"
+        ]
+      ]
+    },
+    {
+      "pageWidth": "1440:media",
+      "http": 200,
+      "errors": [],
+      "documentWidth": 1440,
+      "baselineDocumentWidth": 1440,
+      "changedSurfaces": [
+        [
+          "div np-mg-card np-mg-placeholder",
+          "7px",
+          "5px"
+        ],
+        [
+          "div np-design-main",
+          "8px",
+          "5px"
+        ],
+        [
+          "div np-mu-dropzone",
+          "8px",
+          "4px"
+        ]
+      ]
+    },
+    {
+      "pageWidth": "1440:customers",
+      "http": 200,
+      "errors": [],
+      "documentWidth": 1440,
+      "baselineDocumentWidth": 1440,
+      "changedSurfaces": [
+        [
+          "section rounded-2xl border border-slate-200 bg-white p-4 shadow-card",
+          "12.48px",
+          "5px"
+        ],
+        [
+          "form np-customer-filters mb-6 rounded-3xl border border-slate-200 bg-white p-4 shadow-card",
+          "12.48px",
+          "5px"
+        ],
+        [
+          "section overflow-hidden rounded-3xl border border-slate-200 bg-white shadow-card",
+          "12.48px",
+          "5px"
+        ]
+      ]
+    },
+    {
+      "pageWidth": "1440:notifications",
+      "http": 200,
+      "errors": [],
+      "documentWidth": 1440,
+      "baselineDocumentWidth": 1440,
+      "changedSurfaces": [
+        [
+          "section rounded-[1.35rem] border border-slate-200 bg-white p-4 shadow-sm sm:p-5",
+          "21.6px",
+          "5px"
+        ],
+        [
+          "section rounded-[1.35rem] border border-slate-200 bg-white p-3 shadow-sm sm:p-4",
+          "21.6px",
+          "5px"
+        ]
+      ]
+    },
+    {
+      "pageWidth": "1440:roles",
+      "http": 200,
+      "errors": [],
+      "documentWidth": 1440,
+      "baselineDocumentWidth": 1440,
+      "changedSurfaces": [
+        [
+          "section rounded-3xl border border-slate-200 bg-white p-5 shadow-card",
+          "12.48px",
+          "5px"
+        ],
+        [
+          "div overflow-hidden rounded-3xl border border-slate-200 bg-white shadow-card",
+          "12.48px",
+          "5px"
+        ]
+      ]
+    },
+    {
+      "pageWidth": "1440:topbar",
+      "http": 200,
+      "errors": [],
+      "documentWidth": 1440,
+      "baselineDocumentWidth": 1440,
+      "changedSurfaces": [
+        [
+          "section rounded-3xl border border-slate-200 bg-white shadow-card",
+          "12.48px",
+          "5px"
+        ],
+        [
+          "label flex cursor-pointer items-start gap-3 rounded-xl border border-slate-200 bg-slate-50 p-4",
+          "12px",
+          "5px"
+        ],
+        [
+          "div space-y-4 rounded-2xl border border-slate-200 p-4",
+          "12.48px",
+          "5px"
+        ],
+        [
+          "div space-y-3 rounded-2xl border border-slate-200 p-4",
+          "12.48px",
+          "5px"
+        ],
+        [
+          "div flex flex-wrap items-center justify-end gap-3 rounded-2xl border border-slate-200 bg-white p-4 shadow-card",
+          "12.48px",
+          "5px"
+        ]
+      ]
+    },
+    {
+      "pageWidth": "1440:quotes",
+      "http": 200,
+      "errors": [],
+      "documentWidth": 1440,
+      "baselineDocumentWidth": 1440,
+      "changedSurfaces": [
+        [
+          "form admin-filter-bar mb-6 rounded-3xl border border-slate-200 bg-white p-4 shadow-card",
+          "12.48px",
+          "5px"
+        ],
+        [
+          "section overflow-hidden rounded-3xl border border-slate-200 bg-white shadow-card",
+          "12.48px",
+          "5px"
+        ]
+      ]
+    },
+    {
+      "pageWidth": "1440:countries",
+      "http": 200,
+      "errors": [],
+      "documentWidth": 1440,
+      "baselineDocumentWidth": 1440,
+      "changedSurfaces": [
+        [
+          "div np-geo-section",
+          "0px",
+          "5px"
+        ],
+        [
+          "section admin-section-card scroll-mt-24 rounded-3xl border border-slate-200 bg-white p-5 shadow-card sm:p-6",
+          "12px",
+          "5px"
+        ],
+        [
+          "div np-geo-import-file",
+          "12px",
+          "5px"
+        ],
+        [
+          "div np-geo-upload-surface",
+          "9px",
+          "4px"
+        ],
+        [
+          "div np-geo-table-shell overflow-hidden rounded-3xl border border-slate-200 bg-white shadow-card",
+          "12.48px",
+          "5px"
+        ],
+        [
+          "div absolute right-0 z-30 mt-1 min-w-[160px] rounded-xl border border-slate-200 bg-white p-2 shadow-lg",
+          "12px",
+          "5px"
+        ]
+      ]
+    },
+    {
+      "pageWidth": "1440:method",
+      "http": 200,
+      "errors": [],
+      "documentWidth": 1440,
+      "baselineDocumentWidth": 1440,
+      "changedSurfaces": [
+        [
+          "div overflow-hidden rounded-3xl border border-slate-200 bg-white shadow-card",
+          "12.48px",
+          "5px"
+        ]
+      ]
+    },
+    {
+      "pageWidth": "390:login",
+      "http": 200,
+      "errors": [],
+      "documentWidth": 390,
+      "baselineDocumentWidth": 390,
+      "changedSurfaces": [
+        [
+          "section w-full max-w-md rounded-[28px] border border-white/10 bg-white p-7 text-slate-900 shadow-2xl sm:p-9",
+          "16px",
+          "5px"
+        ]
+      ]
+    },
+    {
+      "pageWidth": "390:dashboard",
+      "http": 200,
+      "errors": [],
+      "documentWidth": 390,
+      "baselineDocumentWidth": 390,
+      "changedSurfaces": [
+        [
+          "div np-dash-kpi np-dash-kpi-peach",
+          "10px",
+          "5px"
+        ],
+        [
+          "div np-dash-kpi np-dash-kpi-mint",
+          "10px",
+          "5px"
+        ],
+        [
+          "div np-dash-kpi np-dash-kpi-blue",
+          "10px",
+          "5px"
+        ],
+        [
+          "div np-dash-kpi np-dash-kpi-purple",
+          "10px",
+          "5px"
+        ],
+        [
+          "section np-dash-panel np-dash-sales",
+          "10px",
+          "5px"
+        ],
+        [
+          "section np-dash-panel np-dash-order-status",
+          "10px",
+          "5px"
+        ],
+        [
+          "section np-dash-panel np-dash-recent",
+          "10px",
+          "5px"
+        ],
+        [
+          "section np-dash-panel np-dash-products",
+          "10px",
+          "5px"
+        ],
+        [
+          "section np-dash-panel np-dash-pipeline",
+          "10px",
+          "5px"
+        ],
+        [
+          "section np-dash-panel np-dash-fulfillment",
+          "10px",
+          "5px"
+        ],
+        [
+          "section np-dash-panel np-dash-quick",
+          "10px",
+          "5px"
+        ],
+        [
+          "section np-dash-panel np-dash-notifications",
+          "10px",
+          "5px"
+        ],
+        [
+          "section np-dash-panel np-dash-health",
+          "10px",
+          "5px"
+        ],
+        [
+          "section np-dash-panel np-dash-heads",
+          "10px",
+          "5px"
+        ]
+      ]
+    },
+    {
+      "pageWidth": "390:orders",
+      "http": 200,
+      "errors": [],
+      "documentWidth": 390,
+      "baselineDocumentWidth": 390,
+      "changedSurfaces": [
+        [
+          "form admin-filter-bar mb-6 rounded-3xl border border-slate-200 bg-white p-4 shadow-card",
+          "12.48px",
+          "5px"
+        ],
+        [
+          "section overflow-hidden rounded-3xl border border-slate-200 bg-white shadow-card",
+          "12.48px",
+          "5px"
+        ]
+      ]
+    },
+    {
+      "pageWidth": "390:categories",
+      "http": 200,
+      "errors": [],
+      "documentWidth": 390,
+      "baselineDocumentWidth": 390,
+      "changedSurfaces": [
+        [
+          "div category-tools-panel",
+          "10.4px",
+          "5px"
+        ],
+        [
+          "article category-stat-card",
+          "12px",
+          "5px"
+        ],
+        [
+          "section category-filter-card",
+          "12px",
+          "5px"
+        ],
+        [
+          "form category-import-form category-upload-form",
+          "12px",
+          "5px"
+        ],
+        [
+          "label category-file-picker category-upload-picker",
+          "12px",
+          "4px"
+        ],
+        [
+          "aside category-import-guide",
+          "12px",
+          "5px"
+        ],
+        [
+          "form category-bulk-card",
+          "12px",
+          "5px"
+        ],
+        [
+          "section category-table-card",
+          "12px",
+          "5px"
+        ],
+        [
+          "div category-row-menu-panel",
+          "10.4px",
+          "5px"
+        ],
+        [
+          "details category-secondary-panel scroll-mt-24",
+          "12px",
+          "5px"
+        ],
+        [
+          "div category-banner-preview relative mt-5 grid min-h-48 place-items-center overflow-hidden rounded-2xl border border-slate-200 text-white",
+          "12.48px",
+          "4px"
+        ]
+      ]
+    },
+    {
+      "pageWidth": "390:products",
+      "http": 200,
+      "errors": [],
+      "documentWidth": 1362,
+      "baselineDocumentWidth": 1362,
+      "changedSurfaces": [
+        [
+          "article product-stat-card",
+          "11.52px",
+          "5px"
+        ],
+        [
+          "section product-filter-card",
+          "12px",
+          "5px"
+        ],
+        [
+          "div product-bulk-actions-row",
+          "12px",
+          "5px"
+        ],
+        [
+          "form product-bulk-card",
+          "0px",
+          "5px"
+        ],
+        [
+          "form product-bulk-card product-production-bulk-card",
+          "0px",
+          "5px"
+        ],
+        [
+          "section product-table-card",
+          "12px",
+          "5px"
+        ]
+      ]
+    },
+    {
+      "pageWidth": "390:product-controls",
+      "http": 200,
+      "errors": [],
+      "documentWidth": 506,
+      "baselineDocumentWidth": 506,
+      "changedSurfaces": [
+        [
+          "section np-pdui-page-intro",
+          "8px",
+          "5px"
+        ],
+        [
+          "section np-pdui-section",
+          "8px",
+          "5px"
+        ],
+        [
+          "article np-pdui-control-card",
+          "8px",
+          "4px"
+        ],
+        [
+          "label np-pdui-toggle-label",
+          "8px",
+          "4px"
+        ],
+        [
+          "div np-pdui-icon-field",
+          "8px",
+          "4px"
+        ],
+        [
+          "div np-pdui-notice",
+          "8px",
+          "5px"
+        ],
+        [
+          "div np-pdui-savebar",
+          "8px",
+          "5px"
+        ]
+      ]
+    },
+    {
+      "pageWidth": "390:branding",
+      "http": 200,
+      "errors": [],
+      "documentWidth": 390,
+      "baselineDocumentWidth": 390,
+      "changedSurfaces": [
+        [
+          "section rounded-3xl border border-slate-200 bg-white shadow-card",
+          "12.48px",
+          "5px"
+        ],
+        [
+          "div np-content-file",
+          "10.4px",
+          "4px"
+        ],
+        [
+          "div rounded-2xl border border-slate-200 bg-slate-50 p-4",
+          "12.48px",
+          "5px"
+        ],
+        [
+          "div mt-3 flex min-h-36 items-center justify-center rounded-xl border border-slate-200 bg-white p-5",
+          "12px",
+          "5px"
+        ],
+        [
+          "div mt-3 flex min-h-36 items-center justify-center rounded-xl border border-slate-200 bg-brand-dark p-5",
+          "12px",
+          "5px"
+        ],
+        [
+          "div sticky bottom-4 z-20 flex flex-wrap items-center justify-between gap-3 rounded-2xl border border-slate-200 bg-white/95 p-4 shadow-lg backdrop-blur",
+          "12.48px",
+          "5px"
+        ]
+      ]
+    },
+    {
+      "pageWidth": "390:media-upload",
+      "http": 200,
+      "errors": [],
+      "documentWidth": 413,
+      "baselineDocumentWidth": 413,
+      "changedSurfaces": [
+        [
+          "section np-mu-card np-mu-workspace",
+          "8px",
+          "5px"
+        ],
+        [
+          "div np-mu-dropzone",
+          "6px",
+          "4px"
+        ]
+      ]
+    },
+    {
+      "pageWidth": "390:media",
+      "http": 200,
+      "errors": [],
+      "documentWidth": 390,
+      "baselineDocumentWidth": 390,
+      "changedSurfaces": [
+        [
+          "div np-mg-card np-mg-placeholder",
+          "7px",
+          "5px"
+        ],
+        [
+          "div np-design-main",
+          "8px",
+          "5px"
+        ],
+        [
+          "div np-mu-dropzone",
+          "8px",
+          "4px"
+        ]
+      ]
+    },
+    {
+      "pageWidth": "390:customers",
+      "http": 200,
+      "errors": [],
+      "documentWidth": 390,
+      "baselineDocumentWidth": 390,
+      "changedSurfaces": [
+        [
+          "section rounded-2xl border border-slate-200 bg-white p-4 shadow-card",
+          "12.48px",
+          "5px"
+        ],
+        [
+          "form np-customer-filters mb-6 rounded-3xl border border-slate-200 bg-white p-4 shadow-card",
+          "12.48px",
+          "5px"
+        ],
+        [
+          "section overflow-hidden rounded-3xl border border-slate-200 bg-white shadow-card",
+          "12.48px",
+          "5px"
+        ]
+      ]
+    },
+    {
+      "pageWidth": "390:notifications",
+      "http": 200,
+      "errors": [],
+      "documentWidth": 390,
+      "baselineDocumentWidth": 390,
+      "changedSurfaces": [
+        [
+          "section rounded-[1.35rem] border border-slate-200 bg-white p-4 shadow-sm sm:p-5",
+          "21.6px",
+          "5px"
+        ],
+        [
+          "section rounded-[1.35rem] border border-slate-200 bg-white p-3 shadow-sm sm:p-4",
+          "21.6px",
+          "5px"
+        ]
+      ]
+    },
+    {
+      "pageWidth": "390:roles",
+      "http": 200,
+      "errors": [],
+      "documentWidth": 390,
+      "baselineDocumentWidth": 390,
+      "changedSurfaces": [
+        [
+          "section rounded-3xl border border-slate-200 bg-white p-5 shadow-card",
+          "12.48px",
+          "5px"
+        ],
+        [
+          "div overflow-hidden rounded-3xl border border-slate-200 bg-white shadow-card",
+          "12.48px",
+          "5px"
+        ]
+      ]
+    },
+    {
+      "pageWidth": "390:topbar",
+      "http": 200,
+      "errors": [],
+      "documentWidth": 390,
+      "baselineDocumentWidth": 390,
+      "changedSurfaces": [
+        [
+          "section rounded-3xl border border-slate-200 bg-white shadow-card",
+          "12.48px",
+          "5px"
+        ],
+        [
+          "label flex cursor-pointer items-start gap-3 rounded-xl border border-slate-200 bg-slate-50 p-4",
+          "12px",
+          "5px"
+        ],
+        [
+          "div space-y-4 rounded-2xl border border-slate-200 p-4",
+          "12.48px",
+          "5px"
+        ],
+        [
+          "div space-y-3 rounded-2xl border border-slate-200 p-4",
+          "12.48px",
+          "5px"
+        ],
+        [
+          "div flex flex-wrap items-center justify-end gap-3 rounded-2xl border border-slate-200 bg-white p-4 shadow-card",
+          "12.48px",
+          "5px"
+        ]
+      ]
+    },
+    {
+      "pageWidth": "390:quotes",
+      "http": 200,
+      "errors": [],
+      "documentWidth": 390,
+      "baselineDocumentWidth": 390,
+      "changedSurfaces": [
+        [
+          "form admin-filter-bar mb-6 rounded-3xl border border-slate-200 bg-white p-4 shadow-card",
+          "12.48px",
+          "5px"
+        ],
+        [
+          "section overflow-hidden rounded-3xl border border-slate-200 bg-white shadow-card",
+          "12.48px",
+          "5px"
+        ]
+      ]
+    },
+    {
+      "pageWidth": "390:countries",
+      "http": 200,
+      "errors": [],
+      "documentWidth": 390,
+      "baselineDocumentWidth": 390,
+      "changedSurfaces": [
+        [
+          "div np-geo-section",
+          "0px",
+          "5px"
+        ],
+        [
+          "section admin-section-card scroll-mt-24 rounded-3xl border border-slate-200 bg-white p-5 shadow-card sm:p-6",
+          "12px",
+          "5px"
+        ],
+        [
+          "div np-geo-import-file",
+          "12px",
+          "5px"
+        ],
+        [
+          "div np-geo-upload-surface",
+          "9px",
+          "4px"
+        ],
+        [
+          "div np-geo-table-shell overflow-hidden rounded-3xl border border-slate-200 bg-white shadow-card",
+          "12.48px",
+          "5px"
+        ],
+        [
+          "div absolute right-0 z-30 mt-1 min-w-[160px] rounded-xl border border-slate-200 bg-white p-2 shadow-lg",
+          "12px",
+          "5px"
+        ]
+      ]
+    },
+    {
+      "pageWidth": "390:method",
+      "http": 200,
+      "errors": [],
+      "documentWidth": 390,
+      "baselineDocumentWidth": 390,
+      "changedSurfaces": [
+        [
+          "div overflow-hidden rounded-3xl border border-slate-200 bg-white shadow-card",
+          "12.48px",
+          "5px"
+        ]
+      ]
+    }
+  ],
+  "changedSurfaceSamples": 146,
+  "checkedRows": 215
+}

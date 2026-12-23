@@ -43,7 +43,7 @@
     border-radius: 0.75rem;
     background: var(--np-color-page);
     padding: 0.125rem;
-    box-shadow: 0 2px 8px rgba(6, 31, 68, 0.06);
+    box-shadow: var(--np-surface-elevation, none);
 }
 
 .nextplay-pagination__item {
@@ -64,7 +64,7 @@
     line-height: var(--np-cta-normal-small-line-height);
     letter-spacing: var(--np-letter-spacing);
     text-decoration: none;
-    box-shadow: 0 1px 4px rgba(6, 31, 68, 0.04);
+    box-shadow: var(--np-surface-elevation, none);
     transition: border-color 160ms ease, background-color 160ms ease, color 160ms ease, transform 160ms ease;
 }
 
@@ -86,7 +86,7 @@
     background: var(--np-color-primary);
     color: var(--np-color-page);
     transform: none;
-    box-shadow: 0 3px 8px rgba(6, 31, 68, 0.18);
+    box-shadow: var(--np-surface-elevation, none);
 }
 
 .nextplay-pagination__item--disabled,
@@ -149,7 +149,7 @@
     font-size: var(--np-body-2-size);
     font-weight: var(--np-font-weight-medium);
     line-height: 1;
-    box-shadow: 0 1px 4px rgba(6, 31, 68, 0.04);
+    box-shadow: var(--np-surface-elevation, none);
 }
 
 .nextplay-pagination__per-page select:hover,

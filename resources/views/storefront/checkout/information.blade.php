@@ -6,7 +6,7 @@
     }
     $nameParts = preg_split('/\s+/', trim($name), 2);
     $currentPhone = old('phone', $info['phone'] ?? auth()->user()?->phone ?? '');
-    $callingCodes = \App\Models\CountryCallingCode::query()->active()->ordered()->get(['iso_code', 'country_name', 'dial_code']);
+    $callingCodes = \App\Models\CountryCallingCode::query()->active()->ordered()->get(['id', 'iso_code', 'country_name', 'dial_code']);
     $plan = old('shipment_plan', $info['shipment_plan'] ?? 'separate');
     $lines = $summary['fulfillment_lines'] ?? [];
     $latestProductionDays = collect($lines)->max(fn ($line) => (int) data_get($line, 'production.minimum_days', 0));

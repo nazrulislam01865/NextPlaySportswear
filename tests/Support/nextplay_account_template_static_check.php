@@ -20,9 +20,9 @@ $assert = static function (bool $pass, string $message): void {
         throw new RuntimeException($message);
     }
 };
-foreach (['--nps-font:', '--nps-menu: .9375rem;', '--nps-control: 48px;',
-    '--nps-h1: 2.5rem;', '--nps-h2: 2rem;', '--nps-h3: 1.5rem;',
-    '--nps-body: 1rem;', '--nps-small: .875rem;', '--nps-caption: .8125rem;',
+foreach (['--nps-font:', '--nps-menu: calc(var(--np-type-unit) * 0.9375);', '--nps-control: var(--np-button-height-lg);',
+    '--nps-h1: calc(var(--np-type-unit) * 2.5);', '--nps-h2: calc(var(--np-type-unit) * 2);', '--nps-h3: calc(var(--np-type-unit) * 1.5);',
+    '--nps-body: var(--np-type-unit);', '--nps-small: calc(var(--np-type-unit) * 0.875);', '--nps-caption: calc(var(--np-type-unit) * 0.8125);',
     '--nps-navy:', '--nps-link:', '--nps-muted:'] as $token) {
     $assert(str_contains($theme, $token), 'Missing template token '.$token);
 }

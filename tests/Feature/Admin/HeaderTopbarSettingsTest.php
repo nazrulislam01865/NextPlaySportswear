@@ -54,7 +54,7 @@ class HeaderTopbarSettingsTest extends TestCase
                 'instagram_enabled' => false,
                 'facebook_url' => 'https://www.facebook.com/nextplay-test',
                 'background_color' => '#123456',
-                'text_color' => '#FFFFFF',
+                'text_color' => '#F1E2D3',
                 'links_gap_px' => 14,
             ]))
             ->assertRedirect(route('admin.header-topbar-settings.edit'))
@@ -66,10 +66,19 @@ class HeaderTopbarSettingsTest extends TestCase
         $html = Blade::render('<x-storefront.topbar />');
         $this->assertStringContainsString('TEAM KITS', $html);
         $this->assertStringContainsString('Order Status', $html);
-        $this->assertStringContainsString('Chat with Us', $html);
-        $this->assertStringContainsString('https://wa.me/8801700000000', $html);
-        $this->assertStringContainsString('https://www.facebook.com/nextplay-test', $html);
+        // Support links still use their saved settings in the existing drawer, not in the market selector.
+        $drawer = Blade::render('<x-storefront.header />');
+        $this->assertStringContainsString('Chat with Us', $drawer);
+        $this->assertStringContainsString('https://wa.me/8801700000000', $drawer);
+        $this->assertStringContainsString('https://www.facebook.com/nextplay-test', $drawer);
         $this->assertStringContainsString('background: #123456;', $html);
+        $this->assertStringContainsString('color: #F1E2D3;', $html);
+        $this->assertStringContainsString('--np-utility-gap: 14px;', $html);
+        Cache::forget(HeaderTopbarService::CACHE_KEY);
+        $saved = app(HeaderTopbarService::class)->settings();
+        $this->assertSame('#123456', $saved['background_color']);
+        $this->assertSame('#F1E2D3', $saved['text_color']);
+        $this->assertSame(14, $saved['links_gap_px']);
         $this->assertStringNotContainsString('data-header-analytics-label="instagram"', $html);
     }
 
@@ -104,6 +113,60 @@ class HeaderTopbarSettingsTest extends TestCase
             ->assertSessionHasNoErrors();
 
         $this->assertStringNotContainsString('np-utility-bar', Blade::render('<x-storefront.topbar />'));
+    }
+
+    public function test_utility_shows_configured_store_information_and_real_help_and_shipping_destinations(): void
+    {
+        config(['storefront.area_served' => 'Sample area', 'payments.gateways.stripe.currency' => 'USD']);
+        $html = Blade::render('<x-storefront.topbar />');
+        $this->assertStringContainsString('Custom Sportswear &amp; Teamwear', $html);
+        $this->assertStringNotContainsString('Service area:', $html);
+        $this->assertStringNotContainsString('Configured payment currency:', $html);
+        $this->assertStringContainsString('Language and shopping region preview.', $html);
+        $this->assertStringContainsString('US · USD', $html);
+        $this->assertStringContainsString('United States · USD', $html);
+        $this->assertStringContainsString('United Kingdom · GBP', $html);
+        $dom = new \DOMDocument;
+        $dom->loadHTML('<meta charset="utf-8">'.$html, LIBXML_NOERROR | LIBXML_NOWARNING);
+        $xpath = new \DOMXPath($dom);
+        $this->assertEquals(1, $xpath->evaluate('count(//li[@aria-disabled="true" and contains(., "United Kingdom") and contains(., "Unavailable")])'));
+        $this->assertEquals(1, $xpath->evaluate('count(//li[@aria-current="true" and contains(., "United States")])'));
+        $this->assertEquals(0, $xpath->evaluate('count(//details[@id="np-store-region"]//*[self::a or self::button or self::form or self::details])'));
+        $this->assertStringNotContainsString('UK · GBP', $html);
+        $this->assertStringContainsString('href="'.route('faq').'"', $html);
+        $this->assertStringContainsString('href="'.route('shipping').'"', $html);
+        $this->assertStringContainsString('id="np-store-region"', $html);
+        $this->assertStringNotContainsString('https://wa.me/10000000000', $html);
+    }
+
+    public function test_changing_only_gateway_currency_never_advertises_an_active_gbp_store(): void
+    {
+        config(['payments.gateways.stripe.currency' => 'GBP']);
+        $html = Blade::render('<x-storefront.topbar />');
+        $this->assertStringContainsString('United Kingdom · GBP', $html);
+        $this->assertStringNotContainsString('Current region', $html);
+        $this->assertStringNotContainsString('UK · GBP', $html);
+    }
+
+    public function test_managed_shipping_destination_and_visibility_are_preserved_in_the_utility_bar(): void
+    {
+        $menu = \App\Models\Menu::query()->create([
+            'name' => 'Main', 'slug' => 'main', 'location' => 'header-primary', 'is_active' => true,
+        ]);
+        $shipping = $menu->allItems()->create([
+            'label' => 'Freight information', 'link_type' => 'custom', 'url' => '/delivery-help',
+            'target' => '_blank', 'css_class' => 'np-shipping-action', 'is_active' => true, 'sort_order' => 10,
+        ]);
+        $navigation = app(\App\Services\Catalog\NavigationService::class);
+        $navigation->flushCache();
+        $html = Blade::render('<x-storefront.topbar />');
+        $this->assertStringContainsString('Freight information', $html);
+        $this->assertStringContainsString('href="/delivery-help"', $html);
+        $this->assertStringContainsString('rel="noopener noreferrer"', $html);
+
+        $shipping->update(['is_active' => false]);
+        $navigation->flushCache();
+        $this->assertStringNotContainsString('href="/delivery-help"', Blade::render('<x-storefront.topbar />'));
     }
 
     public function test_invalid_or_unsafe_links_and_colors_are_rejected(): void

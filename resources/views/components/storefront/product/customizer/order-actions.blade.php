@@ -1,6 +1,13 @@
-@props(['product', 'isEditing' => false, 'mobileReview' => false])
+@props(['product', 'isEditing' => false, 'mobileReview' => false, 'reviewPrice' => false])
 
 <div class="np-custom-order-actions{{ $mobileReview ? ' np-product-review-mobile-actions' : '' }}">
+        @if($reviewPrice)
+            <div class="np-review-price__submit-wrap">
+                <a class="np-review-price__dock-total" href="#np-product-review-price" aria-label="View full Price Summary">
+                    <small>Price Summary · {{ $product['currency'] ?? 'USD' }}</small>
+                    <strong x-text="money(estimatedOrderTotal())"></strong>
+                </a>
+        @endif
         <button
             type="submit"
             form="np-product-config-form"
@@ -11,6 +18,9 @@
             <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M3 4h2l2 11h10l3-7H7"/><circle cx="10" cy="19" r="1.5"/><circle cx="18" cy="19" r="1.5"/></svg>
             {{ $isEditing ? 'Update Cart Item' : 'Add to Cart' }}
         </button>
+        @if($reviewPrice)
+            </div>
+        @endif
         <a class="btn btn-outline btn-xl np-custom-order-save-quote" href="{{ route('quote.request', ['product' => $product['id'] ?? $product['slug']]) }}">
             <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M6 3h9l3 3v15H6V3Z"/><path d="M9 10h6M9 14h6M9 18h4"/></svg>
             Save as Quote

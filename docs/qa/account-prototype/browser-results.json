@@ -1,0 +1,397 @@
+{
+  "checks": [
+    {
+      "screen": "orders",
+      "width": 1440,
+      "status": "pass",
+      "title": "My Orders",
+      "geometry": {
+        "scroll": 1440,
+        "width": 1440,
+        "content": 1307.515625,
+        "font": "Expose, \"Segoe UI\", sans-serif",
+        "active": [
+          "My Orders\n1"
+        ]
+      }
+    },
+    {
+      "screen": "detail",
+      "width": 1440,
+      "status": "pass",
+      "title": "NP-QA-1048",
+      "geometry": {
+        "scroll": 1440,
+        "width": 1440,
+        "content": 1307.515625,
+        "font": "Expose, \"Segoe UI\", sans-serif",
+        "active": [
+          "My Orders\n1"
+        ]
+      }
+    },
+    {
+      "screen": "bulk-quotes",
+      "width": 1440,
+      "status": "pass",
+      "title": "Bulk Quotes",
+      "geometry": {
+        "scroll": 1440,
+        "width": 1440,
+        "content": 1307.515625,
+        "font": "Expose, \"Segoe UI\", sans-serif",
+        "active": [
+          "Bulk Quotes"
+        ]
+      }
+    },
+    {
+      "screen": "rewards",
+      "width": 1440,
+      "status": "pass",
+      "title": "Rewards & Referrals",
+      "geometry": {
+        "scroll": 1440,
+        "width": 1440,
+        "content": 1307.515625,
+        "font": "Expose, \"Segoe UI\", sans-serif",
+        "active": [
+          "Rewards & Referrals"
+        ]
+      }
+    },
+    {
+      "screen": "addresses",
+      "width": 1440,
+      "status": "pass",
+      "title": "Saved Addresses",
+      "geometry": {
+        "scroll": 1440,
+        "width": 1440,
+        "content": 1307.515625,
+        "font": "Expose, \"Segoe UI\", sans-serif",
+        "active": [
+          "Saved Addresses"
+        ]
+      }
+    },
+    {
+      "screen": "payment",
+      "width": 1440,
+      "status": "pass",
+      "title": "Payment Methods",
+      "geometry": {
+        "scroll": 1440,
+        "width": 1440,
+        "content": 1307.515625,
+        "font": "Expose, \"Segoe UI\", sans-serif",
+        "active": [
+          "Payment Methods"
+        ]
+      }
+    },
+    {
+      "screen": "profile",
+      "width": 1440,
+      "status": "pass",
+      "title": "Profile & Security",
+      "geometry": {
+        "scroll": 1440,
+        "width": 1440,
+        "content": 1307.515625,
+        "font": "Expose, \"Segoe UI\", sans-serif",
+        "active": [
+          "Profile & Security"
+        ]
+      }
+    },
+    {
+      "screen": "support",
+      "width": 1440,
+      "status": "pass",
+      "title": "Help & Support",
+      "geometry": {
+        "scroll": 1440,
+        "width": 1440,
+        "content": 1307.515625,
+        "font": "Expose, \"Segoe UI\", sans-serif",
+        "active": [
+          "Help & Support"
+        ]
+      }
+    },
+    {
+      "screen": "orders",
+      "width": 768,
+      "status": "pass",
+      "title": "My Orders",
+      "geometry": {
+        "scroll": 768,
+        "width": 768,
+        "content": 752,
+        "font": "Expose, \"Segoe UI\", sans-serif",
+        "active": [
+          "\n                            \n                                    My Orders\n                                                            1\n                                                    "
+        ]
+      }
+    },
+    {
+      "screen": "detail",
+      "width": 768,
+      "status": "pass",
+      "title": "NP-QA-1048",
+      "geometry": {
+        "scroll": 768,
+        "width": 768,
+        "content": 752,
+        "font": "Expose, \"Segoe UI\", sans-serif",
+        "active": [
+          "\n                            \n                                    My Orders\n                                                            1\n                                                    "
+        ]
+      }
+    },
+    {
+      "screen": "bulk-quotes",
+      "width": 768,
+      "status": "pass",
+      "title": "Bulk Quotes",
+      "geometry": {
+        "scroll": 768,
+        "width": 768,
+        "content": 752,
+        "font": "Expose, \"Segoe UI\", sans-serif",
+        "active": [
+          "\n                            \n                                    Bulk Quotes\n                                                    "
+        ]
+      }
+    },
+    {
+      "screen": "rewards",
+      "width": 768,
+      "status": "pass",
+      "title": "Rewards & Referrals",
+      "geometry": {
+        "scroll": 768,
+        "width": 768,
+        "content": 752,
+        "font": "Expose, \"Segoe UI\", sans-serif",
+        "active": [
+          "\n                            \n                                    Rewards & Referrals\n                                                    "
+        ]
+      }
+    },
+    {
+      "screen": "addresses",
+      "width": 768,
+      "status": "pass",
+      "title": "Saved Addresses",
+      "geometry": {
+        "scroll": 768,
+        "width": 768,
+        "content": 752,
+        "font": "Expose, \"Segoe UI\", sans-serif",
+        "active": [
+          "\n                            \n                                    Saved Addresses\n                                                    "
+        ]
+      }
+    },
+    {
+      "screen": "payment",
+      "width": 768,
+      "status": "pass",
+      "title": "Payment Methods",
+      "geometry": {
+        "scroll": 768,
+        "width": 768,
+        "content": 752,
+        "font": "Expose, \"Segoe UI\", sans-serif",
+        "active": [
+          "\n                            \n                                    Payment Methods\n                                                    "
+        ]
+      }
+    },
+    {
+      "screen": "profile",
+      "width": 768,
+      "status": "pass",
+      "title": "Profile & Security",
+      "geometry": {
+        "scroll": 768,
+        "width": 768,
+        "content": 752,
+        "font": "Expose, \"Segoe UI\", sans-serif",
+        "active": [
+          "\n                            \n                                    Profile & Security\n                                                    "
+        ]
+      }
+    },
+    {
+      "screen": "support",
+      "width": 768,
+      "status": "pass",
+      "title": "Help & Support",
+      "geometry": {
+        "scroll": 768,
+        "width": 768,
+        "content": 752,
+        "font": "Expose, \"Segoe UI\", sans-serif",
+        "active": [
+          "\n                            \n                                    Help & Support\n                                                    "
+        ]
+      }
+    },
+    {
+      "screen": "orders",
+      "width": 390,
+      "status": "pass",
+      "title": "My Orders",
+      "geometry": {
+        "scroll": 390,
+        "width": 390,
+        "content": 378,
+        "font": "Expose, \"Segoe UI\", sans-serif",
+        "active": [
+          "\n                            \n                                    My Orders\n                                                            1\n                                                    "
+        ]
+      }
+    },
+    {
+      "screen": "detail",
+      "width": 390,
+      "status": "pass",
+      "title": "NP-QA-1048",
+      "geometry": {
+        "scroll": 390,
+        "width": 390,
+        "content": 378,
+        "font": "Expose, \"Segoe UI\", sans-serif",
+        "active": [
+          "\n                            \n                                    My Orders\n                                                            1\n                                                    "
+        ]
+      }
+    },
+    {
+      "screen": "bulk-quotes",
+      "width": 390,
+      "status": "pass",
+      "title": "Bulk Quotes",
+      "geometry": {
+        "scroll": 390,
+        "width": 390,
+        "content": 378,
+        "font": "Expose, \"Segoe UI\", sans-serif",
+        "active": [
+          "\n                            \n                                    Bulk Quotes\n                                                    "
+        ]
+      }
+    },
+    {
+      "screen": "rewards",
+      "width": 390,
+      "status": "pass",
+      "title": "Rewards & Referrals",
+      "geometry": {
+        "scroll": 390,
+        "width": 390,
+        "content": 378,
+        "font": "Expose, \"Segoe UI\", sans-serif",
+        "active": [
+          "\n                            \n                                    Rewards & Referrals\n                                                    "
+        ]
+      }
+    },
+    {
+      "screen": "addresses",
+      "width": 390,
+      "status": "pass",
+      "title": "Saved Addresses",
+      "geometry": {
+        "scroll": 390,
+        "width": 390,
+        "content": 378,
+        "font": "Expose, \"Segoe UI\", sans-serif",
+        "active": [
+          "\n                            \n                                    Saved Addresses\n                                                    "
+        ]
+      }
+    },
+    {
+      "screen": "payment",
+      "width": 390,
+      "status": "pass",
+      "title": "Payment Methods",
+      "geometry": {
+        "scroll": 390,
+        "width": 390,
+        "content": 378,
+        "font": "Expose, \"Segoe UI\", sans-serif",
+        "active": [
+          "\n                            \n                                    Payment Methods\n                                                    "
+        ]
+      }
+    },
+    {
+      "screen": "profile",
+      "width": 390,
+      "status": "pass",
+      "title": "Profile & Security",
+      "geometry": {
+        "scroll": 390,
+        "width": 390,
+        "content": 378,
+        "font": "Expose, \"Segoe UI\", sans-serif",
+        "active": [
+          "\n                            \n                                    Profile & Security\n                                                    "
+        ]
+      }
+    },
+    {
+      "screen": "support",
+      "width": 390,
+      "status": "pass",
+      "title": "Help & Support",
+      "geometry": {
+        "scroll": 390,
+        "width": 390,
+        "content": 378,
+        "font": "Expose, \"Segoe UI\", sans-serif",
+        "active": [
+          "\n                            \n                                    Help & Support\n                                                    "
+        ]
+      }
+    },
+    {
+      "screen": "mobile menu navigation",
+      "status": "pass"
+    },
+    {
+      "screen": "orders and detail actions",
+      "status": "pass"
+    },
+    {
+      "screen": "reward tabs",
+      "status": "pass"
+    },
+    {
+      "screen": "address edit",
+      "status": "pass"
+    },
+    {
+      "screen": "profile password disclosure",
+      "status": "pass"
+    },
+    {
+      "screen": "hosted payment help",
+      "status": "pass"
+    },
+    {
+      "screen": "ticket details",
+      "status": "pass"
+    },
+    {
+      "screen": "cross-customer order access",
+      "status": "pass"
+    }
+  ],
+  "page_errors": []
+}

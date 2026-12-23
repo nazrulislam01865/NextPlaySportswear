@@ -11,7 +11,7 @@
     <div class="overflow-hidden rounded-3xl border border-slate-200 bg-white shadow-card">
         <div class="admin-table-scroll" tabindex="0" aria-label="Homepage slides table">
             <table class="admin-table min-w-[1050px] text-sm">
-                <thead class="bg-slate-50 text-left text-[10px] font-black uppercase tracking-[.12em] text-slate-500">
+                <thead class="bg-slate-50 text-left text-[length:var(--np-type-micro)] font-black uppercase tracking-[.12em] text-slate-500">
                     <tr><th class="px-5 py-3">Slide</th><th class="px-5 py-3">Content</th><th class="px-5 py-3">Schedule</th><th class="px-5 py-3">Order</th><th class="px-5 py-3">Status</th><th class="px-5 py-3 text-right">Actions</th></tr>
                 </thead>
                 <tbody class="divide-y divide-slate-100">

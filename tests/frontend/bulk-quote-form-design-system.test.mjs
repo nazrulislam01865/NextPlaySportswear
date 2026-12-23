@@ -19,12 +19,21 @@ test('bulk quote exclusively uses the scoped production form system', () => {
 
 test('design-system sizes and visual states are included', () => {
     for (const token of [
-        '--nps-control: 48px', 'font-size: 28px', 'font-size: 24px',
-        'font: 700 20px/1.4', 'font: 600 14px/1.5',
-        'font: 400 16px/1.5', 'font: 400 13px/1.5',
+        '--nps-control: 48px', 'font-size: var(--np-type-feature)', 'font-size: var(--nps-h3)',
+        'font: 700 var(--nps-h4)/1.4', 'font: 600 var(--nps-small)/1.5',
+        'font: 400 var(--nps-body)/1.5', 'font: 400 var(--nps-caption)/1.5',
         '--nps-focus: var(--np-color-focus)', '--nps-error: var(--np-color-error)',
         'min-height: 120px', 'grid-template-columns: repeat(2',
     ]) assert.ok(system.includes(token), `Missing CSS guideline: ${token}`);
+    const theme = read('resources/css/storefront-theme.css');
+    // The baseline 16px root still yields 28, 24, 20, 14, 16 and 13px;
+    // changing the shared scale must not require editing a quote stylesheet.
+    for (const role of [
+        '--np-type-scale: 1;', '--np-type-unit: calc(1rem * var(--np-type-scale))',
+        '--np-type-feature: calc(var(--np-type-unit) * 1.75)', '--nps-h3: calc(var(--np-type-unit) * 1.5)',
+        '--nps-h4: calc(var(--np-type-unit) * 1.25)', '--nps-small: calc(var(--np-type-unit) * 0.875)',
+        '--nps-body: var(--np-type-unit)', '--nps-caption: calc(var(--np-type-unit) * 0.8125)',
+    ]) assert.ok(theme.includes(role), `Default shared type contract missing: ${role}`);
     assert.match(system, /@media \(max-width: 640px\)/);
 });
 

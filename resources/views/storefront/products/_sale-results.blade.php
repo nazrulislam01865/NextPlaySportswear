@@ -23,7 +23,7 @@
         </div>
     @endif
 @else
-    <div class="rounded-3xl border border-dashed border-slate-300 bg-white p-10 text-center shadow-card">
+    <div class="rounded-3xl border border-dashed border-slate-300 bg-white p-10 text-center">
         <h3 class="font-display text-3xl font-bold uppercase text-brand-ink">No sale products found</h3>
         <p class="mt-2 text-slate-600">Try another search term or remove one of the selected filters.</p>
         <a href="{{ route('sale.index') }}" class="btn btn-primary mt-5">Clear Filters</a>

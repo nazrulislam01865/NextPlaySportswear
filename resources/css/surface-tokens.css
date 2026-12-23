@@ -1,0 +1,6 @@
+/* Original prototype: section, summary and design cards are 5px; inset option
+   and attachment surfaces are 4px. Control, pill and avatar tokens are separate. */
+:root {
+    --np-card-radius: 5px;
+    --np-inner-card-radius: 4px;
+}

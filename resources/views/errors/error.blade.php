@@ -21,6 +21,9 @@
     @endphp
     @if ($storefrontAsset)
         <link rel="stylesheet" href="{{ asset('build/'.$storefrontAsset) }}">
+    @else
+        {{-- A usable standalone error page even if the Vite manifest is unavailable. --}}
+        <link rel="stylesheet" href="{{ asset('css/storefront-typography.css') }}?v=b55bc13115">
     @endif
     <style>
         :root {
@@ -97,9 +100,9 @@
             grid-template-columns: .75fr 1.25fr;
             overflow: hidden;
             border: 1px solid var(--error-line);
-            border-radius: 24px;
+            border-radius: var(--np-card-radius, 5px);
             background: #fff;
-            box-shadow: 0 18px 50px rgba(6, 31, 68, .10);
+            box-shadow: var(--np-surface-elevation, none);
         }
         .visual {
             display: grid;
@@ -112,7 +115,7 @@
         .code {
             color: #fff;
             font-family: var(--np-font-heading, "Expose", ui-sans-serif, system-ui, sans-serif);
-            font-size: 110px;
+            font-size: calc(var(--np-type-unit) * 6.875);
             font-weight: var(--np-font-weight-black, 900);
             line-height: .85;
         }
@@ -168,9 +171,9 @@
         @media (max-width: 680px) {
             .card { grid-template-columns: 1fr; }
             .visual { padding: 30px; }
-            .code { font-size: 78px; }
+            .code { font-size: calc(var(--np-type-unit) * 4.875); }
             .content { padding: 30px 24px; }
-            .content h1 { font-size: clamp(34px, 11vw, var(--np-title-1-size, 48px)); }
+            .content h1 { font-size: clamp(calc(var(--np-type-unit) * 2.125), calc(11vw * var(--np-type-scale)), var(--np-title-1-size, 48px)); }
             .actions { display: grid; }
             .btn { width: 100%; }
             .home { display: none; }

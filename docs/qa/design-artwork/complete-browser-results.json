@@ -1,0 +1,274 @@
+{
+  "status": "passed",
+  "description": "Chromium on local Laravel/PHP with synthetic SQLite fixtures, private local test disk and blocked external browser calls. No live customer or payment records used.",
+  "compiled_manifest_sha256": "f13b9d5369ab3c9977a094d87c5980b5b05436a223c47cf6f4308c9eb2976756",
+  "sets": [
+    {
+      "suite": "final15-browser",
+      "checks": [
+        {
+          "case": "Existing gallery layout retained 320px",
+          "result": {
+            "verified_style_and_horizontal_geometry_of": [
+              ".np-proto-artwork-tabs",
+              ".np-proto-artwork-tabs button",
+              ".np-proto-step-toggle",
+              ".np-proto-step-content",
+              ".np-proto-design-grid",
+              ".np-proto-design-card"
+            ]
+          }
+        },
+        {
+          "case": "Upload artwork layout retained 320px",
+          "result": {
+            "verified_style_and_horizontal_geometry_of": [
+              ".np-proto-artwork-tabs",
+              ".np-proto-artwork-tabs button",
+              ".np-proto-step-toggle",
+              ".np-proto-step-content",
+              ".np-proto-upload-dropzone"
+            ]
+          }
+        },
+        {
+          "case": "Design Help wording, one-column brief and optional reference picker 320px",
+          "result": {
+            "visible_width": 266,
+            "textarea_width": 266
+          }
+        },
+        {
+          "case": "Existing gallery layout retained 390px",
+          "result": {
+            "verified_style_and_horizontal_geometry_of": [
+              ".np-proto-artwork-tabs",
+              ".np-proto-artwork-tabs button",
+              ".np-proto-step-toggle",
+              ".np-proto-step-content",
+              ".np-proto-design-grid",
+              ".np-proto-design-card"
+            ]
+          }
+        },
+        {
+          "case": "Upload artwork layout retained 390px",
+          "result": {
+            "verified_style_and_horizontal_geometry_of": [
+              ".np-proto-artwork-tabs",
+              ".np-proto-artwork-tabs button",
+              ".np-proto-step-toggle",
+              ".np-proto-step-content",
+              ".np-proto-upload-dropzone"
+            ]
+          }
+        },
+        {
+          "case": "Design Help wording, one-column brief and optional reference picker 390px",
+          "result": {
+            "visible_width": 336,
+            "textarea_width": 336
+          }
+        },
+        {
+          "case": "Existing gallery layout retained 768px",
+          "result": {
+            "verified_style_and_horizontal_geometry_of": [
+              ".np-proto-artwork-tabs",
+              ".np-proto-artwork-tabs button",
+              ".np-proto-step-toggle",
+              ".np-proto-step-content",
+              ".np-proto-design-grid",
+              ".np-proto-design-card"
+            ]
+          }
+        },
+        {
+          "case": "Upload artwork layout retained 768px",
+          "result": {
+            "verified_style_and_horizontal_geometry_of": [
+              ".np-proto-artwork-tabs",
+              ".np-proto-artwork-tabs button",
+              ".np-proto-step-toggle",
+              ".np-proto-step-content",
+              ".np-proto-upload-dropzone"
+            ]
+          }
+        },
+        {
+          "case": "Design Help wording, one-column brief and optional reference picker 768px",
+          "result": {
+            "visible_width": 678,
+            "textarea_width": 678
+          }
+        },
+        {
+          "case": "Existing gallery layout retained 1024px",
+          "result": {
+            "verified_style_and_horizontal_geometry_of": [
+              ".np-proto-artwork-tabs",
+              ".np-proto-artwork-tabs button",
+              ".np-proto-step-toggle",
+              ".np-proto-step-content",
+              ".np-proto-design-grid",
+              ".np-proto-design-card"
+            ]
+          }
+        },
+        {
+          "case": "Upload artwork layout retained 1024px",
+          "result": {
+            "verified_style_and_horizontal_geometry_of": [
+              ".np-proto-artwork-tabs",
+              ".np-proto-artwork-tabs button",
+              ".np-proto-step-toggle",
+              ".np-proto-step-content",
+              ".np-proto-upload-dropzone"
+            ]
+          }
+        },
+        {
+          "case": "Design Help wording, one-column brief and optional reference picker 1024px",
+          "result": {
+            "visible_width": 535.59375,
+            "textarea_width": 535.59375
+          }
+        },
+        {
+          "case": "Existing gallery layout retained 1440px",
+          "result": {
+            "verified_style_and_horizontal_geometry_of": [
+              ".np-proto-artwork-tabs",
+              ".np-proto-artwork-tabs button",
+              ".np-proto-step-toggle",
+              ".np-proto-step-content",
+              ".np-proto-design-grid",
+              ".np-proto-design-card"
+            ]
+          }
+        },
+        {
+          "case": "Upload artwork layout retained 1440px",
+          "result": {
+            "verified_style_and_horizontal_geometry_of": [
+              ".np-proto-artwork-tabs",
+              ".np-proto-artwork-tabs button",
+              ".np-proto-step-toggle",
+              ".np-proto-step-content",
+              ".np-proto-upload-dropzone"
+            ]
+          }
+        },
+        {
+          "case": "Design Help wording, one-column brief and optional reference picker 1440px",
+          "result": {
+            "visible_width": 890,
+            "textarea_width": 890
+          }
+        },
+        {
+          "case": "Unchanged account dropdown anchoring and Escape",
+          "result": 6.0
+        },
+        {
+          "case": "Unchanged wishlist dropdown anchoring and Escape",
+          "result": 6.0
+        },
+        {
+          "case": "Unchanged cart dropdown anchoring and Escape",
+          "result": 6.0
+        },
+        {
+          "case": "Existing design \u2192 saved cart",
+          "result": {
+            "quantity": 2,
+            "matched_total": 42.25,
+            "file_purpose": "artwork"
+          }
+        },
+        {
+          "case": "Uploaded artwork \u2192 saved cart",
+          "result": {
+            "quantity": 2,
+            "matched_total": 42.25,
+            "file_purpose": "artwork"
+          }
+        },
+        {
+          "case": "Help supports file browse, removal and valid image drop",
+          "result": true
+        },
+        {
+          "case": "Editing saved design-help brief preserves same private reference and cart line",
+          "result": true
+        },
+        {
+          "case": "Design Help \u2192 saved cart",
+          "result": {
+            "quantity": 2,
+            "matched_total": 42.25,
+            "file_purpose": "reference"
+          }
+        },
+        {
+          "case": "Merchant-overridden tab labels, descriptions, upload prompt and approval copy kept",
+          "result": true
+        }
+      ]
+    },
+    {
+      "suite": "newlimit-result",
+      "checks": [
+        {
+          "case": "Same product dropzone style on narrow phone with correct independent help file cap",
+          "result": true
+        },
+        {
+          "case": "16 files in one selection rejected; no staged file left",
+          "result": true
+        },
+        {
+          "case": "Selecting 14 then 1 works; adding one more retains the original 15",
+          "result": true
+        },
+        {
+          "case": "Actual cart save preserved 15 separate private reference files, their exact bytes, brief and displayed total",
+          "result": {
+            "count": 15,
+            "total": 60.5,
+            "quantity": 3
+          }
+        },
+        {
+          "case": "Existing cart line with 15 refs: no 16th allowed; remove-and-replace preserves 15 and same line",
+          "result": true
+        }
+      ]
+    },
+    {
+      "suite": "edges-result",
+      "checks": [
+        "Unsupported plain-text reference refused with actual accepted image formats and no queued file",
+        "Empty design brief prevents cart submit without creating a line",
+        "Per-product ordinary uploader accepts 2 and rejects 3 at its configured 2-file cap; Help limit does not leak"
+      ]
+    },
+    {
+      "suite": "stable-price",
+      "checks": [
+        "Persistent Price Summary: same DOM node and grid positions in all 3 artwork modes, top of page and final Review at 390px",
+        "Persistent Price Summary: same DOM node and grid positions in all 3 artwork modes, top of page and final Review at 1440px"
+      ]
+    },
+    {
+      "suite": "final-template-template-checks",
+      "checks": [
+        "Database-assigned template on selected gallery design: text, file acceptance, count and required status",
+        "Both configurable tabs use same assigned fields; Help does not show them; Review includes named gallery design and all selections",
+        "Real Add to Cart persisted selected gallery design, shared notes, field-specific private file with correct template identity"
+      ]
+    }
+  ],
+  "javascript_errors": [],
+  "checks_passed": 37
+}

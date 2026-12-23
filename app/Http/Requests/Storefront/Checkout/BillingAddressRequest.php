@@ -2,6 +2,8 @@
 
 namespace App\Http\Requests\Storefront\Checkout;
 
+use App\Rules\CountryPhone;
+use App\Support\PhoneNumberPlan;
 use Illuminate\Foundation\Http\FormRequest;
 use Illuminate\Validation\Rule;
 
@@ -14,6 +16,7 @@ class BillingAddressRequest extends FormRequest
 
     protected function prepareForValidation(): void
     {
+        $this->merge(['phone' => PhoneNumberPlan::joinFields($this->all())]);
         if ($this->boolean('same_as_shipping')) {
             $this->merge(['same_as_shipping' => true]);
             return;
@@ -57,7 +60,7 @@ class BillingAddressRequest extends FormRequest
             'state' => [$same || $usingSaved ? 'exclude' : 'nullable', 'string', 'max:120'],
             'country' => [$same || $usingSaved ? 'exclude' : 'required', 'string', 'max:120', Rule::exists('country_calling_codes', 'country_name')->where('is_active', true)],
             'postal_code' => [$same || $usingSaved ? 'exclude' : 'required', 'string', 'max:30', 'regex:/^[A-Za-z0-9\-\s]{3,30}$/'],
-            'phone' => [$same || $usingSaved ? 'exclude' : 'nullable', 'string', 'max:40', 'regex:/^[0-9+\-\s().]{7,40}$/'],
+            'phone' => [$same || $usingSaved ? 'exclude' : 'nullable', 'string', 'max:40', new CountryPhone()],
             'email' => [$same || $usingSaved ? 'exclude' : 'nullable', 'email:rfc', 'max:255'],
             'save_to_account' => [$same ? 'exclude' : 'nullable', 'boolean'],
         ];
@@ -67,7 +70,6 @@ class BillingAddressRequest extends FormRequest
     {
         return [
             'postal_code.regex' => 'Enter a valid ZIP or postal code.',
-            'phone.regex' => 'Enter a valid phone number using digits, spaces, +, -, parentheses, or dots.',
         ];
     }
 }

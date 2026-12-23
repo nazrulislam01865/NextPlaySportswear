@@ -1,0 +1,162 @@
+/* NPS-NAV-01 desktop disclosure navigation. Sizes/colours use storefront
+   design roles; bounded shell, media geometry and interaction are local. */
+.nph-nav {
+    border-top: 1px solid color-mix(in srgb, var(--nps-border) 20%, var(--nps-surface));
+    position: relative;
+    color: var(--nps-navy);
+    background: var(--nps-surface);
+    font-family: var(--nps-font);
+}
+.nph-nav__shell, .nph-menu__inner {
+    width: 100%;
+    max-width: 1440px;
+    margin-inline: auto;
+    padding-inline: 36px;
+}
+.nph-nav__shell {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 16px;
+    min-height: 49px;
+}
+.nph-nav__items {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: stretch;
+    column-gap: clamp(9px, 2vw, 29px);
+    flex: 1 1 auto;
+    min-width: 0;
+    margin: 0;
+    padding: 0;
+    list-style: none;
+}
+.nph-nav__trigger {
+    position: static;
+    display: inline-flex;
+    align-items: center;
+    gap: calc(var(--np-button-unit) * 0.375);
+    max-width: 100%;
+    padding: calc(var(--np-button-unit) * 0.9375) 0 calc(var(--np-button-unit) * 0.8125);
+    border: 0;
+    border-bottom: 2px solid transparent;
+    border-radius: 0;
+    color: var(--nps-navy);
+    background: transparent;
+    font: var(--np-font-weight-emphasis) var(--nps-menu)/1.5 var(--nps-font);
+    list-style: none;
+    text-align: start;
+    text-decoration: none;
+    overflow-wrap: anywhere;
+    cursor: pointer;
+}
+.nph-nav__items > li { min-width: 0; max-width: 100%; }
+.nph-nav__trigger::-webkit-details-marker { display: none; }
+.nph-nav__trigger::marker { content: ''; }
+.nph-nav__trigger:is(:hover, [aria-current=page]), .nph-menu[open] > summary {
+    color: var(--nps-link);
+    border-bottom-color: var(--nps-orange);
+}
+.nph-nav__sale { color: var(--nps-link); }
+.nph-nav__caret { flex: none; transition: transform .16s; }
+.nph-menu[open] .nph-nav__caret { transform: rotate(180deg); }
+.nph-nav :is(a, summary):focus-visible { outline: 3px solid var(--nps-focus); outline-offset: 2px; }
+.nph-menu:not([open]) > .nph-menu__panel { display: none; }
+.nph-menu__panel {
+    position: absolute;
+    z-index: 30;
+    inset-inline: 0;
+    top: 100%;
+    max-height: calc(100vh - var(--nph-menu-top, 155px));
+    max-height: calc(100dvh - var(--nph-menu-top, 155px));
+    overflow: auto;
+    overscroll-behavior: contain;
+    border-top: 1px solid color-mix(in srgb, var(--nps-border) 55%, var(--nps-surface));
+    background: var(--nps-surface);
+    box-shadow: var(--np-surface-elevation, none);
+}
+.nph-menu__inner { padding-block: 23px 24px; }
+.nph-menu__head, .nph-menu__foot { display: flex; align-items: center; justify-content: space-between; gap: 12px; }
+.nph-menu__head { margin-bottom: 17px; }
+.nph-menu__title { color: inherit; text-decoration: none; }
+.nph-menu__title:hover { text-decoration: underline; }
+.nph-menu__head strong { color: var(--nps-navy); font-size: var(--nps-h5); font-weight: var(--np-font-weight-bold); }
+.nph-menu__grid {
+    --nph-group-width: 17rem;
+    --nph-group-gap: 1.5rem;
+    display: grid;
+    grid-template-columns: repeat(var(--nph-columns, 3), minmax(0, var(--nph-group-width)));
+    align-items: start;
+    gap: var(--nph-group-gap);
+}
+/* When more than one row would be needed, stack whole groups in reading
+   order down each column. Short groups no longer wait for the tallest list. */
+.nph-menu__grid:has(> :nth-child(5)) {
+    display: block;
+    columns: 4;
+    column-gap: var(--nph-group-gap);
+    max-inline-size: calc(4 * var(--nph-group-width) + 3 * var(--nph-group-gap));
+}
+.nph-menu__group { display: block; min-width: 0; margin: 0; overflow-wrap: anywhere; }
+.nph-menu__grid:has(> :nth-child(5)) > .nph-menu__group {
+    break-inside: avoid;
+    margin-block-end: 1.25rem;
+}
+.nph-menu__group-top { color: var(--nps-navy); }
+.nph-menu__group-top strong { display: block; font-size: var(--nps-h6); line-height: 1.5; font-weight: var(--np-font-weight-bold); }
+.nph-menu__media + strong { margin-top: .45rem; }
+.nph-menu__group-label { color: inherit; text-decoration: none; }
+.nph-menu__group-label:hover { text-decoration: underline; color: var(--nps-link); }
+.nph-category-media {
+    display: grid;
+    grid-template: minmax(0, 1fr) / minmax(0, 1fr);
+    place-items: center;
+    border-radius: 3px;
+    overflow: hidden;
+    background: var(--nps-soft);
+}
+.nph-category-media > img { display: block; min-width: 0; min-height: 0; max-width: 100%; max-height: 100%; height: 100%; width: 100%; object-fit: contain; object-position: center; }
+.nph-category-media__fallback { display: grid; place-items: center; height: 100%; width: 100%; color: var(--nps-muted); }
+.nph-category-media__fallback :is(svg,img) { height: 56px; width: 56px; object-fit: contain; }
+.nph-category-media [hidden] { display: none !important; }
+/* A desktop thumbnail is the image itself, not a full-column coloured tile.
+   Intrinsic proportions also prevent a tall empty frame for panoramic art. */
+.nph-menu__media.nph-category-media {
+    display: block;
+    width: fit-content;
+    max-width: min(100%, 10.5rem);
+    background: transparent;
+    border-radius: 0;
+    overflow: visible;
+}
+.nph-menu__media.nph-category-media > img {
+    width: auto;
+    height: auto;
+    max-width: 100%;
+    max-height: 6.5rem;
+    background: transparent;
+}
+.nph-menu__links { display: grid; gap: 5px; list-style: none; margin: 0; padding: 9px 0 1px; }
+.nph-menu__links .nph-menu__links { padding: 3px 0 3px 12px; }
+.nph-menu__links a, .nph-menu__links li > span {
+    display: block; width: fit-content; padding: calc(var(--np-button-unit) * 0.1875) 0;
+    color: var(--nps-muted); text-decoration: none; overflow-wrap: anywhere;
+    font: var(--np-font-weight-regular) var(--nps-small)/1.35 var(--nps-font);
+}
+.nph-menu__links a:hover, .nph-menu__foot a:hover, .nph-menu__more:hover {
+    color: var(--nps-link); text-decoration: underline;
+}
+.nph-menu__more { color: var(--nps-link); font-size: var(--nps-small); font-weight: var(--np-font-weight-emphasis); text-decoration: none; }
+.nph-menu__group > .nph-menu__more { display: inline-block; margin-top: 10px; font-size: var(--nps-caption); }
+.nph-menu__foot {
+    margin-top: 18px; padding-top: 12px;
+    border-top: 1px solid color-mix(in srgb, var(--nps-border) 55%, var(--nps-surface));
+}
+.nph-menu__foot a { color: var(--nps-muted); text-decoration: none; font-size: var(--nps-caption); }
+@media (max-width:1150px) {
+    .nph-nav__shell, .nph-menu__inner { padding-inline: 22px; }
+    .nph-menu__inner { padding-block: 20px; }
+    .nph-nav__items { column-gap: 14px; }
+}
+@media (max-width:980px) { .nph-nav { display: none; } }
+@media (prefers-reduced-motion: reduce) { .nph-nav__caret { transition: none; } }

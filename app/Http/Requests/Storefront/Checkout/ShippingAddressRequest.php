@@ -2,6 +2,8 @@
 
 namespace App\Http\Requests\Storefront\Checkout;
 
+use App\Rules\CountryPhone;
+use App\Support\PhoneNumberPlan;
 use App\Models\CustomerAddress;
 use Illuminate\Foundation\Http\FormRequest;
 use Illuminate\Validation\Rule;
@@ -15,6 +17,7 @@ class ShippingAddressRequest extends FormRequest
 
     protected function prepareForValidation(): void
     {
+        $this->merge(['phone' => PhoneNumberPlan::joinFields($this->all())]);
         // The prototype has one recipient-name field; persist the existing
         // first/last data contract without creating new database fields.
         $name = trim((string) $this->input('recipient_name', ''));
@@ -25,7 +28,12 @@ class ShippingAddressRequest extends FormRequest
         $secondary = (array) $this->input('shipments', []);
         foreach ($secondary as $index => $shipment) {
             if (! is_array($shipment)) continue;
+            $secondary[$index]['phone'] = PhoneNumberPlan::joinFields($shipment);
             if ($this->boolean('shipments.'.$index.'.same_as_first')) {
+                foreach (['phone_country_code_id', 'phone_national'] as $phoneKey) {
+                    if ($this->has($phoneKey)) $secondary[$index][$phoneKey] = $this->input($phoneKey);
+                    else unset($secondary[$index][$phoneKey]);
+                }
                 foreach (['first_name', 'last_name', 'address_line_1', 'address_line_2', 'city', 'state', 'country', 'postal_code', 'phone', 'email'] as $key) {
                     $secondary[$index][$key] = $this->input($key, '');
                 }
@@ -69,7 +77,7 @@ class ShippingAddressRequest extends FormRequest
             'shipments.*.state' => ['nullable', 'string', 'max:120'],
             'shipments.*.country' => ['required', 'string', 'max:120', Rule::exists('country_calling_codes', 'country_name')->where('is_active', true)],
             'shipments.*.postal_code' => ['required', 'string', 'max:30', 'regex:/^[A-Za-z0-9\-\s]{3,30}$/'],
-            'shipments.*.phone' => ['required', 'string', 'max:40', 'regex:/^[0-9+\-\s().]{7,40}$/'],
+            'shipments.*.phone' => ['required', 'string', 'max:40', new CountryPhone()],
             'shipments.*.email' => ['required', 'email:rfc', 'max:255'],
             'shipments.*.delivery_instruction' => ['nullable', 'string', 'max:'.CustomerAddress::MAX_DELIVERY_NOTE_CHARACTERS],
             'shipments.*.needed_by' => ['nullable', 'date_format:Y-m-d', 'after_or_equal:today'],
@@ -89,7 +97,7 @@ class ShippingAddressRequest extends FormRequest
             'state' => ['nullable', 'string', 'max:120'],
             'country' => [$usingSaved ? 'nullable' : 'required', 'string', 'max:120', Rule::exists('country_calling_codes', 'country_name')->where('is_active', true)],
             'postal_code' => [$usingSaved ? 'nullable' : 'required', 'string', 'max:30', 'regex:/^[A-Za-z0-9\-\s]{3,30}$/'],
-            'phone' => [$usingSaved ? 'nullable' : 'required', 'string', 'max:40', 'regex:/^[0-9+\-\s().]{7,40}$/'],
+            'phone' => [$usingSaved ? 'nullable' : 'required', 'string', 'max:40', new CountryPhone()],
             'email' => ['nullable', 'email:rfc', 'max:255'],
             'delivery_instruction' => ['nullable', 'string', 'max:'.CustomerAddress::MAX_DELIVERY_NOTE_CHARACTERS],
             'save_to_account' => ['nullable', 'boolean'],
@@ -100,7 +108,6 @@ class ShippingAddressRequest extends FormRequest
     {
         return [
             'postal_code.regex' => 'Enter a valid ZIP or postal code.',
-            'phone.regex' => 'Enter a valid delivery phone number using digits, spaces, +, -, parentheses, or dots.',
         ];
     }
 }

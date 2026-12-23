@@ -1,0 +1,408 @@
+{
+ "manifestSHA256": "082de95debd090735371c0effe3472afcaad0901fe9142f4d9a00a9836c999d7",
+ "viewports": [
+  390,
+  1440
+ ],
+ "method": "Same synthetic SQLite starting copy; Laravel HTTP routes on localhost; Chromium; outbound networking blocked. Before/after screenshots from matching positions; 3x insets use original pixels.",
+ "renderedStates": 36,
+ "pairedMeasurements": 136,
+ "checkoutFlow": "guest cart item POST \u2192 login \u2192 retained cart on authenticated checkout; real controls, no payment",
+ "browserErrors": [],
+ "exceptions": [],
+ "phoneRegressionsPassed": 14,
+ "routesAndPanels": [
+  {
+   "state": "login-1440",
+   "url": "/login",
+   "primaryBefore": "8px/8px/8px/8px",
+   "primaryAfter": "5px/5px/5px/5px",
+   "overflow": 0
+  },
+  {
+   "state": "register-1440",
+   "url": "/register",
+   "primaryBefore": "8px/8px/8px/8px",
+   "primaryAfter": "5px/5px/5px/5px",
+   "overflow": 0
+  },
+  {
+   "state": "recover-1440",
+   "url": "/forgot-password",
+   "primaryBefore": "8px/8px/8px/8px",
+   "primaryAfter": "5px/5px/5px/5px",
+   "overflow": 0
+  },
+  {
+   "state": "bulkquote-1440",
+   "url": "/bulk-quote",
+   "primaryBefore": "7px/7px/7px/7px",
+   "primaryAfter": "5px/5px/5px/5px",
+   "overflow": 0
+  },
+  {
+   "state": "cartempty-1440",
+   "url": "/cart",
+   "primaryBefore": "14.4px/14.4px/14.4px/14.4px",
+   "primaryAfter": "5px/5px/5px/5px",
+   "overflow": 0
+  },
+  {
+   "state": "cart-1440",
+   "url": "/cart",
+   "primaryBefore": "15.2px/15.2px/15.2px/15.2px",
+   "primaryAfter": "5px/5px/5px/5px",
+   "overflow": 0
+  },
+  {
+   "state": "checkout-1440",
+   "url": "/checkout",
+   "primaryBefore": "9px/9px/9px/9px",
+   "primaryAfter": "5px/5px/5px/5px",
+   "overflow": 0
+  },
+  {
+   "state": "orders-1440",
+   "url": "/account",
+   "primaryBefore": "6.4px/6.4px/6.4px/6.4px",
+   "primaryAfter": "5px/5px/5px/5px",
+   "overflow": 0
+  },
+  {
+   "state": "detail-1440",
+   "url": "/account/orders/NP-QA-1048",
+   "primaryBefore": "6.4px/6.4px/6.4px/6.4px",
+   "primaryAfter": "5px/5px/5px/5px",
+   "overflow": 0
+  },
+  {
+   "state": "bulk-quotes-1440",
+   "url": "/account/bulk-quotes",
+   "primaryBefore": "6.4px/6.4px/6.4px/6.4px",
+   "primaryAfter": "5px/5px/5px/5px",
+   "overflow": 0
+  },
+  {
+   "state": "quotedialog-1440",
+   "url": "/account/bulk-quotes",
+   "primaryBefore": "8px/8px/8px/8px",
+   "primaryAfter": "5px/5px/5px/5px",
+   "overflow": 0
+  },
+  {
+   "state": "rewards-1440",
+   "url": "/account/rewards",
+   "primaryBefore": "6.4px/6.4px/6.4px/6.4px",
+   "primaryAfter": "5px/5px/5px/5px",
+   "overflow": 0
+  },
+  {
+   "state": "addresses-1440",
+   "url": "/account/addresses",
+   "primaryBefore": "6.4px/6.4px/6.4px/6.4px",
+   "primaryAfter": "5px/5px/5px/5px",
+   "overflow": 0
+  },
+  {
+   "state": "addressdialog-1440",
+   "url": "/account/addresses",
+   "primaryBefore": "8px/8px/8px/8px",
+   "primaryAfter": "5px/5px/5px/5px",
+   "overflow": 0
+  },
+  {
+   "state": "payment-1440",
+   "url": "/account/payment-methods",
+   "primaryBefore": "6.4px/6.4px/6.4px/6.4px",
+   "primaryAfter": "5px/5px/5px/5px",
+   "overflow": 0
+  },
+  {
+   "state": "profile-1440",
+   "url": "/account/profile",
+   "primaryBefore": "6.4px/6.4px/6.4px/6.4px",
+   "primaryAfter": "5px/5px/5px/5px",
+   "overflow": 0
+  },
+  {
+   "state": "support-1440",
+   "url": "/account/support",
+   "primaryBefore": "6.4px/6.4px/6.4px/6.4px",
+   "primaryAfter": "5px/5px/5px/5px",
+   "overflow": 0
+  },
+  {
+   "state": "supportdialog-1440",
+   "url": "/account/support",
+   "primaryBefore": "8px/8px/8px/8px",
+   "primaryAfter": "5px/5px/5px/5px",
+   "overflow": 0
+  },
+  {
+   "state": "login-390",
+   "url": "/login",
+   "primaryBefore": "8px/8px/8px/8px",
+   "primaryAfter": "5px/5px/5px/5px",
+   "overflow": 0
+  },
+  {
+   "state": "register-390",
+   "url": "/register",
+   "primaryBefore": "8px/8px/8px/8px",
+   "primaryAfter": "5px/5px/5px/5px",
+   "overflow": 0
+  },
+  {
+   "state": "recover-390",
+   "url": "/forgot-password",
+   "primaryBefore": "8px/8px/8px/8px",
+   "primaryAfter": "5px/5px/5px/5px",
+   "overflow": 0
+  },
+  {
+   "state": "bulkquote-390",
+   "url": "/bulk-quote",
+   "primaryBefore": "7px/7px/7px/7px",
+   "primaryAfter": "5px/5px/5px/5px",
+   "overflow": 0
+  },
+  {
+   "state": "cartempty-390",
+   "url": "/cart",
+   "primaryBefore": "14.4px/14.4px/14.4px/14.4px",
+   "primaryAfter": "5px/5px/5px/5px",
+   "overflow": 0
+  },
+  {
+   "state": "cart-390",
+   "url": "/cart",
+   "primaryBefore": "15.2px/15.2px/15.2px/15.2px",
+   "primaryAfter": "5px/5px/5px/5px",
+   "overflow": 0
+  },
+  {
+   "state": "checkout-390",
+   "url": "/checkout",
+   "primaryBefore": "9px/9px/9px/9px",
+   "primaryAfter": "5px/5px/5px/5px",
+   "overflow": 0
+  },
+  {
+   "state": "orders-390",
+   "url": "/account",
+   "primaryBefore": "6.4px/6.4px/6.4px/6.4px",
+   "primaryAfter": "5px/5px/5px/5px",
+   "overflow": 0
+  },
+  {
+   "state": "detail-390",
+   "url": "/account/orders/NP-QA-1048",
+   "primaryBefore": "6.4px/6.4px/6.4px/6.4px",
+   "primaryAfter": "5px/5px/5px/5px",
+   "overflow": 0
+  },
+  {
+   "state": "bulk-quotes-390",
+   "url": "/account/bulk-quotes",
+   "primaryBefore": "6.4px/6.4px/6.4px/6.4px",
+   "primaryAfter": "5px/5px/5px/5px",
+   "overflow": 0
+  },
+  {
+   "state": "quotedialog-390",
+   "url": "/account/bulk-quotes",
+   "primaryBefore": "8px/8px/8px/8px",
+   "primaryAfter": "5px/5px/5px/5px",
+   "overflow": 0
+  },
+  {
+   "state": "rewards-390",
+   "url": "/account/rewards",
+   "primaryBefore": "6.4px/6.4px/6.4px/6.4px",
+   "primaryAfter": "5px/5px/5px/5px",
+   "overflow": 0
+  },
+  {
+   "state": "addresses-390",
+   "url": "/account/addresses",
+   "primaryBefore": "6.4px/6.4px/6.4px/6.4px",
+   "primaryAfter": "5px/5px/5px/5px",
+   "overflow": 0
+  },
+  {
+   "state": "addressdialog-390",
+   "url": "/account/addresses",
+   "primaryBefore": "8px/8px/8px/8px",
+   "primaryAfter": "5px/5px/5px/5px",
+   "overflow": 0
+  },
+  {
+   "state": "payment-390",
+   "url": "/account/payment-methods",
+   "primaryBefore": "6.4px/6.4px/6.4px/6.4px",
+   "primaryAfter": "5px/5px/5px/5px",
+   "overflow": 0
+  },
+  {
+   "state": "profile-390",
+   "url": "/account/profile",
+   "primaryBefore": "6.4px/6.4px/6.4px/6.4px",
+   "primaryAfter": "5px/5px/5px/5px",
+   "overflow": 0
+  },
+  {
+   "state": "support-390",
+   "url": "/account/support",
+   "primaryBefore": "6.4px/6.4px/6.4px/6.4px",
+   "primaryAfter": "5px/5px/5px/5px",
+   "overflow": 0
+  },
+  {
+   "state": "supportdialog-390",
+   "url": "/account/support",
+   "primaryBefore": "8px/8px/8px/8px",
+   "primaryAfter": "5px/5px/5px/5px",
+   "overflow": 0
+  }
+ ],
+ "surfaceRadiusMatrix": [
+  {
+   "class": "acct-modal",
+   "before": "8px",
+   "after": "5px",
+   "instances": 6
+  },
+  {
+   "class": "acct-orders-panel",
+   "before": "6.4px",
+   "after": "5px",
+   "instances": 2
+  },
+  {
+   "class": "acct-panel",
+   "before": "6.4px",
+   "after": "5px",
+   "instances": 30
+  },
+  {
+   "class": "acct-rewards__balance",
+   "before": "6.4px",
+   "after": "5px",
+   "instances": 2
+  },
+  {
+   "class": "acct-rewards__summary",
+   "before": "0px",
+   "after": "5px",
+   "instances": 2
+  },
+  {
+   "class": "acct-side",
+   "before": "0px",
+   "after": "5px",
+   "instances": 22
+  },
+  {
+   "class": "bulk-quote-security-card",
+   "before": "8px",
+   "after": "5px",
+   "instances": 2
+  },
+  {
+   "class": "np-account-metric-card",
+   "before": "6.4px",
+   "after": "5px",
+   "instances": 8
+  },
+  {
+   "class": "np-artwork-preview--compact",
+   "before": "6.4px",
+   "after": "4px",
+   "instances": 2
+  },
+  {
+   "class": "np-auth-proto__card",
+   "before": "8px",
+   "after": "5px",
+   "instances": 6
+  },
+  {
+   "class": "np-cart-empty",
+   "before": "14.4px",
+   "after": "5px",
+   "instances": 2
+  },
+  {
+   "class": "np-cart-item",
+   "before": "15.2px",
+   "after": "5px",
+   "instances": 2
+  },
+  {
+   "class": "np-cart-item-media",
+   "before": "7.2px",
+   "after": "4px",
+   "instances": 2
+  },
+  {
+   "class": "np-cart-summary",
+   "before": "15.2px",
+   "after": "5px",
+   "instances": 2
+  },
+  {
+   "class": "np-checkout__card",
+   "before": "9px",
+   "after": "5px",
+   "instances": 6
+  },
+  {
+   "class": "np-checkout__readiness-row",
+   "before": "7px",
+   "after": "4px",
+   "instances": 4
+  },
+  {
+   "class": "np-checkout__summary-information",
+   "before": "7px",
+   "after": "4px",
+   "instances": 2
+  },
+  {
+   "class": "np-od-block",
+   "before": "0px",
+   "after": "5px",
+   "instances": 2
+  },
+  {
+   "class": "np-od-block",
+   "before": "6.4px",
+   "after": "5px",
+   "instances": 8
+  },
+  {
+   "class": "np-od-proof",
+   "before": "6.4px",
+   "after": "5px",
+   "instances": 4
+  },
+  {
+   "class": "np-settings__panel",
+   "before": "6.4px",
+   "after": "5px",
+   "instances": 14
+  },
+  {
+   "class": "npq-panel",
+   "before": "7px",
+   "after": "5px",
+   "instances": 4
+  },
+  {
+   "class": "npq-summary",
+   "before": "8px",
+   "after": "5px",
+   "instances": 2
+  }
+ ]
+}

@@ -1,0 +1,30 @@
+/* Quotes and tickets share rows, actions and typography. Navigation and buttons
+   are the shared account components; these selectors only describe page layout. */
+.aq-list {min-width:0; overflow:hidden; padding:0;}
+.aq-help {display:grid; gap:var(--acct-gap);}
+.aq-tabs {max-width:100%; overflow-x:auto; overscroll-behavior-x:contain;}
+.aq-tabs a {flex:none;}
+.aq-row,.aq-list__heading {display:flex; align-items:center; justify-content:space-between; flex-wrap:wrap; gap:.625rem 1rem; padding:1rem;}
+.aq-row + .aq-row,.aq-list__heading + .aq-row,.aq-list__heading + .aq-empty {border-top:1px solid var(--acct-line);}
+.aq-row__text {min-width:0; flex:1 1 16rem;}
+.aq-row__text :is(h2,h3),.aq-price {margin:0; font-size:var(--acct-body); font-weight:var(--np-font-weight-bold); line-height:1.4; color:var(--acct-ink); overflow-wrap:anywhere;}
+.aq-row__text p,.aq-empty,.aq-detail__meta {margin:.15rem 0 0; color:var(--acct-muted); font-size:var(--acct-small); line-height:1.45; overflow-wrap:anywhere;}
+.aq-row__actions,.aq-links__items {display:flex; flex-wrap:wrap; align-items:center; gap:.5rem;}
+.aq-row__actions {max-width:100%;}
+.aq-price {white-space:nowrap;}
+.aq-list__heading h2,.aq-links h2 {margin:0; font-size:var(--acct-heading); font-weight:var(--np-font-weight-bold); line-height:1.4; color:var(--acct-ink);}
+.aq-list__heading > span:not(.aq-pill) {color:var(--acct-muted); font-size:var(--acct-caption);}
+.aq-links {padding:1rem;}
+.aq-links__items {margin-top:.7rem;}
+.aq-pagination,.aq-empty,.aq-detail {padding:1rem;}
+.aq-empty,.aq-detail__meta {margin:0;}
+.aq-detail {border-top:1px solid var(--acct-line);}
+.aq-detail__message {white-space:pre-line; overflow-wrap:anywhere; margin:.75rem 0 0; color:var(--acct-ink); font-size:var(--acct-body);}
+.aq-pill {display:inline-flex; align-items:center; width:fit-content; border-radius:99rem; padding:.15rem .5rem; font-size:var(--acct-caption); line-height:1.4; font-weight:var(--np-font-weight-bold); background:var(--acct-tint); color:var(--acct-muted);}
+.aq-pill--pending,.aq-pill--sent {background:color-mix(in srgb,var(--acct-accent) 12%,var(--acct-panel));color:color-mix(in srgb,var(--acct-accent) 80%,var(--acct-ink));}
+.aq-pill--discussion,.aq-pill--ticket-new,.aq-pill--ticket-in_review {color:var(--nps-navy); background:var(--acct-tint);}
+.aq-pill--confirmed,.aq-pill--ticket-resolved {color:var(--nps-success); background:color-mix(in srgb,var(--nps-success) 10%,var(--acct-panel));}
+@media (max-width:44rem) {
+    .aq-row__actions {justify-content:flex-start;}
+    .aq-row__text {flex-basis:100%;}
+}

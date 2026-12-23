@@ -231,7 +231,7 @@
                 <div class="category-product-assignment-scroll" tabindex="0" aria-label="Category product assignments table">
                     <table class="category-product-assignment-table category-product-assignment-table--simple w-full text-sm">
                         <thead>
-                            <tr class="border-b border-slate-200 bg-white text-left text-[11px] font-black uppercase tracking-[.18em] text-slate-500">
+                            <tr class="border-b border-slate-200 bg-white text-left text-[length:var(--np-type-fine)] font-black uppercase tracking-[.18em] text-slate-500">
                                 <th class="w-[64px] px-6 py-5">
                                     <span class="sr-only">Select</span>
                                 </th>

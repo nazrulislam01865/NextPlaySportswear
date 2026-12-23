@@ -73,7 +73,7 @@
 
         <div class="admin-table-scroll" tabindex="0" aria-label="Bulk quote requests table">
             <table class="admin-table min-w-[1180px] text-sm">
-                <thead class="bg-slate-50 text-left text-[10px] uppercase tracking-[.12em] text-slate-500">
+                <thead class="bg-slate-50 text-left text-[length:var(--np-type-micro)] uppercase tracking-[.12em] text-slate-500">
                     <tr>
                         <th class="px-5 py-3">Request</th>
                         <th class="px-5 py-3">Customer</th>

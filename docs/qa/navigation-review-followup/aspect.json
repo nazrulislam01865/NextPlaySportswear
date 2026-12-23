@@ -1,0 +1,50 @@
+[
+  {
+    "viewport": 981,
+    "natural": [
+      400,
+      80
+    ],
+    "frame": [
+      168,
+      33.59375
+    ],
+    "all_four_corners_visible": true
+  },
+  {
+    "viewport": 981,
+    "natural": [
+      80,
+      400
+    ],
+    "frame": [
+      20.796875,
+      103.984375
+    ],
+    "all_four_corners_visible": true
+  },
+  {
+    "viewport": 1440,
+    "natural": [
+      400,
+      80
+    ],
+    "frame": [
+      168,
+      33.59375
+    ],
+    "all_four_corners_visible": true
+  },
+  {
+    "viewport": 1440,
+    "natural": [
+      80,
+      400
+    ],
+    "frame": [
+      20.796875,
+      103.984375
+    ],
+    "all_four_corners_visible": true
+  }
+]

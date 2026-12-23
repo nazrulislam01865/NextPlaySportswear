@@ -7,7 +7,7 @@
     };
 @endphp
 @push('admin-page-styles')
-    <link rel="stylesheet" href="{{ asset('css/country-region-master.css') }}?v=20261029c">
+    <link rel="stylesheet" href="{{ asset('css/country-region-master.css') }}?v=ca95c62c21">
 @endpush
 <x-layouts.admin :title="$country->country_name.' — '.$country->region_label" eyebrow="Master Data / Countries" subtitle="Manage the region options available for this country's storefront addresses.">
     <div class="np-geo-page">

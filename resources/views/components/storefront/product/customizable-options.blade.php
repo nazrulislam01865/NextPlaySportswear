@@ -10,7 +10,7 @@
         ->toArray();
 @endphp
 
-<section id="design-options" class="overflow-hidden rounded-[28px] border border-slate-200 bg-white shadow-hero" x-data="{ selections: @js($initialSelections) }">
+<section id="design-options" class="overflow-hidden rounded-[28px] border border-slate-200 bg-white" x-data="{ selections: @js($initialSelections) }">
     <div class="border-b border-slate-200 bg-gradient-to-r from-slate-50 via-white to-red-50 px-5 py-5 sm:px-6 lg:px-8">
         <div class="flex flex-col gap-4 lg:flex-row lg:items-end lg:justify-between">
             <div>
@@ -21,7 +21,7 @@
                 </p>
             </div>
 
-            <div class="flex w-fit items-center gap-2 rounded-full bg-white px-4 py-2 text-xs font-black text-brand-blue shadow-sm ring-1 ring-blue-100">
+            <div class="flex w-fit items-center gap-2 rounded-full bg-white px-4 py-2 text-xs font-black text-brand-blue outline outline-1 outline-blue-100">
                 <span class="h-2 w-2 rounded-full bg-green-500"></span>
                 Admin-ready component
             </div>
@@ -33,14 +33,14 @@
             <div class="rounded-3xl border border-slate-200 bg-slate-50 p-4 sm:p-5">
                 <div class="flex flex-col gap-3 sm:flex-row sm:items-start sm:justify-between">
                     <div class="flex gap-3">
-                        <span class="grid h-11 w-11 shrink-0 place-items-center rounded-full bg-brand-navy text-sm font-black text-white shadow-sm">
+                        <span class="grid h-11 w-11 shrink-0 place-items-center rounded-full bg-brand-navy text-sm font-black text-white">
                             {{ $option['step'] ?? str_pad((string) $loop->iteration, 2, '0', STR_PAD_LEFT) }}
                         </span>
                         <div>
                             <div class="flex flex-wrap items-center gap-2">
                                 <h3 class="text-2xl font-black text-brand-ink">{{ $option['title'] }}</h3>
                                 @if ($option['required'] ?? false)
-                                    <span class="rounded-full bg-red-100 px-3 py-1 text-[11px] font-black uppercase tracking-wide text-brand-red">Required</span>
+                                    <span class="rounded-full bg-red-100 px-3 py-1 text-[length:var(--np-type-fine)] font-black uppercase tracking-wide text-brand-red">Required</span>
                                 @endif
                             </div>
                             @if (! empty($option['description']))
@@ -58,8 +58,8 @@
 
                         <label
                             for="{{ $inputId }}"
-                            class="group relative flex min-h-[230px] cursor-pointer flex-col overflow-hidden rounded-3xl border border-slate-200 bg-white p-4 shadow-sm transition hover:-translate-y-1 hover:border-brand-blue hover:shadow-soft"
-                            :class="selections['{{ $option['id'] }}'] === '{{ $value['value'] }}' ? 'ring-2 ring-brand-red border-brand-red shadow-soft' : ''"
+                            class="group relative focus-within:outline focus-within:outline-2 focus-within:outline-offset-2 focus-within:outline-brand-blue flex min-h-[230px] cursor-pointer flex-col overflow-hidden rounded-3xl border border-slate-200 bg-white p-4 transition hover:-translate-y-1 hover:border-brand-blue"
+                            :class="selections['{{ $option['id'] }}'] === '{{ $value['value'] }}' ? 'outline outline-2 outline-brand-red border-brand-red' : ''"
                         >
                             <input
                                 id="{{ $inputId }}"
@@ -71,10 +71,10 @@
                                 @change="selections['{{ $option['id'] }}'] = '{{ $value['value'] }}'"
                             >
 
-                            <span class="absolute right-4 top-4 rounded-full bg-white/90 px-3 py-1 text-[11px] font-black uppercase text-slate-700 shadow-sm">
+                            <span class="absolute right-4 top-4 rounded-full bg-white/90 px-3 py-1 text-[length:var(--np-type-fine)] font-black uppercase text-slate-700">
                                 {{ $value['badge'] ?? $value['price_delta'] }}
                             </span>
-                            <span class="block h-28 rounded-2xl border border-slate-200 shadow-inner" style="background: {{ $value['preview'] }}"></span>
+                            <span class="block h-28 rounded-2xl border border-slate-200" style="background: {{ $value['preview'] }}"></span>
 
                             <span class="mt-4 flex flex-1 flex-col">
                                 <span class="text-xl font-black leading-tight text-brand-ink">{{ $value['label'] }}</span>
@@ -101,7 +101,7 @@
             </div>
         @endforelse
 
-        <div class="rounded-[28px] border border-slate-200 bg-white p-5 shadow-sm sm:p-6">
+        <div class="rounded-[28px] border border-slate-200 bg-white p-5 sm:p-6">
             <div class="grid gap-5 lg:grid-cols-2">
                 <label class="grid gap-2 text-sm font-black text-slate-800">
                     Artwork / logo file

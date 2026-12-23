@@ -2,10 +2,10 @@
     <div class="mb-6 flex flex-wrap items-center justify-between gap-3">
         <a class="btn btn-white" href="{{ route('admin.customers.index') }}">Back to Customers</a>
         <div class="flex flex-wrap gap-2">
-            <span class="admin-status-pill border px-3 py-1.5 text-[11px] font-black uppercase tracking-wide {{ $customer->is_active ? 'border-emerald-200 bg-emerald-50 text-emerald-700' : 'border-red-200 bg-red-50 text-red-700' }}">
+            <span class="admin-status-pill border px-3 py-1.5 text-[length:var(--np-type-fine)] font-black uppercase tracking-wide {{ $customer->is_active ? 'border-emerald-200 bg-emerald-50 text-emerald-700' : 'border-red-200 bg-red-50 text-red-700' }}">
                 {{ $customer->is_active ? 'Active account' : 'Suspended account' }}
             </span>
-            <span class="admin-status-pill border px-3 py-1.5 text-[11px] font-black uppercase tracking-wide {{ $customer->email_verified_at ? 'border-emerald-200 bg-emerald-50 text-emerald-700' : 'border-amber-200 bg-amber-50 text-amber-800' }}">
+            <span class="admin-status-pill border px-3 py-1.5 text-[length:var(--np-type-fine)] font-black uppercase tracking-wide {{ $customer->email_verified_at ? 'border-emerald-200 bg-emerald-50 text-emerald-700' : 'border-amber-200 bg-amber-50 text-amber-800' }}">
                 {{ $customer->email_verified_at ? 'Email verified' : 'Email unverified' }}
             </span>
         </div>
@@ -15,7 +15,7 @@
         <section class="mb-6 rounded-3xl border {{ $customer->is_active ? 'border-slate-200 bg-white' : 'border-red-200 bg-red-50' }} p-5 shadow-card">
             <div class="flex flex-col gap-5 lg:flex-row lg:items-start lg:justify-between">
                 <div class="max-w-3xl">
-                    <p class="text-[10px] font-black uppercase tracking-[.18em] {{ $customer->is_active ? 'text-slate-400' : 'text-red-700' }}">Account access</p>
+                    <p class="text-[length:var(--np-type-micro)] font-black uppercase tracking-[.18em] {{ $customer->is_active ? 'text-slate-400' : 'text-red-700' }}">Account access</p>
                     <h2 class="mt-2 text-xl font-black text-brand-ink">
                         {{ $customer->is_active ? 'Customer can sign in' : 'Customer access is suspended' }}
                     </h2>
@@ -30,24 +30,24 @@
                     @if($customer->suspended_at)
                         <dl class="mt-4 grid gap-3 rounded-2xl border border-slate-200 bg-white p-4 sm:grid-cols-2">
                             <div>
-                                <dt class="text-[10px] font-black uppercase tracking-[.14em] text-slate-400">Last suspended</dt>
+                                <dt class="text-[length:var(--np-type-micro)] font-black uppercase tracking-[.14em] text-slate-400">Last suspended</dt>
                                 <dd class="mt-1 text-sm font-bold text-slate-800">{{ \App\Support\ViewerTime::render($customer->suspended_at, 'M d, Y - g:i A') }}</dd>
                             </div>
                             <div>
-                                <dt class="text-[10px] font-black uppercase tracking-[.14em] text-slate-400">Suspended by</dt>
+                                <dt class="text-[length:var(--np-type-micro)] font-black uppercase tracking-[.14em] text-slate-400">Suspended by</dt>
                                 <dd class="mt-1 text-sm font-bold text-slate-800">{{ $customer->suspendedBy?->name ?: 'Administrator unavailable' }}</dd>
                             </div>
                             <div class="sm:col-span-2">
-                                <dt class="text-[10px] font-black uppercase tracking-[.14em] text-slate-400">Reason</dt>
+                                <dt class="text-[length:var(--np-type-micro)] font-black uppercase tracking-[.14em] text-slate-400">Reason</dt>
                                 <dd class="mt-1 text-sm font-semibold leading-6 text-slate-700">{{ $customer->suspension_reason ?: 'No reason recorded.' }}</dd>
                             </div>
                             @if($customer->reactivated_at)
                                 <div>
-                                    <dt class="text-[10px] font-black uppercase tracking-[.14em] text-slate-400">Last reactivated</dt>
+                                    <dt class="text-[length:var(--np-type-micro)] font-black uppercase tracking-[.14em] text-slate-400">Last reactivated</dt>
                                     <dd class="mt-1 text-sm font-bold text-slate-800">{{ \App\Support\ViewerTime::render($customer->reactivated_at, 'M d, Y - g:i A') }}</dd>
                                 </div>
                                 <div>
-                                    <dt class="text-[10px] font-black uppercase tracking-[.14em] text-slate-400">Reactivated by</dt>
+                                    <dt class="text-[length:var(--np-type-micro)] font-black uppercase tracking-[.14em] text-slate-400">Reactivated by</dt>
                                     <dd class="mt-1 text-sm font-bold text-slate-800">{{ $customer->reactivatedBy?->name ?: 'Administrator unavailable' }}</dd>
                                 </div>
                             @endif
@@ -61,7 +61,7 @@
                             <form method="POST" action="{{ route('admin.customers.suspend', $customer) }}" class="rounded-2xl border border-red-200 bg-red-50 p-4">
                                 @csrf
                                 @method('PATCH')
-                                <label for="suspension_reason" class="text-[10px] font-black uppercase tracking-[.16em] text-red-700">Suspension reason <span aria-hidden="true">*</span></label>
+                                <label for="suspension_reason" class="text-[length:var(--np-type-micro)] font-black uppercase tracking-[.16em] text-red-700">Suspension reason <span aria-hidden="true">*</span></label>
                                 <textarea
                                     id="suspension_reason"
                                     name="suspension_reason"
@@ -98,12 +98,12 @@
 
     <div class="mb-6 grid gap-3 sm:grid-cols-2 xl:grid-cols-4">
         <section class="rounded-2xl border border-slate-200 bg-white p-4 shadow-card">
-            <p class="text-[10px] font-black uppercase tracking-[.18em] text-slate-400">Orders</p>
+            <p class="text-[length:var(--np-type-micro)] font-black uppercase tracking-[.18em] text-slate-400">Orders</p>
             <p class="mt-2 text-2xl font-black text-brand-ink">{{ number_format($stats['orders']) }}</p>
             <p class="mt-1 text-xs font-semibold text-slate-500">{{ number_format($stats['open_orders']) }} open</p>
         </section>
         <section class="rounded-2xl border border-slate-200 bg-white p-4 shadow-card">
-            <p class="text-[10px] font-black uppercase tracking-[.18em] text-slate-400">Net paid value</p>
+            <p class="text-[length:var(--np-type-micro)] font-black uppercase tracking-[.18em] text-slate-400">Net paid value</p>
             @if($netSpend->isEmpty())
                 <p class="mt-2 text-2xl font-black text-brand-ink">$0.00</p>
             @else
@@ -116,11 +116,11 @@
             <p class="mt-1 text-xs font-semibold text-slate-500">Paid payments minus issued refunds</p>
         </section>
         <section class="rounded-2xl border border-slate-200 bg-white p-4 shadow-card">
-            <p class="text-[10px] font-black uppercase tracking-[.18em] text-slate-400">Returns / Exchanges</p>
+            <p class="text-[length:var(--np-type-micro)] font-black uppercase tracking-[.18em] text-slate-400">Returns / Exchanges</p>
             <p class="mt-2 text-2xl font-black text-brand-ink">{{ number_format($stats['returns']) }}</p>
         </section>
         <section class="rounded-2xl border border-slate-200 bg-white p-4 shadow-card">
-            <p class="text-[10px] font-black uppercase tracking-[.18em] text-slate-400">Saved addresses</p>
+            <p class="text-[length:var(--np-type-micro)] font-black uppercase tracking-[.18em] text-slate-400">Saved addresses</p>
             <p class="mt-2 text-2xl font-black text-brand-ink">{{ number_format($stats['addresses']) }}</p>
         </section>
     </div>
@@ -128,12 +128,12 @@
     <section class="mb-6 overflow-hidden rounded-3xl border border-slate-200 bg-white shadow-card">
         <div class="flex flex-col justify-between gap-4 border-b border-slate-100 p-5 lg:flex-row lg:items-center">
             <div>
-                <p class="text-[10px] font-black uppercase tracking-[.18em] text-slate-400">Rewards</p>
+                <p class="text-[length:var(--np-type-micro)] font-black uppercase tracking-[.18em] text-slate-400">Rewards</p>
                 <h2 class="mt-1 text-xl font-black text-brand-ink">Customer reward account</h2>
                 <p class="mt-1 text-sm text-slate-500">Grant rewards individually and control the progress values displayed on this customer's My Rewards page.</p>
             </div>
             <div class="rounded-2xl bg-emerald-50 px-5 py-3 text-right">
-                <p class="text-[10px] font-black uppercase tracking-[.14em] text-emerald-700">Available balance</p>
+                <p class="text-[length:var(--np-type-micro)] font-black uppercase tracking-[.14em] text-emerald-700">Available balance</p>
                 <p class="mt-1 text-2xl font-black text-emerald-800">£{{ number_format((float)$rewardBalance, 2) }}</p>
             </div>
         </div>
@@ -185,13 +185,13 @@
             </div>
             <div class="admin-table-scroll" tabindex="0" aria-label="Reward activity">
                 <table class="admin-table min-w-[760px] text-sm">
-                    <thead class="bg-slate-50 text-left text-[10px] uppercase tracking-[.12em] text-slate-500"><tr><th class="px-4 py-3">Date</th><th class="px-4 py-3">Activity</th><th class="px-4 py-3">Status</th><th class="px-4 py-3">Order</th><th class="px-4 py-3 text-right">Amount</th></tr></thead>
+                    <thead class="bg-slate-50 text-left text-[length:var(--np-type-micro)] uppercase tracking-[.12em] text-slate-500"><tr><th class="px-4 py-3">Date</th><th class="px-4 py-3">Activity</th><th class="px-4 py-3">Status</th><th class="px-4 py-3">Order</th><th class="px-4 py-3 text-right">Amount</th></tr></thead>
                     <tbody class="divide-y divide-slate-100">
                     @forelse($rewardTransactions as $transaction)
                         <tr>
                             <td class="px-4 py-3 text-slate-500">{{ \App\Support\ViewerTime::render($transaction->created_at, 'M d, Y - g:i A') }}</td>
                             <td class="px-4 py-3 font-bold text-slate-700">{{ $transaction->description ?: str($transaction->type)->headline() }}</td>
-                            <td class="px-4 py-3"><span class="admin-status-pill border border-slate-200 bg-slate-50 px-2.5 py-1 text-[10px] font-black uppercase text-slate-600">{{ $transaction->status }}</span></td>
+                            <td class="px-4 py-3"><span class="admin-status-pill border border-slate-200 bg-slate-50 px-2.5 py-1 text-[length:var(--np-type-micro)] font-black uppercase text-slate-600">{{ $transaction->status }}</span></td>
                             <td class="px-4 py-3 text-slate-500">{{ $transaction->order?->order_number ?: '—' }}</td>
                             <td class="px-4 py-3 text-right font-black {{ (float)$transaction->amount >= 0 ? 'text-emerald-700' : 'text-red-700' }}">{{ (float)$transaction->amount >= 0 ? '+' : '−' }}£{{ number_format(abs((float)$transaction->amount), 2) }}</td>
                         </tr>
@@ -211,16 +211,16 @@
                 <p class="mt-1 text-sm text-slate-500">Storefront registration and account activity.</p>
             </div>
             <dl class="mt-5 grid gap-x-6 gap-y-5 sm:grid-cols-2">
-                <div><dt class="text-[10px] font-black uppercase tracking-[.16em] text-slate-400">Name</dt><dd class="mt-1 font-bold text-slate-800">{{ $customer->name }}</dd></div>
-                <div><dt class="text-[10px] font-black uppercase tracking-[.16em] text-slate-400">Email</dt><dd class="mt-1 break-all font-bold text-slate-800">{{ $customer->email }}</dd></div>
-                <div><dt class="text-[10px] font-black uppercase tracking-[.16em] text-slate-400">Phone</dt><dd class="mt-1 font-bold text-slate-800">{{ $customer->phone ?: 'Not provided' }}</dd></div>
-                <div><dt class="text-[10px] font-black uppercase tracking-[.16em] text-slate-400">Company</dt><dd class="mt-1 font-bold text-slate-800">{{ $customer->company_name ?: 'Not provided' }}</dd></div>
-                <div><dt class="text-[10px] font-black uppercase tracking-[.16em] text-slate-400">Preferred sport</dt><dd class="mt-1 font-bold text-slate-800">{{ $customer->preferred_sport ?: 'Not provided' }}</dd></div>
-                <div><dt class="text-[10px] font-black uppercase tracking-[.16em] text-slate-400">Marketing consent</dt><dd class="mt-1 font-bold text-slate-800">{{ $customer->marketing_consent ? 'Opted in' : 'Not opted in' }}</dd></div>
-                <div><dt class="text-[10px] font-black uppercase tracking-[.16em] text-slate-400">Joined</dt><dd class="mt-1 font-bold text-slate-800">{{ \App\Support\ViewerTime::render($customer->created_at, 'M d, Y - g:i A') }}</dd></div>
-                <div><dt class="text-[10px] font-black uppercase tracking-[.16em] text-slate-400">Last login</dt><dd class="mt-1 font-bold text-slate-800">{{ \App\Support\ViewerTime::render($customer->last_login_at, 'M d, Y - g:i A') ?: 'Never' }}</dd></div>
-                <div><dt class="text-[10px] font-black uppercase tracking-[.16em] text-slate-400">Email verified</dt><dd class="mt-1 font-bold text-slate-800">{{ \App\Support\ViewerTime::render($customer->email_verified_at, 'M d, Y - g:i A') ?: 'Not verified' }}</dd></div>
-                <div><dt class="text-[10px] font-black uppercase tracking-[.16em] text-slate-400">Welcome email</dt><dd class="mt-1 font-bold text-slate-800">{{ \App\Support\ViewerTime::render($customer->welcome_email_sent_at, 'M d, Y - g:i A') ?: 'Not sent' }}</dd></div>
+                <div><dt class="text-[length:var(--np-type-micro)] font-black uppercase tracking-[.16em] text-slate-400">Name</dt><dd class="mt-1 font-bold text-slate-800">{{ $customer->name }}</dd></div>
+                <div><dt class="text-[length:var(--np-type-micro)] font-black uppercase tracking-[.16em] text-slate-400">Email</dt><dd class="mt-1 break-all font-bold text-slate-800">{{ $customer->email }}</dd></div>
+                <div><dt class="text-[length:var(--np-type-micro)] font-black uppercase tracking-[.16em] text-slate-400">Phone</dt><dd class="mt-1 font-bold text-slate-800">{{ $customer->phone ?: 'Not provided' }}</dd></div>
+                <div><dt class="text-[length:var(--np-type-micro)] font-black uppercase tracking-[.16em] text-slate-400">Company</dt><dd class="mt-1 font-bold text-slate-800">{{ $customer->company_name ?: 'Not provided' }}</dd></div>
+                <div><dt class="text-[length:var(--np-type-micro)] font-black uppercase tracking-[.16em] text-slate-400">Preferred sport</dt><dd class="mt-1 font-bold text-slate-800">{{ $customer->preferred_sport ?: 'Not provided' }}</dd></div>
+                <div><dt class="text-[length:var(--np-type-micro)] font-black uppercase tracking-[.16em] text-slate-400">Marketing consent</dt><dd class="mt-1 font-bold text-slate-800">{{ $customer->marketing_consent ? 'Opted in' : 'Not opted in' }}</dd></div>
+                <div><dt class="text-[length:var(--np-type-micro)] font-black uppercase tracking-[.16em] text-slate-400">Joined</dt><dd class="mt-1 font-bold text-slate-800">{{ \App\Support\ViewerTime::render($customer->created_at, 'M d, Y - g:i A') }}</dd></div>
+                <div><dt class="text-[length:var(--np-type-micro)] font-black uppercase tracking-[.16em] text-slate-400">Last login</dt><dd class="mt-1 font-bold text-slate-800">{{ \App\Support\ViewerTime::render($customer->last_login_at, 'M d, Y - g:i A') ?: 'Never' }}</dd></div>
+                <div><dt class="text-[length:var(--np-type-micro)] font-black uppercase tracking-[.16em] text-slate-400">Email verified</dt><dd class="mt-1 font-bold text-slate-800">{{ \App\Support\ViewerTime::render($customer->email_verified_at, 'M d, Y - g:i A') ?: 'Not verified' }}</dd></div>
+                <div><dt class="text-[length:var(--np-type-micro)] font-black uppercase tracking-[.16em] text-slate-400">Welcome email</dt><dd class="mt-1 font-bold text-slate-800">{{ \App\Support\ViewerTime::render($customer->welcome_email_sent_at, 'M d, Y - g:i A') ?: 'Not sent' }}</dd></div>
             </dl>
         </section>
 
@@ -238,7 +238,7 @@
                                 <p class="mt-1 text-xs font-semibold text-slate-500">{{ strtoupper($method->provider) }}{{ $method->nickname ? ' - '.$method->nickname : '' }}</p>
                             </div>
                             @if($method->is_default)
-                                <span class="admin-status-pill border border-blue-200 bg-blue-50 px-2.5 py-1 text-[10px] font-black uppercase tracking-wide text-blue-700">Default</span>
+                                <span class="admin-status-pill border border-blue-200 bg-blue-50 px-2.5 py-1 text-[length:var(--np-type-micro)] font-black uppercase tracking-wide text-blue-700">Default</span>
                             @endif
                         </div>
                         <p class="mt-3 text-sm text-slate-600">Expires {{ $method->expiryLabel() }}</p>
@@ -265,7 +265,7 @@
                             <p class="mt-1 text-sm font-bold text-slate-700">{{ $address->formattedName() ?: $customer->name }}</p>
                         </div>
                         @if($address->is_default)
-                            <span class="admin-status-pill border border-emerald-200 bg-emerald-50 px-2.5 py-1 text-[10px] font-black uppercase tracking-wide text-emerald-700">Default</span>
+                            <span class="admin-status-pill border border-emerald-200 bg-emerald-50 px-2.5 py-1 text-[length:var(--np-type-micro)] font-black uppercase tracking-wide text-emerald-700">Default</span>
                         @endif
                     </div>
                     @if($address->company_name)<p class="mt-3 text-sm text-slate-600">{{ $address->company_name }}</p>@endif
@@ -297,7 +297,7 @@
         </div>
         <div class="admin-table-scroll" tabindex="0" aria-label="Customer order history">
             <table class="admin-table min-w-[900px] text-sm">
-                <thead class="bg-slate-50 text-left text-[10px] uppercase tracking-[.12em] text-slate-500">
+                <thead class="bg-slate-50 text-left text-[length:var(--np-type-micro)] uppercase tracking-[.12em] text-slate-500">
                     <tr><th class="px-5 py-3">Order</th><th class="px-5 py-3">Status</th><th class="px-5 py-3">Payment</th><th class="px-5 py-3">Fulfillment</th><th class="px-5 py-3">Placed</th><th class="px-5 py-3 text-right">Total</th></tr>
                 </thead>
                 <tbody class="divide-y divide-slate-100">
@@ -332,7 +332,7 @@
         </div>
         <div class="admin-table-scroll" tabindex="0" aria-label="Customer returns and exchanges">
             <table class="admin-table min-w-[760px] text-sm">
-                <thead class="bg-slate-50 text-left text-[10px] uppercase tracking-[.12em] text-slate-500">
+                <thead class="bg-slate-50 text-left text-[length:var(--np-type-micro)] uppercase tracking-[.12em] text-slate-500">
                     <tr><th class="px-5 py-3">Request</th><th class="px-5 py-3">Order</th><th class="px-5 py-3">Type</th><th class="px-5 py-3">Status</th><th class="px-5 py-3">Requested</th></tr>
                 </thead>
                 <tbody class="divide-y divide-slate-100">

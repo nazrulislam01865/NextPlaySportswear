@@ -16,6 +16,12 @@
                 <div class="np-auth-proto__login-extras"><label class="np-auth-proto__remember"><input type="checkbox" name="remember" value="1" @checked(old('remember'))>Remember me</label><a href="{{ route('password.request') }}">Forgot password?</a></div>
                 <button type="submit" class="btn btn-primary btn-sm np-auth-proto__primary">Sign in</button>
             </form>
+            @if ($googleAuthEnabled)
+                <div class="np-auth-google">
+                    <p class="np-auth-google__divider"><span>or</span></p>
+                    <x-storefront.auth.google-button :href="route('auth.google.redirect', array_filter(['redirect' => $redirectUrl ?? null]))" label="Sign in with Google" />
+                </div>
+            @endif
             <p class="np-auth-proto__legal">By signing in, you agree to our <a href="{{ route('terms') }}">Terms and Conditions</a> and <a href="{{ route('privacy') }}">Privacy Policy</a>.</p>
             <div class="np-auth-proto__footer np-auth-proto__footer--stacked"><span>New to NextPlay?</span><a class="btn btn-sm np-auth-proto__secondary" href="{{ route('register', array_filter(['redirect' => $redirectUrl ?? null])) }}">Create account</a></div>
         </div>

@@ -67,10 +67,10 @@ body.np-catalog-system #admin-main-content .np-product-highlight-icon-actions .n
     box-sizing: border-box;
     width: auto;
     max-width: 100%;
-    height: 48px !important;
-    min-height: 48px !important;
+    height: var(--np-button-height-lg) !important;
+    min-height: var(--np-button-height-lg) !important;
     margin: 0 !important;
-    padding: 0 12px !important;
+    padding: 0 calc(var(--np-button-unit) * 0.75) !important;
     font-size: var(--np-catalog-button-font, 16px) !important;
     font-weight: var(--np-catalog-button-weight, 600) !important;
     line-height: 1.25 !important;
@@ -91,8 +91,8 @@ body.np-catalog-system #admin-main-content .np-product-highlight-icon-help {
 body.np-catalog-system #admin-main-content .np-product-highlight-storefront-cell,
 body.np-catalog-system #admin-main-content .np-product-highlight-action-cell {
     display: flex;
-    height: 48px !important;
-    min-height: 48px !important;
+    height: var(--np-button-height-lg) !important;
+    min-height: var(--np-button-height-lg) !important;
     align-items: center !important;
 }
 body.np-catalog-system #admin-main-content .np-product-highlight-action-cell {
@@ -185,14 +185,14 @@ body.np-catalog-system #admin-main-content .category-admin-page :is(
 ) {
     box-sizing: border-box;
     display: inline-flex;
-    height: 48px !important;
-    min-height: 48px !important;
+    height: var(--np-button-height-lg) !important;
+    min-height: var(--np-button-height-lg) !important;
     max-height: none;
     align-items: center;
     justify-content: center;
-    gap: 8px;
+    gap: calc(var(--np-button-unit) * 0.5);
     margin: 0 !important;
-    padding: 0 18px !important;
+    padding: 0 calc(var(--np-button-unit) * 1.125) !important;
     border-width: 1px !important;
     border-style: solid !important;
     border-radius: var(--np-catalog-control-radius, 8px) !important;
@@ -329,10 +329,10 @@ body.np-catalog-system #admin-main-content .category-admin-page :is(.category-bu
 body.admin-ui-compact.admin-clean-ui.np-catalog-system #admin-main-content .category-admin-page .category-import-footer .category-import-button--compact {
     box-sizing: border-box;
     width: auto !important;
-    min-width: 155px !important;
-    height: 48px !important;
-    min-height: 48px !important;
-    padding: 0 18px !important;
+    min-width: calc(var(--np-button-unit) * 9.6875) !important;
+    height: var(--np-button-height-lg) !important;
+    min-height: var(--np-button-height-lg) !important;
+    padding: 0 calc(var(--np-button-unit) * 1.125) !important;
     border-radius: var(--np-catalog-control-radius, 8px) !important;
     font-family: var(--np-catalog-font) !important;
     font-size: var(--np-catalog-button-font, 16px) !important;

@@ -52,39 +52,7 @@
 
                         <div class="bulk-quote-field nps-field">
                             <label for="bulk-phone">Phone / WhatsApp <span class="bulk-quote-req nps-required">*</span></label>
-                            @php
-                                $ukCallingCode = $countryCallingCodes->first(fn ($code) => in_array(strtoupper((string) $code->iso_code), ['GB', 'UK'], true));
-                                $selectedCallingCodeId = (string) old('phone_country_code_id', $ukCallingCode?->id ?? $countryCallingCodes->first()?->id);
-                                $phoneHasError = $errors->has('phone') || $errors->has('phone_country_code_id');
-                            @endphp
-                            <div class="bulk-quote-phone-control {{ $phoneHasError ? 'is-invalid' : '' }}">
-                                <select
-                                    id="bulk-phone-country-code"
-                                    name="phone_country_code_id"
-                                    class="bulk-quote-phone-code-select"
-                                    required
-                                    aria-label="Country calling code"
-                                    aria-invalid="{{ $errors->has('phone_country_code_id') ? 'true' : 'false' }}"
-                                >
-                                    @foreach($countryCallingCodes as $callingCode)
-                                        <option value="{{ $callingCode->id }}" data-country-name="{{ $callingCode->country_name }}" @selected($selectedCallingCodeId === (string) $callingCode->id)>
-                                            {{ $callingCode->flagEmoji() }} {{ $callingCode->dial_code }}
-                                        </option>
-                                    @endforeach
-                                </select>
-                                <input
-                                    id="bulk-phone"
-                                    name="phone"
-                                    value="{{ old('phone') }}"
-                                    required
-                                    maxlength="40"
-                                    autocomplete="tel-national"
-                                    placeholder="7123 456789"
-                                    aria-invalid="{{ $errors->has('phone') ? 'true' : 'false' }}"
-                                >
-                            </div>
-                            <x-storefront.bulk-quote.field-error name="phone_country_code_id" />
-                            <x-storefront.bulk-quote.field-error name="phone" />
+                            <x-storefront.checkout.phone-control name="phone" id="bulk-phone" :value="old('phone')" :calling-codes="$countryCallingCodes" mode="quote" />
                         </div>
                     </div>
                 </x-storefront.bulk-quote.section>

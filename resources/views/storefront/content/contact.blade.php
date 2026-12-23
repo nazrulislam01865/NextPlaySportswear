@@ -127,7 +127,7 @@
                 </aside>
 
                 {{-- Right Card: Send us a message --}}
-                <div class="np-send-message-card">
+                <div class="np-send-message-card" id="support-form">
                     <div class="np-form-header">
                         <h2 class="np-form-title">{{ data_get($content, 'form.heading', 'Send us a message') }}</h2>
                         <p class="np-form-subtitle">{{ data_get($content, 'form.subheading', 'Fields marked * are required.') }}</p>
@@ -196,21 +196,7 @@
                         <div class="np-form-row-2">
                             <div class="np-form-group mb-0">
                                 <label for="contact-phone" class="np-field-label">Phone <span class="np-optional-tag">(optional)</span></label>
-                                <input
-                                    id="contact-phone"
-                                    type="tel"
-                                    name="phone"
-                                    value="{{ old('phone') }}"
-                                    placeholder="Your phone number"
-                                    maxlength="40"
-                                    autocomplete="tel"
-                                    class="np-input"
-                                    aria-invalid="{{ $errors->has('phone') ? 'true' : 'false' }}"
-                                    @if($errors->has('phone')) aria-describedby="contact-phone-error" @endif
-                                >
-                                @error('phone')
-                                    <p class="nps-form-error" role="alert" id="contact-phone-error">{{ $message }}</p>
-                                @enderror
+                                <x-storefront.checkout.phone-control name="phone" id="contact-phone" :value="old('phone')" :required="false" />
                             </div>
 
                             <div class="np-form-group mb-0">

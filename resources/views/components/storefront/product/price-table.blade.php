@@ -112,7 +112,7 @@
             }
         }"
         @class([
-            'overflow-hidden border border-slate-200 bg-white shadow-card',
+            'overflow-hidden border border-slate-200 bg-white',
             'rounded-[24px] sm:rounded-[28px]' => ! $embedded,
             'rounded-2xl' => $embedded,
         ])
@@ -146,13 +146,13 @@
                     <button
                         type="button"
                         role="tab"
-                        class="min-w-[150px] flex-1 border-r border-slate-200 px-3 py-2.5 text-center text-xs font-black transition last:border-r-0 sm:min-w-[180px] sm:px-5 sm:py-3 sm:text-sm"
-                        :class="activeTab === tab.id ? 'bg-white text-brand-red shadow-[inset_0_-3px_0_0_#ef1737]' : 'bg-slate-50 text-slate-600 hover:bg-white hover:text-brand-ink'"
+                        class="relative min-w-[150px] flex-1 border-r border-slate-200 px-3 py-2.5 text-center text-xs font-black transition last:border-r-0 sm:min-w-[180px] sm:px-5 sm:py-3 sm:text-sm"
+                        :class="activeTab === tab.id ? 'bg-white text-brand-red after:absolute after:inset-x-0 after:bottom-0 after:h-[3px] after:bg-brand-red' : 'bg-slate-50 text-slate-600 hover:bg-white hover:text-brand-ink'"
                         :aria-selected="activeTab === tab.id ? 'true' : 'false'"
                         @click="selectTab(tab.id)"
                     >
                         <span class="block truncate leading-tight" x-text="tab.label"></span>
-                        <small x-show="tab.code" class="mt-0.5 block truncate text-[9px] font-bold uppercase tracking-[.1em] text-slate-400 sm:text-[10px]" x-text="tab.code"></small>
+                        <small x-show="tab.code" class="mt-0.5 block truncate text-[length:var(--np-type-micro)] font-bold uppercase tracking-[.1em] text-slate-400 " x-text="tab.code"></small>
                     </button>
                 </template>
             </div>
@@ -185,7 +185,7 @@
                 <thead>
                     <tr>
                         <template x-for="(header, headerIndex) in table.headers" :key="`price-header-${headerIndex}`">
-                            <th class="bg-brand-dark px-4 py-3 text-left text-[10px] font-black uppercase tracking-[.12em] text-white" x-text="header"></th>
+                            <th class="bg-brand-dark px-4 py-3 text-left text-[length:var(--np-type-micro)] font-black uppercase tracking-[.12em] text-white" x-text="header"></th>
                         </template>
                     </tr>
                 </thead>

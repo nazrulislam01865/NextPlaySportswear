@@ -8,6 +8,7 @@ use App\Models\CustomerAddress;
 use App\Services\Storefront\CustomerAccountService;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
+use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Str;
 use Illuminate\View\View;
 
@@ -19,11 +20,20 @@ class AddressController extends Controller
 
     public function index(Request $request): View
     {
+        $book = $this->accountService->addressBook($request->user());
+        $editingAddress = null;
+        if ($request->has('edit')) {
+            $editingAddress = $book['addresses']->firstWhere('id', $request->integer('edit'));
+            abort_unless($editingAddress, 404);
+        }
+
         return view('storefront.account.addresses', [
             'seo' => $this->seo(),
             'account' => $this->accountService->dashboard($request->user()),
             'navigation' => $this->accountService->accountNavigation(),
-            'addressBook' => $this->accountService->addressBook($request->user()),
+            'addressBook' => $book,
+            'editingAddress' => $editingAddress,
+            'showAddressForm' => $editingAddress !== null || $request->boolean('add'),
         ]);
     }
 
@@ -37,9 +47,28 @@ class AddressController extends Controller
             $user->customerAddresses()->where('type', $data['type'])->update(['is_default' => false]);
         }
 
-        $user->customerAddresses()->create($data + ['is_default' => $makeDefault]);
+        $user->customerAddresses()->create(array_merge($data, ['is_default' => $makeDefault]));
 
-        return back()->with('status', 'Address saved successfully.');
+        return redirect()->route('account.addresses.index')->with('status', 'Address saved successfully.');
+    }
+
+    public function update(StoreAddressRequest $request, CustomerAddress $address): RedirectResponse
+    {
+        $user = $request->user();
+        abort_unless($address->user_id === $user->id, 404);
+        $data = $this->cleanAddressData($request->validated());
+        $data['is_default'] = $request->boolean('is_default');
+
+        DB::transaction(function () use ($user, $address, $data): void {
+            $ownedAddress = $user->customerAddresses()->whereKey($address->getKey())->lockForUpdate()->firstOrFail();
+            if ($data['is_default']) {
+                $user->customerAddresses()->where('type', $data['type'])->where('id', '!=', $ownedAddress->getKey())
+                    ->update(['is_default' => false]);
+            }
+            $ownedAddress->update($data);
+        });
+
+        return redirect()->route('account.addresses.index')->with('status', 'Address updated successfully.');
     }
 
     public function makeDefault(Request $request, CustomerAddress $address): RedirectResponse
@@ -82,6 +111,8 @@ class AddressController extends Controller
      */
     private function cleanAddressData(array $data): array
     {
+        unset($data['recipient_name']); // Display-only combination, stored in the existing name columns.
+
         foreach ($data as $key => $value) {
             if (is_string($value)) {
                 $data[$key] = Str::of($value)->stripTags()->trim()->toString();

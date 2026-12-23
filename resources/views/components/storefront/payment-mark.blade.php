@@ -41,22 +41,22 @@
             decoding="async"
         >
     @elseif($brand === 'stripe')
-        <span aria-hidden="true" class="text-[17px] font-black lowercase leading-none tracking-[-.08em] text-[#635BFF]">stripe</span>
+        <span aria-hidden="true" class="text-[length:calc(var(--np-type-unit)*1.0625)] font-black lowercase leading-none tracking-[-.08em] text-[#635BFF]">stripe</span>
     @elseif($brand === 'paypal')
-        <span aria-hidden="true" class="text-[14px] font-black leading-none tracking-[-.04em] text-[#003087]">Pay<span class="text-[#0070BA]">Pal</span></span>
+        <span aria-hidden="true" class="text-[length:var(--nps-small)] font-black leading-none tracking-[-.04em] text-[#003087]">Pay<span class="text-[#0070BA]">Pal</span></span>
     @elseif($brand === 'visa')
-        <span aria-hidden="true" class="text-[15px] font-black italic leading-none tracking-[-.04em] text-[#1434CB]">VISA</span>
+        <span aria-hidden="true" class="text-[length:var(--nps-menu)] font-black italic leading-none tracking-[-.04em] text-[#1434CB]">VISA</span>
     @elseif($brand === 'mastercard')
         <span aria-hidden="true" class="relative block h-5 w-9">
             <span class="absolute left-0 top-0 h-5 w-5 rounded-full bg-[#EB001B]"></span>
             <span class="absolute right-0 top-0 h-5 w-5 rounded-full bg-[#F79E1B] opacity-95"></span>
         </span>
     @elseif($brand === 'amex')
-        <span aria-hidden="true" class="rounded-sm bg-[#006FCF] px-1.5 py-1 text-[9px] font-black leading-none text-white">AMEX</span>
+        <span aria-hidden="true" class="rounded-sm bg-[#006FCF] px-1.5 py-1 text-[length:calc(var(--np-type-unit)*0.5625)] font-black leading-none text-white">AMEX</span>
     @elseif($brand === 'applepay')
-        <span aria-hidden="true" class="text-[12px] font-black leading-none tracking-tight {{ $bare ? 'text-white' : 'text-black' }}">Apple Pay</span>
+        <span aria-hidden="true" class="text-[length:var(--nps-eyebrow)] font-black leading-none tracking-tight {{ $bare ? 'text-white' : 'text-black' }}">Apple Pay</span>
     @elseif($brand === 'googlepay')
-        <span aria-hidden="true" class="text-[12px] font-black leading-none tracking-tight {{ $bare ? 'text-white' : 'text-slate-900' }}">G Pay</span>
+        <span aria-hidden="true" class="text-[length:var(--nps-eyebrow)] font-black leading-none tracking-tight {{ $bare ? 'text-white' : 'text-slate-900' }}">G Pay</span>
     @else
         <svg aria-hidden="true" viewBox="0 0 24 24" class="h-5 w-6 fill-none {{ $bare ? 'stroke-slate-300' : 'stroke-brand-dark' }}" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round">
             <rect x="2.5" y="5" width="19" height="14" rx="2.5"></rect>

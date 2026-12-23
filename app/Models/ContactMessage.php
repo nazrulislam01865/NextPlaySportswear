@@ -38,12 +38,29 @@ class ContactMessage extends Model
         ];
     }
 
+    public function ticketReference(): string
+    {
+        return 'T-'.str_pad((string) $this->getKey(), 4, '0', STR_PAD_LEFT);
+    }
+
+    public function customerStatusLabel(): string
+    {
+        return $this->status === self::STATUS_NEW ? 'Open' : (self::statuses()[$this->status] ?? 'Pending');
+    }
+
+    public function customerTopicLabel(): string
+    {
+        return self::topics()[$this->topic] ?? 'Support request';
+    }
+
     protected $fillable = [
         'name',
         'email',
         'phone',
         'topic',
         'order_number',
+        'quote_reference',
+        'subject',
         'message',
         'internal_note',
         'attachment_path',
@@ -64,6 +81,7 @@ class ContactMessage extends Model
     {
         return [
             // Support messages can contain order details, so encrypt the body at rest.
+            'subject' => 'encrypted',
             'message' => 'encrypted',
             'internal_note' => 'encrypted',
         ];

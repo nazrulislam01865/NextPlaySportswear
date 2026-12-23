@@ -8,7 +8,7 @@
         <div class="mx-auto max-w-[560px]">
             <div class="text-center">
                 <div class="mx-auto grid h-20 w-20 place-items-center rounded-full bg-emerald-50 ring-8 ring-emerald-50/60">
-                    <span class="grid h-14 w-14 place-items-center rounded-full bg-emerald-500 text-white shadow-lg shadow-emerald-500/20" aria-hidden="true">
+                    <span class="grid h-14 w-14 place-items-center rounded-full bg-emerald-500 text-white" aria-hidden="true">
                         <svg width="30" height="30" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round">
                             <path d="m5 12 4 4L19 6"></path>
                         </svg>

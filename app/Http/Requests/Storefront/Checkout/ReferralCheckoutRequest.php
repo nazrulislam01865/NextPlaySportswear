@@ -2,6 +2,8 @@
 
 namespace App\Http\Requests\Storefront\Checkout;
 
+use App\Rules\CountryPhone;
+use App\Support\PhoneNumberPlan;
 use Illuminate\Foundation\Http\FormRequest;
 use Illuminate\Validation\Rule;
 
@@ -14,6 +16,7 @@ final class ReferralCheckoutRequest extends FormRequest
 
     protected function prepareForValidation(): void
     {
+        $this->merge(['phone' => PhoneNumberPlan::joinFields($this->all())]);
         $this->merge([
             'email' => strtolower(trim((string) $this->input('email'))),
             'first_name' => trim((string) $this->input('first_name')),
@@ -24,7 +27,7 @@ final class ReferralCheckoutRequest extends FormRequest
             'state' => trim((string) $this->input('state')),
             'postal_code' => trim((string) $this->input('postal_code')),
             'country' => trim((string) $this->input('country', 'United Kingdom')),
-            'phone' => trim((string) $this->input('phone')),
+            'phone' => $this->input('phone'),
             'billing_same_as_shipping' => $this->boolean('billing_same_as_shipping'),
         ]);
     }
@@ -46,7 +49,7 @@ final class ReferralCheckoutRequest extends FormRequest
             'state' => ['nullable', 'string', 'max:120'],
             'postal_code' => ['required', 'string', 'max:30', 'regex:/^[A-Za-z0-9\-\s]{3,30}$/'],
             'country' => ['required', 'string', 'max:120', Rule::exists('country_calling_codes', 'country_name')->where('is_active', true)],
-            'phone' => ['required', 'string', 'max:40', 'regex:/^[0-9+\-\s().]{7,40}$/'],
+            'phone' => ['required', 'string', 'max:40', new CountryPhone()],
             'delivery_preference' => ['required', Rule::in(['standard', 'express'])],
             'payment_method' => ['required', 'string', 'max:160', 'regex:/^[a-z0-9]+(?:-[a-z0-9]+)*$/'],
             'billing_same_as_shipping' => ['nullable', 'boolean'],

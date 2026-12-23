@@ -18,7 +18,7 @@ $expect = static function (bool $condition, string $message) use (&$failures): v
 
 $expect(! str_contains($builder, '@endif@if'), 'Do not chain @endif and @if on one line; Blade compilation can misparse the compact sequence.');
 
-$reviewStart = strpos($builder, '{{-- STEP 6: REVIEW & ADD TO CART --}}');
+$reviewStart = strpos($builder, 'id="review-add-to-cart"');
 $reviewEnd = $reviewStart === false ? false : strpos($builder, '</form>', $reviewStart);
 $review = ($reviewStart !== false && $reviewEnd !== false)
     ? substr($builder, $reviewStart, $reviewEnd - $reviewStart)
@@ -31,7 +31,7 @@ foreach (preg_split('/\R/', $review) as $lineNumber => $line) {
 }
 
 
-$orderSummaryPath = $root.'/resources/views/components/storefront/product/customizer/order-summary.blade.php';
+$orderSummaryPath = $root.'/resources/views/components/storefront/product/customizer/review-price-summary.blade.php';
 $orderSummary = file_get_contents($orderSummaryPath);
 
 $expect($orderSummary !== false, 'Order summary Blade source is readable.');

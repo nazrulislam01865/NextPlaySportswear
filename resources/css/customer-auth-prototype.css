@@ -24,7 +24,7 @@
     border-radius: 7px;
     border: 1px solid var(--np-color-border);
     background: #fff;
-    box-shadow: 0 9px 24px rgb(var(--np-color-primary-rgb) / .05);
+    box-shadow: none;
 }
 .np-auth-proto__card--login { padding-top: 23px; }
 .np-auth-proto__title {
@@ -79,21 +79,21 @@
 .np-auth-proto__password input { padding-right: 42px; }
 .np-auth-proto__password button {
     border: 0; background: none; color: var(--np-color-muted);
-    position: absolute; right: 4px; top: 0; height: 36px;
-    width: 36px; cursor: pointer; font-size: 19px;
+    position: absolute; right: 4px; top: 0; height: var(--np-button-height-compact);
+    width: var(--np-button-height-compact); cursor: pointer; font-size: var(--nps-h5);
 }
 .np-auth-proto__hint {
     color: var(--np-color-muted);
-    font-size: var(--np-body-3-size, 12px);
+    font-size: var(--nps-eyebrow);
     margin: 5px 0 0;
     line-height: 1.35;
 }
 .np-auth-proto__primary.btn {
     display: flex; justify-content: center; align-items: center;
-    width: 100%; min-height: 37px; height: auto;
+    width: 100%; min-height: var(--np-button-height-compact); height: auto;
     border-radius: var(--np-button-radius);
     font-size: var(--np-auth-text); font-weight: var(--np-font-weight-bold);
-    padding: 8px 12px; text-transform: none;
+    padding: var(--np-button-padding-y) calc(var(--np-button-unit) * .75); text-transform: none;
     box-shadow: none;
 }
 .np-auth-proto__primary.btn:disabled { opacity: .55; }
@@ -115,25 +115,25 @@
 .np-auth-proto__footer--stacked { display: grid; gap: 8px; }
 .np-auth-proto__secondary.btn {
     width: 100%; display: flex; align-items: center; justify-content: center;
-    min-height: 36px; border-radius: var(--np-button-radius);
+    min-height: var(--np-button-height-compact); border-radius: var(--np-button-radius);
     border: 1px solid var(--np-color-primary);
     background: white; color: var(--np-color-primary);
     font-size: var(--np-auth-text); font-weight: var(--np-font-weight-bold);
-    padding: 7px 12px;
+    padding: var(--np-button-padding-y-sm) calc(var(--np-button-unit) * .75);
 }
 .np-auth-proto__secondary.btn:hover { background: var(--np-color-soft); text-decoration: none; }
 .np-auth-proto__login-extras { display: flex; justify-content: space-between; align-items: center; gap: 10px; }
 .np-auth-proto__remember { display: flex; align-items: center; gap: 8px; cursor: pointer; }
 .np-auth-proto__remember input, .np-auth-proto__card .np-customer-register-terms__checkbox { width: 16px; height: 16px; accent-color: var(--np-color-primary); }
-.np-auth-proto__legal { margin: 11px 0 0; text-align: center; font-size: var(--np-body-3-size, 12px); color: var(--np-color-muted); line-height: 1.45; }
+.np-auth-proto__legal { margin: 11px 0 0; text-align: center; font-size: var(--nps-eyebrow); color: var(--np-color-muted); line-height: 1.45; }
 .np-auth-proto__legal a { color: var(--np-color-muted); text-decoration: underline; }
 .np-auth-proto__alert { border: 1px solid #e86565; background: #fff1f1; color: #d62121; border-radius: 5px; padding: 10px 12px; margin: 10px 0; display: flex; align-items: flex-start; gap: 10px; }
 .np-auth-proto__alert span { background: #dc2b2b; color: #fff; border-radius: 50%; font-weight: bold; min-width: 18px; height: 18px; text-align: center; }
-.np-auth-proto__notice { color: var(--np-color-muted); text-align: center; font-size: var(--np-body-3-size, 12px); margin: 7px 0; }
-.np-auth-proto__error { color: var(--np-color-error); font-size: var(--np-body-3-size, 12px); line-height: 1.4; margin: 5px 0 0; }
+.np-auth-proto__notice { color: var(--np-color-muted); text-align: center; font-size: var(--nps-eyebrow); margin: 7px 0; }
+.np-auth-proto__error { color: var(--np-color-error); font-size: var(--nps-eyebrow); line-height: 1.4; margin: 5px 0 0; }
 /* Three-step progress indicator */
 .np-auth-proto__steps { display: flex; align-items: flex-start; justify-content: center; margin: 0 0 22px; gap: 0; }
-.np-auth-proto__step { width: 65px; flex: 0 0 65px; display: flex; align-items: center; flex-direction: column; gap: 4px; color: var(--np-color-muted); font-size: var(--np-body-3-size, 12px); }
+.np-auth-proto__step { width: 65px; flex: 0 0 65px; display: flex; align-items: center; flex-direction: column; gap: 4px; color: var(--np-color-muted); font-size: var(--nps-eyebrow); }
 .np-auth-proto__step-dot { display: grid; place-items: center; height: 28px; width: 28px; border-radius: 50%; background: #e9eef5; color: var(--np-color-muted); font-weight: var(--np-font-weight-bold); }
 .np-auth-proto__step.is-current { color: var(--np-color-primary); font-weight: var(--np-font-weight-bold); }
 .np-auth-proto__step.is-current .np-auth-proto__step-dot { background: var(--np-color-secondary); color: #fff; }
@@ -148,15 +148,15 @@
 .np-auth-proto__resend { margin-top: 16px; padding-top: 13px; border-top: 1px solid var(--np-color-border); text-align: center; }
 .np-auth-proto__resend p { margin: 0 0 6px; color: var(--np-color-muted); }
 .np-auth-proto__back { margin-top: 16px; }
-.np-auth-proto__verified { display: flex; align-items: center; gap: 9px; border-radius: 6px; padding: 8px 12px; margin: 13px 0 12px; color: var(--np-color-primary); background: #e9faef; font-size: var(--np-body-3-size, 12px); }
+.np-auth-proto__verified { display: flex; align-items: center; gap: 9px; border-radius: 6px; padding: 8px 12px; margin: 13px 0 12px; color: var(--np-color-primary); background: #e9faef; font-size: var(--nps-eyebrow); }
 .np-auth-proto__verified span { display: grid; place-items: center; background: #159447; color: #fff; border-radius: 50%; width: 17px; height: 17px; flex-shrink: 0; }
 .np-auth-proto__verified strong { min-width: 0; flex: 1; overflow-wrap: anywhere; }
 .np-auth-proto__verified em { padding: 3px 8px; color: #127639; border-radius: 14px; font-style: normal; background: #d3f3dc; }
 .np-auth-proto__complete-form { gap: 11px; }
 .np-auth-proto__card .np-customer-register-terms { margin-top: 0; }
-.np-auth-proto__card .np-customer-register-terms__label { align-items: flex-start; font-size: var(--np-body-3-size, 12px); font-weight: var(--np-font-weight-regular); gap: 8px; }
+.np-auth-proto__card .np-customer-register-terms__label { align-items: flex-start; font-size: var(--nps-eyebrow); font-weight: var(--np-font-weight-regular); gap: 8px; }
 .np-auth-proto__card .np-customer-register-terms__text a { color: var(--np-color-link); text-decoration: underline; }
-.np-auth-proto__card .np-customer-register-match { font-size: var(--np-body-3-size, 12px); margin: 4px 0 0; }
+.np-auth-proto__card .np-customer-register-match { font-size: var(--nps-eyebrow); margin: 4px 0 0; }
 @media (max-width: 479px) {
     .np-auth-proto { padding: 32px 10px; }
     .np-auth-proto__card { padding: 20px 15px; }
@@ -205,3 +205,21 @@
     outline: none;
     box-shadow: none;
 }
+
+/* Google option shared by sign-in, sign-up and referral sign-up. */
+.np-auth-google { display: grid; gap: 16px; margin-top: 20px; }
+.np-auth-google__divider { display: flex; align-items: center; gap: 12px; margin: 0; color: var(--np-color-muted); font-size: var(--nps-small); }
+.np-auth-google__divider::before,
+.np-auth-google__divider::after { content: ""; flex: 1; height: 1px; background: var(--np-color-border); }
+.storefront-clean-ui .np-auth-google .np-auth-google__button {
+    display: flex; align-items: center; justify-content: center; gap: calc(var(--np-button-unit) * 0.625);
+    width: 100%; min-height: var(--np-button-height-lg); padding: var(--np-button-padding-y) var(--np-button-unit);
+    border: 1px solid var(--np-color-primary); border-radius: 8px;
+    background: #fff; color: var(--np-color-primary);
+    font: 600 var(--nps-button-size)/1.4 var(--nps-font); text-align: center; text-decoration: none; cursor: pointer;
+}
+.storefront-clean-ui .np-auth-google .np-auth-google__button:hover { background: var(--np-color-soft); text-decoration: none; }
+.storefront-clean-ui .np-auth-google .np-auth-google__button:focus-visible { outline: 2px solid var(--np-color-primary) !important; outline-offset: 2px; }
+.storefront-clean-ui .np-auth-google .np-auth-google__button:disabled { opacity: .55; cursor: progress; }
+.np-auth-google__button svg { flex: none; }
+.storefront-clean-ui .np-auth-google .np-customer-register-terms__text a { color: var(--np-color-link); text-decoration: underline; }

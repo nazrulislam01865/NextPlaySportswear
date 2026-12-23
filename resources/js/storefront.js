@@ -1,4 +1,8 @@
 import './bootstrap';
+import './nav-header.js';
+import './nav-desktop.js';
+import './nav-mobile.js';
+import { setupSmartStorefrontHeader } from './nav-sticky.js';
 
 import Alpine from 'alpinejs';
 import { setupCustomerRegistration } from './customer-registration.js';
@@ -59,6 +63,14 @@ const setupGlobalImageFallbacks = () => {
     window.nextPlayUseImagePlaceholder = (image, fallbackSrc = '') => {
         if (!image || String(image.tagName || '').toLowerCase() !== 'img') return;
 
+        // A removed, unreachable, or invalid merchant logo must resolve to the
+        // storefront wordmark, never a product placeholder or its grey frame.
+        const brandFallback = image.getAttribute('data-brand-fallback-src');
+        if (brandFallback) {
+            if (image.src !== brandFallback) image.src = brandFallback;
+            return;
+        }
+
         // An option without artwork is still a valid choice. Do not substitute a
         // generic product picture for a missing logo, fabric or colour sample.
         if (image.hasAttribute('data-option-preview-image')) {
@@ -90,7 +102,7 @@ const setupGlobalImageFallbacks = () => {
         window.nextPlayUseImagePlaceholder?.(event.target);
     }, true);
 
-    document.querySelectorAll('img[data-option-preview-image]').forEach((image) => {
+    document.querySelectorAll('img[data-option-preview-image], img[data-brand-fallback-src]').forEach((image) => {
         if (image.complete && image.naturalWidth === 0) window.nextPlayUseImagePlaceholder(image);
     });
 
@@ -575,6 +587,10 @@ window.productBuilder = (config = {}) => ({
     artworkHelpNotes: '',
     artworkHelpColor: null,
     artworkHelpStyle: null,
+    referenceFileLimit() {
+        // Production art has its own per-product cap; do not use it for design-help images.
+        return Math.max(1, Number(config.artwork_reference_file_limit || 15));
+    },
     selectedArtworkColor() {
         return (config.artwork_preferences?.pantone || []).find(item => String(item.id) === String(this.artworkHelpColor)) || null;
     },
@@ -1364,21 +1380,46 @@ window.productBuilder = (config = {}) => ({
         else if (chargeType !== 'included') breakdown.perUnit += amount;
     },
 
-    priceAdjustments() {
+    // The optional observer exposes the exact adjustments that this calculator applies.
+    // It never changes a charge, and the cart still validates/reprices the submission.
+    priceAdjustments(onProductCharge = null) {
         const breakdown = { perUnit: 0, fixed: 0, sizeTotal: 0, shippingPerUnit: 0, shippingFixed: 0 };
+
+        const observe = typeof onProductCharge === 'function';
+        const pieces = observe ? this.totalQuantity() : 0;
+        const applySelected = (group, value) => {
+            const unitBefore = breakdown.perUnit;
+            const fixedBefore = breakdown.fixed;
+            this.applyPricedValue(breakdown, value);
+            if (!observe || !value || pieces <= 0) return;
+            const fixed = value.charge_type === 'fixed_order';
+            const count = fixed ? 1 : pieces;
+            const rate = fixed ? breakdown.fixed - fixedBefore : breakdown.perUnit - unitBefore;
+            if (!Number.isFinite(rate) || !rate) return;
+            onProductCharge({
+                key: JSON.stringify(['option', group.id, value.id]),
+                label: [group.label || group.id, value.label || value.id].filter(Boolean).join(' – '),
+                amount: rate * count, quantity: count, unitAmount: rate, fixed,
+            });
+        };
 
         (config.option_groups || []).forEach(group => {
             if ((group.display_mode || 'customer') === 'hidden') return;
 
             if (group.type === 'checkbox') {
-                (this.multiSelections[group.id] || []).forEach(id => this.applyPricedValue(breakdown, this.optionValue(group, id)));
+                (this.multiSelections[group.id] || []).forEach(id => applySelected(group, this.optionValue(group, id)));
             } else if (['image', 'swatch', 'buttons', 'select'].includes(group.type)) {
-                this.applyPricedValue(breakdown, this.optionValue(group, this.selections[group.id]));
+                applySelected(group, this.optionValue(group, this.selections[group.id]));
             }
         });
 
         if (this.sampleRequested && config.sample?.available) {
-            breakdown.fixed += Math.max(0, Number(config.sample?.charge || 0));
+            const sampleCharge = Math.max(0, Number(config.sample?.charge || 0));
+            breakdown.fixed += sampleCharge;
+            if (observe && pieces > 0 && sampleCharge > 0) onProductCharge({
+                key: JSON.stringify(['sample']), label: 'Sample request', amount: sampleCharge,
+                quantity: 1, unitAmount: sampleCharge, fixed: true,
+            });
         }
 
         const speed = this.currentProductionSpeed();
@@ -1423,11 +1464,23 @@ window.productBuilder = (config = {}) => ({
         (config.size_groups || []).forEach(group => {
             (group.sizes || []).forEach(size => {
                 const quantity = Math.max(0, Number(this.quantities[`${group.id}:${size.code}`] || 0));
-                breakdown.sizeTotal += quantity * Math.max(0, Number(size.price_delta || 0));
+                const rate = Math.max(0, Number(size.price_delta || 0));
+                breakdown.sizeTotal += quantity * rate;
+                if (observe && quantity > 0 && rate > 0) onProductCharge({
+                    key: JSON.stringify(['size', group.id, size.code]),
+                    label: [group.label || 'Size', size.label || size.code].filter(Boolean).join(' – '),
+                    amount: quantity * rate, quantity, unitAmount: rate, fixed: false,
+                });
             });
         });
 
         return breakdown;
+    },
+
+    reviewProductChargeLines() {
+        const lines = [];
+        this.priceAdjustments(line => lines.push(line));
+        return lines;
     },
 
     optionSurcharge() {
@@ -1588,8 +1641,8 @@ window.productBuilder = (config = {}) => ({
             (config.artwork_upload?.accepted_types || ['pdf', 'svg', 'png', 'jpg', 'jpeg', 'webp'])
                 .map(type => String(type).toLowerCase().replace(/^\./, ''));
         const invalid = files.find(file => !allowed.includes(this.fileExtension(file.name)) || file.size > maximumBytes);
-        const otherCount = current.filter(file => file.purpose === 'reference').length;
-        if (current.length + files.length > 12 || (reference && otherCount + files.length > 5) ||
+        const totalLimit = reference && this.artworkMode === 'help' ? this.referenceFileLimit() : Number(config.artwork_file_limit || 12);
+        if (current.length + files.length > totalLimit ||
             (!reference && current.filter(file => file.purpose !== 'reference').length + files.length > maximumFiles) || invalid) {
             if (typeof DataTransfer !== 'undefined') {
                 const transfer = new DataTransfer();
@@ -1601,7 +1654,7 @@ window.productBuilder = (config = {}) => ({
                 event.target.value = '';
                 this.artworkFiles = current.filter(file => file.existing || file.purpose !== purpose);
             }
-            window.alert(reference ? 'Choose up to 5 PNG, JPEG or WebP references, each no larger than 10 MB (12 files total).' :
+            window.alert(reference ? `Choose up to ${this.referenceFileLimit()} PNG, JPEG or WebP reference files, each no larger than 10 MB (${totalLimit} files total).` :
                 `Choose no more than ${maximumFiles} approved artwork files, each no larger than ${config.artwork_upload?.max_file_size_mb || 15} MB (12 files total).`);
             return;
         }
@@ -2033,11 +2086,14 @@ window.productBuilder = (config = {}) => ({
             }
         }
 
+        if (this.artworkMode === 'help' && this.artworkFiles.length > this.referenceFileLimit()) {
+            return { message: `Choose no more than ${this.referenceFileLimit()} files in total when requesting design help.`, targetId: 'artwork-upload' };
+        }
         if (this.artworkMode === 'help' && !this.artworkHelpNotes.trim()) {
             return { message: 'Please describe your artwork design ideas.', targetId: 'artwork-upload' };
         }
         if (this.artworkMode !== 'help' && this.artworkFiles.some(file => file.purpose === 'reference')) {
-            return { message: 'Remove reference images or select Need Help with Artwork.', targetId: 'artwork-upload' };
+            return { message: 'Reference images are only available when requesting design help.', targetId: 'artwork-upload' };
         }
         if (config.artwork_upload?.enabled) {
             const maximumFiles = Math.max(1, Math.min(12, Number(config.artwork_upload?.max_files || 5)));
@@ -2645,6 +2701,8 @@ const setupStorefrontSearchSuggestions = () => {
         let suggestions = [];
 
         const close = () => {
+            window.clearTimeout(debounceTimer);
+            abortController?.abort();
             panel.classList.add('hidden');
             panel.innerHTML = '';
             activeIndex = -1;
@@ -2707,9 +2765,10 @@ const setupStorefrontSearchSuggestions = () => {
             }
 
             window.clearTimeout(debounceTimer);
+            abortController?.abort();
             debounceTimer = window.setTimeout(async () => {
-                abortController?.abort();
-                abortController = new AbortController();
+                const request = new AbortController();
+                abortController = request;
 
                 try {
                     const url = new URL(endpoint, window.location.origin);
@@ -2717,15 +2776,15 @@ const setupStorefrontSearchSuggestions = () => {
 
                     const response = await fetch(url.toString(), {
                         headers: { 'Accept': 'application/json' },
-                        signal: abortController.signal,
+                        signal: request.signal,
                     });
 
                     if (!response.ok) throw new Error('Suggestion request failed');
 
                     const payload = await response.json();
-                    render(payload.data || [], query);
+                    if (!request.signal.aborted && input.value.trim() === query) render(payload.data || [], query);
                 } catch (error) {
-                    if (error.name === 'AbortError') return;
+                    if (request.signal.aborted || error.name === 'AbortError') return;
                     panel.innerHTML = '<div class="px-4 py-3 text-sm font-bold text-red-600">Suggestions could not load.</div>';
                     panel.classList.remove('hidden');
                     input.setAttribute('aria-expanded', 'true');
@@ -2776,105 +2835,19 @@ const setupStorefrontSearchSuggestions = () => {
             window.location.assign(link.href);
         });
 
+        if (wrapper.closest('[data-header-main-row]')) {
+            document.addEventListener('focusin', (event) => {
+                if (!wrapper.contains(event.target)) close();
+            });
+            document.addEventListener('np:header-surface', (event) => {
+                if (event.detail?.surface !== 'header-search') close();
+            });
+        }
         document.addEventListener('pointerdown', (event) => {
             if (!wrapper.contains(event.target)) close();
         }, { passive: true });
     });
 };
-
-const syncShopMenuPosition = () => {
-    const navRow = document.querySelector('.storefront-nav-row');
-    if (!navRow) return;
-
-    const bottom = Math.ceil(navRow.getBoundingClientRect().bottom);
-    const top = Math.max(8, bottom - 1);
-    document.documentElement.style.setProperty('--np-shop-menu-top', `${top}px`);
-};
-
-const closeOpenDesktopMenus = (except = null) => {
-    document.querySelectorAll('.np-menu-item.is-open').forEach((item) => {
-        if (item === except) return;
-
-        item.classList.remove('is-open');
-        item.querySelector(':scope > .np-menu-link')?.setAttribute('aria-expanded', 'false');
-    });
-};
-
-const setupStorefrontMenus = () => {
-    syncShopMenuPosition();
-
-    document.querySelectorAll('.np-menu-item').forEach((item) => {
-        const trigger = item.querySelector(':scope > .np-menu-link');
-        const panel = item.querySelector(':scope > .np-menu-panel');
-        if (!trigger || !panel) return;
-
-        const isClickOnlyShopMega = item.classList.contains('np-shop-menu-item')
-            || trigger.hasAttribute('data-shop-mega-trigger');
-
-        trigger.setAttribute('aria-haspopup', 'true');
-        trigger.setAttribute('aria-expanded', item.classList.contains('is-open') ? 'true' : 'false');
-
-        const setOpen = (open) => {
-            if (open) {
-                closeOpenDesktopMenus(item);
-                syncShopMenuPosition();
-                item.classList.add('is-open');
-            } else {
-                item.classList.remove('is-open');
-            }
-            trigger.setAttribute('aria-expanded', item.classList.contains('is-open') ? 'true' : 'false');
-        };
-
-        if (isClickOnlyShopMega) {
-            trigger.addEventListener('click', (event) => {
-                event.preventDefault();
-                setOpen(!item.classList.contains('is-open'));
-            });
-        }
-
-        trigger.addEventListener('keydown', (event) => {
-            if (event.key === 'Enter' || event.key === ' ') {
-                event.preventDefault();
-                setOpen(!item.classList.contains('is-open'));
-                if (item.classList.contains('is-open')) {
-                    panel.querySelector('a, button, input, select, textarea')?.focus({ preventScroll: true });
-                }
-            }
-
-            if (event.key === 'Escape') {
-                event.preventDefault();
-                setOpen(false);
-                trigger.focus({ preventScroll: true });
-            }
-        });
-
-        panel.addEventListener('keydown', (event) => {
-            if (event.key === 'Escape') {
-                event.preventDefault();
-                setOpen(false);
-                trigger.focus({ preventScroll: true });
-            }
-        });
-
-        item.addEventListener('pointerenter', syncShopMenuPosition, { passive: true });
-        item.addEventListener('focusin', syncShopMenuPosition);
-        if (!isClickOnlyShopMega) {
-            item.addEventListener('pointerleave', () => setOpen(false), { passive: true });
-        }
-    });
-
-    document.addEventListener('click', (event) => {
-        if (!event.target.closest('.np-menu-item')) closeOpenDesktopMenus();
-    });
-
-    window.addEventListener('load', syncShopMenuPosition, { passive: true });
-    window.addEventListener('resize', syncShopMenuPosition, { passive: true });
-    window.addEventListener('scroll', syncShopMenuPosition, { passive: true });
-};
-
-
-
-
 
 let productCatalogRequestController = null;
 let productCatalogRequestUrl = '';
@@ -4487,7 +4460,7 @@ const setupCatalogStickyFilterRails = () => {
 
 const bootStorefront = () => {
     setupGlobalImageFallbacks();
-    setupStorefrontMenus();
+    setupSmartStorefrontHeader();
     setupHeroCarousels();
     setupHeroCardCarousels();
     setupHomepageSliders();

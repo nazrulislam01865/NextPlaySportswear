@@ -1,0 +1,74 @@
+[
+  {
+    "width": 320,
+    "group": "Shop by Sport",
+    "section": "Basketball",
+    "checks": [
+      "dimensions",
+      "initial focus",
+      "drill-down",
+      "subgroup links",
+      "Back focus return",
+      "Escape",
+      "backdrop",
+      "desktop breakpoint",
+      "scroll unlock",
+      "no JS errors"
+    ],
+    "status": "pass"
+  },
+  {
+    "width": 390,
+    "group": "Shop by Sport",
+    "section": "Basketball",
+    "checks": [
+      "dimensions",
+      "initial focus",
+      "drill-down",
+      "subgroup links",
+      "Back focus return",
+      "Escape",
+      "backdrop",
+      "desktop breakpoint",
+      "scroll unlock",
+      "no JS errors"
+    ],
+    "status": "pass"
+  },
+  {
+    "width": 768,
+    "group": "Shop by Sport",
+    "section": "Basketball",
+    "checks": [
+      "dimensions",
+      "initial focus",
+      "drill-down",
+      "subgroup links",
+      "Back focus return",
+      "Escape",
+      "backdrop",
+      "desktop breakpoint",
+      "scroll unlock",
+      "no JS errors"
+    ],
+    "status": "pass"
+  },
+  {
+    "width": 980,
+    "group": "Shop by Sport",
+    "section": "Basketball",
+    "checks": [
+      "dimensions",
+      "initial focus",
+      "drill-down",
+      "subgroup links",
+      "Back focus return",
+      "Escape",
+      "backdrop",
+      "desktop breakpoint",
+      "scroll unlock",
+      "no JS errors"
+    ],
+    "status": "pass"
+  }
+]

@@ -349,7 +349,7 @@
                         <span class="rounded-full bg-[#FEF3C7] px-2.5 py-0.5 text-xs font-medium text-[#92400E]">Draft {{ $template->draft_version ?: 'v1.5' }}</span>
                         <span class="rounded-full bg-[#DCFCE7] px-2.5 py-0.5 text-xs font-medium text-[#166534]">Published {{ $template->active_version ?: 'v1.4' }}</span>
                     </div>
-                    <span class="block text-[11px] text-slate-400 mt-0.5">Last published {{ \App\Support\ViewerTime::render($template->published_at, 'M d, Y') ?? 'Oct 21, 2024' }} by {{ $template->publishedBy?->name ?? 'System' }}</span>
+                    <span class="block text-[length:var(--np-type-fine)] text-slate-400 mt-0.5">Last published {{ \App\Support\ViewerTime::render($template->published_at, 'M d, Y') ?? 'Oct 21, 2024' }} by {{ $template->publishedBy?->name ?? 'System' }}</span>
                 </div>
             </div>
         </div>
@@ -357,7 +357,7 @@
         <!-- Amber Notice Banner (Exact match of pqr.png) -->
         <div x-data="{ dismissed: false }" x-show="!dismissed" class="flex items-center justify-between gap-3 rounded-2xl border border-orange-200 bg-[#FFF7ED] p-4 text-xs transition-all">
             <div class="flex items-center gap-3">
-                <span class="grid h-5 w-5 shrink-0 place-items-center rounded-full bg-[#EA580C] text-[11px] font-black text-white">i</span>
+                <span class="grid h-5 w-5 shrink-0 place-items-center rounded-full bg-[#EA580C] text-[length:var(--np-type-fine)] font-black text-white">i</span>
                 <p class="leading-relaxed">
                     <strong class="font-bold text-[#9A3412]">Only published changes are used for the next email send.</strong>
                     <span class="text-[#C2410C]">Save your changes as a draft to review, or publish to make them live.</span>
@@ -389,7 +389,7 @@
                                 >
                                     <span>{ }</span>
                                     <span>Insert Variable</span>
-                                    <span class="text-[10px]">▾</span>
+                                    <span class="text-[length:var(--np-type-micro)]">▾</span>
                                 </button>
                                 <div
                                     x-show="open"
@@ -415,7 +415,7 @@
                                 <div>
                                     <label class="admin-label text-xs font-bold text-slate-700">Email Subject *</label>
                                     <input type="text" x-model="subject" name="subject" maxlength="100" class="admin-input text-xs" required>
-                                    <div class="mt-1 flex justify-end text-[11px] text-slate-400"><span x-text="subject.length"></span>/100</div>
+                                    <div class="mt-1 flex justify-end text-[length:var(--np-type-fine)] text-slate-400"><span x-text="subject.length"></span>/100</div>
                                 </div>
                                 <div>
                                     <label class="admin-label text-xs font-bold text-slate-700 flex items-center gap-1">
@@ -423,7 +423,7 @@
                                         <span class="text-slate-400" title="Visible as snippet preview in email clients">ⓘ</span>
                                     </label>
                                     <input type="text" x-model="preheader" name="preheader" maxlength="150" class="admin-input text-xs">
-                                    <div class="mt-1 flex justify-end text-[11px] text-slate-400"><span x-text="preheader.length"></span>/150</div>
+                                    <div class="mt-1 flex justify-end text-[length:var(--np-type-fine)] text-slate-400"><span x-text="preheader.length"></span>/150</div>
                                 </div>
                             </div>
 
@@ -432,12 +432,12 @@
                                 <div>
                                     <label class="admin-label text-xs font-bold text-slate-700">Email Heading *</label>
                                     <input type="text" x-model="heading" name="heading" maxlength="100" class="admin-input text-xs" required>
-                                    <div class="mt-1 flex justify-end text-[11px] text-slate-400"><span x-text="heading.length"></span>/100</div>
+                                    <div class="mt-1 flex justify-end text-[length:var(--np-type-fine)] text-slate-400"><span x-text="heading.length"></span>/100</div>
                                 </div>
                                 <div>
                                     <label class="admin-label text-xs font-bold text-slate-700">Intro Message</label>
                                     <textarea x-model="intro" name="intro" rows="3" maxlength="500" class="admin-input h-auto min-h-[90px] py-2.5 text-xs leading-relaxed resize-y"></textarea>
-                                    <div class="mt-1 flex justify-end text-[11px] text-slate-400"><span x-text="intro.length"></span>/500</div>
+                                    <div class="mt-1 flex justify-end text-[length:var(--np-type-fine)] text-slate-400"><span x-text="intro.length"></span>/500</div>
                                 </div>
                             </div>
 
@@ -446,7 +446,7 @@
                                 <div>
                                     <label class="admin-label text-xs font-bold text-slate-700">CTA Label *</label>
                                     <input type="text" x-model="ctaLabel" name="cta_label" maxlength="50" class="admin-input text-xs" required>
-                                    <div class="mt-1 flex justify-end text-[11px] text-slate-400"><span x-text="ctaLabel.length"></span>/50</div>
+                                    <div class="mt-1 flex justify-end text-[length:var(--np-type-fine)] text-slate-400"><span x-text="ctaLabel.length"></span>/50</div>
                                 </div>
                                 <div>
                                     <label class="admin-label text-xs font-bold text-slate-700">CTA URL *</label>
@@ -456,7 +456,7 @@
                                         <option value="Account Dashboard">Account Dashboard</option>
                                         <option value="Custom URL">Custom URL</option>
                                     </select>
-                                    <p class="mt-1 text-[11px] text-slate-400">Links to the customer's order details page.</p>
+                                    <p class="mt-1 text-[length:var(--np-type-fine)] text-slate-400">Links to the customer's order details page.</p>
                                 </div>
                             </div>
                         </div>
@@ -681,11 +681,11 @@
                                         <div x-show="editingBlockIdx === idx" x-cloak class="px-6 py-4 bg-slate-50/80 border-t border-slate-100 space-y-3">
                                             <div class="grid gap-3 sm:grid-cols-2">
                                                 <div>
-                                                    <label class="text-[10px] font-bold uppercase text-slate-500">Block Name</label>
+                                                    <label class="text-[length:var(--np-type-micro)] font-bold uppercase text-slate-500">Block Name</label>
                                                     <input type="text" x-model="block.name" class="admin-input text-xs mt-1">
                                                 </div>
                                                 <div>
-                                                    <label class="text-[10px] font-bold uppercase text-slate-500">Description</label>
+                                                    <label class="text-[length:var(--np-type-micro)] font-bold uppercase text-slate-500">Description</label>
                                                     <input type="text" x-model="block.desc" class="admin-input text-xs mt-1">
                                                 </div>
                                             </div>
@@ -699,12 +699,12 @@
                                                             <img :src="block.custom_icon" alt="Block icon" class="h-6 w-6 object-contain">
                                                         </template>
                                                         <template x-if="!block.custom_icon">
-                                                            <span class="text-[10px] font-bold text-slate-400 uppercase tracking-wider">Default</span>
+                                                            <span class="text-[length:var(--np-type-micro)] font-bold text-slate-400 uppercase tracking-wider">Default</span>
                                                         </template>
                                                     </div>
                                                     <div>
                                                         <div class="text-xs font-bold text-slate-800">Block Icon</div>
-                                                        <div class="text-[11px] text-slate-400">
+                                                        <div class="text-[length:var(--np-type-fine)] text-slate-400">
                                                             <span x-show="block.custom_icon" class="text-emerald-600 font-semibold flex items-center gap-1">
                                                                 <svg class="w-3 h-3" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2.5" d="M5 13l4 4L19 7"/></svg>
                                                                 Custom icon uploaded from desktop
@@ -739,7 +739,7 @@
                                                 <button
                                                     type="button"
                                                     @click="editingBlockIdx = null"
-                                                    class="btn btn-white text-[11px] py-1 px-3"
+                                                    class="btn btn-white text-[length:var(--np-type-fine)] py-1 px-3"
                                                 >
                                                     Done
                                                 </button>
@@ -757,7 +757,7 @@
                     <div class="flex items-center justify-between">
                         <div>
                             <h3 class="text-sm font-extrabold text-brand-ink">Email Preview</h3>
-                            <p class="text-[11px] text-slate-500">This preview shows how the email will look to customers.</p>
+                            <p class="text-[length:var(--np-type-fine)] text-slate-500">This preview shows how the email will look to customers.</p>
                         </div>
                         <div class="inline-flex rounded-xl border border-slate-200 bg-white p-1 shadow-sm">
                             <button
@@ -849,7 +849,7 @@
                                                 </div>
                                                 <div>
                                                     <p class="font-bold text-xs text-amber-950">Delayed due to holiday</p>
-                                                    <p class="text-[11px] text-amber-800 leading-snug mt-0.5" x-text="sampleData.holiday_reason || 'This delay is due to the upcoming holiday and increased carrier volume.'"></p>
+                                                    <p class="text-[length:var(--np-type-fine)] text-amber-800 leading-snug mt-0.5" x-text="sampleData.holiday_reason || 'This delay is due to the upcoming holiday and increased carrier volume.'"></p>
                                                 </div>
                                             </div>
                                         </template>
@@ -897,7 +897,7 @@
 
                                         <!-- Support Footer Preview (Exact match of pqr.png) -->
                                         <template x-if="block.id === 'support_footer'">
-                                            <div class="pt-3 text-center text-[11px] text-slate-400">
+                                            <div class="pt-3 text-center text-[length:var(--np-type-fine)] text-slate-400">
                                                 Need help? Visit our <a href="#" class="font-medium text-blue-600 underline">Help Center</a> or contact our support team.
                                             </div>
                                         </template>
@@ -915,9 +915,9 @@
                                                         </template>
                                                         <span class="font-bold text-slate-700 text-xs">Carrier Tracking</span>
                                                     </div>
-                                                    <span class="rounded-md bg-blue-100 px-2 py-0.5 font-bold text-blue-800 text-[10px]">In Transit</span>
+                                                    <span class="rounded-md bg-blue-100 px-2 py-0.5 font-bold text-blue-800 text-[length:var(--np-type-micro)]">In Transit</span>
                                                 </div>
-                                                <div class="space-y-1.5 text-[11px]">
+                                                <div class="space-y-1.5 text-[length:var(--np-type-fine)]">
                                                     <div class="flex justify-between">
                                                         <span class="text-slate-500">Carrier</span>
                                                         <span class="font-bold text-brand-ink" x-text="sampleData.carrier || 'UPS Ground'"></span>
@@ -942,7 +942,7 @@
                                                     </template>
                                                     <span class="font-bold text-slate-700" x-text="block.name"></span>
                                                 </div>
-                                                <p class="mt-1 text-[11px] text-slate-500" x-text="block.desc"></p>
+                                                <p class="mt-1 text-[length:var(--np-type-fine)] text-slate-500" x-text="block.desc"></p>
                                             </div>
                                         </template>
                                     </div>
@@ -1046,15 +1046,15 @@
                                 Remove
                             </button>
                         </div>
-                        <p class="mt-1 text-[11px] text-slate-400">Upload a PNG, JPG, or SVG icon from your desktop.</p>
+                        <p class="mt-1 text-[length:var(--np-type-fine)] text-slate-400">Upload a PNG, JPG, or SVG icon from your desktop.</p>
                     </div>
                     <div>
                         <div class="flex items-center justify-between">
                             <label class="admin-label text-xs font-bold text-slate-700">Personalization Tags</label>
-                            <span class="text-[11px] text-slate-400">Optional</span>
+                            <span class="text-[length:var(--np-type-fine)] text-slate-400">Optional</span>
                         </div>
                         <input type="text" x-model="newBlock.variables" placeholder="e.g. Tracking Link, Policy Link" class="admin-input text-xs">
-                        <p class="mt-1 text-[11px] text-slate-400">
+                        <p class="mt-1 text-[length:var(--np-type-fine)] text-slate-400">
                             Separate tags with commas. These placeholders automatically display dynamic customer and order details.
                         </p>
                     </div>

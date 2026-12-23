@@ -13,7 +13,7 @@
         @foreach($groups as $parentId => $categories)
             <section class="overflow-hidden rounded-3xl border border-slate-200 bg-white shadow-card">
                 <div class="border-b border-slate-200 bg-slate-50 px-5 py-4">
-                    <p class="text-[10px] font-black uppercase tracking-[.13em] text-slate-500">Sibling group</p>
+                    <p class="text-[length:var(--np-type-micro)] font-black uppercase tracking-[.13em] text-slate-500">Sibling group</p>
                     <h2 class="mt-1 font-display text-2xl font-bold uppercase text-brand-ink">{{ $parentId ? ($parentLabels[$parentId] ?? 'Unknown parent') : 'Top-level categories' }}</h2>
                 </div>
                 <ol class="category-sort-list divide-y divide-slate-100" data-parent-id="{{ $parentId ?: '' }}">
@@ -22,7 +22,7 @@
                             <span class="select-none text-xl text-slate-400" aria-hidden="true">⋮⋮</span>
                             <div class="min-w-0 flex-1">
                                 <strong class="block truncate text-brand-ink">{{ $category->name }}</strong>
-                                <span class="font-mono text-[11px] text-slate-500">{{ $category->slug }}</span>
+                                <span class="font-mono text-[length:var(--np-type-fine)] text-slate-500">{{ $category->slug }}</span>
                             </div>
                             <span class="rounded-full bg-slate-100 px-3 py-1 text-xs font-bold text-slate-600">Current: {{ $category->sort_order }}</span>
                         </li>

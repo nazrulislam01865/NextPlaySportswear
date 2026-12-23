@@ -62,7 +62,7 @@ test('theme font and guide scale stay centralized with a single 1px focus border
     assert.match(css, /--nps-font:\s*var\(--np-font-body\)/);
     assert.match(css, /--nps-navy:\s*var\(--np-color-primary\)/);
     assert.match(css, /--nps-orange:\s*var\(--np-color-secondary\)/);
-    for (const size of ['--nps-title-size: 28px', '--nps-section-size: 20px', '--nps-body-size: 16px', '--nps-label-size: 14px', '--nps-help-size: 13px', '--nps-control: 48px']) {
+    for (const size of ['--nps-title-size: var(--np-type-feature)', '--nps-section-size: var(--nps-h4)', '--nps-body-size: var(--nps-body)', '--nps-label-size: var(--nps-small)', '--nps-help-size: var(--nps-caption)', '--nps-control: 48px']) {
         assert.ok(css.includes(size), `Guide scale missing ${size}`);
     }
     assert.ok(theme.includes('font-family: "Expose"'));
@@ -72,5 +72,5 @@ test('theme font and guide scale stay centralized with a single 1px focus border
     assert.ok(css.includes(':is(:focus, :focus-visible)'));
     assert.ok(css.includes('button[aria-pressed="true"]::after'));
     assert.ok(css.includes('.np-auth-proto__step {'));
-    assert.ok(css.includes('font: 400 14px/1.5 var(--nps-font);'));
+    assert.ok(css.includes('font: 400 var(--nps-small)/1.5 var(--nps-font);'));
 });

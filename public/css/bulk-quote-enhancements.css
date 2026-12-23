@@ -8,7 +8,7 @@
     min-width: 0; padding: 10px; border: 1px solid var(--nps-border);
     border-radius: var(--nps-radius); background: var(--nps-surface);
     text-align: center; cursor: pointer;
-    color: var(--nps-text); font: 500 14px/1.4 var(--nps-font);
+    color: var(--nps-text); font: 500 var(--nps-small)/1.4 var(--nps-font);
 }
 .bulk-quote-page .bulk-quote-product-image-choice:has(input:checked) {
     border-color: var(--nps-orange); background: var(--nps-soft);

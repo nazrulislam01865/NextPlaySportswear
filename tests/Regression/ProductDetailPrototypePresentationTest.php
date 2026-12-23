@@ -8,8 +8,10 @@ $details = file_get_contents($root.'/resources/views/components/storefront/produ
 $signals = file_get_contents($root.'/resources/views/components/storefront/product/purchase-signals.blade.php');
 $css = file_get_contents($root.'/resources/css/storefront.css');
 $stepper = file_get_contents($root.'/resources/views/components/storefront/product/customizer/stepper.blade.php');
-$orderSummary = file_get_contents($root.'/resources/views/components/storefront/product/customizer/order-summary.blade.php');
+$orderSummary = file_get_contents($root.'/resources/views/components/storefront/product/customizer/review-price-summary.blade.php');
 
+$reviewDetails = file_get_contents($root.'/resources/views/components/storefront/product/customizer/review-details.blade.php');
+$reviewOptions = file_get_contents($root.'/resources/views/components/storefront/product/customizer/review-options-sizes.blade.php');
 foreach (compact('show', 'builder', 'gallery', 'details', 'signals', 'css', 'stepper', 'orderSummary') as $name => $contents) {
     if ($contents === false) {
         fwrite(STDERR, "Unable to read {$name} source.\n");
@@ -39,13 +41,13 @@ foreach (['Price & Fabric', 'Size & Quantity', 'Player Names & Numbers', 'Upload
 
 $expect(str_contains($builder, 'Start Customizing'), 'Hero contains the Start Customizing CTA.');
 $expect(str_contains($builder, 'Request Bulk Quote'), 'Hero contains the Request Bulk Quote CTA.');
-$expect(str_contains($orderSummary, 'Your Custom Order'), 'Sticky order summary matches prototype title.');
-$expect(str_contains($orderSummary, 'Selected Fabric'), 'Sticky order summary exposes selected fabric.');
-$expect(str_contains($orderSummary, 'Selected Sizes &amp; Quantities'), 'Sticky order summary exposes size quantities.');
-$expect(str_contains($orderSummary, 'Production &amp; Shipping'), 'Sticky order summary exposes production and shipping.');
-$expect(str_contains($orderSummary, 'Shipping'), 'Sticky order summary exposes shipping.');
-$expect(str_contains($orderSummary, 'Total <small>(Estimated)</small>'), 'Review sidebar includes the prototype total-estimated state.');
-$expect(str_contains($builder, 'np-product-review-card'), 'Review step contains the prototype order summary card.');
+$expect(str_contains($orderSummary, '>Price Summary</h3>') && !str_contains($builder, 'customizer.order-summary'), 'One Price Summary replaces the legacy custom-order sidebar.');
+$expect(str_contains($reviewOptions, 'chosenReviewOptions(config.option_groups, selections, multiSelections, inputs)'), 'Review still exposes selected options.');
+$expect(str_contains($reviewOptions, 'quantities[@js($reviewQtyKey)]') && str_contains($reviewOptions, 'totalQuantity()'), 'Review still shows individual size quantities and total.');
+$expect(str_contains($reviewDetails, 'productionDaysOnlyLabel()') && str_contains($reviewDetails, 'shippingDaysOnlyLabel'), 'Review still shows actual production and shipping choices.');
+$expect(str_contains($orderSummary, 'shippingEstimatedAmount()'), 'Persistent summary uses the shipping estimate.');
+$expect(str_contains($orderSummary, 'money(estimatedOrderTotal())'), 'Persistent summary shows the live estimated total.');
+$expect(str_contains($builder, 'np-review-prototype') && str_contains($builder, 'customizer.review-options-sizes') && str_contains($builder, 'customizer.review-price-summary'), 'Review step contains the shared prototype review and price-summary cards.');
 $expect(str_contains($builder, 'Free design review'), 'Review step keeps prototype trust messaging.');
 $expect(str_contains($builder, 'Secure checkout'), 'Review step keeps secure checkout trust messaging.');
 $expect(str_contains($builder, 'Worldwide shipping'), 'Review step keeps worldwide shipping trust messaging.');

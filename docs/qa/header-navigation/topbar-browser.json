@@ -1,0 +1,42 @@
+[
+  {
+    "width": 320,
+    "height": 29,
+    "quick_links_visible": false,
+    "available_region": "Worldwide \u00b7 USD",
+    "keyboard_open_escape_and_outside_click": true,
+    "panel_within_viewport": true
+  },
+  {
+    "width": 390,
+    "height": 29,
+    "quick_links_visible": false,
+    "available_region": "Worldwide \u00b7 USD",
+    "keyboard_open_escape_and_outside_click": true,
+    "panel_within_viewport": true
+  },
+  {
+    "width": 768,
+    "height": 29,
+    "quick_links_visible": false,
+    "available_region": "Worldwide \u00b7 USD",
+    "keyboard_open_escape_and_outside_click": true,
+    "panel_within_viewport": true
+  },
+  {
+    "width": 981,
+    "height": 31,
+    "quick_links_visible": true,
+    "available_region": "Worldwide \u00b7 USD",
+    "keyboard_open_escape_and_outside_click": true,
+    "panel_within_viewport": true
+  },
+  {
+    "width": 1440,
+    "height": 31,
+    "quick_links_visible": true,
+    "available_region": "Worldwide \u00b7 USD",
+    "keyboard_open_escape_and_outside_click": true,
+    "panel_within_viewport": true
+  }
+]

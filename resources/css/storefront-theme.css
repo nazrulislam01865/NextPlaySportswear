@@ -6,35 +6,13 @@
  * they must not create parallel brand palettes or font stacks.
  */
 
+/* Expose Variable, Indian Type Foundry. The supplied, unmodified WOFF2
+   contains one continuous 400–900 weight axis. Do not request static faces. */
 @font-face {
     font-family: "Expose";
-    src: url("/fonts/expose/Expose-Regular.woff2") format("woff2");
+    src: url("/fonts/expose/Expose-Variable.woff2") format("woff2");
     font-style: normal;
-    font-weight: 400;
-    font-display: swap;
-}
-
-@font-face {
-    font-family: "Expose";
-    src: url("/fonts/expose/Expose-Medium.woff2") format("woff2");
-    font-style: normal;
-    font-weight: 500;
-    font-display: swap;
-}
-
-@font-face {
-    font-family: "Expose";
-    src: url("/fonts/expose/Expose-Bold.woff2") format("woff2");
-    font-style: normal;
-    font-weight: 700;
-    font-display: swap;
-}
-
-@font-face {
-    font-family: "Expose";
-    src: url("/fonts/expose/Expose-Black.woff2") format("woff2");
-    font-style: normal;
-    font-weight: 900;
+    font-weight: 400 900;
     font-display: swap;
 }
 
@@ -66,7 +44,7 @@
     --np-content-color-page: var(--nps-surface);
     --np-content-color-panel-soft: var(--nps-soft);
     --np-content-border-width: 1px;
-    --np-content-card-radius: 0px;
+    --np-content-card-radius: var(--np-card-radius);
     --np-content-nav-indicator-width: 3px;
     --np-content-font-weight-regular: 400;
     --np-content-font-weight-medium: 500;
@@ -141,36 +119,49 @@
     --nps-inverse: #fff;
     --nps-inverse-muted: var(--np-color-on-dark-muted);
     --nps-radius: 8px;
-    --nps-control: 48px;
+    --nps-control: var(--np-button-height-lg);
 
-    --nps-h1: 2.5rem;
-    --nps-h1-mobile: 2rem;
-    --nps-h2: 2rem;
-    --nps-h2-mobile: 1.625rem;
-    --nps-h3: 1.5rem;
-    --nps-h3-mobile: 1.375rem;
-    --nps-h4: 1.25rem;
-    --nps-h5: 1.125rem;
-    --nps-h6: 1rem;
-    --nps-body: 1rem;
+    /* Small utility labels and intermediate headings shared by every role.
+       The type unit preserves exceptional brand/display proportions without
+       binding them to per-page magic pixel values; it follows the user's root size. */
+    --np-type-scale: 1;
+    --np-type-unit: calc(1rem * var(--np-type-scale));
+    --np-type-micro: calc(var(--np-type-unit) * 0.625);
+    --np-type-fine: calc(var(--np-type-unit) * 0.6875);
+    --np-type-subtitle: calc(var(--np-type-unit) * 1.375);
+    --np-type-feature: calc(var(--np-type-unit) * 1.75);
+    --np-font-weight-semibold: 600;
+    --np-font-weight-emphasis: 650;
+    --np-font-weight-extrabold: 800;
+
+    --nps-h1: calc(var(--np-type-unit) * 2.5);
+    --nps-h1-mobile: calc(var(--np-type-unit) * 2);
+    --nps-h2: calc(var(--np-type-unit) * 2);
+    --nps-h2-mobile: calc(var(--np-type-unit) * 1.625);
+    --nps-h3: calc(var(--np-type-unit) * 1.5);
+    --nps-h3-mobile: calc(var(--np-type-unit) * 1.375);
+    --nps-h4: calc(var(--np-type-unit) * 1.25);
+    --nps-h5: calc(var(--np-type-unit) * 1.125);
+    --nps-h6: var(--np-type-unit);
+    --nps-body: var(--np-type-unit);
     --nps-body-line-height: 1.6;
-    --nps-lead: 1.125rem;
-    --nps-small: .875rem;
-    --nps-caption: .8125rem;
-    --nps-eyebrow: .75rem;
-    --nps-menu: .9375rem;
-    --nps-button-size: 1rem;
-    --nps-button-weight: 500;
+    --nps-lead: calc(var(--np-type-unit) * 1.125);
+    --nps-small: calc(var(--np-type-unit) * 0.875);
+    --nps-caption: calc(var(--np-type-unit) * 0.8125);
+    --nps-eyebrow: calc(var(--np-type-unit) * 0.75);
+    --nps-menu: calc(var(--np-type-unit) * 0.9375);
+    --nps-button-size: var(--np-type-unit);
+    --nps-button-weight: var(--np-font-weight-medium);
     /* Homepage category-card scale, shared by category hierarchy cards. 
        This is deliberately distinct from H4 headings and product cards. */
-    --nps-category-card-title: .96rem;
-    --nps-category-card-title-weight: 800;
+    --nps-category-card-title: calc(var(--np-type-unit) * 0.96);
+    --nps-category-card-title-weight: var(--np-font-weight-extrabold);
     --nps-category-card-title-line-height: 1.25;
-    --nps-category-card-description: .86rem;
-    --nps-category-card-count: .72rem;
-    --nps-category-card-link: .72rem;
+    --nps-category-card-description: calc(var(--np-type-unit) * 0.86);
+    --nps-category-card-count: calc(var(--np-type-unit) * 0.72);
+    --nps-category-card-link: calc(var(--np-type-unit) * 0.72);
 
-    --nps-footer-link: .875rem;
+    --nps-footer-link: calc(var(--np-type-unit) * 0.875);
 
     --np-font-weight-regular: 400;
     --np-font-weight-medium: 500;
@@ -180,53 +171,53 @@
     /* Customer authentication and header previews follow the 14px nav type.
        Display headings remain no larger than the storefront wordmark. */
     --np-customer-ui-text-size: var(--np-body-2-size);
-    --np-customer-ui-title-size: 40px;
-    --np-customer-ui-title-mobile-size: 30px;
+    --np-customer-ui-title-size: calc(var(--np-type-unit) * 2.5);
+    --np-customer-ui-title-mobile-size: calc(var(--np-type-unit) * 1.875);
     --np-customer-ui-heading-weight: var(--np-font-weight-black);
 
     /* Approved typography scale. All tracking is zero. */
-    --np-title-1-size: 48px;
-    --np-title-1-weight: 900;
+    --np-title-1-size: calc(var(--np-type-unit) * 3);
+    --np-title-1-weight: var(--np-font-weight-black);
     --np-title-1-line-height: 1.15;
 
-    --np-title-2-size: 32px;
-    --np-title-2-weight: 900;
+    --np-title-2-size: calc(var(--np-type-unit) * 2);
+    --np-title-2-weight: var(--np-font-weight-black);
     --np-title-2-line-height: 1.15;
 
-    --np-title-3-size: 24px;
-    --np-title-3-weight: 900;
+    --np-title-3-size: calc(var(--np-type-unit) * 1.5);
+    --np-title-3-weight: var(--np-font-weight-black);
     --np-title-3-line-height: 1.20;
 
-    --np-title-4-size: 16px;
-    --np-title-4-weight: 900;
+    --np-title-4-size: var(--np-type-unit);
+    --np-title-4-weight: var(--np-font-weight-black);
     --np-title-4-line-height: 1.30;
 
-    --np-body-1-size: 18px;
-    --np-body-1-weight: 400;
+    --np-body-1-size: calc(var(--np-type-unit) * 1.125);
+    --np-body-1-weight: var(--np-font-weight-regular);
     --np-body-1-line-height: 1.40;
 
-    --np-body-2-size: 14px;
-    --np-body-2-weight: 400;
+    --np-body-2-size: calc(var(--np-type-unit) * 0.875);
+    --np-body-2-weight: var(--np-font-weight-regular);
     --np-body-2-line-height: 1.40;
 
-    --np-tag-size: 16px;
-    --np-tag-weight: 500;
+    --np-tag-size: var(--np-type-unit);
+    --np-tag-weight: var(--np-font-weight-medium);
     --np-tag-line-height: 1.40;
 
-    --np-cta-all-caps-large-size: 18px;
-    --np-cta-all-caps-large-weight: 700;
+    --np-cta-all-caps-large-size: calc(var(--np-type-unit) * 1.125);
+    --np-cta-all-caps-large-weight: var(--np-font-weight-bold);
     --np-cta-all-caps-large-line-height: 1;
-    --np-cta-all-caps-regular-size: 16px;
-    --np-cta-all-caps-regular-weight: 700;
+    --np-cta-all-caps-regular-size: var(--np-type-unit);
+    --np-cta-all-caps-regular-weight: var(--np-font-weight-bold);
     --np-cta-all-caps-regular-line-height: 1;
-    --np-cta-normal-large-size: 18px;
-    --np-cta-normal-large-weight: 400;
+    --np-cta-normal-large-size: calc(var(--np-type-unit) * 1.125);
+    --np-cta-normal-large-weight: var(--np-font-weight-regular);
     --np-cta-normal-large-line-height: 1;
-    --np-cta-normal-regular-size: 16px;
-    --np-cta-normal-regular-weight: 400;
+    --np-cta-normal-regular-size: var(--np-type-unit);
+    --np-cta-normal-regular-weight: var(--np-font-weight-regular);
     --np-cta-normal-regular-line-height: 1;
-    --np-cta-normal-small-size: 14px;
-    --np-cta-normal-small-weight: 500;
+    --np-cta-normal-small-size: calc(var(--np-type-unit) * 0.875);
+    --np-cta-normal-small-weight: var(--np-font-weight-medium);
     --np-cta-normal-small-line-height: 1;
     --np-letter-spacing: 0;
 
@@ -236,12 +227,12 @@
     --np-text-body-weight: var(--np-body-2-weight);
     --np-text-body-line-height: var(--np-body-2-line-height);
 
-    --np-page-title-size: clamp(36px, 4.6vw, var(--np-title-1-size));
+    --np-page-title-size: clamp(calc(var(--np-type-unit) * 2.25), calc(4.6vw * var(--np-type-scale)), var(--np-title-1-size));
     --np-page-title-weight: var(--np-title-1-weight);
     --np-page-title-line-height: var(--np-title-1-line-height);
 
     --np-section-heading-size: var(--np-title-2-size);
-    --np-section-heading-fluid-size: clamp(28px, 3vw, var(--np-title-2-size));
+    --np-section-heading-fluid-size: clamp(var(--np-type-feature), calc(3vw * var(--np-type-scale)), var(--np-title-2-size));
     --np-section-heading-weight: var(--np-title-2-weight);
     --np-section-heading-line-height: var(--np-title-2-line-height);
     --np-section-heading-fluid-line-height: var(--np-title-2-line-height);
@@ -265,17 +256,26 @@
     --np-eyebrow-line-height: var(--np-tag-line-height);
 
     /* Canonical storefront button geometry/state tokens. */
-    --np-button-height: 44px;
-    --np-button-height-sm: 40px;
-    --np-button-height-lg: 48px;
-    --np-button-height-xl: 54px;
-    --np-button-paired-width: 220px; /* Shared homepage and category-banner CTA width. */
-    --np-button-product-height: 3.2rem;
-    --np-button-padding-x: 18px;
-    --np-button-padding-x-sm: 14px;
-    --np-button-padding-x-lg: 20px;
-    --np-button-padding-x-xl: 24px;
-    --np-button-product-padding-x: 1rem;
+    /* One independently adjustable control geometry scale; font sizes stay on
+       --np-type-scale. Compact table actions and roomy primary CTAs keep their roles. */
+    --np-button-scale: 1;
+    --np-button-unit: calc(1rem * var(--np-button-scale));
+    --np-button-height-xs: calc(var(--np-button-unit) * 2);
+    --np-button-height-compact: calc(var(--np-button-unit) * 2.25);
+    --np-button-padding-y-sm: calc(var(--np-button-unit) * .375);
+    --np-button-padding-y: calc(var(--np-button-unit) * .5);
+    --np-button-padding-y-lg: calc(var(--np-button-unit) * .75);
+    --np-button-height: calc(var(--np-button-unit) * 2.75);
+    --np-button-height-sm: calc(var(--np-button-unit) * 2.5);
+    --np-button-height-lg: calc(var(--np-button-unit) * 3);
+    --np-button-height-xl: calc(var(--np-button-unit) * 3.375);
+    --np-button-paired-width: calc(var(--np-button-unit) * 13.75); /* Shared homepage and category-banner CTA width. */
+    --np-button-product-height: calc(var(--np-button-unit) * 3.2);
+    --np-button-padding-x: calc(var(--np-button-unit) * 1.125);
+    --np-button-padding-x-sm: calc(var(--np-button-unit) * 0.875);
+    --np-button-padding-x-lg: calc(var(--np-button-unit) * 1.25);
+    --np-button-padding-x-xl: calc(var(--np-button-unit) * 1.5);
+    --np-button-product-padding-x: var(--np-button-unit);
     --np-button-font-size: var(--np-cta-all-caps-regular-size);
     --np-button-font-size-sm: var(--np-cta-normal-small-size);
     --np-button-font-size-lg: var(--np-cta-all-caps-large-size);
@@ -285,19 +285,21 @@
     --np-button-line-height: 1;
     --np-button-radius: .4rem;
     --np-button-border-width: 1px;
-    --np-button-gap: 8px;
-    --np-button-icon-size: 1rem;
+    --np-button-gap: calc(var(--np-button-unit) * 0.5);
+    --np-button-icon-size: var(--np-button-unit);
     --np-button-transition-duration: .18s;
     --np-button-transition-easing: ease;
     --np-button-hover-translate: -1px;
     --np-button-focus-ring-width: 3px;
     --np-button-focus-ring-offset: 3px;
-    --np-button-focus-ring-color: rgba(207, 93, 56, .38);
+    --np-button-focus-ring-color: var(--np-color-focus);
     --np-button-disabled-opacity: .50;
     --np-button-loading-opacity: .70;
-    --np-button-primary-shadow: 0 8px 18px rgba(6, 31, 68, .20);
-    --np-button-primary-shadow-hover: 0 12px 24px rgba(6, 31, 68, .25);
-    --np-button-secondary-shadow: 0 8px 18px rgba(207, 93, 56, .20);
-    --np-button-product-shadow: 0 12px 26px rgba(6, 31, 68, .20);
-    --np-button-product-shadow-hover: 0 14px 25px rgba(6, 31, 68, .24);
+    /* Flat surfaces at rest and on hover. Visible focus/selection is independent. */
+    --np-surface-elevation: none;
+    --np-button-primary-shadow: var(--np-surface-elevation, none);
+    --np-button-primary-shadow-hover: var(--np-surface-elevation, none);
+    --np-button-secondary-shadow: var(--np-surface-elevation, none);
+    --np-button-product-shadow: var(--np-surface-elevation, none);
+    --np-button-product-shadow-hover: var(--np-surface-elevation, none);
 }

@@ -14,7 +14,7 @@
         <a href="{{ route('orders.invoice.legacy') }}" class="btn btn-outline">View Invoice</a>
     </x-slot:actions>
 
-    <section class="rounded-[28px] border border-slate-200 bg-white p-6 shadow-card lg:p-7">
+    <section class="rounded-[28px] border border-slate-200 bg-white p-6 lg:p-7">
         <div class="flex flex-col justify-between gap-4 border-b border-slate-200 pb-5 sm:flex-row sm:items-start">
             <div>
                 <h2 class="text-2xl font-black text-brand-ink">Payment Details</h2>

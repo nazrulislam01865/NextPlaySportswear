@@ -7,7 +7,7 @@ $componentPaths = [
     'stepper' => $root.'/resources/views/components/storefront/product/customizer/stepper.blade.php',
     'step-header' => $root.'/resources/views/components/storefront/product/customizer/step-header.blade.php',
     'navigation' => $root.'/resources/views/components/storefront/product/customizer/navigation.blade.php',
-    'order-summary' => $root.'/resources/views/components/storefront/product/customizer/order-summary.blade.php',
+    'price-summary' => $root.'/resources/views/components/storefront/product/customizer/review-price-summary.blade.php',
     'price-table' => $root.'/resources/views/components/storefront/product/customizer/price-table.blade.php',
 ];
 
@@ -31,15 +31,15 @@ foreach ($componentPaths as $name => $path) {
 }
 
 $expect(! str_contains($builder, '<x-storefront.product.customizer.stepper'), 'Customizer uses the stacked accordion steps without a second horizontal stepper.');
-$expect(str_contains($builder, '<x-storefront.product.customizer.order-summary'), 'Builder uses one reusable custom-order sidebar.');
+$expect(str_contains($builder, '<x-storefront.product.customizer.review-price-summary'), 'Builder uses one reusable Price Summary sidebar.');
 $expect(str_contains($builder, '<x-storefront.product.customizer.price-table'), 'Price & Fabric step uses the prototype price-table component.');
 $expect(substr_count($builder, '<x-storefront.product.customizer.navigation') >= 5, 'Customizer steps reuse one navigation component.');
 $expect(substr_count($builder, '<x-storefront.product.customizer.step-header') >= 6, 'All six steps reuse one step-header component.');
 
-foreach (range(1, 6) as $step) {
+foreach (['1', '2', '{{ $rosterStep }}', '{{ $artworkStep }}', '{{ $productionStep }}', '{{ $reviewStep }}'] as $step) {
     $expect(str_contains($builder, 'x-show="isCustomizerStepOpen('.$step.')"'), "Step {$step} has an explicit independently-open panel.");
 }
-$expect(str_contains($builder, 'openCustomizerSteps: { 1: true, 2: true, 3: true, 4: true, 5: true, 6: true }'), 'All six prototype steps are open on initial load.');
+$expect(str_contains($builder, 'length: Number(config.customizer_step_count || 6)') && str_contains($builder, '(_, index) => [index + 1, true]'), 'All six prototype steps are open on initial load.');
 
 $expect(str_contains($builder, "artworkMode: 'upload'"), 'Artwork step has one local tab state without a new backend subsystem.');
 $expect(str_contains($builder, "setArtworkMode(mode)"), 'Artwork mode tabs switch inside the existing Alpine builder state.');
@@ -61,12 +61,16 @@ $expect(str_contains($builder, 'Clear All'), 'Roster step includes the prototype
 $expect(! str_contains($builder, '<th>Preview</th>'), 'Roster preview column is intentionally hidden in the refined prototype.');
 $expect(str_contains($builder, 'Review & Add to Cart'), 'Final review step keeps the exact prototype label.');
 $expect(str_contains(file_get_contents($componentPaths['step-header']), 'In Progress'), 'Reusable accordion step header exposes the prototype in-progress state.');
-$expect(str_contains(file_get_contents($componentPaths['order-summary']), 'Player Names &amp; Numbers'), 'Sidebar exposes the prototype player-details section.');
-$expect(str_contains(file_get_contents($componentPaths['order-summary']), 'Selected Sizes &amp; Quantities'), 'Sidebar keeps the selected size/quantity section visible throughout customization.');
-$expect(str_contains(file_get_contents($componentPaths['order-summary']), 'Production &amp; Shipping'), 'Sidebar exposes the prototype production and shipping section.');
-$expect(str_contains(file_get_contents($componentPaths['order-summary']), 'np-custom-order-method-lines'), 'Production and shipping sidebar uses the prototype two-line method summary.');
-$expect(str_contains(file_get_contents($componentPaths['order-summary']), 'np-custom-order-pricing'), 'Order sidebar uses one persistent prototype summary with pricing instead of step-specific fact lists.');
+$reviewDetails = file_get_contents($root.'/resources/views/components/storefront/product/customizer/review-details.blade.php');
+$reviewOptions = file_get_contents($root.'/resources/views/components/storefront/product/customizer/review-options-sizes.blade.php');
+$priceSummary = file_get_contents($componentPaths['price-summary']);
+$expect(str_contains($reviewDetails, 'rosterRows'), 'Review shows real personalization entries.');
+$expect(str_contains($reviewOptions, 'quantities[@js($reviewQtyKey)]'), 'Review retains per-size quantities.');
+$expect(str_contains($reviewDetails, 'productionDaysOnlyLabel()') && str_contains($reviewDetails, 'shippingDaysOnlyLabel'), 'Review reports real production and shipping choices.');
+$expect(str_contains($priceSummary, 'shippingEstimatedAmount()') && str_contains($priceSummary, 'productionExtraChargeAmount()'), 'Price Summary breaks out shipping and production charges.');
+$expect(str_contains($priceSummary, 'estimatedOrderTotal()') && !str_contains($builder, 'showReviewPriceSummary'), 'The same live total applies throughout customization.');
 
+$priceCss = file_get_contents($root.'/resources/css/product-review-prototype.css');
 $prototypePos = strpos($css, 'NEXTPLAY_PRODUCT_DETAIL_PROTOTYPE');
 $prototypeCss = $prototypePos === false ? '' : substr($css, $prototypePos);
 $expect(str_contains($prototypeCss, 'grid-template-columns: minmax(0, 1fr) 340px'), 'Desktop customizer uses the refined prototype main/sidebar proportion.');
@@ -80,8 +84,8 @@ $expect(str_contains($prototypeCss, '.np-proto-artwork-tabs'), 'Artwork tabs use
 $expect(str_contains($prototypeCss, '.np-proto-color-picker'), 'Artwork help color preferences use a dedicated prototype style.');
 $expect(str_contains($prototypeCss, '76px 32px 32px 32px'), 'Artwork file rows allocate separate preview, download, and delete action columns.');
 $expect(str_contains($prototypeCss, '.np-proto-choice-card'), 'Production/shipping choices use one reusable card style.');
-$expect(str_contains($prototypeCss, '.np-custom-order-pricing'), 'Persistent sidebar pricing block has a dedicated prototype style.');
-$expect(str_contains($prototypeCss, '.np-custom-order-method-lines'), 'Production/shipping method lines have a dedicated prototype style.');
+$expect(str_contains($priceCss, '.np-review-price__total'), 'Persistent sidebar pricing block has a dedicated prototype style.');
+$expect(str_contains($priceCss, '.np-review-field'), 'Production/shipping method lines have a dedicated prototype style.');
 $expect(str_contains($prototypeCss, 'var(--np-color-primary)'), 'Full redesign continues using the centralized primary theme token.');
 $expect(str_contains($prototypeCss, 'var(--np-color-secondary)'), 'Full redesign continues using the centralized secondary theme token.');
 

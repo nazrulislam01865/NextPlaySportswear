@@ -7,7 +7,7 @@ $summary = file_get_contents($root.'/resources/views/components/storefront/cart/
 $css = file_get_contents($root.'/resources/css/storefront.css');
 $controller = file_get_contents($root.'/app/Http/Controllers/Storefront/CartController.php');
 $service = file_get_contents($root.'/app/Services/Cart/CartService.php');
-$header = file_get_contents($root.'/resources/views/components/storefront/header.blade.php');
+$header = file_get_contents($root.'/resources/views/components/storefront/menu/cart-preview.blade.php');
 
 foreach (compact('view', 'item', 'summary', 'css', 'controller', 'service', 'header') as $name => $contents) {
     if ($contents === false) {

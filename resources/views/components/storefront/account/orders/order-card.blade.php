@@ -1,5 +1,5 @@
 @props(['order'])
-<article class="overflow-hidden rounded-[26px] border border-slate-200 bg-white shadow-card">
+<article class="overflow-hidden rounded-[26px] border border-slate-200 bg-white">
     <div class="flex flex-col justify-between gap-3 border-b border-slate-100 p-5 sm:flex-row sm:items-start">
         <div>
             <a href="{{ route('account.orders.show', $order) }}" class="text-lg font-black text-brand-blue hover:text-brand-red">Order {{ $order->order_number }}</a>

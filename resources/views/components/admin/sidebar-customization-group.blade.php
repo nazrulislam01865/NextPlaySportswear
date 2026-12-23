@@ -13,9 +13,9 @@
             aria-label="{{ $label }}"
             data-sidebar-tooltip="{{ $label }}"
         >
-            <span class="text-[10px] text-slate-500">{{ $number }}</span>
+            <span class="text-[length:var(--np-type-micro)] text-slate-500">{{ $number }}</span>
             <span class="min-w-0 flex-1 truncate" data-sidebar-label>{{ $label }}</span>
-            <span class="text-[10px] transition-transform" data-sidebar-arrow>⌄</span>
+            <span class="text-[length:var(--np-type-micro)] transition-transform" data-sidebar-arrow>⌄</span>
         </summary>
 
         <div class="space-y-1 pl-4" data-sidebar-disclosure-panel>
@@ -28,7 +28,7 @@
         aria-label="{{ $label }}"
         data-sidebar-tooltip="{{ $label }}"
     >
-        <span class="text-[10px] text-slate-500">{{ $number }}</span>
+        <span class="text-[length:var(--np-type-micro)] text-slate-500">{{ $number }}</span>
         <span class="min-w-0 flex-1 truncate" data-sidebar-label>{{ $label }}</span>
     </div>
 @endif

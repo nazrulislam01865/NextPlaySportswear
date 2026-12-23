@@ -1,44 +1,38 @@
 @props(['order'])
-
 @php
-    $items = $order->items;
-    $visibleItems = $items->take(2);
-    $extraItems = max(0, $items->count() - $visibleItems->count());
+    $item = $order->items->first();
+    $proof = $order->artworkProofs->first();
+    $canPay = $order->canPay();
+    $details = route('account.orders.show', $order);
+    $shipped = in_array($order->status, ['shipped', 'partially_shipped'], true);
+    $currency = strtoupper($order->currency ?: config('commerce.currency', 'USD'));
+    $symbol = ['USD' => '$', 'GBP' => '£', 'EUR' => '€', 'CAD' => 'CA$', 'AUD' => 'A$'][$currency] ?? '';
 @endphp
-
-<article class="np-order-history-card">
-    <div class="np-order-history-card__media" aria-label="Order product previews">
-        @foreach($visibleItems as $item)
-            <img src="{{ \App\Support\PublicMedia::url(null, $item->image_url, '/images/product-placeholder.svg') }}" alt="{{ $item->product_name }}" loading="lazy">
-        @endforeach
-        @if($extraItems > 0)
-            <span>+{{ $extraItems }}</span>
+<article class="acct-order-row">
+    <div class="acct-order-identity">
+        <img src="{{ \App\Support\PublicMedia::url(null, $item?->image_url, '/images/product-placeholder.svg') }}" alt="" width="64" height="64" loading="lazy">
+        <div>
+            <a class="acct-order-number" href="{{ $details }}">{{ $order->order_number }}</a>
+            <p>{{ $item?->product_name ?? 'Order' }}{{ $order->items->count() > 1 ? ' + '.($order->items->count() - 1).' more' : '' }}</p>
+            <small>{{ \App\Support\ViewerTime::render($order->placed_at ?? $order->created_at, 'j M Y') }} · {{ $order->total_quantity }} pcs</small>
+        </div>
+    </div>
+    <div class="acct-order-badges">
+        @if($proof)
+            <span class="acct-order-pill is-orange">Artwork review</span>
+        @else
+            <x-storefront.account.orders.history-status-pill :status="$order->status" />
         @endif
+        <x-storefront.account.orders.history-status-pill :status="$order->payment_status" type="payment" :cancelled="$order->status === 'cancelled'" />
     </div>
-
-    <div class="np-order-history-card__identity">
-        <a href="{{ route('account.orders.show', $order) }}">Order {{ $order->order_number }}</a>
-        <p>Placed {{ \App\Support\ViewerTime::render($order->placed_at, 'M d, Y') ?? \App\Support\ViewerTime::render($order->created_at, 'M d, Y') }} <span>•</span> {{ $order->total_quantity }} item{{ (int) $order->total_quantity === 1 ? '' : 's' }}</p>
+    <div class="acct-order-total">
+        <strong>{{ $order->awaitingQuotePrice() ? 'Pending invoice' : $symbol.number_format((float) $order->grand_total, 2) }}</strong>
+        @unless($order->awaitingQuotePrice())<small>{{ $currency }}</small>@endunless
     </div>
-
-    <div class="np-order-history-card__statuses">
-        <x-storefront.account.orders.history-status-pill :status="$order->status" />
-        <x-storefront.account.orders.history-status-pill :status="$order->payment_status" type="payment" />
+    <div class="acct-order-actions">
+        @if($proof)<a class="acct-button acct-button--primary" href="{{ route('account.artwork.show', $proof) }}">Review Artwork</a>@endif
+        @if($canPay)<a class="acct-button {{ $proof ? '' : 'acct-button--primary' }}" href="{{ route('account.orders.pay', $order) }}">Pay Now</a>
+        @elseif($shipped)<a class="acct-button" href="{{ route('account.orders.shipments', $order) }}">Track Order</a>@endif
+        <a class="acct-button" href="{{ $details }}" aria-label="View details for order {{ $order->order_number }}">{{ $proof || $canPay || $shipped ? 'Details' : 'View Order' }}</a>
     </div>
-
-    <div class="np-order-history-card__total">
-        <span>Order Total</span>
-        <strong>{{ $order->awaitingQuotePrice() ? 'Pending invoice' : '$'.number_format((float) $order->grand_total, 2) }}</strong>
-    </div>
-
-    <div class="np-order-history-card__actions">
-        @if($order->canPay())
-            <a class="btn btn-primary btn-sm" href="{{ route('account.orders.pay', $order) }}">Pay Now</a>
-        @endif
-        <a class="btn btn-outline btn-sm" href="{{ route('account.orders.show', $order) }}">View Details</a>
-    </div>
-
-    <a class="np-order-history-card__chevron" href="{{ route('account.orders.show', $order) }}" aria-label="View order {{ $order->order_number }} details">
-        <x-storefront.account.icon name="chevron-right" :size="18" />
-    </a>
 </article>

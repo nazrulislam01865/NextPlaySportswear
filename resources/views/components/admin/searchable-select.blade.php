@@ -21,7 +21,7 @@
 
 @once
     @push('admin-page-styles')
-        <link rel="stylesheet" href="{{ asset('css/nextplay-admin-searchable-select.css') }}?v=20261113b">
+        <link rel="stylesheet" href="{{ asset('css/nextplay-admin-searchable-select.css') }}?v=583e33c7c5">
     @endpush
     @push('admin-page-scripts')
         <script defer src="{{ asset('js/nextplay-admin-searchable-select.js') }}?v=20261113b"></script>

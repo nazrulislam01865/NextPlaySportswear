@@ -1,0 +1,119 @@
+{
+ "scope": "Authenticated account, dialogs, public quote and contact, cart, checkout through Review, existing confirmation. Test fixture only; payment not submitted and external requests blocked.",
+ "integratedBuild": "a08997af6e1883f219fb143e379418d42ea8b8f621fa96e205fce792009d26df",
+ "screenAndStateChecks": 58,
+ "visibleElementObservations": 5453,
+ "visibleDecorativeShadows": 0,
+ "settledHorizontalOverflow": 0,
+ "pageErrors": 0,
+ "keyboardFocusChecks": 12,
+ "screensAndInteractionsByWidth": {
+  "390": {
+   "screens": [
+    "login",
+    "sign-in:hover",
+    "register",
+    "recovery",
+    "contact",
+    "quote",
+    "quote:hover",
+    "quote-track",
+    "cart-guest",
+    "orders",
+    "detail",
+    "support",
+    "support-ticket:open",
+    "support-ticket:close:hover",
+    "quotes",
+    "quote-request:open",
+    "quote-request:close:hover",
+    "addresses",
+    "address-form:open",
+    "address-form:close:hover",
+    "profile",
+    "cart",
+    "checkout",
+    "shipping",
+    "review",
+    "confirmation",
+    "quote-country-menu:open",
+    "checkout-country-menu:keyboard-open",
+    "support-dialog:focused"
+   ],
+   "focus": {
+    "email": "Visible border color change",
+    "quote-phone": "Outline around joined phone field",
+    "support-ticket:close": "Visible outline",
+    "quote-request:close": "Visible outline",
+    "address-form:close": "Visible outline",
+    "dialog-close": "Visible outline"
+   },
+   "visibleElementObservations": 2579
+  },
+  "1440": {
+   "screens": [
+    "login",
+    "sign-in:hover",
+    "register",
+    "recovery",
+    "contact",
+    "quote",
+    "quote:hover",
+    "quote-track",
+    "cart-guest",
+    "orders",
+    "detail",
+    "support",
+    "support-ticket:open",
+    "support-ticket:close:hover",
+    "quotes",
+    "quote-request:open",
+    "quote-request:close:hover",
+    "addresses",
+    "address-form:open",
+    "address-form:close:hover",
+    "profile",
+    "cart",
+    "checkout",
+    "shipping",
+    "review",
+    "confirmation",
+    "quote-country-menu:open",
+    "checkout-country-menu:keyboard-open",
+    "support-dialog:focused"
+   ],
+   "focus": {
+    "email": "Visible border color change",
+    "quote-phone": "Outline around joined phone field",
+    "support-ticket:close": "Visible outline",
+    "quote-request:close": "Visible outline",
+    "address-form:close": "Visible outline",
+    "dialog-close": "Visible outline"
+   },
+   "visibleElementObservations": 2874
+  }
+ },
+ "beforeAndAfterExamples_Mobile_VisibleElevationCounts": {
+  "checkout": [
+   3,
+   0
+  ],
+  "shipping": [
+   2,
+   0
+  ],
+  "settled": [
+   3,
+   0
+  ],
+  "review-settled": [
+   3,
+   0
+  ],
+  "confirmation": [
+   4,
+   0
+  ]
+ },
+ "note": "Same one-frame layout on old and new when the native country select is replaced. The prior and final copies both settle to a one-pixel visually hidden native control with no horizontal overflow; no checkout behavior was changed."
+}

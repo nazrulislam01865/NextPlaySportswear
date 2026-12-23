@@ -21,7 +21,7 @@ class AccountSidebarPresentationTest extends TestCase
             EnforceCustomerSessionVersion::SESSION_KEY => (int) $customer->auth_session_version,
         ]);
         $items = app(CustomerAccountService::class)->accountNavigation();
-        $this->assertNotContains('Payment Methods', array_column($items, 'label'));
+        $this->assertSame(['My Orders', 'Bulk Quotes', 'Rewards & Referrals', 'Saved Addresses', 'Payment Methods', 'Profile & Security', 'Help & Support'], array_column($items, 'label'));
         foreach ($items as $item) {
             $html = $this->get($item['href'])->assertOk()->getContent();
             $doc = new DOMDocument();
@@ -31,7 +31,7 @@ class AccountSidebarPresentationTest extends TestCase
                 $this->assertSame(1, $xpath->query($query)->length, $item['label'].' '.$query);
             }
         }
-        // Hide the sidebar shortcut only: the authenticated management page still works.
+        // The prototype restores the existing authenticated management shortcut.
         $this->get(route('account.payment-methods.index'))->assertOk();
     }
 }

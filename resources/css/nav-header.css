@@ -1,0 +1,107 @@
+/* Reusable NPS-NAV-01 main row; foundation (including type and buttons)
+   is inherited from the central storefront design system. */
+.np-header-chrome .np-head-row {
+    position:static; background:var(--nps-surface); color:var(--nps-navy); --np-head-gutter:36px; --np-head-search-height:calc(var(--np-button-unit) * 2.90625);
+    font-family:var(--nps-font);
+}
+.np-header-chrome .np-head-shell {
+    max-width:1440px; width:100%; height:73px; margin-inline:auto; padding-inline:var(--np-head-gutter);
+    display:grid; grid-template-columns:auto minmax(0,1fr) auto; align-items:center; gap:28px;
+}
+.np-header-chrome.is-compact .np-head-shell {height:60px;}
+.np-header-chrome .np-head-brand {display:flex; align-items:center; min-width:0; color:inherit;}
+.np-header-chrome .np-head-brand img {display:block; width:178px; height:auto; max-height:52px; background:transparent; object-fit:contain; object-position:left center;}
+.np-header-chrome .np-head-drawer-trigger {display:none !important;}
+.np-header-chrome .np-head-search-wrap {position:relative; width:100%; min-width:0;}
+.np-header-chrome .np-head-search.np-catalog-search-shell {
+    width:100%; max-width:none; height:var(--np-head-search-height); min-height:var(--np-head-search-height); margin:0; padding:0; display:flex; flex-flow:row nowrap;
+    align-items:center; gap:0; border:1px solid var(--nps-border); border-radius:5px; background:var(--nps-soft);
+    overflow:hidden; box-shadow:none;
+}
+.np-header-chrome .np-head-search:focus-within {border-color:var(--nps-orange); box-shadow:var(--np-surface-elevation, none); outline-offset:0px; outline:1px solid var(--np-button-focus-ring-color, #15477b);}
+.np-head-search > svg {width:19px; height:19px; margin-inline-start:13px; color:var(--nps-muted); flex:none;}
+.np-header-chrome .np-head-search .np-catalog-search-input {
+    min-width:0; width:100%; flex:1 1 0%; height:100%; min-height:0; margin:0; border:0; border-radius:0;
+    background:transparent; padding:0 10px; box-shadow:none; outline:0; font:var(--np-font-weight-regular) var(--nps-small)/1.3 var(--nps-font); color:var(--nps-navy);
+}
+.np-header-chrome .np-head-search.np-catalog-search-shell .np-catalog-search-submit {
+    flex:0 0 auto; min-width:0; width:auto; height:100%; min-height:0; padding:0 calc(var(--np-button-unit) * 1.4375); align-self:stretch; position:static;
+    display:inline-flex; align-items:center; justify-content:center; border:none; border-radius:0; box-shadow:none; transform:none;
+    font:var(--np-font-weight-emphasis) var(--nps-small)/1 var(--nps-font); text-transform:none; background:var(--nps-orange); color:var(--nps-inverse);
+}
+.np-header-chrome .np-head-search.np-catalog-search-shell .np-catalog-search-submit:hover,
+.np-header-chrome .np-head-search.np-catalog-search-shell .np-catalog-search-submit:focus-visible {background:var(--nps-orange-hover);}
+.np-header-chrome .np-head-actions {display:flex; align-items:center; gap:18px;}
+/* Each preview belongs to its action rather than the full sticky header. */
+.np-header-chrome .np-head-action-wrap {display:flex; position:relative; min-width:0; flex:none;}
+.np-header-chrome .np-head-action {
+    display:inline-flex; position:relative; min-width:0; height:auto; min-height:0; align-items:center; gap:var(--np-button-gap);
+    padding:calc(var(--np-button-unit) * 0.421875) 0; border:none; background:transparent; color:inherit; text-decoration:none; white-space:nowrap;
+    font:var(--np-font-weight-semibold) var(--nps-caption)/1.4 var(--nps-font); letter-spacing:0; text-transform:none;
+}
+.np-header-chrome .np-head-action:hover,.np-header-chrome .np-head-action[aria-expanded=true] {color:var(--nps-orange);}
+.np-header-chrome .np-head-action > svg {width:23px; height:23px;}
+.np-header-chrome .np-head-count {
+    display:block; position:absolute; top:-2px; right:-7px; min-width:16px; width:auto; height:16px;
+    padding-inline:2px; border:0; border-radius:100px; background:var(--nps-orange); color:var(--nps-inverse);
+    box-shadow:none; text-align:center; font:var(--np-font-weight-emphasis) var(--np-type-micro)/var(--np-type-unit) var(--nps-font); pointer-events:none;
+}
+.np-header-chrome .np-head-action:focus-visible,.np-header-chrome .np-head-brand:focus-visible,
+.np-header-chrome .np-head-panel :is(a,button):focus-visible,.np-header-chrome .np-head-drawer-trigger:focus-visible {
+    outline:2px solid var(--nps-focus); outline-offset:3px;
+}
+.np-header-chrome .np-head-panel,.np-header-chrome .np-head-suggestions {
+    z-index:108; position:absolute;
+    width:min(280px, calc(100vw - 24px)); max-height:min(29rem, calc(100dvh - 160px)); overflow:auto; overscroll-behavior:contain;
+    padding:17px; border:1px solid var(--nps-border); border-radius:5px; background:var(--nps-surface);
+    color:var(--nps-navy); box-shadow:var(--np-surface-elevation, none); text-align:left;
+}
+/* The shift only applies when aligning to the trigger would cross a viewport edge. */
+.np-header-chrome .np-head-panel {
+    top:calc(100% + 6px); right:0;
+    transform:translateX(var(--np-head-panel-shift, 0px));
+    max-height:min(29rem, var(--np-head-panel-room, calc(100dvh - 160px)));
+}
+.np-header-chrome .np-head-panel[hidden],.np-header-chrome .np-head-suggestions.hidden {display:none !important;}
+.np-header-chrome .np-head-panel h2 {margin:0 0 11px; padding:0; font:var(--np-font-weight-bold) var(--nps-h6)/1.3 var(--nps-font); color:var(--nps-navy); letter-spacing:0; text-transform:none;}
+.np-header-chrome .np-head-panel h2 a {color:inherit; text-decoration:none;}
+.np-header-chrome .np-head-panel-link,.np-header-chrome .np-head-signin {
+    display:block; width:100%; border:0; background:none; padding:calc(var(--np-button-unit) * 0.5625) 0; color:var(--nps-navy);
+    text-align:left; text-decoration:none; font:var(--np-font-weight-regular) var(--nps-small)/1.35 var(--nps-font);
+}
+.np-header-chrome .np-head-panel-link:hover,.np-header-chrome .np-head-signin a:hover {color:var(--nps-link); text-decoration:underline;}
+.np-header-chrome .np-head-empty p {margin:0 0 12px; padding:0; color:var(--nps-muted); font:var(--np-font-weight-regular) var(--nps-small)/1.45 var(--nps-font);}
+.np-header-chrome .np-head-empty .btn {border-radius:5px; min-height:var(--np-button-height-compact); text-transform:none; font-size:var(--nps-small); background:var(--nps-orange); border-color:var(--nps-orange); color:var(--nps-inverse);}
+.np-header-chrome .np-head-suggestions {left:0; right:0; width:auto; top:calc(100% + 5px); padding:8px; z-index:110;}
+@media (max-width:1150px) {
+    .np-header-chrome .np-head-row {--np-head-gutter:22px;}
+    .np-header-chrome .np-head-actions {gap:16px;}
+    .np-header-chrome .np-head-shell {gap:20px;}
+    .np-header-chrome .np-head-account-label {display:none;}
+}
+@media (max-width:980px) {
+    .np-header-chrome .np-head-shell {
+        height:auto; grid-template-columns:auto minmax(0,1fr) auto; grid-template-rows:64px auto; column-gap:13px; row-gap:0;
+        grid-template-areas:"toggle logo actions" "search search search";
+    }
+    .np-header-chrome .np-head-drawer-trigger {
+        grid-area:toggle; display:inline-flex !important; align-items:center; justify-content:flex-start; padding:var(--np-button-padding-y) calc(var(--np-button-unit) * 0.1875) var(--np-button-padding-y) 0 !important;
+        width:calc(var(--np-button-unit) * 1.75) !important; min-width:0 !important; height:calc(var(--np-button-unit) * 2.625) !important; min-height:0 !important; border:0 !important;
+        background:transparent !important; color:var(--nps-navy) !important; box-shadow:none !important;
+    }
+    .np-header-chrome .np-head-drawer-trigger svg {width:25px; height:25px;}
+    .np-header-chrome .np-head-brand {grid-area:logo; justify-self:start;}
+    .np-header-chrome .np-head-brand img {width:151px; max-width:100%; max-height:48px;}
+    .np-header-chrome .np-head-actions {grid-area:actions; gap:15px;}
+    .np-header-chrome .np-head-wishlist {display:none;}
+    .np-header-chrome .np-head-search-wrap {grid-area:search; margin-bottom:12px;}
+    .np-header-chrome.is-compact .np-head-shell {height:auto; grid-template-rows:58px; grid-template-areas:"toggle logo actions";}
+    .np-header-chrome.is-compact .np-head-search-wrap {display:none;}
+}
+@media (max-width:500px) {
+    .np-header-chrome .np-head-row {--np-head-gutter:14px; --np-head-search-height:calc(var(--np-button-unit) * 2.8125);}
+    .np-header-chrome .np-head-brand img {width:139px;}
+    .np-header-chrome .np-head-action > svg {width:21px; height:21px;}
+    .np-header-chrome .np-head-search-wrap {margin-bottom:11px;}
+    .np-header-chrome .np-head-search.np-catalog-search-shell .np-catalog-search-submit {padding-inline:calc(var(--np-button-unit) * 0.9375);}
+}

@@ -4,6 +4,7 @@ namespace App\Http\Controllers\Admin;
 
 use App\Http\Controllers\Controller;
 use App\Models\CountryCallingCode;
+use App\Support\PhoneNumberPlan;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
 use App\Services\Geography\ImportMissingGeography;
@@ -66,12 +67,12 @@ class CountryGeographyImportController extends Controller
                 $iso = strtoupper($iso);
                 $record = $existing->get($iso);
                 $name = $name ?: ($countries[$iso]['name'] ?? $record?->country_name ?? '');
-                $dial = $dial ?: ($countries[$iso]['dial'] ?? $record?->dial_code ?? '');
+                $dial = $dial ?: ($countries[$iso]['dial'] ?? $record?->dial_code ?? PhoneNumberPlan::metadata($iso)['dial'] ?? '');
                 $label = $label ?: ($countries[$iso]['label'] ?? $record?->region_label ?? 'State / Province');
                 $sort = $sort === '' ? ($countries[$iso]['sort'] ?? $record?->sort_order ?? 0) : $sort;
                 $active = $active === '' ? (string) (int) ($countries[$iso]['active'] ?? $record?->is_active ?? true) : $active;
                 $valid = preg_match('/^[A-Z]{2}$/', $iso) && mb_strlen($name) <= 120 && $name !== ''
-                    && preg_match('/^\+[0-9]{1,10}$/', $dial)
+                    && PhoneNumberPlan::lengths($iso, $dial) !== []
                     && mb_strlen($label) <= 30 && $label !== ''
                     && mb_strlen($region) <= 120 && mb_strlen($code) <= 20
                     && ctype_digit((string) $sort) && (int) $sort <= 999999

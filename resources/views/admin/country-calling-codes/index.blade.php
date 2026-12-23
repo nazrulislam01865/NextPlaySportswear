@@ -2,7 +2,7 @@
     $canManageBulkQuoteMasterData = auth('admin')->user()?->canAdmin('orders.manage') ?? false;
 @endphp
 @push('admin-page-styles')
-    <link rel="stylesheet" href="{{ asset('css/country-region-master.css') }}?v=20261029c">
+    <link rel="stylesheet" href="{{ asset('css/country-region-master.css') }}?v=ca95c62c21">
 @endpush
 <x-layouts.admin title="Countries & Regions Master Data" subtitle="Centralised country, phone code and state/province master data for all storefront address forms.">
     <div class="np-geo-page">

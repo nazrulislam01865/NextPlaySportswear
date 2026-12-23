@@ -42,17 +42,50 @@ class OrderManagementTest extends TestCase
         $unrelated = $this->orderFor($this->customer());
         $this->actingAsCurrentCustomer($owner);
 
-        foreach (['account.orders.dashboard', 'account.orders.index'] as $listing) {
+        foreach (['account.dashboard', 'account.orders.dashboard', 'account.orders.index'] as $listing) {
             $response = $this->get(route($listing))->assertOk()->assertDontSee($unrelated->order_number);
             $html = new \DOMDocument();
             $html->loadHTML($response->getContent(), LIBXML_NOERROR | LIBXML_NOWARNING | LIBXML_NONET);
             $links = collect(iterator_to_array($html->getElementsByTagName('a')))
-                ->filter(fn ($link) => strtolower(trim($link->textContent)) === 'view details');
+                ->filter(fn ($link) => $link->getAttribute('aria-label') === 'View details for order '.$order->order_number);
             $this->assertCount(1, $links, $listing);
             $url = $links->first()->getAttribute('href');
             $this->assertSame(route('account.orders.show', $order), $url, $listing);
             $this->get($url)->assertOk()->assertSee($order->order_number)->assertSee('Custom Team Jersey');
         }
+    }
+
+    public function test_order_tabs_summarize_only_owned_orders_and_current_actionable_artwork(): void
+    {
+        $owner = $this->customer();
+        $due = $this->orderFor($owner);
+        $review = $this->orderFor($owner, ['status' => 'design_review', 'payment_status' => 'paid']);
+        $done = $this->orderFor($owner, ['status' => 'delivered', 'payment_status' => 'paid']);
+        $closed = $this->orderFor($owner, ['status' => 'cancelled', 'payment_status' => 'pending']);
+        $unrelated = $this->orderFor($this->customer());
+        $proof = \App\Models\ArtworkProof::create([
+            'order_id' => $review->id, 'order_item_id' => $review->items->first()->id, 'version' => 1,
+            'status' => \App\Models\ArtworkProof::PENDING, 'original_name' => 'proof.png',
+            'file_path' => 'unused/test.png', 'mime_type' => 'image/png', 'file_size' => 0,
+        ]);
+        $this->actingAsCurrentCustomer($owner);
+        $get = fn (array $params) => $this->get(route('account.orders.index', $params))->assertOk();
+        $get(['tab' => 'actions'])->assertViewHas('metrics', ['all' => 4, 'open' => 2, 'actions' => 2, 'delivered' => 1])
+            ->assertSee($review->order_number)->assertSee($due->order_number)->assertSee(route('account.artwork.show', $proof))
+            ->assertDontSee($done->order_number)->assertDontSee($closed->order_number)->assertDontSee($unrelated->order_number);
+        $get(['tab' => 'delivered'])->assertSee($done->order_number)->assertDontSee($due->order_number);
+        $get(['q' => $due->order_number])->assertSee($due->order_number)->assertDontSee($review->order_number);
+        $get(['tab' => 'open', 'payment_status' => 'paid'])->assertSee($review->order_number)->assertDontSee($due->order_number);
+        $get(['tab' => 'drafts'])->assertSee('No draft orders')->assertDontSee($review->order_number);
+        $draft = $owner->activeShoppingCart()->create(['status' => 'active', 'currency' => 'USD']);
+        $draft->items()->create(['product_slug' => 'custom-team-jersey', 'item_key' => 'test-jersey', 'quantity' => 2]);
+        $get(['tab' => 'drafts'])->assertViewHas('draftCount', 1)->assertSee('Continue in Cart')->assertSee(route('cart.index'));
+        $due->update(['grand_total' => 125, 'placed_at' => now()->subDays(65)]);
+        $get(['period' => '30'])->assertDontSee($due->order_number)->assertSee($review->order_number);
+        $get(['sort' => 'total_high'])->assertViewHas('orders', fn ($rows) => $rows->first()->is($due));
+        $proof->update(['status' => \App\Models\ArtworkProof::APPROVED]);
+        $get(['tab' => 'actions'])->assertViewHas('metrics', ['all' => 4, 'open' => 2, 'actions' => 1, 'delivered' => 1])
+            ->assertDontSee($review->order_number);
     }
 
     public function test_invoice_download_requires_customer_ownership_and_a_valid_signature(): void

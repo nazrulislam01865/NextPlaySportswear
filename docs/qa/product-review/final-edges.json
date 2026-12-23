@@ -1,0 +1,8 @@
+{
+  "checks": [
+    "Simple product has no fabricated roster; no fabricated shipping price",
+    "Signed-in Save for Later persisted through reload and removed through real wishlist endpoint on mobile",
+    "Navigation Next reaches review; one mobile cart CTA cannot submit an incomplete order"
+  ],
+  "errors": []
+}

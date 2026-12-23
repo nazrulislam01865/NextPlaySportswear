@@ -29,8 +29,8 @@ $builder = file_get_contents($root.'/resources/views/components/storefront/produ
 $personal = file_get_contents($root.'/resources/views/components/storefront/product/customizer/personalization-field.blade.php');
 $artwork = file_get_contents($root.'/resources/views/components/storefront/product/customizer/artwork-field.blade.php');
 $css = file_get_contents($root.'/public/assets/item-personalization-20261027.css');
-foreach ([[$builder, 'ProductRoster::itemLabel($product)'], [$builder, '?v=17'], [$builder, 'color.code || color.hex_color'], [$personal, "\$option['code']"], [$artwork, "\$color['code']"], [$personal, 'np-pantone-code'], [$artwork, 'np-pantone-code'], [$css, 'overflow-wrap: anywhere'], [$css, '.np-pantone-choice.is-selected::before']] as [$source, $needle]) {
+foreach ([[$builder, 'ProductRoster::itemLabel($product)'], [$builder, '?v=17'], [$personal, "\$option['code']"], [$artwork, "\$color['code']"], [$personal, 'np-pantone-code'], [$artwork, 'np-pantone-code'], [$css, 'overflow-wrap: anywhere'], [$css, '.np-pantone-choice.is-selected::before']] as [$source, $needle]) {
     if (!str_contains($source, $needle)) throw new RuntimeException('Missing contract: '.$needle);
 }
-if (substr_count($builder, 'class="np-pantone-code"') !== 3) throw new RuntimeException('Missing legacy or artwork-help code label');
-echo 'Product-aware headings (12 cases), all five Pantone palette paths and stylesheet contract passed.'.PHP_EOL;
+if (substr_count($builder, 'class="np-pantone-code"') !== 2) throw new RuntimeException('Missing legacy personalisation code label');
+echo 'Product-aware headings (12 cases), all four editable Pantone palette paths and stylesheet contract passed.'.PHP_EOL;

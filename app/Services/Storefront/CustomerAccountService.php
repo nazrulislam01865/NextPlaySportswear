@@ -22,7 +22,7 @@ class CustomerAccountService
         $stats = $this->stats($user);
 
         return [
-            'summary' => $this->summary($user),
+            'summary' => $this->identity($user),
             'stats' => $stats,
             'cards' => $this->cards(),
             'quickSteps' => $this->quickSteps(),
@@ -93,7 +93,8 @@ class CustomerAccountService
     public function sidebarData(User $user): array
     {
         return [
-            'summary' => $this->summary($user),
+            'summary' => $this->identity($user),
+            'stats' => ['action_required' => CustomerOrderActions::countFor($user)],
         ];
     }
 
@@ -114,8 +115,8 @@ class CustomerAccountService
         $friendReward = (float) $settings['friend_reward_amount'];
         $referrerReward = (float) $settings['referrer_reward_amount'];
         $minimumOrder = (float) $settings['minimum_order'];
-        $subject = '£'.number_format($friendReward, 0).' off your first eligible NEXTPLAY order';
-        $body = 'Use my NEXTPLAY referral link and get £'.number_format($friendReward, 2).' off your first eligible order of £'.number_format($minimumOrder, 2).' or more: '.$shareUrl;
+        $subject = '$'.number_format($friendReward, 2).' off your first eligible NEXTPLAY order';
+        $body = 'Use my NEXTPLAY referral link and get $'.number_format($friendReward, 2).' off your first eligible order of $'.number_format($minimumOrder, 2).' or more: '.$shareUrl;
 
         $referrals = $user->referralsMade()
             ->with(['referredUser:id,email', 'order:id,order_number,status,customer_email'])
@@ -128,10 +129,10 @@ class CustomerAccountService
                     'friend' => $this->maskEmail($email),
                     'status' => $referral->status,
                     'reward' => $referral->rewarded_at
-                        ? '£'.number_format((float) $referral->referrer_reward_amount, 2).' available'
+                        ? '$'.number_format((float) $referral->referrer_reward_amount, 2).' available'
                         : ($referral->status === 'cancelled'
                             ? 'Not earned — order cancelled'
-                            : '£'.number_format((float) $referral->referrer_reward_amount, 2).' (after paid order completes)'),
+                            : '$'.number_format((float) $referral->referrer_reward_amount, 2).' (after paid order completes)'),
                 ];
             })
             ->all();
@@ -146,13 +147,14 @@ class CustomerAccountService
             'minimum_order' => $minimumOrder,
             'steps' => [
                 ['title' => 'Share your link', 'description' => 'Send your unique link to friends.'],
-                ['title' => 'Friend makes first £'.number_format($minimumOrder, 0).'+ eligible purchase', 'description' => 'Your friend gets £'.number_format($friendReward, 0).' off their first eligible order of £'.number_format($minimumOrder, 0).' or more.'],
-                ['title' => 'You receive your referral reward', 'description' => 'You get £'.number_format($referrerReward, 0).' to use on a future order after their order is completed.'],
+                ['title' => 'Friend makes first $'.number_format($minimumOrder, 2).'+ eligible purchase', 'description' => 'Your friend gets $'.number_format($friendReward, 2).' off their first eligible order of $'.number_format($minimumOrder, 2).' or more.'],
+                ['title' => 'You receive your referral reward', 'description' => 'You get $'.number_format($referrerReward, 2).' to use on a future order after their order is completed.'],
             ],
             'referrals' => $referrals,
+            'total_referrals' => count($referrals) < 50 ? count($referrals) : $user->referralsMade()->count(),
             'questions' => [
                 ['question' => 'When do rewards arrive?', 'answer' => 'Referral rewards are added after the referred order is marked completed.'],
-                ['question' => 'What orders qualify?', 'answer' => 'Your friend must create a new customer account from your referral and use it once on their first eligible order of £'.number_format($minimumOrder, 0).' or more. Existing customers cannot redeem a referral.'],
+                ['question' => 'What orders qualify?', 'answer' => 'Your friend must create a new customer account from your referral and use it once on their first eligible order of $'.number_format($minimumOrder, 2).' or more. Existing customers cannot redeem a referral.'],
             ],
         ];
     }
@@ -170,29 +172,26 @@ class CustomerAccountService
     }
 
     /**
-     * @return array<int, array<string, string>>
+     * @return list<array{group:string,label:string,href:string,route:string,icon:string,also?:list<string>}>
      */
     public function accountNavigation(): array
     {
+        // Group names, destinations and current-page rules are shared by every account screen.
         return [
-            ['label' => 'Dashboard', 'href' => route('account.dashboard'), 'route' => 'account.dashboard', 'icon' => 'dashboard'],
-            ['label' => 'Profile & Security', 'href' => route('account.profile.edit'), 'route' => 'account.profile.edit', 'icon' => 'profile'],
-            ['label' => 'Order Center', 'href' => route('account.orders.dashboard'), 'route' => 'account.orders.dashboard', 'icon' => 'order-center'],
-            ['label' => 'Order History', 'href' => route('account.orders.index'), 'route' => 'account.orders.index', 'icon' => 'order-history'],
-            ['label' => 'Bulk Quotes', 'href' => route('account.bulk-quotes.index'), 'route' => 'account.bulk-quotes.*', 'icon' => 'quote'],
-            ['label' => 'Artwork Approvals', 'href' => route('account.artwork.index'), 'route' => 'account.artwork.*', 'icon' => 'artwork'],
-            ['label' => 'My Rewards', 'href' => route('account.rewards'), 'route' => 'account.rewards', 'icon' => 'rewards'],
-            ['label' => 'Refer a Friend', 'href' => route('account.referrals'), 'route' => 'account.referrals', 'icon' => 'referral'],
-            ['label' => 'Returns & Exchanges', 'href' => route('account.returns.index'), 'route' => 'account.returns.index', 'icon' => 'returns'],
-            ['label' => 'Order Downloads', 'href' => route('account.downloads.index'), 'route' => 'account.downloads.index', 'icon' => 'downloads'],
-            ['label' => 'Saved Addresses', 'href' => route('account.addresses.index'), 'route' => 'account.addresses.index', 'icon' => 'address'],
+            ['group' => 'Shopping', 'label' => 'My Orders', 'href' => route('account.orders.index'), 'route' => 'account.orders.*', 'also' => ['account.dashboard', 'account.artwork.*', 'account.returns.*', 'account.downloads.*', 'account.refunds.*', 'account.credit-notes.*'], 'icon' => 'orders'],
+            ['group' => 'Shopping', 'label' => 'Bulk Quotes', 'href' => route('account.bulk-quotes.index'), 'route' => 'account.bulk-quotes.*', 'icon' => 'quote'],
+            ['group' => 'Shopping', 'label' => 'Rewards & Referrals', 'href' => route('account.rewards'), 'route' => 'account.rewards', 'also' => ['account.referrals'], 'icon' => 'gift'],
+            ['group' => 'Account', 'label' => 'Saved Addresses', 'href' => route('account.addresses.index'), 'route' => 'account.addresses.*', 'icon' => 'location'],
+            ['group' => 'Account', 'label' => 'Payment Methods', 'href' => route('account.payment-methods.index'), 'route' => 'account.payment-methods.*', 'icon' => 'payment'],
+            ['group' => 'Account', 'label' => 'Profile & Security', 'href' => route('account.profile.edit'), 'route' => 'account.profile.*', 'icon' => 'profile'],
+            ['group' => 'Help', 'label' => 'Help & Support', 'href' => route('account.support.index'), 'route' => 'account.support.*', 'icon' => 'support'],
         ];
     }
 
     /**
      * @return array<string, mixed>
      */
-    private function summary(User $user): array
+    public function identity(User $user): array
     {
         return [
             'name' => $user->name,
@@ -218,6 +217,7 @@ class CustomerAccountService
         $rewardBalance = max(0, $this->rewards->availableBalance($user));
 
         return [
+            'action_required' => CustomerOrderActions::countFor($user),
             'total_orders' => (int) ($orders?->total_orders ?? 0),
             'open_orders' => (int) ($orders?->open_orders ?? 0),
             'awaiting_payment' => (int) ($orders?->awaiting_payment ?? 0),

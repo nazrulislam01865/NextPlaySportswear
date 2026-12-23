@@ -1,19 +1,19 @@
 <x-layouts.admin title="Customers" eyebrow="Commerce" subtitle="Browse storefront customer accounts, order activity, and account details.">
     <div class="mb-6 grid gap-3 sm:grid-cols-2 xl:grid-cols-4">
         <section class="rounded-2xl border border-slate-200 bg-white p-4 shadow-card">
-            <p class="text-[10px] font-black uppercase tracking-[.18em] text-slate-400">Total customers</p>
+            <p class="text-[length:var(--np-type-micro)] font-black uppercase tracking-[.18em] text-slate-400">Total customers</p>
             <p class="mt-2 text-2xl font-black text-brand-ink">{{ number_format($stats['total']) }}</p>
         </section>
         <section class="rounded-2xl border border-slate-200 bg-white p-4 shadow-card">
-            <p class="text-[10px] font-black uppercase tracking-[.18em] text-slate-400">Active accounts</p>
+            <p class="text-[length:var(--np-type-micro)] font-black uppercase tracking-[.18em] text-slate-400">Active accounts</p>
             <p class="mt-2 text-2xl font-black text-brand-ink">{{ number_format($stats['active']) }}</p>
         </section>
         <section class="rounded-2xl border border-slate-200 bg-white p-4 shadow-card">
-            <p class="text-[10px] font-black uppercase tracking-[.18em] text-slate-400">Verified emails</p>
+            <p class="text-[length:var(--np-type-micro)] font-black uppercase tracking-[.18em] text-slate-400">Verified emails</p>
             <p class="mt-2 text-2xl font-black text-brand-ink">{{ number_format($stats['verified']) }}</p>
         </section>
         <section class="rounded-2xl border border-slate-200 bg-white p-4 shadow-card">
-            <p class="text-[10px] font-black uppercase tracking-[.18em] text-slate-400">Customers with orders</p>
+            <p class="text-[length:var(--np-type-micro)] font-black uppercase tracking-[.18em] text-slate-400">Customers with orders</p>
             <p class="mt-2 text-2xl font-black text-brand-ink">{{ number_format($stats['with_orders']) }}</p>
         </section>
     </div>
@@ -74,7 +74,7 @@
 
         <div class="admin-table-scroll" tabindex="0" aria-label="Customers table">
             <table class="admin-table min-w-[1180px] text-sm">
-                <thead class="bg-slate-50 text-left text-[10px] uppercase tracking-[.12em] text-slate-500">
+                <thead class="bg-slate-50 text-left text-[length:var(--np-type-micro)] uppercase tracking-[.12em] text-slate-500">
                     <tr>
                         <th class="px-5 py-3">Customer</th>
                         <th class="px-5 py-3">Company / Phone</th>
@@ -93,22 +93,22 @@
                             <td class="px-5 py-4">
                                 <a href="{{ route('admin.customers.show', $customer) }}" class="font-black text-brand-blue">{{ $customer->name }}</a>
                                 <p class="mt-1 text-xs text-slate-500">{{ $customer->email }}</p>
-                                <p class="mt-1 text-[11px] font-semibold text-slate-400">Joined {{ \App\Support\ViewerTime::render($customer->created_at, 'M d, Y') }}</p>
+                                <p class="mt-1 text-[length:var(--np-type-fine)] font-semibold text-slate-400">Joined {{ \App\Support\ViewerTime::render($customer->created_at, 'M d, Y') }}</p>
                             </td>
                             <td class="px-5 py-4">
                                 <p class="font-bold text-slate-700">{{ $customer->company_name ?: 'No company' }}</p>
                                 <p class="mt-1 text-xs text-slate-500">{{ $customer->phone ?: 'No phone' }}</p>
                             </td>
                             <td class="px-5 py-4">
-                                <span class="admin-status-pill border px-2.5 py-1 text-[10px] font-black uppercase tracking-wide {{ $customer->is_active ? 'border-emerald-200 bg-emerald-50 text-emerald-700' : 'border-red-200 bg-red-50 text-red-700' }}">
+                                <span class="admin-status-pill border px-2.5 py-1 text-[length:var(--np-type-micro)] font-black uppercase tracking-wide {{ $customer->is_active ? 'border-emerald-200 bg-emerald-50 text-emerald-700' : 'border-red-200 bg-red-50 text-red-700' }}">
                                     {{ $customer->is_active ? 'Active' : 'Suspended' }}
                                 </span>
                             </td>
                             <td class="px-5 py-4">
-                                <span class="admin-status-pill border px-2.5 py-1 text-[10px] font-black uppercase tracking-wide {{ $customer->email_verified_at ? 'border-emerald-200 bg-emerald-50 text-emerald-700' : 'border-amber-200 bg-amber-50 text-amber-800' }}">
+                                <span class="admin-status-pill border px-2.5 py-1 text-[length:var(--np-type-micro)] font-black uppercase tracking-wide {{ $customer->email_verified_at ? 'border-emerald-200 bg-emerald-50 text-emerald-700' : 'border-amber-200 bg-amber-50 text-amber-800' }}">
                                     {{ $customer->email_verified_at ? 'Verified' : 'Unverified' }}
                                 </span>
-                                <p class="mt-2 text-[11px] font-semibold text-slate-400">{{ $customer->marketing_consent ? 'Marketing opt-in' : 'No marketing opt-in' }}</p>
+                                <p class="mt-2 text-[length:var(--np-type-fine)] font-semibold text-slate-400">{{ $customer->marketing_consent ? 'Marketing opt-in' : 'No marketing opt-in' }}</p>
                             </td>
                             <td class="px-5 py-4 text-center font-black text-brand-ink">{{ number_format($customer->orders_count) }}</td>
                             <td class="px-5 py-4 text-center font-black text-brand-ink">{{ number_format($customer->order_return_requests_count) }}</td>

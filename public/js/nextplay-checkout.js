@@ -4,33 +4,6 @@ document.addEventListener('DOMContentLoaded', () => {
     const root = document.querySelector('.np-checkout--prototype');
     if (!root) return;
 
-    // One shared joined phone control: dial-code dropdown and national number,
-    // while the server receives its existing single international phone field.
-    const updatePhoneView = (rootPhone, fullPhone) => {
-        const dial = rootPhone.querySelector('[data-phone-dial]');
-        const local = rootPhone.querySelector('[data-phone-local]');
-        const hidden = rootPhone.querySelector('[data-phone-full]');
-        if (!dial || !local || !hidden) return;
-        const raw = String(fullPhone || '').trim();
-        const codes = Array.from(dial.options).map(option => option.value).filter(Boolean).sort((a,b) => b.length - a.length);
-        const prefix = codes.find(code => raw.startsWith(code));
-        if (prefix) dial.value = prefix;
-        local.value = prefix ? raw.slice(prefix.length).trim() : raw;
-        hidden.value = raw;
-    };
-    root.querySelectorAll('[data-phone-control]').forEach((control) => {
-        const dial = control.querySelector('[data-phone-dial]');
-        const local = control.querySelector('[data-phone-local]');
-        const hidden = control.querySelector('[data-phone-full]');
-        if (!dial || !local || !hidden) return;
-        const sync = () => { hidden.value = `${dial.value} ${local.value.trim()}`.trim(); };
-        dial.addEventListener('change', sync);
-        local.addEventListener('input', sync);
-        hidden.addEventListener('change', () => updatePhoneView(control, hidden.value));
-        if (hidden.value.trim()) updatePhoneView(control, hidden.value);
-        sync();
-    });
-
     const setClientError = (field, message) => {
         const wrap = field.closest('.nps-field') || field.parentElement;
         if (!wrap) return;
@@ -64,7 +37,7 @@ document.addEventListener('DOMContentLoaded', () => {
             event.stopImmediatePropagation();
             for (const field of invalid) {
                 if (!field.matches('input,select,textarea')) continue;
-                const message = field.validity.valueMissing
+                const message = field.validity.customError ? field.validationMessage : field.validity.valueMissing
                     ? 'Complete this required field.'
                     : field.validity.typeMismatch ? 'Enter a valid value.'
                     : field.validity.rangeUnderflow ? 'Choose a date in the future.'
@@ -117,6 +90,7 @@ document.addEventListener('DOMContentLoaded', () => {
                     const input = primaryShipment.querySelector(`[data-address-name="${key}"]`);
                     if (!input) continue;
                     input.value = value;
+                    if (key === 'phone') input.dataset.phoneQueued = '1';
                     input.dispatchEvent(new Event('np-select-sync'));
                     input.dispatchEvent(new Event('change', {bubbles:true}));
                 }
@@ -144,6 +118,7 @@ document.addEventListener('DOMContentLoaded', () => {
             const markNew = () => {
                 if (applying || savedSelector.value === 'new') return;
                 savedSelector.value = 'new';
+                savedSelector.dispatchEvent(new Event('np-select-sync'));
                 if (choice) choice.value = 'new';
                 const save = primaryShipment.querySelector('[name="save_to_account"]');
                 if (save) save.disabled = false;
@@ -161,8 +136,13 @@ document.addEventListener('DOMContentLoaded', () => {
                 const from = field(main, key);
                 if (to && from) {
                     to.value = from.value;
+                    if (key === 'phone') to.dataset.phoneQueued = '1';
                     to.dispatchEvent(new Event('np-select-sync'));
-                    to.dispatchEvent(new Event('change', {bubbles: true}));
+                    if (key === 'phone') {
+                        to.dispatchEvent(new CustomEvent('change', {bubbles: true, detail: {
+                            phoneChoice: main.querySelector('[data-phone-dial]')?.value
+                        }}));
+                    } else to.dispatchEvent(new Event('change', {bubbles: true}));
                 }
             }
         };
@@ -182,7 +162,11 @@ document.addEventListener('DOMContentLoaded', () => {
             const contact = {recipient_name: infoName, email: infoEmail, phone: infoPhone};
             for (const [key, value] of Object.entries(contact)) {
                 const target = field(main, key);
-                if (target) { target.value = value; target.dispatchEvent(new Event('change', {bubbles:true})); }
+                if (target) {
+                    target.value = value;
+                    if (key === 'phone') target.dataset.phoneQueued = '1';
+                    target.dispatchEvent(new Event('change', {bubbles:true}));
+                }
             }
         });
         for (const key of ['recipient_name', 'email', 'phone']) {

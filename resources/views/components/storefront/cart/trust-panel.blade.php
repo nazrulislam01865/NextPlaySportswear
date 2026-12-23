@@ -10,7 +10,7 @@
 
     <div class="mt-4 grid gap-3 sm:grid-cols-2">
         @foreach ($points as $point)
-            <div class="flex gap-3 rounded-2xl bg-white/85 p-4 shadow-sm">
+            <div class="flex gap-3 rounded-2xl bg-white/85 p-4">
                 <span class="grid h-8 w-8 shrink-0 place-items-center rounded-full bg-brand-blue text-xs font-black text-white">✓</span>
                 <div>
                     <h3 class="text-sm font-black text-brand-ink">{{ $point['title'] }}</h3>

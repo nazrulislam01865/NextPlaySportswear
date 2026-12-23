@@ -115,7 +115,7 @@ body.admin-ui-compact #admin-main-content .category-upload-label {
 body.admin-ui-compact #admin-main-content .category-upload-label strong {
     display: block;
     max-width: 100%;
-    font-size: 13px !important;
+    font-size: var(--nps-caption) !important;
     line-height: 1.3;
     font-weight: 650 !important;
     overflow: hidden;
@@ -123,7 +123,7 @@ body.admin-ui-compact #admin-main-content .category-upload-label strong {
     text-overflow: ellipsis;
 }
 body.admin-ui-compact #admin-main-content .category-upload-label small {
-    font-size: 11.5px !important;
+    font-size: calc(var(--np-type-fine) * 1.045455) !important;
     font-weight: 400 !important;
     color: #657994;
 }
@@ -132,13 +132,13 @@ body.admin-ui-compact #admin-main-content .category-upload-browse {
     align-items: center;
     justify-content: center;
     flex: 0 0 auto;
-    gap: 6px;
-    padding: 7px 12px;
+    gap: calc(var(--np-button-unit) * 0.375);
+    padding: calc(var(--np-button-unit) * 0.4375) calc(var(--np-button-unit) * 0.75);
     border-radius: 7px;
     border: 1px solid #c9d9ea;
     background: white;
     color: #17375c;
-    font-size: 12px !important;
+    font-size: var(--nps-eyebrow) !important;
     font-weight: 600 !important;
     line-height: 1.1;
 }
@@ -156,14 +156,14 @@ body.admin-ui-compact #admin-main-content .category-file-chip {
     border-radius: 5px;
     background: #f5f8fc;
     color: #385a7d;
-    font-size: 10px;
+    font-size: var(--np-type-micro);
     font-weight: 700;
     letter-spacing: .025em;
 }
 body.admin-ui-compact #admin-main-content .category-import-filelimit {
     margin-left: auto;
     color: #64748b;
-    font-size: 11px;
+    font-size: var(--np-type-fine);
 }
 body.admin-ui-compact #admin-main-content .category-import-guide {
     display: flex;
@@ -180,7 +180,7 @@ body.admin-ui-compact #admin-main-content .category-import-guide-title {
     align-items: center;
     gap: 8px;
     color: #15345d;
-    font-size: 13px;
+    font-size: var(--nps-caption);
 }
 body.admin-ui-compact #admin-main-content .category-import-guide-title svg { width: 18px; height: 18px; }
 body.admin-ui-compact #admin-main-content .category-import-guide-title strong { font-weight: 650; }
@@ -196,7 +196,7 @@ body.admin-ui-compact #admin-main-content .category-import-steps li {
     align-items: flex-start;
     gap: 9px;
     color: #536a83;
-    font-size: 11.8px;
+    font-size: calc(var(--nps-eyebrow) * 0.9833333);
     line-height: 1.45;
 }
 body.admin-ui-compact #admin-main-content .category-import-step-number {
@@ -209,11 +209,11 @@ body.admin-ui-compact #admin-main-content .category-import-step-number {
     background: white;
     color: #1c4b80;
     font-weight: 650;
-    font-size: 11px;
+    font-size: var(--np-type-fine);
 }
 body.admin-ui-compact #admin-main-content .category-import-steps code {
     color: #1f446a;
-    font-size: 11px;
+    font-size: var(--np-type-fine);
     font-weight: 650;
 }
 body.admin-ui-compact #admin-main-content .category-import-guide .category-import-export-link {
@@ -223,7 +223,7 @@ body.admin-ui-compact #admin-main-content .category-import-guide .category-impor
     gap: 7px;
     margin-top: auto;
     color: #1c558b;
-    font-size: 11.8px;
+    font-size: calc(var(--nps-eyebrow) * 0.9833333);
     font-weight: 650;
     text-decoration: none;
 }
@@ -245,7 +245,7 @@ body.admin-ui-compact #admin-main-content .category-import-footer {
 body.admin-ui-compact #admin-main-content .category-import-footer .category-upload-hint {
     margin: 0;
     color: #62758e;
-    font-size: 11.5px;
+    font-size: calc(var(--np-type-fine) * 1.045455);
     line-height: 1.45;
 }
 body.admin-ui-compact #admin-main-content .category-import-footer .category-import-button--compact,
@@ -253,20 +253,20 @@ body.admin-ui-compact.admin-clean-ui #admin-main-content .category-import-footer
     display: inline-flex;
     align-items: center;
     justify-content: center;
-    gap: 8px;
+    gap: calc(var(--np-button-unit) * 0.5);
     flex: 0 0 auto;
-    min-width: 155px !important;
+    min-width: calc(var(--np-button-unit) * 9.6875) !important;
     width: auto !important;
-    height: 36px !important;
-    min-height: 36px !important;
+    height: var(--np-button-height-compact) !important;
+    min-height: var(--np-button-height-compact) !important;
     margin: 0 !important;
-    padding: 0 14px !important;
+    padding: 0 calc(var(--np-button-unit) * 0.875) !important;
     border: 1px solid transparent !important;
     border-radius: 7px !important;
     background: var(--admin-theme-primary, #0c2445) !important;
     color: #fff !important;
     box-shadow: none !important;
-    font-size: 12px !important;
+    font-size: var(--nps-eyebrow) !important;
     font-weight: 600 !important;
     line-height: 1 !important;
     transform: none !important;
@@ -280,7 +280,7 @@ body.admin-ui-compact #admin-main-content .category-import-footer .category-impo
 body.admin-ui-compact #admin-main-content .category-upload-error {
     margin-top: 8px;
     color: #b91c1c;
-    font-size: 11.5px;
+    font-size: calc(var(--np-type-fine) * 1.045455);
     line-height: 1.4;
 }
 @media (max-width: 900px) {

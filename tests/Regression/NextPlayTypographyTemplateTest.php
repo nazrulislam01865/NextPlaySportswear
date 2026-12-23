@@ -20,9 +20,9 @@ class NextPlayTypographyTemplateTest extends TestCase
             '--np-color-body: #26364b;',
             '--np-color-muted: #52637a;',
             '--np-color-border: #bac6d5;',
-            '--nps-h1: 2.5rem;', '--nps-h2: 2rem;', '--nps-h3: 1.5rem;',
-            '--nps-h4: 1.25rem;', '--nps-body: 1rem;', '--nps-menu: .9375rem;',
-            '--nps-button-weight: 500;',
+            '--nps-h1: calc(var(--np-type-unit) * 2.5);', '--nps-h2: calc(var(--np-type-unit) * 2);', '--nps-h3: calc(var(--np-type-unit) * 1.5);',
+            '--nps-h4: calc(var(--np-type-unit) * 1.25);', '--nps-body: var(--np-type-unit);', '--nps-menu: calc(var(--np-type-unit) * 0.9375);',
+            '--nps-button-weight: var(--np-font-weight-medium);',
         ] as $expected) {
             $this->assertStringContainsString($expected, $theme);
         }
@@ -55,6 +55,8 @@ class NextPlayTypographyTemplateTest extends TestCase
         $this->assertStringNotContainsString('.np-product-card-title{font-size:', $css);
         $this->assertStringNotContainsString('.np-product-card-price{font-size:', $css);
         $this->assertFileExists(base_path('deploy/install-expose-fonts.sh'));
-        $this->assertStringContainsString('fonts/expose/Expose-Regular.woff2', file_get_contents(resource_path('css/storefront-theme.css')));
+        $this->assertStringContainsString('fonts/expose/Expose-Variable.woff2', file_get_contents(resource_path('css/storefront-theme.css')));
+        $this->assertFileExists(public_path('fonts/expose/Expose-Variable.woff2'));
+        $this->assertStringContainsString('font-weight: 400 900;', file_get_contents(resource_path('css/storefront-theme.css')));
     }
 }

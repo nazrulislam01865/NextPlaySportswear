@@ -4,6 +4,7 @@
 ])
 
 @php
+    $isCustomerAccount = request()->routeIs('account.*');
     $siteName = config('storefront.name');
     $title = $seo['title'] ?? $siteName;
     $description = $seo['description'] ?? config('storefront.tagline');
@@ -119,49 +120,49 @@
     @vite(['resources/css/storefront.css', 'resources/js/storefront.js'])
     {{-- Generated from the centralized theme + typography sources; loaded last
          so the approved homepage rules work on existing cloud builds too. --}}
-    <link rel="stylesheet" href="{{ asset('css/storefront-typography.css') }}?v=20261222account-issues1">
+    <link rel="stylesheet" href="{{ asset('css/storefront-typography.css') }}?v={{ filemtime(public_path('css/storefront-typography.css')) }}">
     @if(request()->routeIs('contact'))
-        <link rel="stylesheet" href="{{ asset('css/nextplay-contact-artwork.css') }}?v=20261106a">
+        <link rel="stylesheet" href="{{ asset('css/nextplay-contact-artwork.css') }}?v=20261106a-central-type1">
     @endif
     @if(request()->routeIs('checkout.*', 'order.confirmation'))
-        <link rel="stylesheet" href="{{ asset('css/nextplay-checkout.css') }}?v=20261031discount-sticky1">
-        <script defer src="{{ asset('js/nextplay-checkout.js') }}?v=20261031phone-compact-v5"></script>
+        <link rel="stylesheet" href="{{ asset('css/nextplay-checkout.css') }}?v=335e4533e6">
+        <script defer src="{{ asset('js/nextplay-checkout.js') }}?v=20261223-country-phone-v1"></script>
         <script defer src="{{ asset('js/nextplay-checkout-dropdown.js') }}?v=checkout-select-placement-1"></script>
-        <link rel="stylesheet" href="{{ asset('css/nextplay-checkout-patches.css') }}?v=checkout-select-placement-1">
+        <link rel="stylesheet" href="{{ asset('css/nextplay-checkout-patches.css') }}?v=9fe0d4c616">
     @endif
     @if(request()->routeIs('quote.request', 'account.*'))
-        <link rel="stylesheet" href="{{ asset('css/nextplay-select-ui.css') }}?v=2">
+        <link rel="stylesheet" href="{{ asset('css/nextplay-select-ui.css') }}?v=d48d21e95e">
     @endif
     @if(request()->routeIs('account.*'))
-        <link rel="stylesheet" href="{{ asset('css/nextplay-account-controls.css') }}?v=1">
-        <script defer src="{{ asset('js/bulk-quote-selects.js') }}?v=viewport-2"></script>
+        <link rel="stylesheet" href="{{ asset('css/nextplay-account-controls.css') }}?v=b99809030f">
+        <script defer src="{{ asset('js/bulk-quote-selects.js') }}?v=account-modal-native-1"></script>
     @endif
     @if(request()->routeIs('quote.request'))
-        <link rel="stylesheet" href="{{ asset('css/bulk-quote-product.css') }}?v=20261030g">
-        <link rel="stylesheet" href="{{ asset('css/bulk-quote-redesign.css') }}?v=20261030i">
-        <link rel="stylesheet" href="{{ asset('css/bulk-quote-form-system.css') }}?v=20261031icons53clear">
-        <link rel="stylesheet" href="{{ asset('css/bulk-quote-enhancements.css') }}?v=20261031shippingmaster1">
-        <link rel="stylesheet" href="{{ asset('css/nextplay-quote-builder.css') }}?v=20261102breadcrumb1">
+        <link rel="stylesheet" href="{{ asset('css/bulk-quote-product.css') }}?v=c937a25c44">
+        <link rel="stylesheet" href="{{ asset('css/bulk-quote-redesign.css') }}?v=96755e7772">
+        <link rel="stylesheet" href="{{ asset('css/bulk-quote-form-system.css') }}?v=20261031icons53clear-central-type1">
+        <link rel="stylesheet" href="{{ asset('css/bulk-quote-enhancements.css') }}?v=20261031shippingmaster1-central-type1">
+        <link rel="stylesheet" href="{{ asset('css/nextplay-quote-builder.css') }}?v=7f44d6f08c">
     @endif
     {{-- Track Bulk Quote uses the existing theme and form tokens; its fixes must not affect other quote steps. --}}
     @if(request()->routeIs('quote.guest.track', 'quote.guest.show'))
-        <link rel="stylesheet" href="{{ asset('css/nextplay-guest-quote-track.css') }}?v=20261102trackdesign1">
+        <link rel="stylesheet" href="{{ asset('css/nextplay-guest-quote-track.css') }}?v=20261102trackdesign1-central-type1">
     @endif
     {{-- Page-only layout styles. Never override the storefront header/footer or global typography. --}}
     @if(request()->routeIs('about', 'returns', 'contact', 'terms', 'privacy', 'payment-information'))
-        <link rel="stylesheet" href="{{ asset('css/nextplay-content-pages.css') }}?v=20261102returns-nav-hover5">
+        <link rel="stylesheet" href="{{ asset('css/nextplay-content-pages.css') }}?v=d9198c138e">
     @endif
     @if(request()->routeIs('privacy'))
         <link rel="stylesheet" href="{{ asset('css/nextplay-privacy-prototype.css') }}?v=20261102privacy-terms-width2">
     @endif
     @if(request()->routeIs('shipping'))
-        <link rel="stylesheet" href="{{ asset('css/nextplay-shipping-delivery-new.css') }}?v=20261102newshipping1">
+        <link rel="stylesheet" href="{{ asset('css/nextplay-shipping-delivery-new.css') }}?v=b59baaa586">
     @endif
     @if(request()->routeIs('how-to-order', 'artwork-guidelines'))
-        <link rel="stylesheet" href="{{ asset('css/nextplay-managed-content-pages.css') }}?v=20261102managed-content-merge1">
+        <link rel="stylesheet" href="{{ asset('css/nextplay-managed-content-pages.css') }}?v=54d6fb4dd7">
     @endif
     @if(request()->routeIs('size-guide', 'artwork-guidelines'))
-        <link rel="stylesheet" href="{{ asset('css/nextplay-size-guide.css') }}?v=20261102size-art2">
+        <link rel="stylesheet" href="{{ asset('css/nextplay-size-guide.css') }}?v=7cfddff559">
     @endif
     {{-- One centralized layout and scroll navigation for the four admin-managed guides. --}}
     @if(request()->routeIs('shipping', 'how-to-order', 'size-guide', 'artwork-guidelines'))
@@ -172,6 +173,9 @@
          loaded after legacy page CSS to avoid competing overrides. --}}
     @if(request()->routeIs('returns', 'payment-information', 'shipping', 'how-to-order', 'size-guide', 'artwork-guidelines'))
         <link rel="stylesheet" href="{{ asset('css/nextplay-content-sidebar-shared.css') }}?v=20261102sidebar-header-offset2">
+        <script defer src="{{ asset('js/nextplay-content-sidebar-offset.js') }}?v=20261102sidebar-header-offset2"></script>
+    @endif
+    @if($isCustomerAccount)
         <script defer src="{{ asset('js/nextplay-content-sidebar-offset.js') }}?v=20261102sidebar-header-offset2"></script>
     @endif
     @if(request()->routeIs('payment-information'))
@@ -185,18 +189,16 @@
     @endif
 </head>
 <body
-    class="storefront-clean-ui"
+    class="storefront-clean-ui{{ $isCustomerAccount ? ' acct-area' : '' }}"
     data-image-placeholder-url="{{ asset('images/product-placeholder.svg') }}"
     data-product-activity-url="{{ route('products.visitor-activity') }}"
 >
     <a class="np-skip-link" href="#main-content">Skip to main content</a>
-    <x-storefront.topbar />
     <x-storefront.header />
     @if(request()->routeIs('checkout.*', 'quote.request', 'cart.*'))
         <link rel="stylesheet" href="{{ asset('css/nextplay-sticky-summary.css') }}?v=20261031discount-sticky1">
         <script defer src="{{ asset('js/nextplay-sticky-summary.js') }}?v=20261031discount-sticky1"></script>
     @endif
-    <script defer src="{{ asset('js/nextplay-cart-float.js') }}?v=20261031float-v4"></script>
     <x-storefront.toast-center />
 
     <main id="main-content" tabindex="-1">

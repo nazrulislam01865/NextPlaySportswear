@@ -84,7 +84,7 @@
                                                 alt="{{ $option->primaryImage->name }}"
                                             >
                                         @else
-                                            <span class="text-[10px] font-bold text-slate-400">None</span>
+                                            <span class="text-[length:var(--np-type-micro)] font-bold text-slate-400">None</span>
                                         @endif
                                     </div>
                                     @if($option->images_count > 1)

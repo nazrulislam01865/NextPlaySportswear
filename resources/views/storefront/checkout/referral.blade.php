@@ -25,6 +25,7 @@
                     <section class="np-referral-checkout-panel">
                         <div class="np-referral-checkout-panel__heading"><h2>Contact</h2><p>We'll send your order confirmation to this email address.</p></div>
                         <label class="np-referral-field np-referral-field--full">Email address <span>*</span><input type="email" name="email" value="{{ auth()->user()?->email }}" autocomplete="email" readonly required><small>This referral is tied to the new account that claimed the link.</small></label>
+                        <div class="np-referral-field np-referral-field--full"><label for="referral-phone">Phone number <span>*</span></label><x-storefront.checkout.phone-control name="phone" id="referral-phone" :value="old('phone', $shipping['phone'] ?? auth()->user()?->phone)" /></div>
                     </section>
 
                     <section class="np-referral-checkout-panel">

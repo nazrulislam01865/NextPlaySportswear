@@ -70,8 +70,11 @@ class AppServiceProvider extends ServiceProvider
         );
 
         Event::listen(Login::class, function (Login $event): void {
-            if ($event->user instanceof \App\Models\User) {
-                app(CartService::class)->claimSessionCart($event->user);
+            if ($event->guard === 'web' && $event->user instanceof \App\Models\User && $event->user->isCustomer()) {
+                app(CartService::class)->claimSessionCart(
+                    $event->user,
+                    request()->attributes->get(\App\Http\Middleware\CaptureCartSessionForLogin::ATTRIBUTE)
+                );
             }
         });
 
@@ -186,6 +189,23 @@ class AppServiceProvider extends ServiceProvider
             ];
         });
 
+        // Keyed per route so repeated sign-in attempts cannot block a callback
+        // or a registration that is already in progress.
+        RateLimiter::for('google-auth', static function (Request $request): array {
+            $route = (string) $request->route()?->getName();
+            $session = $request->hasSession() ? (string) $request->session()->getId() : '';
+            $ip = (string) ($request->ip() ?: 'unknown');
+            $browserKey = hash('sha256', $session !== '' ? $session : $ip);
+            $respond = static fn (Request $request) => redirect()
+                ->route($request->routeIs('auth.google.register') ? 'register' : 'login')
+                ->withErrors(['google' => 'Too many Google sign-in attempts. Please wait a moment before trying again.']);
+
+            return [
+                Limit::perMinute(20)->by($route.'-session-minute:'.$browserKey)->response($respond),
+                Limit::perMinute(60)->by($route.'-ip-minute:'.$ip)->response($respond),
+            ];
+        });
+
         RateLimiter::for('registration-email-send', function (Request $request) use ($registrationLimitResponse): array {
             $ip = (string) ($request->ip() ?: 'unknown');
             $email = strtolower(trim((string) $request->input('email')));
@@ -285,7 +305,8 @@ class AppServiceProvider extends ServiceProvider
 
         RateLimiter::for('bulk-quote', function (Request $request): array {
             $ip = (string) ($request->ip() ?: 'unknown');
-            $email = strtolower(trim((string) $request->input('email')));
+            $email = strtolower(trim((string) ($request->routeIs('account.bulk-quotes.store')
+                ? $request->user('web')?->email : $request->input('email'))));
             $emailFingerprint = $email !== ''
                 ? hash('sha256', substr($email, 0, 190))
                 : null;

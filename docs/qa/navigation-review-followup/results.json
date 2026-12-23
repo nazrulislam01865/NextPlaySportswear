@@ -1,0 +1,65 @@
+[
+  {
+    "width": 320,
+    "grid": "288px",
+    "scrollReturnNoCardSwitch": true,
+    "scrollReturnNoWidthChange": true,
+    "keyboardCloseReopen": true,
+    "docWidth": 320,
+    "mobilePriceLink": true
+  },
+  {
+    "width": 390,
+    "grid": "358px",
+    "scrollReturnNoCardSwitch": true,
+    "scrollReturnNoWidthChange": true,
+    "keyboardCloseReopen": true,
+    "docWidth": 390,
+    "mobilePriceLink": true
+  },
+  {
+    "width": 768,
+    "grid": "720px",
+    "scrollReturnNoCardSwitch": true,
+    "scrollReturnNoWidthChange": true,
+    "keyboardCloseReopen": true,
+    "docWidth": 768,
+    "mobilePriceLink": true
+  },
+  {
+    "width": 1023,
+    "grid": "975px",
+    "scrollReturnNoCardSwitch": true,
+    "scrollReturnNoWidthChange": true,
+    "keyboardCloseReopen": true,
+    "docWidth": 1023,
+    "mobilePriceLink": true
+  },
+  {
+    "width": 1024,
+    "grid": "577.594px 320px",
+    "scrollReturnNoCardSwitch": true,
+    "scrollReturnNoWidthChange": true,
+    "keyboardCloseReopen": true,
+    "docWidth": 1024,
+    "mobilePriceLink": false
+  },
+  {
+    "width": 1280,
+    "grid": "788px 340px",
+    "scrollReturnNoCardSwitch": true,
+    "scrollReturnNoWidthChange": true,
+    "keyboardCloseReopen": true,
+    "docWidth": 1280,
+    "mobilePriceLink": false
+  },
+  {
+    "width": 1440,
+    "grid": "932px 340px",
+    "scrollReturnNoCardSwitch": true,
+    "scrollReturnNoWidthChange": true,
+    "keyboardCloseReopen": true,
+    "docWidth": 1440,
+    "mobilePriceLink": false
+  }
+]

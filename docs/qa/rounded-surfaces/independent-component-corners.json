@@ -1,0 +1,293 @@
+{
+  "type": "isolated compiled-CSS class fixture; not full app routes",
+  "checks": [
+    {
+      "width": 390,
+      "el": "proof",
+      "before": "6.4px",
+      "after": "5px",
+      "expected": "5px",
+      "pass_": true
+    },
+    {
+      "width": 390,
+      "el": "order",
+      "before": "0px",
+      "after": "5px",
+      "expected": "5px",
+      "pass_": true
+    },
+    {
+      "width": 390,
+      "el": "featured",
+      "before": "0px",
+      "after": "5px",
+      "expected": "5px",
+      "pass_": true
+    },
+    {
+      "width": 390,
+      "el": "shipping",
+      "before": "0px",
+      "after": "5px",
+      "expected": "5px",
+      "pass_": true
+    },
+    {
+      "width": 390,
+      "el": "referral",
+      "before": "0px",
+      "after": "5px",
+      "expected": "5px",
+      "pass_": true
+    },
+    {
+      "width": 390,
+      "el": "step",
+      "before": "0px",
+      "after": "5px",
+      "expected": "5px",
+      "pass_": true
+    },
+    {
+      "width": 390,
+      "el": "utility",
+      "before": "24px",
+      "after": "5px",
+      "expected": "5px",
+      "pass_": true
+    },
+    {
+      "width": 390,
+      "el": "artTab",
+      "before": "0px 0px 6px 6px",
+      "after": "4px",
+      "expected": "4px",
+      "pass_": true
+    },
+    {
+      "width": 390,
+      "el": "orderStep",
+      "before": "50%",
+      "after": "50%",
+      "expected": "50%",
+      "pass_": true
+    },
+    {
+      "width": 390,
+      "el": "stepBadge",
+      "before": "50%",
+      "after": "50%",
+      "expected": "50%",
+      "pass_": true
+    },
+    {
+      "width": 390,
+      "el": "head",
+      "before": "5px",
+      "after": "5px",
+      "expected": "5px",
+      "pass_": true
+    },
+    {
+      "width": 390,
+      "el": "search",
+      "before": "0px",
+      "after": "0px",
+      "expected": "0px",
+      "pass_": true
+    },
+    {
+      "width": 390,
+      "el": "searchButton",
+      "before": "0px",
+      "after": "0px",
+      "expected": "0px",
+      "pass_": true
+    },
+    {
+      "width": 390,
+      "el": "phone",
+      "before": "0px",
+      "after": "0px",
+      "expected": "0px",
+      "pass_": true
+    },
+    {
+      "width": 390,
+      "el": "avatar",
+      "before": "50%",
+      "after": "50%",
+      "expected": "50%",
+      "pass_": true
+    },
+    {
+      "width": 390,
+      "el": "brand",
+      "before": "6.4px",
+      "after": "6.4px",
+      "expected": "6.4px",
+      "pass_": true
+    },
+    {
+      "width": 390,
+      "el": "pill",
+      "before": "1584px",
+      "after": "1584px",
+      "expected": "1584px",
+      "pass_": true
+    },
+    {
+      "width": 390,
+      "el": "footer",
+      "before": "0px",
+      "after": "0px",
+      "expected": "0px",
+      "pass_": true
+    },
+    {
+      "width": 1440,
+      "el": "proof",
+      "before": "6.4px",
+      "after": "5px",
+      "expected": "5px",
+      "pass_": true
+    },
+    {
+      "width": 1440,
+      "el": "order",
+      "before": "0px",
+      "after": "5px",
+      "expected": "5px",
+      "pass_": true
+    },
+    {
+      "width": 1440,
+      "el": "featured",
+      "before": "0px",
+      "after": "5px",
+      "expected": "5px",
+      "pass_": true
+    },
+    {
+      "width": 1440,
+      "el": "shipping",
+      "before": "0px",
+      "after": "5px",
+      "expected": "5px",
+      "pass_": true
+    },
+    {
+      "width": 1440,
+      "el": "referral",
+      "before": "0px",
+      "after": "5px",
+      "expected": "5px",
+      "pass_": true
+    },
+    {
+      "width": 1440,
+      "el": "step",
+      "before": "0px",
+      "after": "5px",
+      "expected": "5px",
+      "pass_": true
+    },
+    {
+      "width": 1440,
+      "el": "utility",
+      "before": "24px",
+      "after": "5px",
+      "expected": "5px",
+      "pass_": true
+    },
+    {
+      "width": 1440,
+      "el": "artTab",
+      "before": "6px 6px 0px 0px",
+      "after": "4px",
+      "expected": "4px",
+      "pass_": true
+    },
+    {
+      "width": 1440,
+      "el": "orderStep",
+      "before": "50%",
+      "after": "50%",
+      "expected": "50%",
+      "pass_": true
+    },
+    {
+      "width": 1440,
+      "el": "stepBadge",
+      "before": "50%",
+      "after": "50%",
+      "expected": "50%",
+      "pass_": true
+    },
+    {
+      "width": 1440,
+      "el": "head",
+      "before": "5px",
+      "after": "5px",
+      "expected": "5px",
+      "pass_": true
+    },
+    {
+      "width": 1440,
+      "el": "search",
+      "before": "0px",
+      "after": "0px",
+      "expected": "0px",
+      "pass_": true
+    },
+    {
+      "width": 1440,
+      "el": "searchButton",
+      "before": "0px",
+      "after": "0px",
+      "expected": "0px",
+      "pass_": true
+    },
+    {
+      "width": 1440,
+      "el": "phone",
+      "before": "0px",
+      "after": "0px",
+      "expected": "0px",
+      "pass_": true
+    },
+    {
+      "width": 1440,
+      "el": "avatar",
+      "before": "50%",
+      "after": "50%",
+      "expected": "50%",
+      "pass_": true
+    },
+    {
+      "width": 1440,
+      "el": "brand",
+      "before": "6.4px",
+      "after": "6.4px",
+      "expected": "6.4px",
+      "pass_": true
+    },
+    {
+      "width": 1440,
+      "el": "pill",
+      "before": "1584px",
+      "after": "1584px",
+      "expected": "1584px",
+      "pass_": true
+    },
+    {
+      "width": 1440,
+      "el": "footer",
+      "before": "0px",
+      "after": "0px",
+      "expected": "0px",
+      "pass_": true
+    }
+  ]
+}

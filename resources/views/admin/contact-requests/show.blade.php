@@ -57,6 +57,8 @@
                     <div class="border-b border-slate-100 pb-3"><dt class="text-xs font-semibold text-slate-500">Phone</dt><dd class="mt-1 font-semibold text-brand-ink">{{ $contact->phone ?: 'Not supplied' }}</dd></div>
                     <div class="border-b border-slate-100 pb-3"><dt class="text-xs font-semibold text-slate-500">Topic</dt><dd class="mt-1 font-semibold text-brand-ink">{{ \App\Models\ContactMessage::topics()[$contact->topic] ?? str($contact->topic)->headline() }}</dd></div>
                     <div class="border-b border-slate-100 pb-3"><dt class="text-xs font-semibold text-slate-500">Related order</dt><dd class="mt-1 font-semibold text-brand-ink">{{ $contact->order_number ?: 'Not supplied' }}</dd></div>
+                    @if(filled($contact->quote_reference))<div class="border-b border-slate-100 pb-3"><dt class="text-xs font-semibold text-slate-500">Related quote</dt><dd class="mt-1 font-semibold text-brand-ink">{{ $contact->quote_reference }}</dd></div>@endif
+                    @if(filled($contact->subject))<div class="border-b border-slate-100 pb-3"><dt class="text-xs font-semibold text-slate-500">Subject</dt><dd class="mt-1 break-words font-semibold text-brand-ink">{{ $contact->subject }}</dd></div>@endif
                     <div><dt class="text-xs font-semibold text-slate-500">Last updated</dt><dd class="mt-1 font-semibold text-brand-ink">{{ \App\Support\ViewerTime::render($contact->updated_at, 'd M Y, H:i') }}</dd></div>
                 </dl>
                 <div class="mt-5 flex flex-wrap gap-2">

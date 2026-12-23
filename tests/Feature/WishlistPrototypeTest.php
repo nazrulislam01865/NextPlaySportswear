@@ -62,7 +62,7 @@ class WishlistPrototypeTest extends TestCase
     }
 
 
-    public function test_wishlist_presentation_reuses_product_card_scale_without_rounded_card_corners(): void
+    public function test_wishlist_presentation_reuses_product_card_scale_and_shared_corner_radius(): void
     {
         $css = file_get_contents(resource_path('css/storefront.css'));
 
@@ -72,7 +72,7 @@ class WishlistPrototypeTest extends TestCase
             '/\.storefront-clean-ui \.np-wishlist-card\s*\{[^}]*border-radius:/s',
             $css
         );
-        $this->assertStringContainsString('border-radius: 0;', strstr($css, 'NEXTPLAY_CENTRALIZED_PRODUCT_CARD'));
+        $this->assertMatchesRegularExpression('/\.np-product-card--canonical\s*\{[^}]*border-radius:\s*var\(--np-card-radius\)/s', strstr($css, 'NEXTPLAY_CENTRALIZED_PRODUCT_CARD'));
     }
 
     public function test_guest_wishlist_product_resolution_uses_the_centralized_catalog_price(): void

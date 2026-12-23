@@ -11,6 +11,7 @@
                 @endforeach
             </div>
 
+            @error('google')<div class="np-auth-proto__alert" role="alert"><span aria-hidden="true">!</span>{{ $message }}</div>@enderror
             @if ($step === 1)
                 <h1 id="np-signup-title" class="np-auth-proto__title">Create your account</h1>
                 <p class="np-auth-proto__subtitle">Start by verifying your email address.</p>
@@ -28,6 +29,15 @@
                     </div>
                     <button type="submit" class="btn btn-primary btn-sm np-auth-proto__primary">Send verification code</button>
                 </form>
+                @if ($googleAuthEnabled)
+                    <form method="POST" action="{{ route('auth.google.register') }}" class="nps-form np-auth-google" aria-label="Sign up with Google" data-single-submit>
+                        @csrf
+                        @if (! empty($redirectUrl))<input type="hidden" name="redirect" value="{{ $redirectUrl }}">@endif
+                        <p class="np-auth-google__divider"><span>or</span></p>
+                        <x-storefront.auth.register-terms :short="true" />
+                        <x-storefront.auth.google-button label="Sign up with Google" />
+                    </form>
+                @endif
             @elseif ($step === 2)
                 <h1 id="np-signup-title" class="np-auth-proto__title">Verify your email</h1>
                 <p class="np-auth-proto__subtitle">Enter the 6-digit code we sent to</p>

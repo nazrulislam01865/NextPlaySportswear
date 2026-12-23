@@ -22,7 +22,7 @@
 
     <div class="np-home-category-card__body flex flex-1 flex-col p-4">
         @if ($hierarchyLabel)
-            <div class="mb-1 truncate text-[11px] font-semibold leading-4 text-slate-400" title="{{ $hierarchyLabel }}">
+            <div class="mb-1 truncate text-[length:var(--np-type-fine)] font-semibold leading-4 text-slate-400" title="{{ $hierarchyLabel }}">
                 {{ $hierarchyLabel }}
             </div>
         @endif

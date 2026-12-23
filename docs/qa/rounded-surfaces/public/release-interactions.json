@@ -1,0 +1,86 @@
+[
+ [
+  390,
+  "Browse a configured category via card",
+  "pass",
+  {
+   "categoryRadius": "5px",
+   "categoryUrl": "/category/qa-1-1-1"
+  }
+ ],
+ [
+  390,
+  "Search result opens its own product",
+  "pass",
+  "/product/qa-review-jersey"
+ ],
+ [
+  390,
+  "Artwork accordion opens all three choices and collapses",
+  "pass",
+  {
+   "outer": "5px",
+   "inner": "4px"
+  }
+ ],
+ [
+  390,
+  "Open and dismiss account without overflow",
+  "pass",
+  "5px"
+ ],
+ [
+  390,
+  "Open and dismiss wishlist without overflow",
+  "pass",
+  "mobile drawer link"
+ ],
+ [
+  390,
+  "Open and dismiss cart without overflow",
+  "pass",
+  "5px"
+ ],
+ [
+  1440,
+  "Browse a configured category via card",
+  "pass",
+  {
+   "categoryRadius": "5px",
+   "categoryUrl": "/category/qa-1-1-1"
+  }
+ ],
+ [
+  1440,
+  "Search result opens its own product",
+  "pass",
+  "/product/qa-review-jersey"
+ ],
+ [
+  1440,
+  "Artwork accordion opens all three choices and collapses",
+  "pass",
+  {
+   "outer": "5px",
+   "inner": "4px"
+  }
+ ],
+ [
+  1440,
+  "Open and dismiss account without overflow",
+  "pass",
+  "5px"
+ ],
+ [
+  1440,
+  "Open and dismiss wishlist without overflow",
+  "pass",
+  "5px"
+ ],
+ [
+  1440,
+  "Open and dismiss cart without overflow",
+  "pass",
+  "5px"
+ ]
+]

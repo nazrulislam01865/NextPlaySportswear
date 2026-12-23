@@ -2,6 +2,7 @@
 
 namespace App\Services\Cart;
 
+use App\Support\ArtworkFieldSettings;
 use App\Models\Coupon;
 use App\Models\Order;
 use App\Models\ShoppingCart;
@@ -613,64 +614,42 @@ class CartService
         ]);
     }
 
-    public function claimSessionCart(User $user): void
+    /** Claim only the guest cart from the same browser request, after successful customer login. */
+    public function claimSessionCart(User $user, ?string $guestSessionId = null): void
     {
-        if (! $this->databaseCartAvailable()) {
+        if (! $user->isCustomer() || ! $this->databaseCartAvailable()) {
             return;
         }
 
-        $sessionId = $this->sessionId();
-
-        if ($sessionId === '') {
+        $sessionId = $this->sessionId(); // The newly rotated authenticated session.
+        $guestSessionId ??= $sessionId;
+        if ($sessionId === '' || $guestSessionId === '') {
             return;
         }
 
-        $guestCart = ShoppingCart::query()
-            ->with('items')
-            ->whereNull('user_id')
-            ->where('session_id', $sessionId)
-            ->where('status', 'active')
-            ->latest('updated_at')
-            ->first();
+        DB::transaction(function () use ($user, $guestSessionId, $sessionId): void {
+            // Serialize simultaneous sign-ins to this account, even if it does not have a cart yet.
+            User::query()->whereKey($user->getKey())->lockForUpdate()->firstOrFail(['id']);
+            $guestCart = ShoppingCart::query()->whereNull('user_id')
+                ->where('session_id', $guestSessionId)->where('status', 'active')
+                ->latest('updated_at')->lockForUpdate()->first();
+            $userCart = ShoppingCart::query()->where('user_id', $user->getKey())
+                ->where('status', 'active')->latest('updated_at')->lockForUpdate()->first();
 
-        $userCart = ShoppingCart::query()
-            ->where('user_id', $user->id)
-            ->where('status', 'active')
-            ->latest('updated_at')
-            ->first();
-
-        if (! $guestCart instanceof ShoppingCart) {
-            if ($userCart instanceof ShoppingCart) {
-                $userCart->forceFill([
-                    'session_id' => $sessionId,
-                    'last_activity_at' => now(),
-                ])->save();
+            if (! $guestCart) {
+                $userCart?->update(['session_id' => $sessionId, 'last_activity_at' => now()]);
+                return;
             }
 
-            return;
-        }
-
-        if (! $userCart instanceof ShoppingCart) {
-            $guestCart->forceFill([
-                'user_id' => $user->id,
-                'session_id' => $sessionId,
-                'last_activity_at' => now(),
-            ])->save();
-
-            return;
-        }
-
-        if ($guestCart->is($userCart)) {
-            $userCart->forceFill(['session_id' => $sessionId, 'last_activity_at' => now()])->save();
-
-            return;
-        }
-
-        DB::transaction(function () use ($guestCart, $userCart, $sessionId): void {
-            $guestCart->loadMissing('items');
+            if (! $userCart) {
+                $guestCart->update([
+                    'user_id' => $user->getKey(), 'session_id' => $sessionId, 'last_activity_at' => now(),
+                ]);
+                return;
+            }
 
             foreach ($guestCart->items as $item) {
-                $this->persistCartItem($userCart, $this->cartItemArray($item), true);
+                $this->mergeGuestLine($userCart, $item);
             }
 
             if (blank($userCart->coupon_code) && filled($guestCart->coupon_code)) {
@@ -681,14 +660,47 @@ class CartService
             $userCart->session_id = $sessionId;
             $userCart->last_activity_at = now();
             $userCart->save();
-
-            $guestCart->update([
-                'status' => 'merged',
-                'last_activity_at' => now(),
-            ]);
-        });
+            $guestCart->update(['status' => 'merged', 'last_activity_at' => now()]);
+        }, 3);
     }
 
+    private function mergeGuestLine(ShoppingCart $target, ShoppingCartItem $guest): void
+    {
+        $saved = $target->items()->where('item_key', $guest->item_key)->first();
+        if (! $saved) {
+            // Preserve the original customization, private files and line identity.
+            $guest->update(['shopping_cart_id' => $target->getKey()]);
+            return;
+        }
+
+        $line = $this->cartItemArray($guest);
+        if ($line === []) {
+            return; // This SKU is no longer published; the normal cart reader skips it.
+        }
+
+        $customization = $line['customization'];
+        if (! empty($customization['configuration']['roster_enabled']) || ! empty($customization['personalization_files'])) {
+            // Row-specific names and files belong to a particular ordered piece.
+            // Keep these two genuinely separate submissions intact; never collapse
+            // row indexes, or bypass the product's combined quantity limit.
+            $product = $this->products->findBySlug($guest->product_slug);
+            $this->sanitizeQuantity($guest->quantity + $saved->quantity, $product);
+            $guest->update(['shopping_cart_id' => $target->getKey(), 'item_key' => Str::uuid()->toString()]);
+            return;
+        }
+
+        // Repricing uses the size grid as the source of truth. Updating the scalar
+        // quantity alone silently drops the guest's sizes on the next cart read.
+        $sizes = $customization['configuration']['quantities'] ?? [];
+        if ($sizes !== []) {
+            foreach ($saved->customization['configuration']['quantities'] ?? [] as $size => $count) {
+                $sizes[$size] = ($sizes[$size] ?? 0) + $count;
+            }
+            $line['customization']['configuration']['quantities'] = $sizes;
+        }
+
+        $this->persistCartItem($target, $line, true);
+    }
 
     private function currentCartReadOnly(): ?ShoppingCart
     {
@@ -1268,7 +1280,10 @@ class CartService
                 ...(!empty($file['gallery_design_id']) ? ['gallery_design_id'=>(int) $file['gallery_design_id']] : []),
                 ...(!empty($file['artwork_field_key']) ? ['artwork_field_key' => (string) $file['artwork_field_key'], 'artwork_template_id' => (int) $file['artwork_template_id'], 'artwork_field_label' => (string) ($file['artwork_field_label'] ?? $file['artwork_field_key'])] : []),
             ])
-            ->take(12)
+            // Keep all fifteen help references. An overflow sentinel lets the
+            // independent service validation reject, not silently trim, a 16th.
+            ->take(data_get($configuration, 'artwork_help.mode') === 'help'
+                ? ArtworkFieldSettings::MAX_REFERENCE_FILES + 1 : ArtworkFieldSettings::MAX_FILES)
             ->values();
 
         if ($artworkFiles->isEmpty() && filled($payload['artwork_path'] ?? null)) {
@@ -1918,7 +1933,9 @@ class CartService
         if (($artworkSettings['enabled'] ?? false) && ($artworkSettings['required'] ?? false) && ! $helpRequested) {
             abort_unless($artworkFiles->where('purpose', '!=', 'reference')->isNotEmpty(), 422, 'Upload at least one custom artwork file.');
         }
-        if ($artworkFiles->count() > 12 || $artworkFiles->where('purpose', 'reference')->count() > 5 || $artworkFiles->where('purpose', '!=', 'reference')->count() > max(1, min(12, (int) ($artworkSettings['max_files'] ?? 5)))) {
+        $totalFileLimit = $helpRequested ? ArtworkFieldSettings::MAX_REFERENCE_FILES : ArtworkFieldSettings::MAX_FILES;
+        $referenceLimit = $helpRequested ? ArtworkFieldSettings::MAX_REFERENCE_FILES : 0;
+        if ($artworkFiles->count() > $totalFileLimit || $artworkFiles->where('purpose', 'reference')->count() > $referenceLimit || $artworkFiles->where('purpose', '!=', 'reference')->count() > max(1, min(ArtworkFieldSettings::MAX_FILES, (int) ($artworkSettings['max_files'] ?? 5)))) {
             abort(422, 'Too many custom artwork files were uploaded.');
         }
 

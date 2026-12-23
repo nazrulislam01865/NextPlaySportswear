@@ -14,7 +14,7 @@
         <a href="{{ route('orders.invoice', ['orderNumber' => $order['order_number']]) }}" class="btn btn-outline">Invoice</a>
     </x-slot:actions>
 
-    <section class="rounded-[28px] border border-slate-200 bg-white p-6 shadow-card lg:p-7">
+    <section class="rounded-[28px] border border-slate-200 bg-white p-6 lg:p-7">
         <div class="flex flex-col justify-between gap-4 border-b border-slate-200 pb-5 sm:flex-row sm:items-start">
             <div>
                 <h2 class="text-2xl font-black text-brand-ink">Order Information</h2>
@@ -27,7 +27,7 @@
             <h3 class="text-lg font-black text-brand-ink">Items & Customization</h3>
             <div class="mt-4 grid gap-3">
                 @foreach ($order['items'] as $item)
-                    <article class="rounded-2xl border border-slate-200 bg-white p-4 shadow-card">
+                    <article class="rounded-2xl border border-slate-200 bg-white p-4">
                         <div class="flex flex-col gap-4 sm:flex-row">
                             <img src="{{ $item['image'] }}" alt="{{ $item['alt'] }}" loading="lazy" class="h-24 w-24 rounded-xl bg-white object-contain">
                             <div class="min-w-0 flex-1">

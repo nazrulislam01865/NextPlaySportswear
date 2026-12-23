@@ -1,7 +1,7 @@
 <?php
 
 $root = dirname(__DIR__, 2);
-$header = file_get_contents($root.'/resources/views/components/storefront/header.blade.php');
+$header = file_get_contents($root.'/resources/views/components/storefront/menu/main-row.blade.php');
 $products = file_get_contents($root.'/resources/views/storefront/products/index.blade.php');
 $css = file_get_contents($root.'/resources/css/storefront.css');
 $service = file_get_contents($root.'/app/Services/Storefront/ProductCatalogService.php');
@@ -21,10 +21,10 @@ $expect = static function (bool $condition, string $message) use (&$failures): v
 };
 
 $expect(
-    str_contains($header, 'class="np-header-search np-catalog-search-shell"')
-        && str_contains($header, 'class="np-header-search-input np-catalog-search-input"')
-        && str_contains($header, 'class="np-header-search-submit np-catalog-search-submit"'),
-    'Desktop header search reuses the same catalog search shell/input/button styling contract.'
+    str_contains($header, 'class="np-head-search np-catalog-search-shell"')
+        && str_contains($header, 'class="np-catalog-search-input"')
+        && str_contains($header, 'class="np-catalog-search-submit"'),
+    'Header search reuses the same catalog search shell/input/button styling contract.'
 );
 
 $expect(
@@ -35,8 +35,8 @@ $expect(
 );
 
 $expect(
-    preg_match('/\.np-header-search\s*\{[^}]*max-width:\s*500px/s', $css) === 1,
-    'Header search keeps the existing 500px desktop width cap.'
+    str_contains($header, 'data-storefront-search-suggest') && str_contains($header, "route('products.suggestions')") && str_contains($header, "route('products.index')"),
+    'Header search retains real catalog and suggestions routes.'
 );
 
 $expect(

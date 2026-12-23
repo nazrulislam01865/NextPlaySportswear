@@ -1,0 +1,51 @@
+/* One joined field, shared by native, quote/searchable and checkout pickers.
+   The actual select (or its accessible trigger) remains the interactive element.
+   Only the visual face is sized by the current flag and prefix. */
+.storefront-clean-ui .nps-country-phone[data-phone-control] {
+    display:flex; align-items:stretch; gap:0; box-sizing:border-box; min-width:0; max-width:100%;
+    min-height:var(--nps-control,44px); padding:0; overflow:visible;
+    border:1px solid var(--nps-border,var(--np-color-border,#b7c5d5));
+    border-radius:var(--nps-radius,8px); background:var(--nps-surface,var(--np-color-page,#fff));
+}
+.storefront-clean-ui .nps-country-phone[data-phone-control]:focus-within {
+    border-color:var(--nps-focus,#2164c5)!important; outline:2px solid var(--nps-focus,#2164c5)!important;
+    outline-offset:-2px!important; box-shadow:none!important;
+}
+.storefront-clean-ui .nps-country-phone[data-phone-control]:is(.is-invalid,:has([aria-invalid=true])) {
+    border-color:var(--nps-error,var(--np-color-error,#b42318))!important;
+}
+.storefront-clean-ui .nps-country-phone[data-phone-control] .nps-phone-prefix {
+    position:relative; display:flex; flex:0 0 auto; align-items:stretch; min-width:0; max-width:100%;
+    margin:0; padding:0; border:0; background:none;
+}
+.nps-phone-prefix-face {display:none}
+.nps-country-phone[data-phone-ready] .nps-phone-prefix-face {
+    display:inline-flex; align-items:center; justify-content:space-between; gap:.55rem;
+    min-width:5.2rem; padding:0 .65rem; box-sizing:border-box; white-space:nowrap;
+    font-family:inherit; font-weight:600; color:var(--nps-navy,var(--np-color-heading,#102a4a));
+    pointer-events:none;
+}
+.nps-phone-prefix-face svg {display:block; flex:none}
+.storefront-clean-ui .nps-country-phone[data-phone-ready] .nps-phone-prefix > :is(select,.np-select-shell,.bulk-quote-select-ui) {
+    position:absolute!important; inset:0; width:100%!important; min-width:0!important; max-width:none!important;
+    height:100%!important; min-height:0!important; margin:0!important; padding:0!important;
+    border:0!important; border-radius:0!important; outline:0!important; box-shadow:none!important;
+}
+.storefront-clean-ui .nps-country-phone[data-phone-ready] .nps-phone-prefix > select,
+.storefront-clean-ui .nps-country-phone[data-phone-ready] .nps-phone-prefix :is(.np-select-trigger,.bulk-quote-select-trigger) {
+    opacity:0!important; cursor:pointer;
+}
+.storefront-clean-ui .nps-country-phone[data-phone-ready] .nps-phone-prefix :is(.np-select-trigger,.bulk-quote-select-trigger) {
+    width:100%!important; height:100%!important; min-height:0!important; border:0!important; padding:0!important;
+    border-radius:0!important; outline:none!important; box-shadow:none!important;
+}
+.storefront-clean-ui .nps-country-phone[data-phone-ready] .nps-phone-prefix :is(.np-select-list,.bulk-quote-select-menu) {
+    left:0; right:auto; width:max-content; min-width:min(12rem,60vw); max-width:min(17rem,75vw);
+}
+body.storefront-clean-ui form .np-checkout__phone.nps-country-phone[data-phone-control] > input.np-checkout__phone-input[data-phone-local][type=tel] {
+    display:block; flex:1 1 0!important; box-sizing:border-box; width:0!important; min-width:0!important; max-width:none!important;
+    min-height:0!important; margin:0!important; padding-inline:.65rem!important; background:transparent!important;
+    border:0!important; border-radius:0!important; outline:0!important; box-shadow:none!important;
+}
+.nps-phone-hint:empty {display:none}
+.nps-phone-hint:not(:empty) {display:block;font:inherit;font-size:var(--nps-caption);margin-top:.25rem}

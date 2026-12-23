@@ -2,6 +2,7 @@
 
 namespace App\Http\Requests\Storefront;
 
+use App\Support\ArtworkFieldSettings;
 use Illuminate\Foundation\Http\FormRequest;
 
 class AddCartItemRequest extends FormRequest
@@ -36,7 +37,7 @@ class AddCartItemRequest extends FormRequest
             'shared_artwork_files.*.*' => ['file', 'max:25600'],
             'artwork_files' => ['nullable', 'array', 'max:12'],
             'artwork_files.*' => ['file', 'mimes:pdf,svg,png,jpg,jpeg,webp', 'max:25600'],
-            'artwork_reference_files' => ['nullable', 'array', 'max:5'],
+            'artwork_reference_files' => ['nullable', 'array', 'max:'.ArtworkFieldSettings::MAX_REFERENCE_FILES],
             'artwork_reference_files.*' => ['file', 'mimes:png,jpg,jpeg,webp', 'max:10240'],
             // Kept for backward compatibility with older cached product forms.
             'artwork_file' => ['nullable', 'file', 'mimes:pdf,svg,png,jpg,jpeg,webp', 'max:25600'],

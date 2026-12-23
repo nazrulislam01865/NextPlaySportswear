@@ -29,7 +29,7 @@
 
             <div x-show="tab === 'specifications'">
                 @if($fullDetailInformation->isNotEmpty())
-                    <table class="w-full table-fixed border-collapse text-[13px] sm:text-sm">
+                    <table class="w-full table-fixed border-collapse text-[length:var(--nps-caption)] sm:text-sm">
                         <tbody>
                             @foreach($fullDetailInformation as $name => $value)
                                 <tr>

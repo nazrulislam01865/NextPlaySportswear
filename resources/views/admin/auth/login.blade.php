@@ -14,7 +14,7 @@
         'resources/js/admin.js'
     ])
     {{-- Shared admin UX fixes ship as versioned public assets (no Vite rebuild required). --}}
-    <link rel="stylesheet" href="{{ asset('css/nextplay-admin-ui-fixes-20261104.css') }}?v=1">
+    <link rel="stylesheet" href="{{ asset('css/nextplay-admin-ui-fixes-20261104.css') }}?v=49124ffe9d">
     <script defer src="{{ asset('js/nextplay-admin-ui-fixes-20261104.js') }}?v=1"></script>
 </head>
 

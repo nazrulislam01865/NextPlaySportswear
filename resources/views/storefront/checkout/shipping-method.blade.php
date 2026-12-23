@@ -40,18 +40,18 @@
                                 <div>
                                     <div class="flex flex-wrap items-center gap-2">
                                         <h3 class="text-lg font-black text-brand-ink">{{ $method['title'] }}</h3>
-                                        @if(!empty($method['is_default']))<span class="rounded-full bg-blue-50 px-2 py-1 text-[10px] font-black uppercase tracking-wide text-blue-700">Default</span>@endif
-                                        @if(!empty($method['quote_based']))<span class="rounded-full bg-amber-50 px-2 py-1 text-[10px] font-black uppercase tracking-wide text-amber-700">Quote review</span>@endif
+                                        @if(!empty($method['is_default']))<span class="rounded-full bg-blue-50 px-2 py-1 text-[length:var(--np-type-micro)] font-black uppercase tracking-wide text-blue-700">Default</span>@endif
+                                        @if(!empty($method['quote_based']))<span class="rounded-full bg-amber-50 px-2 py-1 text-[length:var(--np-type-micro)] font-black uppercase tracking-wide text-amber-700">Quote review</span>@endif
                                     </div>
                                     <p class="mt-1 text-sm font-semibold leading-6 text-slate-600">{{ $method['description'] }}</p>
                                     <small class="mt-2 inline-block text-xs font-black uppercase tracking-wide text-slate-500">{{ $method['eta'] }}</small>
                                     @if(!empty($method['holiday_notice']))
-                                        <div class="mt-2 flex items-start gap-2.5 rounded-xl border border-amber-300 bg-amber-50/90 px-3 py-2 text-xs text-amber-950 shadow-sm">
+                                        <div class="mt-2 flex items-start gap-2.5 rounded-xl border border-amber-300 bg-amber-50/90 px-3 py-2 text-xs text-amber-950">
                                             <svg class="w-4 h-4 text-[#CF5D38] shrink-0 mt-0.5" fill="none" stroke="currentColor" viewBox="0 0 24 24">
                                                 <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M8 7V3m8 4V3m-9 8h10M5 21h14a2 2 0 002-2V7a2 2 0 00-2-2H5a2 2 0 00-2 2v12a2 2 0 002 2z" />
                                             </svg>
                                             <div>
-                                                <strong class="font-extrabold text-amber-950 block text-[11px]">Includes holiday adjustment</strong>
+                                                <strong class="font-extrabold text-amber-950 block text-[length:var(--np-type-fine)]">Includes holiday adjustment</strong>
                                                 <span class="text-amber-900 font-medium">{{ $method['holiday_notice'] }}</span>
                                             </div>
                                         </div>

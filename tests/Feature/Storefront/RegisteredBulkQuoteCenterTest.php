@@ -2,6 +2,7 @@
 
 namespace Tests\Feature\Storefront;
 
+use App\Http\Middleware\EnforceCustomerSessionVersion;
 use App\Models\BulkQuoteRequest;
 use App\Models\User;
 use Illuminate\Foundation\Testing\RefreshDatabase;
@@ -26,6 +27,13 @@ class RegisteredBulkQuoteCenterTest extends TestCase
         return User::factory()->create(['role' => 'customer', 'is_active' => true, 'email_verified_at' => now()]);
     }
 
+    private function signInCustomer(User $customer): self
+    {
+        return $this->actingAs($customer, 'web')->withSession([
+            EnforceCustomerSessionVersion::SESSION_KEY => (int) $customer->auth_session_version,
+        ]);
+    }
+
     private function quote(User $owner, array $attributes = []): BulkQuoteRequest
     {
         return BulkQuoteRequest::create(array_merge([
@@ -37,6 +45,8 @@ class RegisteredBulkQuoteCenterTest extends TestCase
             'phone' => '+1 555 0150',
             'product_type' => 'Custom Jerseys',
             'estimated_quantity' => '10-49',
+            'sizes_needed' => 'S, M, L',
+            'needed_by' => now()->addDays(21),
             'artwork_details' => 'Team logo and numbers',
             'shipping_address' => 'Boston, MA',
             'country' => 'United States',
@@ -66,7 +76,7 @@ class RegisteredBulkQuoteCenterTest extends TestCase
         $other = $this->customer();
         $quote = $this->published($owner);
         $this->get(route('account.bulk-quotes.index'))->assertRedirect();
-        $this->actingAs($other, 'web');
+        $this->signInCustomer($other);
         $this->get(route('account.bulk-quotes.index'))->assertOk()->assertDontSee($quote->reference);
         $this->get(route('account.bulk-quotes.show', $quote->reference))->assertNotFound();
         $this->get(route('account.bulk-quotes.changes', $quote->reference))->assertNotFound();
@@ -79,7 +89,7 @@ class RegisteredBulkQuoteCenterTest extends TestCase
         $customer = $this->customer();
         $quote = $this->published($customer);
         $this->withServerVariables(['REMOTE_ADDR' => '192.0.2.242']);
-        $this->actingAs($customer, 'web');
+        $this->signInCustomer($customer);
         $show = route('account.bulk-quotes.show', $quote->reference);
         $send = route('account.bulk-quotes.message', $quote->reference);
 
@@ -95,7 +105,7 @@ class RegisteredBulkQuoteCenterTest extends TestCase
         $owner = $this->customer();
         $pending = $this->quote($owner);
         $ready = $this->published($owner);
-        $this->actingAs($owner, 'web');
+        $this->signInCustomer($owner);
         $this->get(route('account.bulk-quotes.index'))->assertOk()->assertSee($pending->reference)->assertSee($ready->reference)->assertSee('Bulk Quotes');
         $this->get(route('account.bulk-quotes.index', ['status' => 'pending']))->assertOk()->assertSee($pending->reference)->assertDontSee($ready->reference);
         $this->get(route('account.bulk-quotes.index', ['status' => 'sent']))->assertOk()->assertDontSee($pending->reference)->assertSee($ready->reference);
@@ -117,8 +127,8 @@ class RegisteredBulkQuoteCenterTest extends TestCase
         ])->assertRedirect();
         $this->assertSame(1, $quote->fresh()->quotation_version);
         $file = $quote->quoteFiles()->firstOrFail();
-        $this->actingAs($other, 'web')->get(route('account.bulk-quotes.file', [$quote->reference, $file]))->assertNotFound();
-        $this->actingAs($owner, 'web')->get(route('account.bulk-quotes.file', [$quote->reference, $file]))->assertOk();
+        $this->signInCustomer($other)->get(route('account.bulk-quotes.file', [$quote->reference, $file]))->assertNotFound();
+        $this->signInCustomer($owner)->get(route('account.bulk-quotes.file', [$quote->reference, $file]))->assertOk();
         $this->get(route('account.bulk-quotes.show', $quote->reference))->assertOk()->assertSee('pricing.pdf');
     }
 
@@ -126,7 +136,7 @@ class RegisteredBulkQuoteCenterTest extends TestCase
     {
         $owner = $this->customer();
         $quote = $this->published($owner);
-        $this->actingAs($owner, 'web')->post(route('account.bulk-quotes.changes.send', $quote->reference), [
+        $this->signInCustomer($owner)->post(route('account.bulk-quotes.changes.send', $quote->reference), [
             'change_types' => ['pricing', 'delivery'],
             'body' => 'Please update quantity to 30 pieces and confirm delivery.',
         ])->assertRedirect(route('account.bulk-quotes.show', $quote->reference));
@@ -143,7 +153,7 @@ class RegisteredBulkQuoteCenterTest extends TestCase
     {
         $owner = $this->customer();
         $quote = $this->published($owner);
-        $this->actingAs($owner, 'web')->post(route('account.bulk-quotes.decision', $quote->reference), [
+        $this->signInCustomer($owner)->post(route('account.bulk-quotes.decision', $quote->reference), [
             'decision' => 'accept_only',
         ])->assertRedirect(route('account.bulk-quotes.show', $quote->reference));
         $this->assertNull($quote->fresh()->converted_order_id);

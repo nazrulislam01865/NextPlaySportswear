@@ -30,7 +30,7 @@ test('all bulk quote optional labels display lowercase parenthetical text', () =
 
 test('optional labels are plain muted normal weight 14px alongside labels', () => {
     assert.match(css, /\.bulk-quote-page \.nps-form \.bulk-quote-optional \{/);
-    assert.match(css, /font: 400 14px\/1\.5 var\(--nps-font\)/);
+    assert.match(css, /font: 400 var\(--nps-small\)\/1\.5 var\(--nps-font\)/);
     assert.match(css, /display: inline; margin: 0 0 0 4px; padding: 0;/);
     assert.match(css, /background: none; border: 0; border-radius: 0;/);
 });

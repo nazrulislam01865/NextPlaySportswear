@@ -1,6 +1,6 @@
 @push('admin-page-styles')
-    <link rel="stylesheet" href="{{ asset('css/admin-bulk-quote-detail.css') }}?v=20261029legible2">
-    <link rel="stylesheet" href="{{ asset('css/admin-bulk-quote-pricing.css') }}?v=20261106-product-options-dynamic-v1">
+    <link rel="stylesheet" href="{{ asset('css/admin-bulk-quote-detail.css') }}?v=ed428259f7">
+    <link rel="stylesheet" href="{{ asset('css/admin-bulk-quote-pricing.css') }}?v=ec85a503d4">
 @endpush
 <x-layouts.admin title="Bulk Quotation Request" :bulk-quote-detail="true">
     @php

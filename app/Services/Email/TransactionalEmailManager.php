@@ -263,6 +263,7 @@ final class TransactionalEmailManager
             details: array_filter([
                 'Topic' => $this->label($contact->topic),
                 'Order Number' => $contact->order_number,
+                'Quote Reference' => $contact->quote_reference,
             ], static fn (mixed $value): bool => filled($value)),
             actionText: 'Visit Help Center',
             actionUrl: route('faq'),
@@ -290,6 +291,8 @@ final class TransactionalEmailManager
                     'Phone' => $contact->phone,
                     'Topic' => $this->label($contact->topic),
                     'Order Number' => $contact->order_number,
+                    'Quote Reference' => $contact->quote_reference,
+                    'Subject' => $contact->subject,
                     'Message' => Str::limit((string) $contact->message, 1200),
                     'Attachment' => $contact->attachment_name,
                     'Download attachment (admin login required)' => $contact->attachment_path

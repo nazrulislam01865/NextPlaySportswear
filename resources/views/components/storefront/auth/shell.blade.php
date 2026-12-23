@@ -41,7 +41,7 @@
             </a>
         </div>
 
-        <div class="grid min-w-0 overflow-hidden rounded-[24px] border border-slate-200 bg-white shadow-hero sm:rounded-[32px] lg:grid-cols-[.92fr_1.08fr]">
+        <div class="grid min-w-0 overflow-hidden rounded-[24px] border border-slate-200 bg-white sm:rounded-[32px] lg:grid-cols-[.92fr_1.08fr]">
             <aside class="relative overflow-hidden bg-brand-dark p-6 text-white sm:min-h-[430px] sm:p-10 lg:p-12">
                 <div class="absolute inset-0 opacity-35" aria-hidden="true">
                     <div class="absolute -right-24 top-8 h-56 w-56 rounded-full bg-brand-red blur-3xl"></div>
@@ -76,15 +76,15 @@
                     <div class="grid grid-cols-1 gap-3 border-t border-white/10 pt-6 text-center min-[380px]:grid-cols-3">
                         <div>
                             <p class="font-display text-3xl font-bold uppercase">24h</p>
-                            <p class="mt-1 text-[11px] font-bold uppercase tracking-wide text-white/60">Proof help</p>
+                            <p class="mt-1 text-[length:var(--np-type-fine)] font-bold uppercase tracking-wide text-white/60">Proof help</p>
                         </div>
                         <div>
                             <p class="font-display text-3xl font-bold uppercase">US</p>
-                            <p class="mt-1 text-[11px] font-bold uppercase tracking-wide text-white/60">Focused store</p>
+                            <p class="mt-1 text-[length:var(--np-type-fine)] font-bold uppercase tracking-wide text-white/60">Focused store</p>
                         </div>
                         <div>
                             <p class="font-display text-3xl font-bold uppercase">1+</p>
-                            <p class="mt-1 text-[11px] font-bold uppercase tracking-wide text-white/60">MOQ support</p>
+                            <p class="mt-1 text-[length:var(--np-type-fine)] font-bold uppercase tracking-wide text-white/60">MOQ support</p>
                         </div>
                     </div>
                 </div>

@@ -20,7 +20,7 @@
             {{-- 2. Hero / Introduction 2-Column Grid --}}
             <section class="grid grid-cols-1 lg:grid-cols-12 gap-8 lg:gap-12 items-center" aria-labelledby="about-intro-title">
                 <div class="lg:col-span-6">
-                    <h2 id="about-intro-title" class="text-2xl sm:text-3xl lg:text-[32px] font-bold text-[#051e44] leading-snug tracking-tight">
+                    <h2 id="about-intro-title" class="text-2xl sm:text-3xl lg:text-[length:var(--nps-h2)] font-bold text-[#051e44] leading-snug tracking-tight">
                         {{ data_get($about, 'introduction.title', 'We help teams bring their ideas to life through custom sportswear and everyday performance gear.') }}
                     </h2>
                     <p class="mt-4 sm:mt-6 text-sm sm:text-base text-[#52637a] leading-relaxed">

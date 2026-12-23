@@ -1744,7 +1744,7 @@ window.productFaqSelector = function (initial = {}) {
                                         <input type="hidden" :name="`feature_icons[${index}]`" :value="featureIcons[index] || ''">
                                         <div class="np-product-highlight-icon-preview">
                                             <img x-show="featureIconPreview(index)" :src="featureIconPreview(index)" alt="" class="h-full w-full object-contain p-1">
-                                            <span x-show="!featureIconPreview(index)" class="text-[10px] font-bold uppercase text-slate-400">Icon</span>
+                                            <span x-show="!featureIconPreview(index)" class="text-[length:var(--np-type-micro)] font-bold uppercase text-slate-400">Icon</span>
                                         </div>
                                         <div class="np-product-highlight-icon-actions">
                                             <div class="flex flex-wrap items-center gap-2">
@@ -1801,7 +1801,7 @@ window.productFaqSelector = function (initial = {}) {
                                     <button type="button" class="admin-editor-button" @click="createLink()">Link</button>
                                     <button type="button" class="admin-editor-button" @click="clearFormat()">Clear</button>
                                 </div>
-                                <div x-ref="editor" contenteditable="true" @input="sync()" @paste="handlePaste($event)" class="admin-rich-editor np-product-spec-editor min-h-[260px] flex-1 whitespace-pre-wrap p-4 text-[13px] leading-6 text-slate-700" role="textbox" aria-multiline="true" data-field-name="product_specification_text" data-placeholder="SKU:
+                                <div x-ref="editor" contenteditable="true" @input="sync()" @paste="handlePaste($event)" class="admin-rich-editor np-product-spec-editor min-h-[260px] flex-1 whitespace-pre-wrap p-4 text-[length:var(--nps-caption)] leading-6 text-slate-700" role="textbox" aria-multiline="true" data-field-name="product_specification_text" data-placeholder="SKU:
 Product Type:
 Fabric:
 Fit:
@@ -1815,9 +1815,9 @@ Lead Time:"></div>
                             <div class="np-product-spec-preview flex min-w-0 flex-col overflow-hidden rounded-2xl border border-slate-200 bg-white">
                                 <div class="border-b border-slate-200 bg-white px-4 py-3 text-sm font-black text-slate-800">Storefront specification preview</div>
                                 <div class="min-h-[260px] flex-1 overflow-auto">
-                                    <table class="w-full table-fixed border-collapse text-[13px]">
+                                    <table class="w-full table-fixed border-collapse text-[length:var(--nps-caption)]">
                                         <thead>
-                                            <tr class="bg-slate-50 text-left text-[11px] font-black uppercase tracking-[.04em] text-slate-500">
+                                            <tr class="bg-slate-50 text-left text-[length:var(--np-type-fine)] font-black uppercase tracking-[.04em] text-slate-500">
                                                 <th class="w-[34%] border-b border-slate-200 px-4 py-2.5">Detail</th>
                                                 <th class="border-b border-slate-200 px-4 py-2.5">Information</th>
                                             </tr>
@@ -2137,7 +2137,7 @@ Lead Time:"></div>
                         <template x-for="(group,gIndex) in optionGroups" :key="group.client_key || gIndex">
                             <article class="np-nested-card" :class="optionGroupHasError(gIndex) ? 'border-red-400 bg-red-50/60 ring-2 ring-red-100' : ''" :data-option-group-key="group.client_key" :data-option-group-error="optionGroupHasError(gIndex) ? 'true' : 'false'">
                                 <input type="hidden" :name="`option_groups[${gIndex}][name]`" :value="group.name"><input type="hidden" :name="`option_groups[${gIndex}][code]`" :value="group.code"><input type="hidden" :name="`option_groups[${gIndex}][jersey_customization_type]`" :value="group.jersey_customization_type || ''"><input type="hidden" :name="`option_groups[${gIndex}][section]`" value="product"><input type="hidden" :name="`option_groups[${gIndex}][display_mode]`" :value="isPhysicalFeature(group) && group.size_usage === 'quantity' ? 'quantity' : 'customer'"><input type="hidden" :name="`option_groups[${gIndex}][fixed_value_code]`" value=""><input type="hidden" :name="`option_groups[${gIndex}][fixed_text_value]`" value=""><input type="hidden" :name="`option_groups[${gIndex}][show_in_summary]`" value="1"><input type="hidden" :name="`option_groups[${gIndex}][use_as_filter]`" value="0"><input type="hidden" :name="`option_groups[${gIndex}][description]`" value=""><input type="hidden" :name="`option_groups[${gIndex}][placeholder]`" value=""><input type="hidden" :name="`option_groups[${gIndex}][is_required]`" value="0"><input type="hidden" :name="`option_groups[${gIndex}][minimum_selections]`" value=""><input type="hidden" :name="`option_groups[${gIndex}][maximum_selections]`" value=""><input type="hidden" :name="`option_groups[${gIndex}][accepted_file_types]`" value=""><input type="hidden" :name="`option_groups[${gIndex}][maximum_file_size_mb]`" value="15"><input type="hidden" :name="`option_groups[${gIndex}][is_active]`" value="1">
-                                <div class="flex flex-wrap items-start justify-between gap-3"><div><p class="text-[10px] font-black uppercase tracking-[.14em] text-brand-blue">Feature <span x-text="gIndex + 1"></span></p><h3 class="mt-1 text-lg font-black text-brand-ink" x-text="group.name"></h3></div><button type="button" class="np-danger-link" @click="removeOptionGroup(gIndex)">Remove feature</button></div>
+                                <div class="flex flex-wrap items-start justify-between gap-3"><div><p class="text-[length:var(--np-type-micro)] font-black uppercase tracking-[.14em] text-brand-blue">Feature <span x-text="gIndex + 1"></span></p><h3 class="mt-1 text-lg font-black text-brand-ink" x-text="group.name"></h3></div><button type="button" class="np-danger-link" @click="removeOptionGroup(gIndex)">Remove feature</button></div>
                                 <div x-show="optionGroupHasError(gIndex)" x-cloak class="mt-4 rounded-2xl border border-red-200 bg-white px-4 py-3 text-sm text-red-800" role="alert"><strong class="block font-black">Fix this customization feature</strong><template x-for="message in optionGroupErrorMessages(gIndex)" :key="message"><p class="mt-1" x-text="message"></p></template></div>
                                 <div x-show="isPhysicalFeature(group)" x-cloak class="mt-4 rounded-xl border border-slate-200 bg-slate-50/50 p-4">
                                     <label class="admin-label">Use this option as
@@ -2502,7 +2502,7 @@ Lead Time:"></div>
                                                         placeholder="0.00"
                                                     >
                                                 </div>
-                                                <p class="mt-1 text-[11px] leading-4 text-slate-500">Added on top of the shipping price-table rate for each piece.</p>
+                                                <p class="mt-1 text-[length:var(--np-type-fine)] leading-4 text-slate-500">Added on top of the shipping price-table rate for each piece.</p>
                                                 @error('shipping_method_extra_charges.'.$shippingMethod->code)
                                                     <p class="mt-1 text-xs font-medium text-red-600">{{ $message }}</p>
                                                 @enderror
@@ -2585,7 +2585,7 @@ Lead Time:"></div>
                                         <div class="min-w-0">
                                             <div class="flex flex-wrap items-center gap-2">
                                                 <strong class="text-sm font-black leading-5 text-brand-ink" x-text="faq.question"></strong>
-                                                <span x-show="!faq.is_active" class="rounded-full bg-slate-100 px-2 py-1 text-[9px] font-black uppercase tracking-wide text-slate-500">Inactive</span>
+                                                <span x-show="!faq.is_active" class="rounded-full bg-slate-100 px-2 py-1 text-[length:calc(var(--np-type-unit)*0.5625)] font-black uppercase tracking-wide text-slate-500">Inactive</span>
                                             </div>
                                             <p class="mt-2 line-clamp-3 text-xs leading-5 text-slate-500" x-text="faq.answer"></p>
                                         </div>
@@ -2610,7 +2610,7 @@ Lead Time:"></div>
         <div x-show="faqPickerOpen" x-transition class="flex max-h-[88vh] w-full max-w-4xl flex-col overflow-hidden rounded-3xl border border-slate-200 bg-white shadow-2xl">
             <div class="flex items-start justify-between gap-4 border-b border-slate-200 p-5 sm:p-7">
                 <div>
-                    <p class="text-[10px] font-black uppercase tracking-[.14em] text-brand-blue">Master Data</p>
+                    <p class="text-[length:var(--np-type-micro)] font-black uppercase tracking-[.14em] text-brand-blue">Master Data</p>
                     <h2 id="faq-picker-title" class="mt-2 text-2xl font-black text-brand-ink">Add Product FAQs</h2>
                     <p class="mt-2 text-sm text-slate-500">Check the FAQs that should be shown with this product. You can select more than one.</p>
                 </div>
@@ -2634,7 +2634,7 @@ Lead Time:"></div>
                             <span class="min-w-0 flex-1">
                                 <span class="flex flex-wrap items-center gap-2">
                                     <strong class="text-sm font-black leading-5 text-brand-ink" x-text="faq.question"></strong>
-                                    <span x-show="!faq.is_active" class="rounded-full bg-slate-100 px-2 py-1 text-[9px] font-black uppercase tracking-wide text-slate-500">Inactive</span>
+                                    <span x-show="!faq.is_active" class="rounded-full bg-slate-100 px-2 py-1 text-[length:calc(var(--np-type-unit)*0.5625)] font-black uppercase tracking-wide text-slate-500">Inactive</span>
                                 </span>
                                 <span class="mt-2 block text-xs leading-5 text-slate-500" x-text="faq.answer"></span>
                             </span>
@@ -2742,7 +2742,7 @@ Lead Time:"></div>
         <div x-show="priceImportMappingOpen" x-transition class="flex max-h-[94vh] w-full max-w-6xl flex-col overflow-hidden rounded-[28px] bg-white shadow-2xl" @click.outside="closePriceImportMapping()">
             <div class="flex items-start justify-between gap-4 border-b border-slate-200 px-5 py-5 sm:px-7">
                 <div>
-                    <p class="text-[10px] font-black uppercase tracking-[.14em] text-brand-blue">Flexible spreadsheet import</p>
+                    <p class="text-[length:var(--np-type-micro)] font-black uppercase tracking-[.14em] text-brand-blue">Flexible spreadsheet import</p>
                     <h2 id="price-import-mapping-title" class="mt-1 text-2xl font-black text-brand-ink" x-text="priceImportDialogTitle()">Map the uploaded price table</h2>
                     <p class="mt-2 text-sm leading-6 text-slate-500" x-text="priceImportDialogDescription()">No predefined Excel structure is required. Select how this spreadsheet should become the customer-visible price table.</p>
                     <p class="mt-1 text-xs font-bold text-slate-400" x-text="priceImportFileName"></p>
@@ -2881,7 +2881,7 @@ Lead Time:"></div>
         <div x-show="newFeatureDialogOpen" x-transition class="w-full max-w-lg rounded-3xl border border-slate-200 bg-white p-5 shadow-2xl sm:p-7">
             <div class="flex items-start justify-between gap-4">
                 <div>
-                    <p class="text-[10px] font-black uppercase tracking-[.14em] text-brand-red">New product feature</p>
+                    <p class="text-[length:var(--np-type-micro)] font-black uppercase tracking-[.14em] text-brand-red">New product feature</p>
                     <h2 id="new-feature-dialog-title" class="mt-2 text-2xl font-black text-brand-ink">Choose the feature name</h2>
                     <p class="mt-2 text-sm leading-6 text-slate-500">The selected name determines which matching master-data items are available.</p>
                 </div>
@@ -2916,7 +2916,7 @@ Lead Time:"></div>
         <div x-show="masterItemPickerOpen" x-transition class="flex max-h-[88vh] w-full max-w-4xl flex-col overflow-hidden rounded-3xl border border-slate-200 bg-white shadow-2xl">
             <div class="flex items-start justify-between gap-4 border-b border-slate-200 p-5 sm:p-7">
                 <div>
-                    <p class="text-[10px] font-black uppercase tracking-[.14em] text-brand-blue">Product customization master data</p>
+                    <p class="text-[length:var(--np-type-micro)] font-black uppercase tracking-[.14em] text-brand-blue">Product customization master data</p>
                     <h2 id="master-item-picker-title" class="mt-2 text-2xl font-black text-brand-ink">Add <span x-text="activeMasterItemGroup()?.name || 'item'"></span></h2>
                     <p class="mt-2 text-sm text-slate-500">Only active items matching this feature type are shown. Already selected items cannot be added twice.</p>
                 </div>
@@ -2931,12 +2931,12 @@ Lead Time:"></div>
                                 <div class="grid h-16 w-16 shrink-0 place-items-center overflow-hidden rounded-xl border border-slate-200 bg-slate-100">
                                     <img x-show="masterItemPrimaryImage(item)" :src="masterItemPrimaryImage(item)" :alt="item.name" class="h-full w-full object-cover">
                                     <span x-show="!masterItemPrimaryImage(item) && item.color_hex" class="h-10 w-10 rounded-full border border-slate-300" :style="`background:${item.color_hex}`"></span>
-                                    <span x-show="!masterItemPrimaryImage(item) && !item.color_hex" class="text-[9px] font-black uppercase text-slate-400">No image</span>
+                                    <span x-show="!masterItemPrimaryImage(item) && !item.color_hex" class="text-[length:calc(var(--np-type-unit)*0.5625)] font-black uppercase text-slate-400">No image</span>
                                 </div>
                                 <div class="min-w-0">
                                     <h3 class="truncate font-black text-brand-ink" x-text="item.name"></h3>
                                     <p x-show="item.description" class="mt-1 line-clamp-2 text-xs leading-5 text-slate-500" x-text="item.description"></p>
-                                    <span x-show="item.color_hex" class="mt-2 inline-flex rounded-full border border-slate-200 px-2 py-1 font-mono text-[10px]" x-text="item.color_hex"></span>
+                                    <span x-show="item.color_hex" class="mt-2 inline-flex rounded-full border border-slate-200 px-2 py-1 font-mono text-[length:var(--np-type-micro)]" x-text="item.color_hex"></span>
                                 </div>
                             </div>
                             <button type="button" class="btn btn-white mt-4 w-full" :disabled="isMasterItemSelected(item)" @click="selectMasterItem(item)" x-text="isMasterItemSelected(item) ? 'Already selected' : 'Add item'"></button>
@@ -2965,7 +2965,7 @@ Lead Time:"></div>
             <div class="flex max-h-[88vh] w-full max-w-5xl flex-col overflow-hidden rounded-[28px] bg-white shadow-2xl" @click.outside="closeSizeGroupPicker()">
                 <div class="flex items-start justify-between gap-4 border-b border-slate-200 px-5 py-5 sm:px-7">
                     <div>
-                        <p class="text-[10px] font-black uppercase tracking-[.14em] text-brand-blue">Master Data</p>
+                        <p class="text-[length:var(--np-type-micro)] font-black uppercase tracking-[.14em] text-brand-blue">Master Data</p>
                         <h3 class="mt-1 text-xl font-black text-brand-ink">Add Size Option</h3>
                         <p class="mt-2 text-sm text-slate-500">Choose one or more reusable size groups. A group cannot be selected twice.</p>
                     </div>
@@ -2990,12 +2990,12 @@ Lead Time:"></div>
                                     <div class="min-w-0">
                                         <h4 class="truncate font-black text-brand-ink" x-text="master.name"></h4>
                                         <p class="mt-1 text-xs font-bold text-brand-blue" x-text="master.customization_group_label"></p>
-                                        <p class="mt-1 text-[11px] font-semibold text-slate-500" x-text="master.audience_label"></p>
+                                        <p class="mt-1 text-[length:var(--np-type-fine)] font-semibold text-slate-500" x-text="master.audience_label"></p>
                                     </div>
-                                    <span x-show="master.chart_enabled" class="rounded-full bg-emerald-50 px-2 py-1 text-[10px] font-black text-emerald-700">Chart</span>
+                                    <span x-show="master.chart_enabled" class="rounded-full bg-emerald-50 px-2 py-1 text-[length:var(--np-type-micro)] font-black text-emerald-700">Chart</span>
                                 </div>
                                 <div class="mt-3 flex flex-wrap gap-1.5">
-                                    <template x-if="!master.physical_type"><div class="flex flex-wrap gap-1.5"><template x-for="size in master.sizes" :key="size"><span class="rounded-full bg-slate-100 px-2 py-1 text-[10px] font-bold text-slate-600" x-text="size"></span></template></div></template>
+                                    <template x-if="!master.physical_type"><div class="flex flex-wrap gap-1.5"><template x-for="size in master.sizes" :key="size"><span class="rounded-full bg-slate-100 px-2 py-1 text-[length:var(--np-type-micro)] font-bold text-slate-600" x-text="size"></span></template></div></template>
                                     <template x-if="master.physical_type"><div class="grid gap-2 w-full"><template x-for="option in master.physical_options" :key="option.id"><label class="flex items-center gap-2 text-sm"><input type="checkbox" :checked="(physicalSizeSelections[master.id] || []).includes(option.id)" @change="togglePhysicalSize(master, option.id, $event.target.checked)" :disabled="isSizeGroupSelected(master.id) || ((physicalSizeSelections[master.id] || []).length >= 200 && !(physicalSizeSelections[master.id] || []).includes(option.id))"><span x-text="option.label"></span></label></template></div></template>
                                 </div>
                                 <p class="mt-2 text-xs text-slate-600" x-show="master.physical_type && optionGroups.some(group => group.jersey_customization_type === master.physical_type)">Already assigned as a feature. Change its mode there, or remove it before adding a separate size group.</p>
@@ -3028,7 +3028,7 @@ Lead Time:"></div>
                 @click.outside="if (!$refs.adminConfirmationDialog?.open && !$event.target.closest('.np-personalization-template-category-menu, [data-admin-confirmation]')) closePersonalizationPicker()">
                 <div class="flex items-start justify-between gap-4 border-b border-slate-200 px-5 py-5 sm:px-7">
                     <div>
-                        <p class="text-[10px] font-black uppercase tracking-[.14em] text-brand-blue">Master Data</p>
+                        <p class="text-[length:var(--np-type-micro)] font-black uppercase tracking-[.14em] text-brand-blue">Master Data</p>
                         <h3 id="personalization-picker-title" class="mt-1 text-xl font-black text-brand-ink"><span x-show="personalizationPickerScope === 'individual'">Add Personalization Template</span><span x-show="personalizationPickerScope === 'artwork'">Choose Artwork &amp; Design Template</span></h3>
                         <p class="mt-2 text-sm text-slate-500"><span x-show="personalizationPickerScope === 'individual'">Choose the templates customers can complete for this product. Configured artwork fields are added automatically.</span><span x-show="personalizationPickerScope === 'artwork'">Choose the templates for shared artwork fields.</span></p>
                     </div>
@@ -3097,14 +3097,14 @@ Lead Time:"></div>
                                         <h4 class="font-black text-brand-ink" x-text="personalizationPickerScope === 'artwork' ? template.name : template.section_title"></h4>
                                         <p class="mt-1 text-xs font-bold text-brand-blue" x-show="personalizationPickerScope === 'individual'" x-text="template.name"></p>
                                     </div>
-                                    <span class="rounded-full px-2 py-1 text-[10px] font-black"
+                                    <span class="rounded-full px-2 py-1 text-[length:var(--np-type-micro)] font-black"
                                         :class="template.available ? 'bg-emerald-50 text-emerald-700' : 'bg-slate-100 text-slate-600'"
                                         x-text="template.status"></span>
                                 </div>
-                                <p class="mt-2 text-[11px] font-semibold text-slate-500" x-text="template.category_label"></p>
+                                <p class="mt-2 text-[length:var(--np-type-fine)] font-semibold text-slate-500" x-text="template.category_label"></p>
                                 <div class="mt-3 flex flex-wrap gap-1.5">
                                     <template x-for="(field, fieldIndex) in template.fields" :key="fieldIndex">
-                                        <span class="rounded-full bg-slate-100 px-2 py-1 text-[10px] font-bold text-slate-600" x-text="field"></span>
+                                        <span class="rounded-full bg-slate-100 px-2 py-1 text-[length:var(--np-type-micro)] font-bold text-slate-600" x-text="field"></span>
                                     </template>
                                 </div>
                                 <p class="mt-2 text-xs text-red-600" role="status" x-show="personalizationPickerScope === 'individual' && template.available && !pickerTemplateSelected(template.id) && artworkAssignmentBlocked(template)">The artwork template limit is reached. Remove an artwork template before adding this item template.</p>

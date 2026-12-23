@@ -25,7 +25,7 @@
 
     <div class="flex flex-col gap-4 sm:flex-row sm:items-start sm:justify-between">
         <div>
-            <p class="text-[10px] font-black uppercase tracking-[.14em] text-brand-blue" x-text="group.audience_label || 'Size Option'"></p>
+            <p class="text-[length:var(--np-type-micro)] font-black uppercase tracking-[.14em] text-brand-blue" x-text="group.audience_label || 'Size Option'"></p>
             <h3 class="mt-1 text-lg font-black text-brand-ink" x-text="group.name"></h3>
             <div class="mt-3 flex flex-wrap gap-2">
                 <template x-for="size in (group.sizes || [])" :key="size">

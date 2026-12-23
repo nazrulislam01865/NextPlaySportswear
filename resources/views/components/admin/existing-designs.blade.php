@@ -10,9 +10,9 @@
 @endphp
 @once
     @push('admin-page-styles')
-        <link rel="stylesheet" href="{{ asset('css/admin-media-upload.css') }}?v=20261026c">
-        @unless($galleryMode)<link rel="stylesheet" href="{{ asset('css/admin-media-gallery.css') }}?v=20261024c">@endunless
-        <link rel="stylesheet" href="{{ asset('css/nextplay-design-gallery.css') }}?v=20261205-ui7">
+        <link rel="stylesheet" href="{{ asset('css/admin-media-upload.css') }}?v=82af8084ad">
+        @unless($galleryMode)<link rel="stylesheet" href="{{ asset('css/admin-media-gallery.css') }}?v=d5f9508c3d">@endunless
+        <link rel="stylesheet" href="{{ asset('css/nextplay-design-gallery.css') }}?v={{ filemtime(public_path('css/nextplay-design-gallery.css')) }}">
         <script src="{{ asset('js/nextplay-design-gallery.js') }}?v=20261205-ui7"></script>
     @endpush
 @endonce

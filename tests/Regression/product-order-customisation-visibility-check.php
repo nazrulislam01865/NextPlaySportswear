@@ -18,7 +18,7 @@ $account = $read('resources/views/components/storefront/account/orders/item-row.
 $legacy = $read('resources/views/storefront/orders/details.blade.php');
 $files = $read('app/Http/Controllers/Storefront/Account/OrderCenterController.php');
 $checks = [
-    'Old global defaults upgraded' => $old['artwork_upload_tab_title'] === 'Upload Artwork' && $old['artwork_existing_tab_description'] === 'Choose from the designs.',
+    'Old global defaults upgraded' => $old['artwork_upload_tab_title'] === 'Upload Your Design' && $old['artwork_existing_tab_description'] === 'Choose one of our available designs and make it yours.',
     'Custom global labels preserved' => $custom['artwork_upload_tab_title'] === 'Send files' && $custom['artwork_existing_tab_description'] === 'Our curated designs',
     'Builder uses central labels and no size summary strip' => str_contains($builder, "\$ui['artwork_upload_tab_title']") && str_contains($builder, "\$ui['artwork_existing_tab_description']") && !str_contains($builder, 'np-proto-size-summary-layout'),
     'Cart preserves shared and individual data' => str_contains($cart, "\$configuration['shared_artwork']") && str_contains($cart, "'personalization_files' => \$personalizationFiles") && str_contains($cart, "'roster_fields' => \$rosterFields"),

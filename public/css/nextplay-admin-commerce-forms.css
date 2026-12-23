@@ -43,7 +43,7 @@ body.admin-ui-compact.np-commerce-form-system #admin-main-content .np-admin-filt
     border-radius: var(--np-commerce-radius) !important;
     background: #fff;
     color: var(--np-commerce-text) !important;
-    font: 400 16px/1.5 var(--np-commerce-font) !important;
+    font: 400 var(--nps-body)/1.5 var(--np-commerce-font) !important;
     box-shadow: none !important;
     box-sizing: border-box;
 }
@@ -104,24 +104,24 @@ body.admin-ui-compact.np-commerce-form-system #admin-main-content .np-admin-sele
     height: var(--np-commerce-height) !important;
     min-height: var(--np-commerce-height) !important;
     margin: 0 !important;
-    padding: 0 14px !important;
+    padding: 0 var(--np-button-padding-x-sm) !important;
     border: 1px solid var(--np-commerce-border) !important;
     border-radius: var(--np-commerce-radius) !important;
     background-color: #fff !important;
     color: var(--np-commerce-text) !important;
-    font: 400 16px/1.4 var(--np-commerce-font) !important;
+    font: 400 var(--nps-body)/1.4 var(--np-commerce-font) !important;
     letter-spacing: 0 !important;
     text-align: left;
     box-shadow: none !important;
     box-sizing: border-box;
 }
 body.admin-ui-compact.np-commerce-form-system #admin-main-content .np-admin-select .np-as-caption {
-    font-size: 16px !important;
+    font-size: var(--nps-body) !important;
     font-weight: 400 !important;
 }
 body.np-commerce-form-system > .np-as-menu .np-as-search,
 body.np-commerce-form-system > .np-as-menu .np-as-option {
-    font: 400 16px/1.4 var(--admin-font-sans, "Expose", "Segoe UI", sans-serif);
+    font: 400 var(--nps-body)/1.4 var(--admin-font-sans, "Expose", "Segoe UI", sans-serif);
 }
 body.np-commerce-form-system > .np-as-menu .np-as-option[aria-selected="true"] {
     font-weight: 600;
@@ -139,7 +139,7 @@ body.admin-ui-compact.np-commerce-form-system #admin-main-content :is(.admin-fil
     border-radius: var(--np-commerce-radius) !important;
     background-color: #fff;
     color: var(--np-commerce-text) !important;
-    font: 400 16px/1.5 var(--np-commerce-font) !important;
+    font: 400 var(--nps-body)/1.5 var(--np-commerce-font) !important;
     box-shadow: none !important;
 }
 body.admin-ui-compact.np-commerce-form-system #admin-main-content .np-commerce-rewards__form .admin-input {
@@ -160,9 +160,9 @@ body.admin-ui-compact.np-commerce-form-system #admin-main-content :is(.admin-fil
     height: var(--np-commerce-height) !important;
     min-height: var(--np-commerce-height) !important;
     margin: 0 !important;
-    padding: 0 20px !important;
+    padding: 0 calc(var(--np-button-unit) * 1.25) !important;
     border-radius: var(--np-commerce-radius) !important;
-    font: 600 16px/1.35 var(--np-commerce-font) !important;
+    font: 600 var(--nps-body)/1.35 var(--np-commerce-font) !important;
     letter-spacing: 0 !important;
     text-decoration: none;
     box-shadow: none !important;
@@ -200,9 +200,9 @@ body.admin-ui-compact.np-commerce-form-system #admin-main-content section > .fle
     min-height: var(--np-commerce-height) !important;
     max-width: 100%;
     margin: 0 !important;
-    padding: 0 16px !important;
+    padding: 0 calc(var(--np-button-unit) * 1) !important;
     border-radius: var(--np-commerce-radius) !important;
-    font: 600 16px/1.35 var(--np-commerce-font) !important;
+    font: 600 var(--nps-body)/1.35 var(--np-commerce-font) !important;
 }
 
 /* Customer Directory: independent rows, with an explicit sort column and
@@ -232,7 +232,7 @@ body.np-commerce-form-system #admin-main-content .np-customer-filters__actions {
 body.np-commerce-form-system #admin-main-content .np-commerce-rewards { min-width: 0; }
 body.np-commerce-form-system #admin-main-content .np-commerce-rewards > * { min-width: 0; }
 body.np-commerce-form-system #admin-main-content .np-commerce-rewards__form label {
-    font: 600 14px/1.45 var(--np-commerce-font) !important;
+    font: 600 var(--nps-small)/1.45 var(--np-commerce-font) !important;
     color: var(--np-commerce-text) !important;
 }
 body.np-commerce-form-system #admin-main-content .np-commerce-rewards__form label:has(input[type="checkbox"]) {
@@ -252,7 +252,7 @@ body.np-commerce-form-system #admin-main-content .np-commerce-rewards__summary {
     overflow-wrap: break-word;
 }
 body.np-commerce-form-system #admin-main-content .np-commerce-rewards__summary h2 {
-    font-size: clamp(20px, 2vw, 28px);
+    font-size: clamp(var(--nps-h4), calc(2vw * var(--np-type-scale)), var(--np-type-feature));
     line-height: 1.22;
 }
 

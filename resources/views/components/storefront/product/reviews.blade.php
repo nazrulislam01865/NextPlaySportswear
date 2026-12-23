@@ -193,7 +193,7 @@
         .np-product-reviews__header p {
             margin: 0 0 .18rem;
             color: #ef233c;
-            font-size: .72rem;
+            font-size: var(--nps-eyebrow);
             font-weight: 800;
             letter-spacing: .08em;
             text-transform: uppercase;
@@ -202,7 +202,7 @@
         .np-product-reviews__header h2 {
             margin: 0;
             color: #071b44;
-            font-size: clamp(1.45rem, 2.5vw, 2rem);
+            font-size: clamp(var(--nps-h3), calc(2.5vw * var(--np-type-scale)), var(--nps-h2));
             font-weight: 750;
             letter-spacing: -.025em;
             line-height: 1.15;
@@ -221,7 +221,7 @@
             border: 1px solid #dbe4ef;
             border-radius: .82rem;
             background: #fff;
-            box-shadow: 0 8px 24px rgba(7, 27, 68, .035);
+            box-shadow: none;
         }
 
         .np-product-review-score {
@@ -236,7 +236,7 @@
 
         .np-product-review-score > strong {
             color: #071b44;
-            font-size: clamp(3.25rem, 5vw, 4.8rem);
+            font-size: clamp(calc(var(--np-type-unit) * 3.25), calc(5vw * var(--np-type-scale)), calc(var(--np-type-unit) * 4.8));
             font-weight: 760;
             letter-spacing: -.065em;
             line-height: .9;
@@ -250,12 +250,12 @@
         }
 
         .np-product-review-score__stars {
-            font-size: clamp(1.2rem, 2vw, 1.7rem);
+            font-size: clamp(var(--nps-h4), calc(2vw * var(--np-type-scale)), var(--np-type-feature));
         }
 
         .np-product-review-score small {
             color: #34445f;
-            font-size: .68rem;
+            font-size: var(--np-type-fine);
             font-weight: 650;
             line-height: 1.45;
         }
@@ -274,13 +274,13 @@
             align-items: center;
             gap: .52rem;
             color: #17233b;
-            font-size: .72rem;
+            font-size: var(--nps-eyebrow);
             font-weight: 700;
         }
 
         .np-product-review-breakdown__row b {
             color: var(--np-color-heading);
-            font-size: .65rem;
+            font-size: var(--np-type-micro);
         }
 
         .np-product-review-breakdown__row > div {
@@ -304,13 +304,13 @@
         }
 
         .np-product-review-card__stars {
-            font-size: 1rem;
+            font-size: var(--nps-body);
         }
 
         .np-product-review-card h3 {
             margin: .62rem 0 0;
             color: #071b44;
-            font-size: .9rem;
+            font-size: var(--nps-small);
             font-weight: 720;
             line-height: 1.35;
         }
@@ -320,7 +320,7 @@
             overflow: hidden;
             margin: .8rem 0 1.15rem;
             color: var(--np-color-heading);
-            font-size: .78rem;
+            font-size: var(--nps-eyebrow);
             font-weight: 520;
             line-height: 1.7;
             -webkit-box-orient: vertical;
@@ -343,7 +343,7 @@
             border-radius: 999px;
             background: #eef0ff;
             color: #071b44;
-            font-size: .72rem;
+            font-size: var(--nps-eyebrow);
             font-weight: 750;
         }
 
@@ -355,14 +355,14 @@
 
         .np-product-review-card footer strong {
             color: #071b44;
-            font-size: .73rem;
+            font-size: var(--nps-eyebrow);
             font-weight: 730;
         }
 
         .np-product-review-card footer small {
             overflow: hidden;
             color: var(--np-color-muted);
-            font-size: .62rem;
+            font-size: var(--np-type-micro);
             line-height: 1.35;
             text-overflow: ellipsis;
             white-space: nowrap;
@@ -379,7 +379,7 @@
             border-radius: 999px;
             background: #f4fff6;
             color: #22863a;
-            font-size: .62rem;
+            font-size: var(--np-type-micro);
             font-weight: 720;
         }
 
@@ -402,12 +402,12 @@
 
         .np-product-review-empty strong {
             color: #071b44;
-            font-size: .95rem;
+            font-size: var(--nps-menu);
         }
 
         .np-product-review-empty p {
             margin: .4rem 0 0;
-            font-size: .78rem;
+            font-size: var(--nps-eyebrow);
         }
 
         .np-product-reviews__footer {
@@ -426,7 +426,7 @@
             border: 1px solid #718096;
             border-radius: 999px;
             color: #071b44;
-            font-size: .8rem;
+            font-size: var(--nps-caption);
             font-weight: 720;
             transition: border-color .16s ease, background .16s ease, color .16s ease;
         }

@@ -50,9 +50,9 @@
                     <div class="flex items-start justify-between gap-4">
                         <div class="min-w-0">
                             <div class="flex flex-wrap items-center gap-2">
-                                <span class="rounded-full bg-slate-100 px-3 py-1 text-[11px] font-black uppercase tracking-[.16em] text-slate-500">{{ $loop->iteration }}</span>
+                                <span class="rounded-full bg-slate-100 px-3 py-1 text-[length:var(--np-type-fine)] font-black uppercase tracking-[.16em] text-slate-500">{{ $loop->iteration }}</span>
                                 <span @class([
-                                    'rounded-full px-3 py-1 text-[11px] font-black uppercase tracking-[.16em]',
+                                    'rounded-full px-3 py-1 text-[length:var(--np-type-fine)] font-black uppercase tracking-[.16em]',
                                     'bg-emerald-50 text-emerald-700' => $section['is_active'],
                                     'bg-slate-100 text-slate-500' => ! $section['is_active'],
                                 ])>{{ $section['is_active'] ? 'Active' : 'Hidden' }}</span>
@@ -61,7 +61,7 @@
                             <p class="mt-2 line-clamp-2 text-sm font-medium leading-6 text-slate-600">{{ ($section['title'] ?? null) ?: ($section['description'] ?? null) ?: 'This section controls display and order only.' }}</p>
                         </div>
                         <div class="shrink-0 rounded-2xl bg-brand-dark px-4 py-3 text-center text-white">
-                            <span class="block text-[10px] font-black uppercase tracking-[.18em] text-slate-300">Order</span>
+                            <span class="block text-[length:var(--np-type-micro)] font-black uppercase tracking-[.18em] text-slate-300">Order</span>
                             <strong class="text-lg">{{ $section['sort_order'] }}</strong>
                         </div>
                     </div>

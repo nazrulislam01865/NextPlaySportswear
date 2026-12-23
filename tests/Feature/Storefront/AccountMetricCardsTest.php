@@ -20,35 +20,25 @@ class AccountMetricCardsTest extends TestCase
             EnforceCustomerSessionVersion::SESSION_KEY => (int) $customer->auth_session_version,
         ]);
 
+        $orderCards = [
+            'Orders placed' => route('account.orders.index'),
+            'Open orders' => route('account.orders.index', ['tab' => 'open']),
+            'Action required' => route('account.orders.index', ['tab' => 'actions']),
+            'Delivered' => route('account.orders.index', ['tab' => 'delivered']),
+        ];
         $groups = [
-            'Dashboard' => [route('account.dashboard'), 2, [
-                'Open Orders' => route('account.orders.index'),
-                'Saved Addresses' => route('account.addresses.index'),
-                'Payment Methods' => route('account.payment-methods.index'),
-                'Rewards Balance' => route('account.rewards'),
-            ]],
-            'Orders' => [route('account.orders.index'), 4, [
-                'Total Orders' => null, 'Open Orders' => null, 'Awaiting Payment' => null, 'Rewards Balance' => null,
-            ]],
-            'Addresses' => [route('account.addresses.index'), 3, [
-                'Saved Addresses' => null, 'Default Address' => null, 'Protection' => null,
-            ]],
-            'Payment Methods' => [route('account.payment-methods.index'), 3, [
-                'Saved References' => null, 'Default Method' => null, 'Card Data' => null,
-            ]],
+            'Dashboard' => [route('account.dashboard'), 4, $orderCards],
+            'Orders' => [route('account.orders.index'), 4, $orderCards],
             'Artwork Approvals' => [route('account.artwork.index'), 3, [
                 'Pending Review' => route('account.artwork.index', ['status' => 'pending_review']),
                 'Approved' => route('account.artwork.index', ['status' => 'approved']),
                 'Needs Revision' => route('account.artwork.index', ['status' => 'needs_revision']),
             ]],
-            'Bulk Quotes' => [route('account.bulk-quotes.index'), 5, [
-                'Total Quotes' => route('account.bulk-quotes.index', ['status' => 'all']),
-                'Pending Review' => route('account.bulk-quotes.index', ['status' => 'pending']),
-                'In Discussion' => route('account.bulk-quotes.index', ['status' => 'discussion']),
-                'Confirmed' => route('account.bulk-quotes.index', ['status' => 'confirmed']),
-                'Closed' => route('account.bulk-quotes.index', ['status' => 'closed']),
-            ]],
         ];
+        foreach (['account.addresses.index', 'account.payment-methods.index', 'account.bulk-quotes.index'] as $route) {
+            // The supplied prototype omits the previous extra metric cards on these pages.
+            $this->get(route($route))->assertOk()->assertDontSee('np-account-metric-grid', false);
+        }
 
         foreach ($groups as $page => [$url, $columns, $cards]) {
             $doc = new DOMDocument();

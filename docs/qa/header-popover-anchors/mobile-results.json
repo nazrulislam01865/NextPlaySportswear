@@ -1,0 +1,421 @@
+{
+  "cases": [
+    {
+      "width": 320,
+      "check": "account directly under icon before scroll",
+      "geometry": {
+        "gap": 6,
+        "overIcon": true,
+        "left": 12,
+        "right": 292,
+        "bottom": 299.609375,
+        "vw": 320,
+        "vh": 568,
+        "pageWidth": 320,
+        "front": true,
+        "last": true
+      }
+    },
+    {
+      "width": 320,
+      "check": "account keyboard entry and Escape restoration"
+    },
+    {
+      "width": 320,
+      "check": "cart directly under icon before scroll",
+      "geometry": {
+        "gap": 6,
+        "overIcon": true,
+        "left": 26,
+        "right": 306,
+        "bottom": 220.34375,
+        "vw": 320,
+        "vh": 568,
+        "pageWidth": 320,
+        "front": true,
+        "last": true
+      }
+    },
+    {
+      "width": 320,
+      "check": "cart keyboard entry and Escape restoration"
+    },
+    {
+      "width": 320,
+      "check": "switching panels and search dismisses previous surface"
+    },
+    {
+      "width": 320,
+      "check": "drawer opens exclusively and retains Wishlist destination"
+    },
+    {
+      "width": 320,
+      "check": "region and account mutually exclusive"
+    },
+    {
+      "width": 320,
+      "check": "account remains anchored after scrolling from compact header",
+      "geometry": {
+        "gap": 6,
+        "overIcon": true,
+        "left": 12,
+        "right": 292,
+        "bottom": 299.609375,
+        "vw": 320,
+        "vh": 568,
+        "pageWidth": 320,
+        "front": true,
+        "last": true
+      }
+    },
+    {
+      "width": 320,
+      "check": "cart remains anchored after scrolling from compact header",
+      "geometry": {
+        "gap": 6,
+        "overIcon": true,
+        "left": 26,
+        "right": 306,
+        "bottom": 220.34375,
+        "vw": 320,
+        "vh": 568,
+        "pageWidth": 320,
+        "front": true,
+        "last": true
+      }
+    },
+    {
+      "width": 320,
+      "check": "edge clamp after viewport resize",
+      "geometry": {
+        "gap": 6,
+        "overIcon": true,
+        "left": 458,
+        "right": 738,
+        "bottom": 221.34375,
+        "vw": 760,
+        "vh": 500,
+        "pageWidth": 760,
+        "front": true,
+        "last": true
+      }
+    },
+    {
+      "width": 320,
+      "check": "crossing desktop breakpoint dismisses mobile panel"
+    },
+    {
+      "width": 390,
+      "check": "account directly under icon before scroll",
+      "geometry": {
+        "gap": 6,
+        "overIcon": true,
+        "left": 60,
+        "right": 340,
+        "bottom": 299.609375,
+        "vw": 390,
+        "vh": 844,
+        "pageWidth": 390,
+        "front": true,
+        "last": true
+      }
+    },
+    {
+      "width": 390,
+      "check": "account keyboard entry and Escape restoration"
+    },
+    {
+      "width": 390,
+      "check": "cart directly under icon before scroll",
+      "geometry": {
+        "gap": 6,
+        "overIcon": true,
+        "left": 96,
+        "right": 376,
+        "bottom": 220.34375,
+        "vw": 390,
+        "vh": 844,
+        "pageWidth": 390,
+        "front": true,
+        "last": true
+      }
+    },
+    {
+      "width": 390,
+      "check": "cart keyboard entry and Escape restoration"
+    },
+    {
+      "width": 390,
+      "check": "switching panels and search dismisses previous surface"
+    },
+    {
+      "width": 390,
+      "check": "drawer opens exclusively and retains Wishlist destination"
+    },
+    {
+      "width": 390,
+      "check": "region and account mutually exclusive"
+    },
+    {
+      "width": 390,
+      "check": "account remains anchored after scrolling from compact header",
+      "geometry": {
+        "gap": 6,
+        "overIcon": true,
+        "left": 60,
+        "right": 340,
+        "bottom": 299.609375,
+        "vw": 390,
+        "vh": 844,
+        "pageWidth": 390,
+        "front": true,
+        "last": true
+      }
+    },
+    {
+      "width": 390,
+      "check": "cart remains anchored after scrolling from compact header",
+      "geometry": {
+        "gap": 6,
+        "overIcon": true,
+        "left": 96,
+        "right": 376,
+        "bottom": 220.34375,
+        "vw": 390,
+        "vh": 844,
+        "pageWidth": 390,
+        "front": true,
+        "last": true
+      }
+    },
+    {
+      "width": 390,
+      "check": "edge clamp after viewport resize",
+      "geometry": {
+        "gap": 6,
+        "overIcon": true,
+        "left": 458,
+        "right": 738,
+        "bottom": 221.34375,
+        "vw": 760,
+        "vh": 500,
+        "pageWidth": 760,
+        "front": true,
+        "last": true
+      }
+    },
+    {
+      "width": 390,
+      "check": "crossing desktop breakpoint dismisses mobile panel"
+    },
+    {
+      "width": 768,
+      "check": "account directly under icon before scroll",
+      "geometry": {
+        "gap": 6,
+        "overIcon": true,
+        "left": 428,
+        "right": 708,
+        "bottom": 300.609375,
+        "vw": 768,
+        "vh": 1024,
+        "pageWidth": 768,
+        "front": true,
+        "last": true
+      }
+    },
+    {
+      "width": 768,
+      "check": "account keyboard entry and Escape restoration"
+    },
+    {
+      "width": 768,
+      "check": "cart directly under icon before scroll",
+      "geometry": {
+        "gap": 6,
+        "overIcon": true,
+        "left": 466,
+        "right": 746,
+        "bottom": 221.34375,
+        "vw": 768,
+        "vh": 1024,
+        "pageWidth": 768,
+        "front": true,
+        "last": true
+      }
+    },
+    {
+      "width": 768,
+      "check": "cart keyboard entry and Escape restoration"
+    },
+    {
+      "width": 768,
+      "check": "switching panels and search dismisses previous surface"
+    },
+    {
+      "width": 768,
+      "check": "drawer opens exclusively and retains Wishlist destination"
+    },
+    {
+      "width": 768,
+      "check": "region and account mutually exclusive"
+    },
+    {
+      "width": 768,
+      "check": "account remains anchored after scrolling from compact header",
+      "geometry": {
+        "gap": 6,
+        "overIcon": true,
+        "left": 428,
+        "right": 708,
+        "bottom": 300.609375,
+        "vw": 768,
+        "vh": 1024,
+        "pageWidth": 768,
+        "front": true,
+        "last": true
+      }
+    },
+    {
+      "width": 768,
+      "check": "cart remains anchored after scrolling from compact header",
+      "geometry": {
+        "gap": 6,
+        "overIcon": true,
+        "left": 466,
+        "right": 746,
+        "bottom": 221.34375,
+        "vw": 768,
+        "vh": 1024,
+        "pageWidth": 768,
+        "front": true,
+        "last": true
+      }
+    },
+    {
+      "width": 768,
+      "check": "edge clamp after viewport resize",
+      "geometry": {
+        "gap": 6,
+        "overIcon": true,
+        "left": 96,
+        "right": 376,
+        "bottom": 220.34375,
+        "vw": 390,
+        "vh": 500,
+        "pageWidth": 390,
+        "front": true,
+        "last": true
+      }
+    },
+    {
+      "width": 768,
+      "check": "crossing desktop breakpoint dismisses mobile panel"
+    },
+    {
+      "width": 980,
+      "check": "account directly under icon before scroll",
+      "geometry": {
+        "gap": 6,
+        "overIcon": true,
+        "left": 640,
+        "right": 920,
+        "bottom": 300.609375,
+        "vw": 980,
+        "vh": 720,
+        "pageWidth": 980,
+        "front": true,
+        "last": true
+      }
+    },
+    {
+      "width": 980,
+      "check": "account keyboard entry and Escape restoration"
+    },
+    {
+      "width": 980,
+      "check": "cart directly under icon before scroll",
+      "geometry": {
+        "gap": 6,
+        "overIcon": true,
+        "left": 678,
+        "right": 958,
+        "bottom": 221.34375,
+        "vw": 980,
+        "vh": 720,
+        "pageWidth": 980,
+        "front": true,
+        "last": true
+      }
+    },
+    {
+      "width": 980,
+      "check": "cart keyboard entry and Escape restoration"
+    },
+    {
+      "width": 980,
+      "check": "switching panels and search dismisses previous surface"
+    },
+    {
+      "width": 980,
+      "check": "drawer opens exclusively and retains Wishlist destination"
+    },
+    {
+      "width": 980,
+      "check": "region and account mutually exclusive"
+    },
+    {
+      "width": 980,
+      "check": "account remains anchored after scrolling from compact header",
+      "geometry": {
+        "gap": 6,
+        "overIcon": true,
+        "left": 640,
+        "right": 920,
+        "bottom": 300.609375,
+        "vw": 980,
+        "vh": 720,
+        "pageWidth": 980,
+        "front": true,
+        "last": true
+      }
+    },
+    {
+      "width": 980,
+      "check": "cart remains anchored after scrolling from compact header",
+      "geometry": {
+        "gap": 6,
+        "overIcon": true,
+        "left": 678,
+        "right": 958,
+        "bottom": 221.34375,
+        "vw": 980,
+        "vh": 720,
+        "pageWidth": 980,
+        "front": true,
+        "last": true
+      }
+    },
+    {
+      "width": 980,
+      "check": "edge clamp after viewport resize",
+      "geometry": {
+        "gap": 6,
+        "overIcon": true,
+        "left": 96,
+        "right": 376,
+        "bottom": 220.34375,
+        "vw": 390,
+        "vh": 500,
+        "pageWidth": 390,
+        "front": true,
+        "last": true
+      }
+    },
+    {
+      "width": 980,
+      "check": "crossing desktop breakpoint dismisses mobile panel"
+    }
+  ],
+  "pageErrors": []
+}

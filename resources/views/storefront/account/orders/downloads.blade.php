@@ -14,7 +14,7 @@
         <b>Private access:</b> every file request validates account ownership, active entitlement, expiry, usage limit, and a short-lived signed link. Storage paths are never exposed.
     </div>
 
-    <section class="mt-6 rounded-[28px] border border-slate-200 bg-white p-5 shadow-card md:p-7">
+    <section class="mt-6 rounded-[28px] border border-slate-200 bg-white p-5 md:p-7">
         <h3 class="text-xl font-black">Your Order Downloads</h3>
         <div class="mt-5 grid gap-4">
             @forelse($downloads as $download)

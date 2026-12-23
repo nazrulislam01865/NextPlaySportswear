@@ -1,0 +1,26 @@
+# Design & Artwork and header popover follow-up
+
+Baseline: the held, verified NextPlay-Header-Popovers-Fix.zip (SHA-256 7e899601dc9d2c5642ca5d75468392949c9bcb0f2828c95484628f4359b943cf), including the corrected My Account, Wishlist and Cart popover anchors. All previous header, persistent Price Summary, editable Review, and phone field fixes are retained.
+
+## Scope and configuration
+The supplied Design & Artwork prototype guides fixed text and the Design Help layout only. The Existing Design and Upload Artwork tab controls, selected gallery artwork, existing shared template component files, admin-managed field labels, inputs, per-field limits and required status are preserved. The centralized copy settings and saved merchant values are unchanged, as requested in the final clarification. To use the prototype's configurable titles (Design & Artwork, Use Our Design, Upload Your Design, Get Design Help), change the corresponding labels under Catalog → Product Detail Controls → Artwork labels, instructions and icons. The existing default labels are not silently overwritten. Fixed headings, explanatory copy and navigation labels follow the new wording.
+
+Admin configuration:
+- Catalog → Product Detail Controls controls shared step and tab titles/descriptions/icons and upload/info messages.
+- Catalog → Products → edit → 4. Custom Artwork Upload controls product-specific legacy upload section title, instructions, allowed formats, size/count rules and gallery visibility/assignment.
+- Master Data → Personalization Templates → Configure Template Fields controls shared artwork groups and labels/requirements, including file field settings. An assigned published template overrides legacy field presentation. Selecting an existing design displays the same configured artwork fields. Changes to a shared template apply to products that use it.
+- Customers cannot rename admin-configured labels; they enter values and upload files. Existing Design visibility is independently toggleable; the upload tab can display an unavailable state when upload is disabled.
+
+Design Help uses the prototype's single-column design brief and optional references. It reuses the identical shared Upload Your Design drop-zone component. The brief remains required and limited to 500 characters; valid legacy saved preferences retain their metadata when editing. Reference images are private and distinct from production artwork. Design Help permits up to 15 PNG/JPG/JPEG/WebP reference images, 10 MiB each, including retained files. The ordinary product-specific production artwork limit (up to 12) remains unchanged. Unsupported formats from the illustrative prototype are not advertised. A real selection must not be silently truncated: the application rejects the sixteenth reference and supports remove/replace. Existing cross-mode incompatible reference selections require removal before submitting another mode; no change was made to that inherited behavior.
+
+## Operational limits
+The application uploads the files in a multipart form submission, not a chunked upload. For 15 × 10 MiB references, PHP's upload_max_filesize must be at least 10M and max_file_uploads must allow at least 15 plus any other form files; proxy request limit and PHP post_max_size must exceed 150 MiB plus the multipart overhead and other attachments. 160M is a reasonable starting allowance for references alone, not a guarantee for additional personalization files. A lower PHP file-count cap can truncate at the web server/PHP layer before Laravel validates it. Verify deployment/staging configuration; no live server setting, payment or production database was touched. No new migration required.
+
+## Verification
+- Production Vite build passed; frozen manifest SHA-256 f13b9d5369ab3c9977a094d87c5980b5b05436a223c47cf6f4308c9eb2976756.
+- 47 focused backend tests, 524 assertions pass, including actual cart save, private owner preview, different-owner denial, retain/remove/replace, 15 accepted and 16 rejected, production limits, gallery, shared fields, order snapshot, approval, and guest cart handoff.
+- 7 configuration-focused tests, 91 assertions pass; additional admin-label/render tests pass (2 tests, 48 assertions).
+- 78 JavaScript tests: 66 pass, same 12 inherited failure identities as held baseline (61/73). New tests cover 15-file limit, replacement, payload parity, three artwork modes and preserved pricing/header behavior.
+- Independent help browser checks at 390 and 1440 px on final assets: same reusable uploader, brief persistence, click/drag/drop, 15/16 boundaries, no overflow or page exceptions.
+- Final independent browser QA: **37/37 checks**, zero JavaScript exceptions, five widths (320, 390, 768, 1024, 1440). Three tabs, selected template field fingerprint identical to baseline, private saved 15-reference cart and edit/replace, file rejection, unchanged per-product field cap, original header popover anchors and persistent Price Summary passed. All test records and four screenshots are included in `qa/design-artwork/`.
+- Complete frozen Laravel regression: **1,342/1,384 passed (17,989 assertions)** vs 1,333/1,375 in held baseline. The same 36 inherited failures and 6 inherited errors remain; no new failing identities.

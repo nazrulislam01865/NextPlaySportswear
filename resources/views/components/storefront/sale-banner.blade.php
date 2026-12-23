@@ -64,23 +64,23 @@
                 margin:0;
                 color:#fff;
                 font-family:inherit;
-                font-size:clamp(1rem,1.65vw,1.7rem);
+                font-size:clamp(var(--nps-body),calc(1.65vw * var(--np-type-scale)),calc(var(--np-type-unit) * 1.7));
                 font-weight:800;
                 line-height:1.05;
                 letter-spacing:-.02em;
-                text-shadow:0 2px 6px rgba(0,0,0,.22);
+                text-shadow:none;
             }
             .np-store-sale-banner__cta{
                 display:inline-flex;
-                min-height:2rem;
+                min-height:var(--np-button-height-xs);
                 align-items:center;
                 justify-content:center;
                 border-radius:var(--np-button-radius,.4rem);
                 background:var(--np-color-secondary,var(--np-color-primary,#cf5d3c));
-                padding:.42rem .72rem;
+                padding:calc(var(--np-button-unit) * 0.42) calc(var(--np-button-unit) * 0.72);
                 color:#fff;
                 font-family:inherit;
-                font-size:.76rem;
+                font-size:calc(var(--np-type-unit) * 0.76);
                 font-weight:800;
                 line-height:1;
                 box-shadow:none;
@@ -114,12 +114,12 @@
                     max-width:none;
                 }
                 .np-store-sale-banner__heading{
-                    font-size:clamp(1.05rem,5vw,1.5rem);
+                    font-size:clamp(calc(var(--np-type-unit) * 1.05),calc(5vw * var(--np-type-scale)),var(--nps-h3));
                 }
                 .np-store-sale-banner__cta{
-                    min-height:2.1rem;
-                    padding:.48rem .72rem;
-                    font-size:.78rem;
+                    min-height:calc(var(--np-button-unit) * 2.1);
+                    padding:calc(var(--np-button-unit) * 0.48) calc(var(--np-button-unit) * 0.72);
+                    font-size:calc(var(--np-type-unit) * 0.78);
                 }
             }
         </style>

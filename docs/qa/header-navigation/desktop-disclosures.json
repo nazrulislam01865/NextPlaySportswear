@@ -1,0 +1,47 @@
+{
+  "checks": [
+    {
+      "screen": "Shop by Sport",
+      "full_width": 1440,
+      "first_focus_in_panel": true,
+      "groups": 3
+    },
+    {
+      "screen": "Teamwear",
+      "full_width": 1440,
+      "first_focus_in_panel": true,
+      "groups": 4
+    },
+    {
+      "screen": "Training & Apparel",
+      "full_width": 1440,
+      "first_focus_in_panel": true,
+      "groups": 3
+    },
+    {
+      "screen": "Headwear & Accessories",
+      "full_width": 1440,
+      "first_focus_in_panel": true,
+      "groups": 3
+    },
+    {
+      "screen": "Fan & Event Gear",
+      "full_width": 1440,
+      "first_focus_in_panel": true,
+      "groups": 3
+    },
+    {
+      "test": "pointer travel from trigger to panel; leaves close",
+      "pass": true
+    },
+    {
+      "test": "missing category image -> neutral without unrelated image, real category link still accessible",
+      "pass": true
+    },
+    {
+      "test": "breakpoint closes desktop disclosure; no overflow at 981px",
+      "pass": true
+    }
+  ],
+  "page_errors": []
+}

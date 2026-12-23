@@ -16,19 +16,18 @@ class StorefrontDesignSystemMigrationTest extends TestCase
         $this->assertStringContainsString('--np-color-secondary: #CF5D38;', $themeCss);
         $this->assertStringContainsString('--np-color-orange: #CF5D38;', $themeCss);
         $this->assertStringContainsString('--np-font-ui: "Expose", "Segoe UI", sans-serif;', $themeCss);
-        $this->assertStringContainsString('--np-title-1-size: 48px;', $themeCss);
-        $this->assertStringContainsString('--np-body-1-size: 18px;', $themeCss);
-        $this->assertStringContainsString('--np-cta-all-caps-regular-size: 16px;', $themeCss);
+        $this->assertStringContainsString('--np-title-1-size: calc(var(--np-type-unit) * 3);', $themeCss);
+        $this->assertStringContainsString('--np-body-1-size: calc(var(--np-type-unit) * 1.125);', $themeCss);
+        $this->assertStringContainsString('--np-cta-all-caps-regular-size: var(--np-type-unit);', $themeCss);
         $this->assertStringNotContainsString('fonts.googleapis.com', $fontAssets);
         $this->assertStringContainsString('content="#051e44"', $layout);
         $this->assertStringContainsString('css/storefront-typography.css', $layout);
 
         $this->assertFileExists(base_path('deploy/install-expose-fonts.sh'));
-        // The user supplies Expose_Complete.zip separately; the licensed font
-        // binaries are installed on deployment, never embedded in this archive.
-        foreach (['Regular', 'Medium', 'Bold', 'Black'] as $weight) {
-            $this->assertStringContainsString("Expose-{$weight}.woff2", $themeCss);
-        }
+        $this->assertFileExists(public_path('fonts/expose/Expose-Variable.woff2'));
+        $this->assertStringContainsString('Expose-Variable.woff2', $themeCss);
+        $this->assertStringContainsString('font-weight: 400 900;', $themeCss);
+        $this->assertStringContainsString('Expose-Variable.woff2', $fontAssets);
     }
     public function test_tailwind_and_buttons_resolve_through_the_central_theme(): void
     {
@@ -103,7 +102,7 @@ class StorefrontDesignSystemMigrationTest extends TestCase
 
         // Historical build contains unrelated legacy styles. The new design
         // system asset is deliberately applied *after* that build on storefront.
-        $this->assertStringContainsString('--nps-h2: 2rem;', $compiled);
+        $this->assertStringContainsString('--nps-h2: calc(var(--np-type-unit) * 2);', $compiled);
     }
 
     public function test_storefront_source_has_no_known_legacy_brand_color_bypasses(): void

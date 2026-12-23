@@ -39,6 +39,10 @@
     }
     let menuIndex = 0;
     const enhance = select => {
+        // In a native My Account dialog keep the native picker. An absolutely
+        // positioned list can be clipped by the scrollable modal body, and a
+        // menu portaled to the document would sit below the modal top layer.
+        if (account && select.closest('dialog[data-acct-modal]')) return;
         if (select.classList.contains('bulk-quote-select-native-hidden') || select.disabled || select.hidden) return;
         const index = menuIndex++;
         const wrapper = document.createElement('div');

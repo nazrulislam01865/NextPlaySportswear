@@ -7,6 +7,7 @@ use App\Http\Requests\Storefront\Orders\CancelOrderRequest;
 use App\Http\Requests\Storefront\Orders\ChangeOrderRequest;
 use App\Http\Requests\Storefront\Orders\PayOrderRequest;
 use App\Http\Requests\Storefront\Orders\ReorderRequest;
+use App\Models\ArtworkProof;
 use App\Models\Order;
 use App\Models\OrderDownload;
 use App\Models\OrderItem;
@@ -17,6 +18,7 @@ use App\Services\Payments\PaymentOrchestrator;
 use App\Services\Payments\PaymentMethodService;
 use App\Payments\Exceptions\PaymentGatewayException;
 use App\Services\Storefront\CustomerAccountService;
+use App\Services\Storefront\CustomerOrderActions;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\DB;
@@ -40,35 +42,47 @@ class OrderCenterController extends Controller
 
     public function dashboard(Request $request): View
     {
-        $query = $request->user()->orders()->with('items');
-        $recent = (clone $query)->limit(4)->get();
-
-        return $this->view('storefront.account.orders.dashboard', $request, [
-            'orders' => $recent,
-            'stats' => [
-                'open' => $request->user()->orders()->whereNotIn('status', ['completed','cancelled'])->count(),
-                'payment_due' => $request->user()->orders()->whereIn('payment_status', ['pending','failed'])->count(),
-                'returns' => $request->user()->orderReturnRequests()->count(),
-                'downloads' => OrderDownload::query()->whereHas('order', fn ($q) => $q->where('user_id', $request->user()->id))->where('is_active', true)->count(),
-            ],
-        ], 'Customer Orders');
+        return $this->index($request);
     }
 
     public function index(Request $request): View
     {
-        $orders = $request->user()->orders()->with('items');
-        if ($search = trim((string) $request->query('q'))) {
+        $user = $request->user();
+        $owned = $user->orders()->reorder();
+        $delivered = ['completed', 'delivered'];
+        $closed = [...$delivered, 'cancelled'];
+        $metrics = [
+            'all' => (clone $owned)->count(),
+            'open' => (clone $owned)->whereNotIn('status', $closed)->count(),
+            'actions' => CustomerOrderActions::countFor($user),
+            'delivered' => (clone $owned)->whereIn('status', $delivered)->count(),
+        ];
+        // The storefront has one current shopping cart, not a separate draft-order database.
+        $draft = $user->activeShoppingCart()->withCount('items')->first();
+        $draftCount = $draft && $draft->items_count > 0 ? 1 : 0;
+        $tab = $request->query('tab');
+        $tab = in_array($tab, ['open', 'actions', 'delivered', 'drafts'], true) ? $tab : 'all';
+        $orders = (clone $owned)->with(['items', 'artworkProofs' => fn ($q) => $q->current()
+            ->where('artwork_proofs.status', ArtworkProof::PENDING)->orderBy('artwork_proofs.id')]);
+        match ($tab) {
+            'open' => $orders->whereNotIn('status', $closed),
+            'actions' => $orders->where(fn ($q) => CustomerOrderActions::apply($q, (int) $user->id)),
+            'delivered' => $orders->whereIn('status', $delivered),
+            'drafts' => $orders->whereRaw('1 = 0'),
+            default => null,
+        };
+        if ($search = trim($request->string('q')->toString())) {
             $orders->where(function ($query) use ($search): void {
                 $query->where('order_number', 'like', '%'.$search.'%')
                     ->orWhereHas('items', fn ($items) => $items->where('product_name', 'like', '%'.$search.'%'));
             });
         }
-        if ($status = $request->query('status')) {
+        if ($status = $request->string('status')->toString()) {
             if (array_key_exists($status, config('commerce.order_statuses', []))) {
                 $orders->where('status', $status);
             }
         }
-        if ($payment = $request->query('payment_status')) {
+        if ($payment = $request->string('payment_status')->toString()) {
             if (array_key_exists($payment, config('commerce.payment_statuses', []))) {
                 $orders->where('payment_status', $payment);
             }
@@ -93,6 +107,7 @@ class OrderCenterController extends Controller
 
         return $this->view('storefront.account.orders.index', $request, [
             'orders' => $orders->paginate(10)->withQueryString(),
+            'metrics' => $metrics, 'tab' => $tab, 'draftCount' => $draftCount,
             'orderStatuses' => config('commerce.order_statuses', []),
             'paymentStatuses' => config('commerce.payment_statuses', []),
             'periodOptions' => [

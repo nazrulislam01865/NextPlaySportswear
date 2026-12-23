@@ -1,4 +1,4 @@
-@props(['quote'])
+@props(['quote', 'compact' => false])
 @php
     $status = $quote->status;
     [$tone, $label] = match (true) {
@@ -13,4 +13,8 @@
         default => ['pending', 'Pending Review'],
     };
 @endphp
+@if($compact)
+    <span class="aq-pill aq-pill--{{ $tone }}">{{ $status === 'converted' ? 'Converted' : ucfirst(strtolower($label)) }}</span>
+@else
 <span class="np-rq-status np-rq-status--{{ $tone }}"><span class="np-rq-status-dot"></span>{{ $label }}</span>
+@endif

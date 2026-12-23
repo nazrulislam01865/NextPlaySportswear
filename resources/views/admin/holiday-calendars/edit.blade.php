@@ -42,7 +42,7 @@
                     <span class="grid h-5 w-5 place-items-center rounded-full bg-rose-200 text-xs font-black text-rose-800">!</span>
                     <span>Please correct the errors below:</span>
                 </div>
-                <ul class="list-disc list-inside space-y-0.5 text-[11px] text-rose-700">
+                <ul class="list-disc list-inside space-y-0.5 text-[length:var(--np-type-fine)] text-rose-700">
                     @foreach ($errors->all() as $error)
                         <li>{{ $error }}</li>
                     @endforeach
@@ -77,7 +77,7 @@
                             required
                         >
                         @error('name')
-                            <p class="mt-1 text-[11px] text-rose-600">{{ $message }}</p>
+                            <p class="mt-1 text-[length:var(--np-type-fine)] text-rose-600">{{ $message }}</p>
                         @enderror
                     </div>
 
@@ -95,7 +95,7 @@
                             :all-countries="$catalogCountries"
                         />
                         @error('country_code')
-                            <p class="mt-1 text-[11px] text-rose-600">{{ $message }}</p>
+                            <p class="mt-1 text-[length:var(--np-type-fine)] text-rose-600">{{ $message }}</p>
                         @enderror
                     </div>
 
@@ -115,7 +115,7 @@
                             required
                         >
                         @error('year')
-                            <p class="mt-1 text-[11px] text-rose-600">{{ $message }}</p>
+                            <p class="mt-1 text-[length:var(--np-type-fine)] text-rose-600">{{ $message }}</p>
                         @enderror
                     </div>
 
@@ -152,7 +152,7 @@
                 </div>
 
                 <div class="space-y-3">
-                    <div class="grid grid-cols-[200px_1fr_120px] gap-4 text-[11px] font-extrabold uppercase tracking-wider text-slate-500 px-1">
+                    <div class="grid grid-cols-[200px_1fr_120px] gap-4 text-[length:var(--np-type-fine)] font-extrabold uppercase tracking-wider text-slate-500 px-1">
                         <div>Date</div>
                         <div>Holiday name</div>
                         <div class="text-right">Actions</div>

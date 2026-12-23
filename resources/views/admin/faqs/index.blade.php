@@ -19,7 +19,7 @@
     <div class="overflow-hidden rounded-3xl border border-slate-200 bg-white shadow-card">
         <div class="touch-scroll-x" tabindex="0" aria-label="FAQ master data table">
             <table class="admin-table min-w-[900px] text-sm">
-                <thead class="bg-slate-50 text-left text-[10px] uppercase tracking-[.12em] text-slate-500">
+                <thead class="bg-slate-50 text-left text-[length:var(--np-type-micro)] uppercase tracking-[.12em] text-slate-500">
                     <tr>
                         <th class="px-5 py-3">FAQ</th>
                         <th class="px-5 py-3">Assigned products</th>
@@ -38,7 +38,7 @@
                             <td class="px-5 py-4 font-black text-brand-blue">{{ number_format($faq->products_count) }}</td>
                             <td class="px-5 py-4">
                                 <span @class([
-                                    'inline-flex rounded-full px-3 py-1 text-[10px] font-black uppercase tracking-wide',
+                                    'inline-flex rounded-full px-3 py-1 text-[length:var(--np-type-micro)] font-black uppercase tracking-wide',
                                     'bg-emerald-50 text-emerald-700' => $faq->is_active,
                                     'bg-slate-100 text-slate-500' => ! $faq->is_active,
                                 ])>{{ $faq->is_active ? 'Active' : 'Inactive' }}</span>

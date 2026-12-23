@@ -1,0 +1,74 @@
+{
+  "1440": {
+    "dashboard-chart-changed": true,
+    "dashboard-card": [
+      "5px",
+      "hidden",
+      "1px"
+    ],
+    "dashboard-date-range": [
+      "8px",
+      "visible",
+      "1px"
+    ],
+    "category-dialog": [
+      "5px",
+      "hidden",
+      "0px"
+    ],
+    "category-dialog-dismissed-without-delete": true,
+    "media-file-selector-opened": true,
+    "upload-target": [
+      "4px",
+      "visible",
+      "2px"
+    ],
+    "admin-product-section": [
+      "5px",
+      "hidden",
+      "1px"
+    ],
+    "admin-product-inner-card": [
+      "4px",
+      "visible",
+      "1px"
+    ],
+    "pageErrors": []
+  },
+  "390": {
+    "dashboard-chart-changed": true,
+    "dashboard-card": [
+      "5px",
+      "hidden",
+      "1px"
+    ],
+    "dashboard-date-range": [
+      "8px",
+      "visible",
+      "1px"
+    ],
+    "category-dialog": [
+      "5px",
+      "hidden",
+      "0px"
+    ],
+    "category-dialog-dismissed-without-delete": true,
+    "media-file-selector-opened": true,
+    "upload-target": [
+      "4px",
+      "visible",
+      "2px"
+    ],
+    "admin-product-section": [
+      "5px",
+      "hidden",
+      "1px"
+    ],
+    "admin-product-inner-card": [
+      "4px",
+      "visible",
+      "1px"
+    ],
+    "pageErrors": []
+  }
+}

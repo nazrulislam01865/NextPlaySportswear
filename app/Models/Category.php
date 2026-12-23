@@ -247,11 +247,16 @@ class Category extends Model
         return $this->uploadedIconUrl() ?: $this->defaultIconUrl();
     }
 
-    public function thumbnailUrl(): string
+    /** Actual category-owned media only; callers decide their own empty state. */
+    public function uploadedThumbnailUrl(): ?string
     {
         return $this->mediaUrl($this->thumbnail_path, $this->thumbnail_url)
-            ?: $this->mediaUrl($this->image_path, $this->image_url)
-            ?: asset('images/category-placeholder.svg');
+            ?: $this->mediaUrl($this->image_path, $this->image_url);
+    }
+
+    public function thumbnailUrl(): string
+    {
+        return $this->uploadedThumbnailUrl() ?: asset('images/category-placeholder.svg');
     }
 
     public function uploadedBannerUrl(bool $mobile = false): ?string

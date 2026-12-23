@@ -1,0 +1,38 @@
+{
+  "390/header": {
+    "original_nodes": 106,
+    "updated_nodes": 106,
+    "differences": [],
+    "total_differences": 0
+  },
+  "390/utility": {
+    "original_nodes": 34,
+    "updated_nodes": 34,
+    "differences": [],
+    "total_differences": 0
+  },
+  "390/footer": {
+    "original_nodes": 24,
+    "updated_nodes": 24,
+    "differences": [],
+    "total_differences": 0
+  },
+  "1440/header": {
+    "original_nodes": 106,
+    "updated_nodes": 106,
+    "differences": [],
+    "total_differences": 0
+  },
+  "1440/utility": {
+    "original_nodes": 34,
+    "updated_nodes": 34,
+    "differences": [],
+    "total_differences": 0
+  },
+  "1440/footer": {
+    "original_nodes": 24,
+    "updated_nodes": 24,
+    "differences": [],
+    "total_differences": 0
+  }
+}

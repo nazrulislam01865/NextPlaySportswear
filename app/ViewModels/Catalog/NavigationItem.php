@@ -26,6 +26,8 @@ final class NavigationItem
         public readonly string $target,
         public readonly string $css_class,
         public readonly Collection $childrenRecursive,
+        public readonly ?string $image_url = null,
+        public readonly ?string $category_type = null,
     ) {
     }
 
@@ -35,6 +37,8 @@ final class NavigationItem
      *     link_type?: mixed,
      *     category_slug?: mixed,
      *     icon_url?: mixed,
+     *     image_url?: mixed,
+     *     category_type?: mixed,
      *     route_name?: mixed,
      *     url?: mixed,
      *     target?: mixed,
@@ -67,6 +71,8 @@ final class NavigationItem
             target: $target,
             css_class: trim((string) ($payload['css_class'] ?? '')),
             childrenRecursive: $children,
+            image_url: PublicUrl::isAllowed($payload['image_url'] ?? null) ? (string) $payload['image_url'] : null,
+            category_type: filled($payload['category_type'] ?? null) ? (string) $payload['category_type'] : null,
         );
     }
 

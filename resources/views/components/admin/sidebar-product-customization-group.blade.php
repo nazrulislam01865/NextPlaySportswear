@@ -34,12 +34,12 @@
             data-sidebar-tooltip="Size Options"
             @if($isCurrentSizeOptionLink) data-sidebar-active="true" @endif
             @class([
-                'flex min-h-9 min-w-0 items-center gap-2 rounded-lg px-3 py-2 text-[11px] font-bold transition',
+                'flex min-h-9 min-w-0 items-center gap-2 rounded-lg px-3 py-2 text-[length:var(--np-type-fine)] font-bold transition',
                 'bg-brand-red text-white' => $isCurrentSizeOptionLink,
                 'text-slate-400 hover:bg-white/10 hover:text-white' => ! $isCurrentSizeOptionLink,
             ])
         >
-            <span class="shrink-0 text-[10px] opacity-80">{{ $sizeOptionMenuNumber }}</span>
+            <span class="shrink-0 text-[length:var(--np-type-micro)] opacity-80">{{ $sizeOptionMenuNumber }}</span>
             <span class="min-w-0 truncate" data-sidebar-label>Size Options</span>
         </a>
     @endif

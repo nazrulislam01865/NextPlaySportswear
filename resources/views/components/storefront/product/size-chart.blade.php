@@ -6,7 +6,7 @@
     $groups = $chart['groups'] ?? [];
 @endphp
 
-<section id="size-chart" class="rounded-3xl border border-slate-200 bg-white p-5 shadow-card lg:p-6" x-data="{ active: 0 }">
+<section id="size-chart" class="rounded-3xl border border-slate-200 bg-white p-5 lg:p-6" x-data="{ active: 0 }">
     <div class="flex flex-col gap-3 border-b border-slate-200 pb-4 lg:flex-row lg:items-end lg:justify-between">
         <div>
             <p class="text-xs font-black uppercase tracking-[.18em] text-brand-red">Size guide</p>
@@ -22,7 +22,7 @@
                     <button
                         type="button"
                         class="rounded-xl px-4 py-2 text-xs font-black uppercase tracking-wide transition"
-                        :class="active === {{ $loop->index }} ? 'bg-white text-brand-red shadow-sm' : 'text-slate-600 hover:text-brand-ink'"
+                        :class="active === {{ $loop->index }} ? 'bg-white text-brand-red' : 'text-slate-600 hover:text-brand-ink'"
                         @click="active = {{ $loop->index }}"
                     >
                         {{ $group['label'] }}

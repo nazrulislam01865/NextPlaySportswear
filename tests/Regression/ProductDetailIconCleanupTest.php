@@ -17,7 +17,7 @@ class ProductDetailIconCleanupTest extends TestCase
     public function test_unwanted_heading_button_and_summary_icons_are_absent(): void
     {
         $builder = file_get_contents(resource_path('views/components/storefront/product/builder.blade.php'));
-        $summary = file_get_contents(resource_path('views/components/storefront/product/customizer/order-summary.blade.php'));
+        $summary = file_get_contents(resource_path('views/components/storefront/product/customizer/review-price-summary.blade.php'));
         $this->assertStringNotContainsString('name="truck" /> {{ $ui[\'shipping_method_label\'] }}', $builder);
         $this->assertStringNotContainsString('name="calendar" /> {{ $ui[\'estimated_delivery_title\'] }}', $builder);
         $this->assertStringNotContainsString('<svg viewBox="0 0 24 24" aria-hidden="true"><path d="m14 4 6 6', $builder);

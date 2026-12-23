@@ -1,5 +1,5 @@
 @push('admin-page-styles')
-    <link rel="stylesheet" href="{{ asset('css/nextplay-payment-editor.css') }}?v=20261103a">
+    <link rel="stylesheet" href="{{ asset('css/nextplay-payment-editor.css') }}?v=76139b4875">
 @endpush
 <x-layouts.admin title="Payment Information Page" :storefront-url="route('payment-information')">
     @php

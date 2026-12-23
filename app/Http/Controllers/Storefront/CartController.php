@@ -2,6 +2,7 @@
 
 namespace App\Http\Controllers\Storefront;
 
+use App\Support\ArtworkFieldSettings;
 use App\Http\Controllers\Controller;
 use App\Http\Requests\Storefront\AddCartItemRequest;
 use App\Http\Requests\Storefront\ApplyCouponRequest;
@@ -441,12 +442,14 @@ class CartController extends Controller
         $allArtworkCount = $retainedArtwork->where('purpose', 'artwork')->count() + $uploads->count() + $templateUploads->count() + ($design ? 1 : 0);
         $allReferenceCount = $retainedArtwork->where('purpose', 'reference')->count() + $references->count();
         if (! $helpMode && $allReferenceCount > 0) {
-            throw ValidationException::withMessages(['artwork_reference_files' => 'Remove reference images or choose Need Help with Artwork.']);
+            throw ValidationException::withMessages(['artwork_reference_files' => 'Reference images are only available when requesting design help.']);
         }
-        if ($allArtworkCount > $maximumFiles || $allReferenceCount > 5 || $allArtworkCount + $allReferenceCount > 12) {
-            throw ValidationException::withMessages([
-                'artwork_files' => 'Too many artwork or reference files were selected (maximum 5 references and 12 files total).',
-            ]);
+        $totalFileLimit = $helpMode ? ArtworkFieldSettings::MAX_REFERENCE_FILES : ArtworkFieldSettings::MAX_FILES;
+        if ($helpMode && ($allReferenceCount > ArtworkFieldSettings::MAX_REFERENCE_FILES || $allReferenceCount + $allArtworkCount > $totalFileLimit)) {
+            throw ValidationException::withMessages(['artwork_reference_files' => "Choose no more than {$totalFileLimit} files for design help, including saved files."]);
+        }
+        if ($allArtworkCount > $maximumFiles || $allArtworkCount + $allReferenceCount > $totalFileLimit) {
+            throw ValidationException::withMessages(['artwork_files' => "Choose no more than {$maximumFiles} artwork files for this product."]);
         }
 
         foreach ($uploads as $file) {

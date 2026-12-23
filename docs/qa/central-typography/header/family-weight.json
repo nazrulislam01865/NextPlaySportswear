@@ -1,0 +1,72 @@
+[
+  {
+    "sel": ".np-nav-utility__shell",
+    "fam": "Expose, \"Segoe UI\", sans-serif",
+    "wt": "400",
+    "newFam": "monospace",
+    "newWt": "555"
+  },
+  {
+    "sel": ".np-head-search input",
+    "fam": "Expose, \"Segoe UI\", sans-serif",
+    "wt": "400",
+    "newFam": "monospace",
+    "newWt": "555"
+  },
+  {
+    "sel": ".np-head-action",
+    "fam": "Expose, \"Segoe UI\", sans-serif",
+    "wt": "600",
+    "newFam": "monospace",
+    "newWt": "555"
+  },
+  {
+    "sel": ".np-head-count",
+    "fam": "Expose, \"Segoe UI\", sans-serif",
+    "wt": "650",
+    "newFam": "monospace",
+    "newWt": "555"
+  },
+  {
+    "sel": ".nph-nav__trigger",
+    "fam": "Expose, \"Segoe UI\", sans-serif",
+    "wt": "650",
+    "newFam": "monospace",
+    "newWt": "555"
+  },
+  {
+    "sel": ".np-head-panel h2",
+    "fam": "Expose, \"Segoe UI\", sans-serif",
+    "wt": "650",
+    "newFam": "monospace",
+    "newWt": "555"
+  },
+  {
+    "sel": ".np-head-signin",
+    "fam": "Expose, \"Segoe UI\", sans-serif",
+    "wt": "400",
+    "newFam": "monospace",
+    "newWt": "555"
+  },
+  {
+    "sel": "footer h4",
+    "fam": "Expose, \"Segoe UI\", sans-serif",
+    "wt": "700",
+    "newFam": "monospace",
+    "newWt": "555"
+  },
+  {
+    "sel": "footer p",
+    "fam": "Expose, \"Segoe UI\", sans-serif",
+    "wt": "400",
+    "newFam": "monospace",
+    "newWt": "555"
+  },
+  {
+    "sel": "footer li a",
+    "fam": "Expose, \"Segoe UI\", sans-serif",
+    "wt": "400",
+    "newFam": "monospace",
+    "newWt": "555"
+  }
+]

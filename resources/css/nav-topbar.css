@@ -1,0 +1,104 @@
+/* Shared NPS-NAV-01 utility row. The store's approved theme and admin settings
+   remain the source of the colors, type and links on every storefront route. */
+.np-utility-bar.np-nav-utility {
+    display: block !important; /* overrides legacy mobile-only hide */
+    position: relative;
+    z-index: 4;
+    background: var(--nps-navy);
+    color: var(--nps-inverse);
+    box-shadow: none;
+    font-family: var(--nps-font);
+    font-weight: var(--np-font-weight-regular);
+    line-height: 1.5;
+}
+.np-nav-utility__shell {
+    box-sizing: border-box;
+    max-width: 1440px;
+    min-height: 31px;
+    margin-inline: auto;
+    padding-inline: 36px;
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 14px;
+    font-size: var(--nps-caption);
+}
+.np-nav-utility__title {
+    min-width: 0;
+    text-overflow: ellipsis;
+    white-space: nowrap;
+    overflow: hidden;
+}
+.np-nav-utility__links {
+    font-size: var(--nps-menu);
+    display: flex;
+    align-items: center;
+    gap: var(--np-utility-gap, 22px);
+    margin-inline-start: auto;
+    max-width: 57%;
+}
+.np-nav-utility__quick, .np-nav-utility__region > summary {
+    color: inherit;
+    text-decoration: none;
+    cursor: pointer;
+    white-space: nowrap;
+    font: inherit;
+    line-height: 1.5;
+    padding-block: calc(var(--np-button-unit) * 0.25);
+}
+.np-nav-utility__quick:hover { text-decoration: underline; }
+.np-nav-utility :is(a, summary):focus-visible { outline: 2px solid currentColor; outline-offset: 2px; }
+.np-nav-utility__region { min-width: 0; position: relative; }
+.np-nav-utility__region > summary {
+    display: flex;
+    align-items: center;
+    gap: 5px;
+    list-style: none;
+    padding-inline-start: var(--np-button-padding-x);
+    border-inline-start: 1px solid color-mix(in srgb, currentColor 25%, transparent);
+}
+.np-nav-utility__region > summary::-webkit-details-marker { display: none; }
+.np-nav-utility__region > summary span { overflow: hidden; text-overflow: ellipsis; }
+.np-nav-utility__region svg { flex-shrink: 0; }
+.np-nav-utility__region[open] .np-nav-utility__chevron { transform: rotate(180deg); }
+.np-nav-utility__panel {
+    box-sizing: border-box;
+    position: absolute;
+    z-index: 5;
+    inset-inline-end: 0;
+    top: calc(100% + 2px);
+    width: min(268px, calc(100vw - 28px));
+    max-height: calc(100dvh - 64px);
+    overflow-y: auto;
+    overscroll-behavior: contain;
+    padding: 14px;
+    border: 1px solid var(--nps-border);
+    border-radius: var(--nps-radius);
+    color: var(--nps-text);
+    background: var(--nps-surface);
+    box-shadow: var(--np-surface-elevation, none);
+    font-size: var(--nps-caption);
+    line-height: 1.45;
+}
+.np-nav-utility__panel strong { display: block; color: var(--nps-navy); font-size: var(--nps-small); }
+.np-nav-utility__panel p { margin-block: 4px; color: var(--nps-muted); }
+@media (width < 1280px) { .np-nav-utility__shell { font-size: var(--nps-eyebrow); } }
+@media (max-width: 1150px) { .np-nav-utility__shell { padding-inline: 22px; } }
+@media (max-width: 980px) {
+    .np-nav-utility__quick { display: none; }
+    .np-nav-utility__shell { min-height: 29px; }
+    .np-nav-utility__links { max-width: 48%; font-size: inherit; }
+    .np-nav-utility__region > summary { border-inline-start: 0; padding-inline-start: 0; }
+}
+@media (max-width: 500px) {
+    .np-nav-utility__shell { padding-inline: 14px; gap: 8px; }
+}
+
+/* Region disclosure mirrors the primary menu's typography and palette. */
+.np-nav-utility__panel { width: min(280px, calc(100vw - 28px)); padding: 16px; }
+.np-nav-utility__panel .np-nav-utility__region-title { margin-bottom: 12px; font-size: var(--nps-h6); }
+.np-nav-utility__markets { list-style: none; padding: 0; margin: 0; }
+.np-nav-utility__market { display: flex; gap: 6px; align-items: baseline; padding-block: calc(var(--np-button-unit) * 0.4375); font-size: var(--nps-small); line-height: 1.35; }
+.np-nav-utility__market[aria-current] { color: var(--nps-orange-hover); font-weight: var(--np-font-weight-bold); }
+.np-nav-utility__market[aria-disabled] { color: var(--nps-muted); }
+.np-nav-utility__market small { display: block; font-size: var(--nps-eyebrow); font-weight: var(--np-font-weight-regular); }

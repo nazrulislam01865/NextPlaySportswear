@@ -1,5 +1,5 @@
 @push('admin-page-styles')
-<link rel="stylesheet" href="{{ asset('css/admin-media-gallery.css') }}?v=20261024c">
+<link rel="stylesheet" href="{{ asset('css/admin-media-gallery.css') }}?v=d5f9508c3d">
 <script src="{{ asset('js/admin-media-gallery.js') }}?v=20261024-16"></script>
 @endpush
 <x-layouts.admin title="Media Gallery" :media-gallery-header="true">

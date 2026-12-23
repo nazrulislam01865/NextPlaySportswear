@@ -17,7 +17,7 @@ class HeaderTopbarService
         return [
             'bar_enabled' => true,
             'announcement_enabled' => true,
-            'announcement_text' => 'CUSTOM TEAM GEAR • BUILT FOR EVERY GAME',
+            'announcement_text' => 'Custom Sportswear & Teamwear',
             'track_order_enabled' => true,
             'track_order_label' => 'Track Order',
             'whatsapp_enabled' => true,

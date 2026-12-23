@@ -6,6 +6,7 @@ use App\Http\Controllers\Controller;
 use App\Http\Requests\Storefront\Auth\RegisterRequest;
 use App\Models\User;
 use App\Services\Auth\CustomerRegistrationService;
+use App\Services\Auth\GoogleAuthenticationFlow;
 use App\Services\Referrals\ReferralOfferService;
 use App\Support\StorefrontRedirect;
 use Illuminate\Auth\Events\Verified;
@@ -35,6 +36,7 @@ class RegisteredUserController extends Controller
 
             return view('storefront.referral.register', [
                 'offer' => $offer,
+                'googleAuthEnabled' => GoogleAuthenticationFlow::enabled(),
                 'step' => RegistrationEmailCodeController::step($request),
                 'verifiedEmail' => RegistrationEmailCodeController::verifiedEmail($request),
                 'pendingEmail' => is_array($state) ? (string) ($state['email'] ?? '') : '',
@@ -53,6 +55,7 @@ class RegisteredUserController extends Controller
 
         return view('storefront.auth.register', [
             'step' => $step,
+            'googleAuthEnabled' => GoogleAuthenticationFlow::enabled(),
             'otpPreviewEnabled' => RegistrationEmailCodeController::localPreviewEnabled(),
             'verifiedEmail' => RegistrationEmailCodeController::verifiedEmail($request),
             'pendingEmail' => is_array($state) ? ($state['email'] ?? '') : '',

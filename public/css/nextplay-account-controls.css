@@ -13,7 +13,7 @@
 }
 [data-account-controls] .bulk-quote-select-selection { display:flex; min-width:0; }
 [data-account-controls] .bulk-quote-select-trigger {
-    min-height:var(--nps-control,48px); padding:10px 12px; border:1px solid var(--nps-border);
+    min-height:var(--nps-control,48px); padding:calc(var(--np-button-unit) * 0.625) calc(var(--np-button-unit) * 0.75); border:1px solid var(--nps-border);
     border-radius:8px; background:var(--nps-surface,#fff); font:400 var(--nps-body)/1.5 var(--nps-font);
 }
 [data-account-controls] .bulk-quote-select-option { font:400 var(--nps-body)/1.5 var(--nps-font); }

@@ -109,7 +109,7 @@
                         <h3 class="text-base font-extrabold text-brand-ink">1. Choose Starter Layout</h3>
                         <p class="text-xs text-slate-500 mt-0.5">Select a pre-assembled layout or start with a clean blank canvas.</p>
                     </div>
-                    <span class="text-[11px] font-bold uppercase tracking-wider text-slate-400">Step 1 of 3</span>
+                    <span class="text-[length:var(--np-type-fine)] font-bold uppercase tracking-wider text-slate-400">Step 1 of 3</span>
                 </div>
 
                 <div class="grid gap-3 sm:grid-cols-2 lg:grid-cols-4">
@@ -138,11 +138,11 @@
                                 </div>
                                 <span
                                     x-show="selectedPreset === '{{ $pKey }}'"
-                                    class="h-5 w-5 rounded-full bg-[#CF5D38] text-white text-[11px] font-black grid place-items-center"
+                                    class="h-5 w-5 rounded-full bg-[#CF5D38] text-white text-[length:var(--np-type-fine)] font-black grid place-items-center"
                                 >✓</span>
                             </div>
                             <h4 class="text-xs font-black text-slate-800">{{ $preset['name'] }}</h4>
-                            <p class="text-[11px] text-slate-500 mt-1 line-clamp-2 leading-relaxed">{{ $preset['description'] }}</p>
+                            <p class="text-[length:var(--np-type-fine)] text-slate-500 mt-1 line-clamp-2 leading-relaxed">{{ $preset['description'] }}</p>
                         </button>
                     @endforeach
 
@@ -159,11 +159,11 @@
                             </div>
                             <span
                                 x-show="selectedPreset === 'clone'"
-                                class="h-5 w-5 rounded-full bg-[#CF5D38] text-white text-[11px] font-black grid place-items-center"
+                                class="h-5 w-5 rounded-full bg-[#CF5D38] text-white text-[length:var(--np-type-fine)] font-black grid place-items-center"
                             >✓</span>
                         </div>
                         <h4 class="text-xs font-black text-slate-800">Clone Existing Template</h4>
-                        <p class="text-[11px] text-slate-500 mt-1 line-clamp-2 leading-relaxed">Copy blocks, copy text, and styling from an existing template in your library.</p>
+                        <p class="text-[length:var(--np-type-fine)] text-slate-500 mt-1 line-clamp-2 leading-relaxed">Copy blocks, copy text, and styling from an existing template in your library.</p>
                     </button>
                 </div>
 
@@ -191,7 +191,7 @@
                         <h3 class="text-base font-extrabold text-brand-ink">2. Template Details</h3>
                         <p class="text-xs text-slate-500 mt-0.5">Specify name, URL identifier, trigger event, and icon.</p>
                     </div>
-                    <span class="text-[11px] font-bold uppercase tracking-wider text-slate-400">Step 2 of 3</span>
+                    <span class="text-[length:var(--np-type-fine)] font-bold uppercase tracking-wider text-slate-400">Step 2 of 3</span>
                 </div>
 
                 <div class="grid gap-4 sm:grid-cols-2">
@@ -208,14 +208,14 @@
                             required
                             class="admin-input text-xs w-full"
                         >
-                        <p class="text-[11px] text-slate-400 mt-1">Descriptive name shown in the NextPlay admin panel.</p>
+                        <p class="text-[length:var(--np-type-fine)] text-slate-400 mt-1">Descriptive name shown in the NextPlay admin panel.</p>
                     </div>
 
                     <!-- Template Key / Slug -->
                     <div>
                         <label class="block text-xs font-bold text-slate-700 mb-1.5 flex items-center justify-between">
                             <span>Template Key / Slug *</span>
-                            <span class="text-[10px] text-slate-400 font-mono">Unique Identifier</span>
+                            <span class="text-[length:var(--np-type-micro)] text-slate-400 font-mono">Unique Identifier</span>
                         </label>
                         <input
                             type="text"
@@ -226,7 +226,7 @@
                             maxlength="80"
                             class="admin-input text-xs w-full font-mono text-slate-800"
                         >
-                        <p class="text-[11px] text-slate-400 mt-1">Lowercase letters, numbers, and hyphens. Auto-generated from name.</p>
+                        <p class="text-[length:var(--np-type-fine)] text-slate-400 mt-1">Lowercase letters, numbers, and hyphens. Auto-generated from name.</p>
                     </div>
 
                     <!-- Trigger / Event -->
@@ -236,7 +236,7 @@
                             <button
                                 type="button"
                                 @click="customEvent = !customEvent"
-                                class="text-[11px] font-bold text-[#CF5D38] hover:underline"
+                                class="text-[length:var(--np-type-fine)] font-bold text-[#CF5D38] hover:underline"
                                 x-text="customEvent ? 'Choose from standard events' : '+ Enter custom event name'"
                             ></button>
                         </div>
@@ -260,7 +260,7 @@
                                 class="admin-input text-xs w-full"
                             >
                         </template>
-                        <p class="text-[11px] text-slate-400 mt-1">The business action or workflow event that triggers this email.</p>
+                        <p class="text-[length:var(--np-type-fine)] text-slate-400 mt-1">The business action or workflow event that triggers this email.</p>
                     </div>
 
                     <!-- Icon Picker -->
@@ -290,7 +290,7 @@
                                 <span x-show="icon === 'user'">👤</span>
                             </div>
                         </div>
-                        <p class="text-[11px] text-slate-400 mt-1">Visual icon displayed in the email templates index table.</p>
+                        <p class="text-[length:var(--np-type-fine)] text-slate-400 mt-1">Visual icon displayed in the email templates index table.</p>
                     </div>
                 </div>
 
@@ -315,7 +315,7 @@
                         <h3 class="text-base font-extrabold text-brand-ink">3. Initial Subject & Content</h3>
                         <p class="text-xs text-slate-500 mt-0.5">Set starting copy. You can further customize blocks, order, and styling in the editor.</p>
                     </div>
-                    <span class="text-[11px] font-bold uppercase tracking-wider text-slate-400">Step 3 of 3</span>
+                    <span class="text-[length:var(--np-type-fine)] font-bold uppercase tracking-wider text-slate-400">Step 3 of 3</span>
                 </div>
 
                 <div class="grid gap-4 sm:grid-cols-2">
@@ -331,7 +331,7 @@
                             required
                             class="admin-input text-xs w-full"
                         >
-                        <div class="mt-1 flex justify-between text-[11px] text-slate-400">
+                        <div class="mt-1 flex justify-between text-[length:var(--np-type-fine)] text-slate-400">
                             <span>Supports variables like @{{customer_name}}</span>
                             <span x-text="(subject || '').length + '/200'"></span>
                         </div>
@@ -348,7 +348,7 @@
                             maxlength="255"
                             class="admin-input text-xs w-full"
                         >
-                        <div class="mt-1 flex justify-end text-[11px] text-slate-400">
+                        <div class="mt-1 flex justify-end text-[length:var(--np-type-fine)] text-slate-400">
                             <span x-text="(preheader || '').length + '/255'"></span>
                         </div>
                     </div>
@@ -393,7 +393,7 @@
                         maxlength="500"
                         class="admin-input text-xs w-full py-2.5 resize-y"
                     ></textarea>
-                    <div class="mt-1 flex justify-end text-[11px] text-slate-400">
+                    <div class="mt-1 flex justify-end text-[length:var(--np-type-fine)] text-slate-400">
                         <span x-text="(intro || '').length + '/500'"></span>
                     </div>
                 </div>

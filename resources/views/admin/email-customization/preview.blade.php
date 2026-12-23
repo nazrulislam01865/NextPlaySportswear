@@ -180,7 +180,7 @@
         <!-- Notice Banner (Matching jkl.png) -->
         <div x-show="!alertDismissed" class="flex items-center justify-between gap-3 rounded-2xl border border-orange-200 bg-orange-50/80 p-4 text-xs font-bold text-orange-900 transition-all">
             <div class="flex items-center gap-3">
-                <span class="grid h-5 w-5 shrink-0 place-items-center rounded-full bg-[#CF5D38] text-[11px] font-black text-white">i</span>
+                <span class="grid h-5 w-5 shrink-0 place-items-center rounded-full bg-[#CF5D38] text-[length:var(--np-type-fine)] font-black text-white">i</span>
                 <p class="leading-relaxed">Preview reflects current settings. Publish to make changes live for the next email action.</p>
             </div>
             <button type="button" @click="alertDismissed = true" class="text-orange-600 hover:text-orange-950 text-sm font-bold">✕</button>
@@ -198,7 +198,7 @@
 
                     <div class="flex items-center gap-3">
                         <div class="flex items-center gap-2">
-                            <label class="text-[11px] font-bold text-slate-400">Sample Data</label>
+                            <label class="text-[length:var(--np-type-fine)] font-bold text-slate-400">Sample Data</label>
                             <select x-model="currentOrderKey" class="rounded-xl border border-slate-300 bg-white px-3 py-1.5 text-xs font-bold text-slate-700 shadow-sm focus:border-orange-500 focus:outline-none">
                                 <option value="np-12345">Sample Order #NP-12345</option>
                                 <option value="np-67890">Sample Order #NP-67890</option>
@@ -314,7 +314,7 @@
                                                 </div>
                                                 <div>
                                                     <p class="font-bold text-xs text-amber-950">Delayed due to holiday</p>
-                                                    <p class="text-[11px] text-amber-800 leading-snug mt-0.5" x-text="currentOrder.holiday_reason || 'Christmas Day affects the original delivery date. Carrier operations are running on a modified schedule, which may cause delays.'"></p>
+                                                    <p class="text-[length:var(--np-type-fine)] text-amber-800 leading-snug mt-0.5" x-text="currentOrder.holiday_reason || 'Christmas Day affects the original delivery date. Carrier operations are running on a modified schedule, which may cause delays.'"></p>
                                                 </div>
                                             </div>
                                         </template>
@@ -363,7 +363,7 @@
 
                                         <!-- Support Footer Preview (Exact match of Image 1) -->
                                         <template x-if="block.id === 'support_footer'">
-                                            <div class="pt-3 text-center text-[11px] text-slate-400">
+                                            <div class="pt-3 text-center text-[length:var(--np-type-fine)] text-slate-400">
                                                 Need help? <a href="#" class="font-bold text-brand-ink underline" style="color: {{ $branding->button_color }};">Contact our support team</a> anytime.
                                             </div>
                                         </template>
@@ -381,9 +381,9 @@
                                                         </template>
                                                         <span class="font-bold text-slate-700 text-xs">Carrier Tracking</span>
                                                     </div>
-                                                    <span class="rounded-md bg-blue-100 px-2 py-0.5 font-bold text-blue-800 text-[10px]">In Transit</span>
+                                                    <span class="rounded-md bg-blue-100 px-2 py-0.5 font-bold text-blue-800 text-[length:var(--np-type-micro)]">In Transit</span>
                                                 </div>
-                                                <div class="space-y-1.5 text-[11px]">
+                                                <div class="space-y-1.5 text-[length:var(--np-type-fine)]">
                                                     <div class="flex justify-between">
                                                         <span class="text-slate-500">Carrier</span>
                                                         <span class="font-bold text-brand-ink" x-text="currentOrder.carrier || 'UPS Ground'"></span>
@@ -432,7 +432,7 @@
                                 class="mt-1 w-full rounded-xl border border-slate-300 bg-white px-3 py-2 text-xs font-medium text-slate-800 shadow-sm focus:border-orange-500 focus:outline-none"
                                 placeholder="admin@nextplay.com"
                             >
-                            <p class="mt-1.5 text-[11px] text-slate-400">Enter an email address to receive the test email.</p>
+                            <p class="mt-1.5 text-[length:var(--np-type-fine)] text-slate-400">Enter an email address to receive the test email.</p>
                         </div>
 
                         <!-- Subject Preview -->
@@ -441,7 +441,7 @@
                             <div class="mt-1 rounded-xl border border-slate-200 bg-slate-50/90 p-2.5 text-xs font-semibold text-slate-600 select-none" x-text="resolve('{{ addslashes($template->subject) }}')">
                                 {{ $template->subject }}
                             </div>
-                            <p class="mt-1.5 text-[11px] text-slate-400">This is the subject line that will be used for the test email.</p>
+                            <p class="mt-1.5 text-[length:var(--np-type-fine)] text-slate-400">This is the subject line that will be used for the test email.</p>
                         </div>
 
                         <!-- Toggles with pill switches (Matches jkl.png) -->
@@ -450,7 +450,7 @@
                             <div class="flex items-start justify-between gap-3">
                                 <div>
                                     <p class="text-xs font-bold text-slate-800">Use sample data</p>
-                                    <p class="text-[11px] text-slate-400 mt-0.5 leading-relaxed">Use sample order data to populate dynamic content (e.g. customer name, order details, tracking info).</p>
+                                    <p class="text-[length:var(--np-type-fine)] text-slate-400 mt-0.5 leading-relaxed">Use sample order data to populate dynamic content (e.g. customer name, order details, tracking info).</p>
                                 </div>
                                 <button
                                     type="button"
@@ -460,7 +460,7 @@
                                 >
                                     <span
                                         :style="useSampleData ? 'transform: translateX(20px);' : 'transform: translateX(0px);'"
-                                        style="pointer-events: none; display: inline-block; height: 18px; width: 18px; border-radius: 9999px; background-color: #ffffff; box-shadow: 0 1px 3px rgba(0,0,0,0.25); transition: transform 0.2s cubic-bezier(0.4, 0, 0.2, 1);"
+                                        style="pointer-events: none; display: inline-block; height: 18px; width: 18px; border-radius: 9999px; background-color: #ffffff; box-shadow: none; transition: transform 0.2s cubic-bezier(0.4, 0, 0.2, 1);"
                                     ></span>
                                 </button>
                             </div>
@@ -469,7 +469,7 @@
                             <div class="flex items-start justify-between gap-3">
                                 <div>
                                     <p class="text-xs font-bold text-slate-800">Use current published version</p>
-                                    <p class="text-[11px] text-slate-400 mt-0.5 leading-relaxed">Send a test using the currently published version ({{ $template->active_version }}) instead of your unsaved changes.</p>
+                                    <p class="text-[length:var(--np-type-fine)] text-slate-400 mt-0.5 leading-relaxed">Send a test using the currently published version ({{ $template->active_version }}) instead of your unsaved changes.</p>
                                 </div>
                                 <button
                                     type="button"
@@ -479,15 +479,15 @@
                                 >
                                     <span
                                         :style="usePublishedVersion ? 'transform: translateX(20px);' : 'transform: translateX(0px);'"
-                                        style="pointer-events: none; display: inline-block; height: 18px; width: 18px; border-radius: 9999px; background-color: #ffffff; box-shadow: 0 1px 3px rgba(0,0,0,0.25); transition: transform 0.2s cubic-bezier(0.4, 0, 0.2, 1);"
+                                        style="pointer-events: none; display: inline-block; height: 18px; width: 18px; border-radius: 9999px; background-color: #ffffff; box-shadow: none; transition: transform 0.2s cubic-bezier(0.4, 0, 0.2, 1);"
                                     ></span>
                                 </button>
                             </div>
                         </div>
 
                         <!-- Blue info callout card (Matching jkl.png) -->
-                        <div class="rounded-xl bg-sky-50 border border-sky-100 p-3 text-[11px] text-sky-900 flex items-start gap-2.5">
-                            <span class="grid h-4 w-4 shrink-0 place-items-center rounded-full bg-sky-200 text-[10px] font-black text-sky-800 mt-0.5">i</span>
+                        <div class="rounded-xl bg-sky-50 border border-sky-100 p-3 text-[length:var(--np-type-fine)] text-sky-900 flex items-start gap-2.5">
+                            <span class="grid h-4 w-4 shrink-0 place-items-center rounded-full bg-sky-200 text-[length:var(--np-type-micro)] font-black text-sky-800 mt-0.5">i</span>
                             <span class="leading-relaxed">The test email will be sent using sample data for <strong x-text="currentOrder.order_number">Order #NP-12345</strong> and the current published version.</span>
                         </div>
                     </form>
@@ -497,7 +497,7 @@
                 <div class="rounded-2xl border border-slate-200 bg-white p-5 shadow-card sm:p-6">
                     <div class="flex items-center justify-between">
                         <h3 class="text-xs font-black uppercase tracking-wider text-slate-400">Publish Status</h3>
-                        <span class="text-[11px] text-slate-400">Last updated {{ \App\Support\ViewerTime::render($template->updated_at, 'M d, Y') ?? 'Oct 22, 2024' }} by {{ $template->publishedBy?->name ?? 'Admin' }}</span>
+                        <span class="text-[length:var(--np-type-fine)] text-slate-400">Last updated {{ \App\Support\ViewerTime::render($template->updated_at, 'M d, Y') ?? 'Oct 22, 2024' }} by {{ $template->publishedBy?->name ?? 'Admin' }}</span>
                     </div>
 
                     <div class="mt-3 flex items-center gap-2">
@@ -541,7 +541,7 @@
                             <h2 class="text-lg font-black text-brand-ink" x-text="resolve('{{ addslashes($template->subject) }}')">
                                 {{ $template->subject }}
                             </h2>
-                            <span class="rounded bg-slate-200 px-2 py-0.5 text-[10px] font-bold text-slate-700">Inbox ×</span>
+                            <span class="rounded bg-slate-200 px-2 py-0.5 text-[length:var(--np-type-micro)] font-bold text-slate-700">Inbox ×</span>
                         </div>
                         <span class="text-xs text-slate-400 whitespace-nowrap">{{ \App\Support\ViewerTime::render(now(), 'M d, Y, g:i A') }}</span>
                     </div>
@@ -557,7 +557,7 @@
                                     <span class="font-extrabold text-brand-ink">NextPlay</span>
                                     <span class="text-slate-400">&lt;noreply@nextplay.com&gt;</span>
                                 </div>
-                                <p class="text-[11px] text-slate-500">to me ▾</p>
+                                <p class="text-[length:var(--np-type-fine)] text-slate-500">to me ▾</p>
                             </div>
                         </div>
                         <div class="flex items-center gap-3 text-slate-400 text-sm">
@@ -572,14 +572,14 @@
                         <!-- Dark Navy Header Banner -->
                         <div class="bg-[#0B2A4A] px-8 py-6 text-white flex items-center justify-between">
                             <span class="text-xl font-black tracking-wider">NEXT<span style="color: {{ $branding->button_color }};">PLAY</span></span>
-                            <span class="text-[11px] uppercase tracking-[.25em] text-slate-300 font-extrabold">PLAY MORE. LIVE BETTER.</span>
+                            <span class="text-[length:var(--np-type-fine)] uppercase tracking-[.25em] text-slate-300 font-extrabold">PLAY MORE. LIVE BETTER.</span>
                         </div>
 
                         <!-- Email Body -->
                         <div class="p-8 sm:p-10 text-slate-700 text-xs space-y-6">
                             <!-- Eyebrow & Heading -->
                             <div>
-                                <span class="text-[11px] uppercase tracking-wider font-extrabold text-slate-400">ORDER UPDATE</span>
+                                <span class="text-[length:var(--np-type-fine)] uppercase tracking-wider font-extrabold text-slate-400">ORDER UPDATE</span>
                                 <h1 class="mt-1 text-2xl font-black text-brand-ink" x-text="resolve('{{ addslashes($template->heading) }}')">
                                     {{ $template->heading }}
                                 </h1>
@@ -595,7 +595,7 @@
                             <div class="rounded-2xl border border-slate-200 bg-white p-5 flex flex-wrap items-center justify-between gap-4 shadow-sm">
                                 <div>
                                     <span class="font-extrabold text-brand-ink text-sm">Order <span x-text="currentOrder.order_number"></span></span>
-                                    <p class="text-[11px] text-slate-400 mt-0.5">Placed on <span x-text="currentOrder.order_date"></span></p>
+                                    <p class="text-[length:var(--np-type-fine)] text-slate-400 mt-0.5">Placed on <span x-text="currentOrder.order_date"></span></p>
                                 </div>
                                 <button
                                     type="button"
@@ -612,18 +612,18 @@
                                     <div class="mb-2 text-slate-400">
                                         <svg class="h-6 w-6 stroke-current" fill="none" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M8 7V3m8 4V3m-9 8h10M5 21h14a2 2 0 002-2V7a2 2 0 00-2-2H5a2 2 0 00-2 2v12a2 2 0 002 2z"/></svg>
                                     </div>
-                                    <span class="text-[10px] uppercase font-bold text-slate-400 tracking-wider">PREVIOUS ESTIMATE</span>
+                                    <span class="text-[length:var(--np-type-micro)] uppercase font-bold text-slate-400 tracking-wider">PREVIOUS ESTIMATE</span>
                                     <p class="mt-1 font-extrabold text-brand-ink text-sm" x-text="currentOrder.previous_estimate"></p>
-                                    <p class="text-[10px] text-slate-400">Arriving by end of day</p>
+                                    <p class="text-[length:var(--np-type-micro)] text-slate-400">Arriving by end of day</p>
                                 </div>
                                 <span class="text-slate-300 text-2xl font-bold">→</span>
                                 <div class="flex flex-col items-center">
                                     <div class="mb-2 text-[#CF5D38]">
                                         <svg class="h-6 w-6 stroke-current" fill="none" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M8 7V3m8 4V3m-9 8h10M5 21h14a2 2 0 002-2V7a2 2 0 00-2-2H5a2 2 0 00-2 2v12a2 2 0 002 2z"/></svg>
                                     </div>
-                                    <span class="text-[10px] uppercase font-bold text-slate-400 tracking-wider">UPDATED ESTIMATE</span>
+                                    <span class="text-[length:var(--np-type-micro)] uppercase font-bold text-slate-400 tracking-wider">UPDATED ESTIMATE</span>
                                     <p class="mt-1 font-extrabold text-sm" style="color: {{ $branding->button_color }};" x-text="currentOrder.updated_estimate"></p>
-                                    <p class="text-[10px] text-slate-400">Arriving by end of day</p>
+                                    <p class="text-[length:var(--np-type-micro)] text-slate-400">Arriving by end of day</p>
                                 </div>
                             </div>
 
@@ -632,12 +632,12 @@
                                 <span class="grid h-9 w-9 shrink-0 place-items-center rounded-full bg-[#CF5D38] text-base font-black text-white">❄</span>
                                 <div>
                                     <strong class="text-orange-950 font-extrabold text-xs">Christmas Day affects the original delivery date.</strong>
-                                    <p class="mt-1 text-orange-900 leading-relaxed text-[11px]" x-text="currentOrder.holiday_reason || 'Due to the Christmas Day holiday, carrier operations are running on a modified schedule, which may cause delays.'"></p>
+                                    <p class="mt-1 text-orange-900 leading-relaxed text-[length:var(--np-type-fine)]" x-text="currentOrder.holiday_reason || 'Due to the Christmas Day holiday, carrier operations are running on a modified schedule, which may cause delays.'"></p>
                                 </div>
                             </div>
 
                             <!-- Support Help Line (stu.png) -->
-                            <div class="border-t border-slate-100 pt-6 flex flex-wrap items-center justify-between gap-4 text-slate-500 text-[11px]">
+                            <div class="border-t border-slate-100 pt-6 flex flex-wrap items-center justify-between gap-4 text-slate-500 text-[length:var(--np-type-fine)]">
                                 <div class="flex items-center gap-2">
                                     <span class="text-base">🎧</span>
                                     <span><strong>Need help?</strong> If you have any questions about your order, we're here to help.</span>
@@ -652,7 +652,7 @@
                             </div>
 
                             <!-- Email Footer (stu.png) -->
-                            <div class="border-t border-slate-100 pt-6 flex flex-col sm:flex-row sm:items-center sm:justify-between gap-4 text-[10px] text-slate-400">
+                            <div class="border-t border-slate-100 pt-6 flex flex-col sm:flex-row sm:items-center sm:justify-between gap-4 text-[length:var(--np-type-micro)] text-slate-400">
                                 <div>
                                     <div class="font-black text-sm text-brand-ink">
                                         NEXT<span style="color: {{ $branding->button_color }};">PLAY</span>
@@ -666,7 +666,7 @@
                                         <span title="Facebook">📘</span>
                                         <span title="X">𝕏</span>
                                     </div>
-                                    <div class="flex items-center gap-2 text-slate-400 text-[10px]">
+                                    <div class="flex items-center gap-2 text-slate-400 text-[length:var(--np-type-micro)]">
                                         <a href="#" class="hover:underline">Privacy Policy</a>
                                         <span>|</span>
                                         <a href="#" class="hover:underline">Terms of Service</a>

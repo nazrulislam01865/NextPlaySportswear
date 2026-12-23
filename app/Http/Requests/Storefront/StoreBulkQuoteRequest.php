@@ -2,6 +2,7 @@
 
 namespace App\Http\Requests\Storefront;
 
+use App\Rules\CountryPhone;
 use App\Rules\VerifiedRecaptcha;
 use Illuminate\Foundation\Http\FormRequest;
 use Illuminate\Validation\Rule;
@@ -15,6 +16,24 @@ class StoreBulkQuoteRequest extends FormRequest
 
     protected function prepareForValidation(): void
     {
+        // The authenticated compact dialog supplies one real custom product.
+        // Reuse the full form's validation, storage, attachment and notification path.
+        if ($this->routeIs('account.bulk-quotes.store')) {
+            $value = fn (string $key): string => is_scalar($this->input($key)) ? trim((string) $this->input($key)) : '';
+            $this->merge([
+                'email' => (string) $this->user()->email,
+                'quote_products_json' => json_encode([[
+                    'mode' => 'new',
+                    'name' => $value('quote_product'),
+                    'description' => $value('quote_product'),
+                    'quantity' => $value('quote_quantity'),
+                    'material' => $value('quote_material'),
+                    'colors' => $value('quote_colors'),
+                    'sizes' => $value('quote_sizes'),
+                ]], JSON_INVALID_UTF8_SUBSTITUTE),
+            ]);
+        }
+
         // The prototype submits several products through the existing quote endpoint.
         // Keep legacy single-product requests working without a database change.
         $rawProducts = $this->input('quote_products_json');
@@ -59,7 +78,7 @@ class StoreBulkQuoteRequest extends FormRequest
             'organization' => trim((string) $this->input('organization')),
             'email' => strtolower(trim((string) $this->input('email'))),
             'phone_country_code_id' => $this->input('phone_country_code_id'),
-            'phone' => trim((string) $this->input('phone')),
+            'phone' => $this->input('phone'),
             'product_type' => trim((string) $this->input('product_type')),
             'estimated_quantity' => trim((string) $this->input('estimated_quantity')),
             'sizes_needed' => trim((string) $this->input('sizes_needed')),
@@ -86,7 +105,7 @@ class StoreBulkQuoteRequest extends FormRequest
                 'integer',
                 Rule::exists('country_calling_codes', 'id')->where(fn ($query) => $query->where('is_active', true)),
             ],
-            'phone' => ['bail', 'required', 'string', 'max:40', 'regex:/^[0-9+()\-\.\s]+$/'],
+            'phone' => ['bail', 'required', 'string', 'max:40', new CountryPhone(quote: true)],
             'product_type' => ['bail', 'required', 'string', 'min:2', 'max:190'],
             'estimated_quantity' => [
                 'required',
@@ -109,7 +128,7 @@ class StoreBulkQuoteRequest extends FormRequest
             'preferred_shipping_method' => ['nullable', Rule::in(['standard', 'express', 'rush', 'recommend'])],
             'needed_by' => ['bail', 'required', 'date'],
             'event_date' => ['nullable', 'date'],
-            'attachment' => ['nullable', 'file', 'max:10240'],
+            'attachment' => ['nullable', 'file', 'max:10240', ...($this->routeIs('account.bulk-quotes.store') ? ['mimes:jpg,jpeg,png,pdf'] : [])],
             'additional_notes' => ['nullable', 'string', 'max:2000'],
             // The JSON carrier is decoded to a bounded array by prepareForValidation.
             'quote_products_json' => ['sometimes', 'required', 'string', 'max:90000'],
@@ -154,7 +173,6 @@ class StoreBulkQuoteRequest extends FormRequest
     {
         return [
             'company.max' => 'Your request could not be submitted. Please try again.',
-            'phone.regex' => 'Please enter a valid phone or WhatsApp number.',
             'attachment.max' => 'The attachment may not be larger than 10MB.',
             'g-recaptcha-response.required' => 'Please confirm that you are not a robot.',
             'quote_products.min' => 'Add at least one product to your request.',

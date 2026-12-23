@@ -21,7 +21,7 @@
                 class="block w-auto max-w-full object-contain object-left"
                 style="max-width:220px;max-height:54px;background:transparent"
             >
-            <span class="block text-[10px] font-black uppercase tracking-[.25em] text-slate-400">Commerce Admin</span>
+            <span class="block text-[length:var(--np-type-micro)] font-black uppercase tracking-[.25em] text-slate-400">Commerce Admin</span>
         </span>
     @else
         {{-- Render only the image: admin.css targets the first direct span of the
@@ -46,6 +46,6 @@
     <span class="grid h-10 w-10 shrink-0 place-items-center rounded-xl border-2 border-brand-red text-brand-red">✓</span>
     <span class="min-w-0">
         <span class="block truncate text-lg">NextPlay</span>
-        <span class="block truncate text-[10px] uppercase tracking-[.25em] text-slate-400">Commerce Admin</span>
+        <span class="block truncate text-[length:var(--np-type-micro)] uppercase tracking-[.25em] text-slate-400">Commerce Admin</span>
     </span>
 @endif

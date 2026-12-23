@@ -8,7 +8,7 @@
 
 <a
     href="{{ $href }}"
-    class="group relative flex min-h-[118px] overflow-hidden rounded-[22px] border border-slate-200 bg-white p-4 shadow-card transition duration-200 hover:-translate-y-0.5 hover:border-brand-red/45 hover:shadow-soft focus-visible:outline-brand-red md:p-5"
+    class="group relative flex min-h-[118px] overflow-hidden rounded-[22px] border border-slate-200 bg-white p-4 transition duration-200 hover:-translate-y-0.5 hover:border-brand-red/45 focus-visible:outline-brand-red md:p-5"
 >
     <span class="absolute inset-y-0 left-0 w-1 bg-brand-red opacity-0 transition group-hover:opacity-100" aria-hidden="true"></span>
 
@@ -54,7 +54,7 @@
             <span class="flex flex-wrap items-center gap-2">
                 <span class="block text-base font-black leading-tight text-brand-ink transition group-hover:text-brand-red md:text-lg">{{ $title }}</span>
                 @if ($badge)
-                    <span class="rounded-full bg-brand-red/10 px-2 py-1 text-[10px] font-black uppercase tracking-wider text-brand-red">{{ $badge }}</span>
+                    <span class="rounded-full bg-brand-red/10 px-2 py-1 text-[length:var(--np-type-micro)] font-black uppercase tracking-wider text-brand-red">{{ $badge }}</span>
                 @endif
             </span>
             <span class="mt-1 block text-sm leading-5 text-slate-500">{{ $description }}</span>

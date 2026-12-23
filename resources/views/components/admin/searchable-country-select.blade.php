@@ -128,7 +128,7 @@
         <span class="inline-flex items-center gap-2 truncate">
             <span class="text-base leading-none" x-text="selectedFlag"></span>
             <span class="font-bold text-slate-800" x-text="selectedName"></span>
-            <span class="text-[10px] font-semibold text-slate-400" x-text="'(' + selectedCode + ')'"></span>
+            <span class="text-[length:var(--np-type-micro)] font-semibold text-slate-400" x-text="'(' + selectedCode + ')'"></span>
         </span>
         <svg class="h-4 w-4 shrink-0 text-slate-400 transition-transform" :class="{ 'rotate-180': open }" fill="none" viewBox="0 0 24 24" stroke="currentColor">
             <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M19 9l-7 7-7-7" />
@@ -172,9 +172,9 @@
         </div>
 
         <!-- Section Label -->
-        <div class="px-2 py-1 text-[10px] font-black uppercase tracking-wider text-slate-400 flex items-center justify-between">
+        <div class="px-2 py-1 text-[length:var(--np-type-micro)] font-black uppercase tracking-wider text-slate-400 flex items-center justify-between">
             <span x-text="search.trim() ? 'Matching Results (max 10)' : 'Master Data Countries (' + initialCountries.length + ')'"></span>
-            <span x-show="!search.trim()" class="text-[9px] font-semibold text-slate-400 lowercase">type to search all 240+</span>
+            <span x-show="!search.trim()" class="text-[length:calc(var(--np-type-unit)*0.5625)] font-semibold text-slate-400 lowercase">type to search all 240+</span>
         </div>
 
         <!-- Country Options List -->
@@ -189,17 +189,17 @@
                     <div class="flex items-center gap-2 truncate">
                         <span class="text-base leading-none" x-text="c.flag"></span>
                         <span class="truncate font-medium text-slate-800 group-hover:text-brand-ink" x-text="c.name"></span>
-                        <span class="rounded bg-slate-100 px-1.5 py-0.5 text-[10px] font-bold text-slate-500 group-hover:bg-slate-200" x-text="c.code"></span>
+                        <span class="rounded bg-slate-100 px-1.5 py-0.5 text-[length:var(--np-type-micro)] font-bold text-slate-500 group-hover:bg-slate-200" x-text="c.code"></span>
                     </div>
 
                     <div class="shrink-0 flex items-center gap-1.5">
                         <template x-if="isInMasterData(c.code)">
-                            <span class="inline-flex items-center rounded-full bg-slate-100 px-2 py-0.5 text-[9px] font-bold text-slate-600">
+                            <span class="inline-flex items-center rounded-full bg-slate-100 px-2 py-0.5 text-[length:calc(var(--np-type-unit)*0.5625)] font-bold text-slate-600">
                                 In Master Data
                             </span>
                         </template>
                         <template x-if="!isInMasterData(c.code)">
-                            <span class="inline-flex items-center gap-1 rounded-full bg-emerald-50 px-2 py-0.5 text-[9px] font-bold text-emerald-700">
+                            <span class="inline-flex items-center gap-1 rounded-full bg-emerald-50 px-2 py-0.5 text-[length:calc(var(--np-type-unit)*0.5625)] font-bold text-emerald-700">
                                 <span>+ Add to Master</span>
                             </span>
                         </template>

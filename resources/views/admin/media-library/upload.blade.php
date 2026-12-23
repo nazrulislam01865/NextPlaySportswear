@@ -3,8 +3,8 @@
          Keep page-specific assets within the swapped content: the existing admin
          navigation executes its scripts before Alpine.initTree(). A normal page
          load also registers this component before the deferred admin bundle starts. --}}
-    <link rel="stylesheet" href="{{ asset('css/admin-media-gallery.css') }}?v=20261024c">
-    <link rel="stylesheet" href="{{ asset('css/admin-media-upload.css') }}?v=20261026c">
+    <link rel="stylesheet" href="{{ asset('css/admin-media-gallery.css') }}?v=d5f9508c3d">
+    <link rel="stylesheet" href="{{ asset('css/admin-media-upload.css') }}?v=82af8084ad">
     <script src="{{ asset('js/admin-media-upload.js') }}?v=20261026b"></script>
     <div class="np-mu-page" x-data="adminMediaUploadPrototype({ storeUrl: @js(route('admin.media-library.store')) })">
         <nav class="np-mg-breadcrumb" aria-label="Breadcrumb">

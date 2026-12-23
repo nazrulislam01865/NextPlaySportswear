@@ -41,7 +41,7 @@
                             >
                             <div
                                 x-show="! image.preview && ! image.image_url"
-                                class="grid h-full place-items-center px-2 text-center text-[11px] font-bold leading-4 text-slate-400"
+                                class="grid h-full place-items-center px-2 text-center text-[length:var(--np-type-fine)] font-bold leading-4 text-slate-400"
                             >
                                 Thumbnail
                             </div>

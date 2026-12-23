@@ -14,7 +14,7 @@
         <a href="#support-help" class="btn btn-outline">Contact Support</a>
     </x-slot:actions>
 
-    <section id="support-help" class="rounded-[28px] border border-slate-200 bg-white p-6 shadow-card lg:p-7">
+    <section id="support-help" class="rounded-[28px] border border-slate-200 bg-white p-6 lg:p-7">
         <div class="flex flex-col justify-between gap-4 border-b border-slate-200 pb-5 sm:flex-row sm:items-start">
             <div>
                 <h2 class="text-2xl font-black text-brand-ink">Choose What To Do Next</h2>

@@ -181,10 +181,10 @@
                             <button type="button" class="min-w-0 flex-1 text-left" x-on:click="item.open = !item.open">
                                 <span class="flex flex-wrap items-center gap-2">
                                     <span class="text-sm font-extrabold text-slate-900" x-text="item.label || 'Untitled menu item'"></span>
-                                    <span class="rounded-full bg-slate-100 px-2 py-1 text-[11px] font-semibold text-slate-500" x-text="levelLabel(item)"></span>
-                                    <span x-show="isHeader && isAutoShop(item)" class="rounded-full bg-blue-50 px-2 py-1 text-[11px] font-semibold text-blue-700">Category mega menu</span>
-                                    <span x-show="isHeader && isShippingAction(item)" class="rounded-full bg-orange-50 px-2 py-1 text-[11px] font-semibold text-orange-700">Header shipping button</span>
-                                    <span x-show="!item.is_active" class="rounded-full bg-slate-100 px-2 py-1 text-[11px] font-semibold text-slate-500">Hidden</span>
+                                    <span class="rounded-full bg-slate-100 px-2 py-1 text-[length:var(--np-type-fine)] font-semibold text-slate-500" x-text="levelLabel(item)"></span>
+                                    <span x-show="isHeader && isAutoShop(item)" class="rounded-full bg-blue-50 px-2 py-1 text-[length:var(--np-type-fine)] font-semibold text-blue-700">Category mega menu</span>
+                                    <span x-show="isHeader && isShippingAction(item)" class="rounded-full bg-orange-50 px-2 py-1 text-[length:var(--np-type-fine)] font-semibold text-orange-700">Header shipping button</span>
+                                    <span x-show="!item.is_active" class="rounded-full bg-slate-100 px-2 py-1 text-[length:var(--np-type-fine)] font-semibold text-slate-500">Hidden</span>
                                 </span>
                                 <span class="mt-1 block truncate text-xs font-normal text-slate-500" x-text="destinationLabel(item)"></span>
                             </button>

@@ -1417,6 +1417,88 @@ class ProductConfigurationBackendTest extends TestCase
         $this->assertEqualsWithDelta(21.15, $item['line_subtotal'], 0.001);
     }
 
+    public function test_review_estimate_matches_the_cart_after_submitting_the_real_product_form(): void
+    {
+        $product = $this->jerseyFixture();
+        $product['option_groups'] = [
+            ['id' => 'collar', 'label' => 'Neck & Collar', 'type' => 'select', 'display_mode' => 'customer', 'required' => false,
+                'values' => [['id' => 'plain', 'label' => 'Plain', 'price_delta' => 0, 'charge_type' => 'included', 'default' => true],
+                    ['id' => 'v', 'label' => 'V-neck', 'price_delta' => 1.25, 'charge_type' => 'per_unit']]],
+            ['id' => 'placements', 'label' => 'Placements', 'type' => 'checkbox', 'display_mode' => 'customer', 'required' => false, 'maximum_selections' => 3,
+                'values' => [['id' => 'front', 'label' => 'Front', 'price_delta' => 2, 'charge_type' => 'fixed_order'],
+                    ['id' => 'back', 'label' => 'Back', 'price_delta' => .50, 'charge_type' => 'per_unit'],
+                    ['id' => 'logo', 'label' => 'Logo', 'price_delta' => 9, 'charge_type' => 'included']]],
+        ];
+        $product['jersey_roster']['enabled'] = false;
+        $product['size_groups'][0]['sizes'][1]['price_delta'] = 2.50;
+        $product['sample'] = ['available' => true, 'charge' => 12.50, 'charge_type' => 'fixed_order'];
+        $product['production_speeds'] = [['id' => 'std', 'label' => 'Standard', 'minimum_quantity' => 1, 'minimum_days' => 1, 'maximum_days' => 2, 'price_delta' => 0.50]];
+        $product['shipping_methods'] = [['id' => 'delivery', 'label' => 'Delivery', 'charge_type' => 'fixed_order', 'price_delta' => 8, 'default' => true]];
+        $this->app->instance(ProductCatalogService::class, new class ($product) extends ProductCatalogService {
+            public function __construct(private readonly array $fixture) {}
+            public function findBySlug(string $slug): ?array { return $slug === $this->fixture['slug'] ? $this->fixture : null; }
+            public function findFullBySlug(string $slug): ?array { return $this->findBySlug($slug); }
+        });
+
+        $this->post(route('cart.items.store'), [
+            'product_slug' => $product['slug'],
+            'quantity' => 4,
+            'configuration_json' => json_encode([
+                'quantities' => ['adult:s' => 1, 'adult:m' => 3],
+                'sample_requested' => true,
+                'shipping_method' => 'delivery',
+            ], JSON_THROW_ON_ERROR),
+        ])->assertSessionHasNoErrors()->assertRedirect(route('cart.index'));
+
+        $items = app(CartService::class)->summary()['items'];
+        $this->assertCount(1, $items);
+        $line = $items[0];
+        // 4 × $6 base, 3 × $2.50 size extra, $12.50 fixed sample, 4 × $0.50
+        // production and $8 delivery; equivalent browser-factory test is in tests/frontend.
+        $this->assertEquals(6, $line['unit_price']);
+        $this->assertEquals(24, $line['line_subtotal']);
+        $this->assertEquals(22, $line['customization_total']);
+        $this->assertEquals(8, $line['product_shipping_total']);
+        $this->assertEquals(54, $line['line_total']);
+        // Unlike a browser, the test HTTP client does not automatically replay
+        // the guest session cookie. Preserve the actual session for the second POST.
+        $guestSession = session()->getId();
+        $this->withCookie(config('session.cookie'), $guestSession);
+
+        $this->post(route('cart.items.store'), [
+            'product_slug' => $product['slug'], 'quantity' => 4,
+            'configuration_json' => json_encode([
+                'quantities' => ['adult:s' => 1, 'adult:m' => 3], 'sample_requested' => true,
+                'shipping_method' => 'delivery', 'selections' => ['collar' => 'v'],
+                'multi_selections' => ['placements' => ['front', 'back', 'logo']],
+            ], JSON_THROW_ON_ERROR),
+        ])->assertSessionHasNoErrors()->assertRedirect(route('cart.index'));
+        $cart = app(CartService::class);
+        $all = $cart->items(); // Per-product estimates, before consolidating the order's shipment.
+        $this->assertSame($guestSession, session()->getId());
+        $this->assertCount(2, $all);
+        $this->assertCount(2, collect($all)->pluck('key')->unique());
+        $this->assertEquals(54, collect($all)->firstWhere('key', $line['key'])['line_total']);
+        $charged = collect($all)->first(fn ($item) => data_get($item, 'customization.configuration.selections.collar') === 'v');
+        $this->assertNotNull($charged);
+        // V-neck $5, Front $2 once, Back $2, size $7.50, sample $12.50;
+        // included Logo adds nothing. Production +$2, shipping +$8.
+        $this->assertEquals(6, $charged['unit_price']);
+        $this->assertEquals(24, $charged['line_subtotal']);
+        $this->assertEquals(31, $charged['customization_total']);
+        $this->assertEquals(8, $charged['product_shipping_total']);
+        $this->assertEquals(63, $charged['line_total']);
+
+        // Across both products, the fixed $8 delivery is a shipment charge,
+        // not a fee per line. The first/last line receiving it is immaterial.
+        $combined = $cart->summary();
+        $this->assertCount(2, $combined['items']);
+        $this->assertEquals(101, $combined['merchandise_total']);
+        $this->assertEquals(8, $combined['product_shipping_total']);
+        $this->assertEquals(109, $combined['total']);
+        $this->assertEquals(109, collect($combined['items'])->sum('line_total'));
+    }
+
     private function jerseyFixture(): array
     {
         return [

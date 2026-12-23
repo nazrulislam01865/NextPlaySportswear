@@ -1,0 +1,15 @@
+/* Shared storefront chrome only. Content and admin layouts are unchanged. */
+.storefront-site-header.np-site-header.np-header-chrome {
+    position: sticky !important;
+    top: 0 !important;
+    z-index: 90;
+    background: var(--nps-surface);
+    overflow: visible;
+}
+/* The complete desktop menu and region controls stay reachable on scroll.
+   Only the narrow-screen chrome retains the existing compact treatment. */
+@media (max-width:980px) {
+    .np-header-chrome.is-compact > .np-utility-bar {
+        display: none !important;
+    }
+}

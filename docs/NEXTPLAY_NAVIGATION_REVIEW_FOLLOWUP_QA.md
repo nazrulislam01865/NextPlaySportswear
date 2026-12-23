@@ -1,0 +1,28 @@
+# NextPlay navigation and permanent price summary — follow-up
+
+## Baseline and scope
+
+Exact preceding ZIP: `NextPlay-Header-Review-Phone-Final.zip`, SHA-256 `2caac3bd23c54b20aace572c1e9d17577870ddafba8e78d4bce566c1fe6d91ee`. Scope is desktop mega menu, top-header shopping region, and Product Details configurator price summary/review layout. No deployment, database schema change, new currency engine, or payment service change. The previous shared phone-control correction and account/footer designs remain intact.
+
+## Changes
+
+- Mega-menu category imagery has no coloured tile or full-column clickable background. Real category images retain their proportions (including panoramic and portrait assets); single-category containers are bounded, and large uneven groups stack in independent columns without waiting for unrelated long subcategory lists. Actual heading links, nested categories, View All, and Browse All Products remain reachable; images and whitespace are decorative. No hardcoded catalogue or replacement stock image.
+- Desktop menu and top utility row remain steadily available on page scroll; the open mega panel's scroll does not trigger hover-close timer. Native keyboard and outside dismissal remain. Mobile retains its existing compact drawer. Removed Request a Quote CTA from desktop main menu and in-panel footer; existing quote destinations on product pages and mobile drawer continue to work.
+- Shopping region dropdown follows the supplied compact two-market reference, replacing the former service-area, payment configuration and social links panel. US/USD is current with the actual USD gateway configuration, and UK/GBP is explicitly unavailable because this project has no supported GBP checkout or price conversion. No simulated market switch, route, currency mutation or external request. Shipping and Help retain their established links; managed social/support shortcuts remain accessible in the existing mobile drawer. Admin saved top-bar labels, palette, spacing and enable flags are preserved.
+- Product Details renders exactly one persistent Price Summary sibling alongside the form, from the initial Price & Fabric step through Review & Add to Cart. No scroll-driven DOM swapping, alternative Your Custom Order card, or reflow of earlier steps. The price summary retains actual itemized option, quantity, sample, shipping, production and discount amounts; one validated Add/Update form action, quote and wishlist links remain.
+- Review & Add to Cart uses the same real accordion header and chevron as the other steps, with keyboard-operable expand/collapse, dynamic step number and retained selections. Phone/tablet prices stack with one accessible dock linking to the same full price summary; desktop summary remains sticky below the measured header.
+
+## Verification
+
+- Real Chromium mega-menu checks: eight one-/21-group layout cases at 981/1280/1440/1920, four extreme-aspect-ratio cases, no crop or coloured frame, no layout overflow, no stretched single group, and 237 dynamic links remained accessible. Final desktop quote buttons absent. 
+- Persistent summary: independent seven-width browser check (320, 390, 768, 1023, 1024, 1280, 1440) confirmed single DOM identity, constant first step/review/form widths, no sideways overflow, keyboard collapse/expand and the mobile dock, no legacy sidebar.
+- Real configured cart submission: 4 pieces $91.05, update the same saved line to 3 pieces + uploaded artwork $75.25. Both displayed and saved amounts matched, including options and extra charges. Quote and wishlist links remained functional; no JS errors in the journeys.
+- Focused Laravel: 48 tests, 438 assertions passed. Complete Node comparison: baseline 56/68, candidate 58/70, same 12 inherited failing identities; all 5 pricing runtime tests and new desktop/mobile scroll tests passed. 10 of 12 selected historical standalone presentation contracts pass; the remaining two have only inherited older prototype-copy expectations.
+- Build completed; final tested manifest SHA-256 `3a0890db4ef132362a3e823f08454bb58491df010790ceca9666c302c8713beb`. QA screenshots and sanitized evidence under `docs/qa/navigation-review-followup/`.
+
+Existing approved fonts and settings remain the central design source. Actual GBP shopping requires an explicitly implemented multi-currency feature; no such backend change is included.
+- Final exact-bundle Chromium: 21/21 grouped checks passed, zero JavaScript page errors, including eight responsive widths and stable Price Summary node/column widths before and after Review collapse/expand, a real cart total of $91.05, open 21-group desktop menu during wheel and page scrolling at 1024 and 1440, Escape focus restoration after clicking an unavailable region row, no Quote CTA in desktop menus, mobile nested navigation, and unchanged footer text/all 14 links/style and geometry at 390 and 1440.
+
+## Full regression and local installation
+
+The complete frozen Laravel comparison passed 1,333 of 1,375 tests (17,820 assertions), versus 1,331 of 1,373 baseline (17,796 assertions); identical 36 existing failures and 6 existing errors, no new failing identities. The final exact-source Node rerun passed 58/70, identical 12 inherited failures; the previously obsolete top-bar social-label assertion now verifies the managed label at its actual mobile drawer location without restoring the unwanted region panel. See `qa/navigation-review-followup/regression-summary.json`. Build and safe ZIP integrity checks completed. No migration required for this follow-up; preserve existing .env, database, uploaded media, fonts, and storage, clear view/route/config caches and refresh your local browser. Nothing deployed.

@@ -10,7 +10,7 @@ const bulkCSS = read('public/css/bulk-quote-form-system.css');
 
 const groups = {
     auth: ['auth/login.blade.php', 'auth/register.blade.php', 'auth/forgot-password.blade.php', 'auth/reset-password.blade.php', 'auth/verify-email.blade.php'],
-    account: ['account/profile.blade.php', 'account/addresses.blade.php', 'account/returns/create.blade.php', 'account/returns/exchange.blade.php', 'account/orders/cancel.blade.php', 'account/orders/change.blade.php', 'account/orders/reorder.blade.php', 'account/orders/partials/payment-form.blade.php'],
+    account: ['account/profile.blade.php', 'account/partials/address-dialog.blade.php', 'account/returns/create.blade.php', 'account/returns/exchange.blade.php', 'account/orders/cancel.blade.php', 'account/orders/change.blade.php', 'account/orders/reorder.blade.php', 'account/orders/partials/payment-form.blade.php'],
     checkout: ['checkout/information.blade.php', 'checkout/shipping-address.blade.php', 'checkout/shipping-method.blade.php', 'checkout/billing-address.blade.php', 'checkout/payment-method.blade.php', 'checkout/review.blade.php'],
     quotes: ['bulk-quote/create.blade.php', 'bulk-quote/guest/track.blade.php', 'bulk-quote/guest/review.blade.php', 'account/bulk-quotes/changes.blade.php', 'account/bulk-quotes/show.blade.php'],
     other: ['content/contact.blade.php', 'referral/register.blade.php', 'account/artwork/changes.blade.php'],
@@ -35,8 +35,8 @@ test('one storefront form stylesheet and no separate guide palette or Arial stac
 });
 
 test('type, control and action metrics follow the provided design handoff', () => {
-    for (const rule of ['--nps-title-size: 28px','--nps-section-size: 20px',
-       '--nps-body-size: 16px','--nps-label-size: 14px','--nps-help-size: 13px',
+    for (const rule of ['--nps-title-size: var(--np-type-feature)','--nps-section-size: var(--nps-h4)',
+       '--nps-body-size: var(--nps-body)','--nps-label-size: var(--nps-small)','--nps-help-size: var(--nps-caption)',
        '--nps-control: 48px','--nps-radius: 8px','--nps-field-gap: 24px',
        'min-height: 120px','outline: 3px solid var(--nps-focus)']) {
         assert.ok(css.includes(rule), rule);
@@ -70,7 +70,7 @@ test('standard field components use parenthetical optional labels and inline err
 });
 
 test('simple forms use field errors without changing complex checkout, auth or quote handling', () => {
-    for (const page of ['content/contact.blade.php','account/profile.blade.php','account/addresses.blade.php']) {
+    for (const page of ['content/contact.blade.php','account/profile.blade.php','account/partials/address-dialog.blade.php']) {
         assert.match(read(base + page), /data-nps-inline/);
     }
     assert.doesNotMatch(read(base + 'checkout/payment-method.blade.php'), /data-nps-inline/);

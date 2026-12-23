@@ -3033,7 +3033,6 @@ class ProductCatalogService
                     'maximum_quantity' => $speed->maximum_quantity === null ? null : (int) $speed->maximum_quantity,
                     'minimum_days' => $minimumDays,
                     'maximum_days' => $maximumDays,
-                    'starts_after_artwork_approval' => (bool) ($masterMethod?->starts_after_artwork_approval ?? $method->starts_after_artwork_approval),
                     'production_time' => ($minimumDays === 0 && $maximumDays === 0)
                         ? 'To be confirmed'
                         : null,
@@ -3076,6 +3075,7 @@ class ProductCatalogService
                     'minimum_days' => $minimumDays,
                     'maximum_days' => $maximumDays,
                     'default' => (bool) $method->is_default,
+                    'starts_after_artwork_approval' => (bool) ($masterMethod?->starts_after_artwork_approval ?? $method->starts_after_artwork_approval ?? true),
                     'is_quote_based' => (bool) ($method->is_quote_based ?? false),
                 ];
             })->values()->all() : [],

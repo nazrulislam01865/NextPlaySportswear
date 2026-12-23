@@ -1,130 +1,95 @@
-<x-storefront.account.page
-    :seo="$seo"
-    title="MY ORDERS"
-    subtitle="Track, filter, and manage every order in one place."
-    :account="$account"
-    :navigation="$navigation"
->
-    <div class="np-orders-history-page">
-        <section class="np-orders-summary-panel">
-            <div class="np-orders-summary-intro">
-                <div class="np-orders-summary-intro__icon"><x-storefront.account.icon name="order-history" :size="31" /></div>
-                <div>
-                    <h2>MY ORDERS</h2>
-                    <p>View, track, and manage all your orders, payments, and deliveries.</p>
-                </div>
-                <a href="{{ route('products.index') }}" class="btn btn-secondary">
-                    <span>Start New Order</span>
-                    <x-storefront.account.icon name="arrow-right" :size="18" />
-                </a>
-            </div>
-
-            <div class="np-orders-summary-stats np-account-metric-grid np-account-metric-grid--4">
-                <x-storefront.account.metric-card icon="order-history" :value="$account['stats']['total_orders']" label="Total Orders" tone="orange" />
-                <x-storefront.account.metric-card icon="truck" :value="$account['stats']['open_orders']" label="Open Orders" tone="blue" />
-                <x-storefront.account.metric-card icon="payment" :value="$account['stats']['awaiting_payment']" label="Awaiting Payment" tone="purple" />
-                <x-storefront.account.metric-card icon="rewards" :value="$account['stats']['reward_balance_display']" label="Rewards Balance" tone="orange" />
-            </div>
-        </section>
-
-        <form method="GET" class="nps-form np-orders-filter-bar" id="orders-filter-form">
-            <label class="np-orders-filter-bar__search">
-                <span class="sr-only">Search orders</span>
-                <x-storefront.account.icon name="search" :size="19" />
-                <input name="q" value="{{ request('q') }}" placeholder="Search order number or product..." autocomplete="off">
-            </label>
-
-            <div class="np-orders-filter-bar__select">
-                <label for="order-filter-status" class="sr-only">Order status</label>
-                <select id="order-filter-status" name="status">
-                    <option value="">All Order Statuses</option>
-                    @foreach($orderStatuses as $key => $label)
-                        <option value="{{ $key }}" @selected(request('status') === $key)>{{ $label }}</option>
-                    @endforeach
-                </select>
-            </div>
-
-            <div class="np-orders-filter-bar__select">
-                <label for="order-filter-payment_status" class="sr-only">Payment status</label>
-                <select id="order-filter-payment_status" name="payment_status">
-                    <option value="">All Payment Statuses</option>
-                    @foreach($paymentStatuses as $key => $label)
-                        <option value="{{ $key }}" @selected(request('payment_status') === $key)>{{ $label }}</option>
-                    @endforeach
-                </select>
-            </div>
-
-            <div class="np-orders-filter-bar__select np-orders-filter-bar__select--date">
-                <label for="order-filter-period" class="sr-only">Date range</label>
-                <select id="order-filter-period" name="period">
-                    <option value="">Date Range</option>
-                    @foreach($periodOptions as $key => $label)
-                        <option value="{{ $key }}" @selected(request('period') === (string) $key)>{{ $label }}</option>
-                    @endforeach
-                </select>
-            </div>
-
-            <input type="hidden" name="sort" value="{{ request('sort', 'recent') }}">
-            <button type="submit" class="btn btn-secondary">Filter</button>
-        </form>
-
-        <div class="np-orders-list-heading">
-            <h2>{{ $orders->total() }} Order{{ $orders->total() === 1 ? '' : 's' }}</h2>
-            <form method="GET" class="nps-form np-orders-sort-form">
-                @foreach(['q', 'status', 'payment_status', 'period'] as $field)
-                    @if(request()->filled($field))<input type="hidden" name="{{ $field }}" value="{{ request($field) }}">@endif
+@php
+    $firstName = \Illuminate\Support\Str::before(trim((string) $account['summary']['name']), ' ');
+    $filterValues = collect(request()->only(['q','payment_status','sort','period','status']))->filter(fn ($v) => is_string($v) && $v !== '')->all();
+    $tabUrl = fn (string $key) => route('account.orders.index', $key === 'drafts' ? ['tab' => 'drafts'] : array_merge($filterValues, $key === 'all' ? [] : ['tab' => $key]));
+    $account['order_action_count'] = $metrics['actions'];
+@endphp
+<x-storefront.account.page :seo="$seo" title="My Orders" :subtitle="$firstName !== '' ? 'Hi '.$firstName.', manage your custom orders.' : 'Manage your custom orders.'" :account="$account" :navigation="$navigation">
+    <x-slot:actions><a href="{{ route('products.index') }}" class="acct-button acct-button--primary">New Order</a></x-slot:actions>
+    <div class="acct-orders">
+        <div class="acct-orders-metrics np-account-metric-grid np-account-metric-grid--4" aria-label="Order summary">
+            @foreach(['all' => ['order-history','Orders placed'], 'open' => ['clock','Open orders'], 'actions' => ['artwork','Action required'], 'delivered' => ['check-circle','Delivered']] as $key => [$icon, $label])
+                <x-storefront.account.metric-card :icon="$icon" :value="$metrics[$key]" :label="$label" :href="route('account.orders.index', $key === 'all' ? [] : ['tab' => $key])"
+                    :class="'acct-orders-metric'.($tab === $key ? ' is-selected' : '').($key === 'actions' && $metrics[$key] ? ' has-action' : '')" />
+            @endforeach
+        </div>
+        @if($metrics['actions'])
+            <aside class="acct-orders-attention" aria-label="Orders needing attention">
+                <span class="acct-orders-attention-icon"><x-storefront.account.icon name="artwork" :size="20" /></span>
+                <div><strong>{{ $metrics['actions'] }} {{ $metrics['actions'] === 1 ? 'order needs' : 'orders need' }} your attention</strong><p>Review artwork or complete payment to keep your order moving.</p></div>
+                <a class="acct-button" href="{{ route('account.orders.index', ['tab' => 'actions']) }}">View Actions</a>
+            </aside>
+        @endif
+        <section class="acct-panel acct-orders-panel" aria-label="Your orders">
+            <nav class="acct-tabs acct-orders-tabs" aria-label="Order views">
+                @foreach(['all' => 'All Orders', 'open' => 'Open', 'actions' => 'Action Required', 'delivered' => 'Delivered', 'drafts' => 'Drafts ('.$draftCount.')'] as $key => $label)
+                    <a href="{{ $tabUrl($key) }}" @if($tab === $key) aria-current="page" @endif>{{ $label }}</a>
                 @endforeach
-                <div class="np-orders-sort-group">
-                    <label for="order-history-sort">Sort by:</label>
-                    <select id="order-history-sort" name="sort" onchange="this.form.submit()">
-                        @foreach($sortOptions as $key => $label)
-                            <option value="{{ $key }}" @selected(request('sort', 'recent') === $key)>{{ $label }}</option>
-                        @endforeach
-                    </select>
-                    <noscript><button class="btn" type="submit">Apply sort</button></noscript>
-                </div>
-            </form>
-        </div>
-
-        <div class="np-orders-history-list">
-            @forelse($orders as $order)
-                <x-storefront.account.orders.history-card :order="$order" />
-            @empty
-                <div class="np-orders-empty-state">
-                    <h3>No matching orders</h3>
-                    <p>Try clearing the filters or browse products to start a new order.</p>
-                    <a href="{{ route('products.index') }}" class="btn btn-primary">Browse Products</a>
-                </div>
-            @endforelse
-        </div>
-
-        <div class="np-orders-pagination">
-            <span>Showing {{ $orders->firstItem() ?? 0 }} to {{ $orders->lastItem() ?? 0 }} of {{ $orders->total() }} orders</span>
-            <nav class="np-orders-pagination__pages" aria-label="Orders pagination">
-                @if($orders->onFirstPage())
-                    <span class="is-disabled" aria-hidden="true">‹</span>
-                @else
-                    <a href="{{ $orders->previousPageUrl() }}" rel="prev" aria-label="Previous page">‹</a>
-                @endif
-
-                @php
-                    $pageStart = max(1, $orders->currentPage() - 2);
-                    $pageEnd = min($orders->lastPage(), $orders->currentPage() + 2);
-                @endphp
-                @for($page = $pageStart; $page <= $pageEnd; $page++)
-                    @if($page === $orders->currentPage())
-                        <span class="is-current" aria-current="page">{{ $page }}</span>
-                    @else
-                        <a href="{{ $orders->url($page) }}">{{ $page }}</a>
-                    @endif
-                @endfor
-
-                @if($orders->hasMorePages())
-                    <a href="{{ $orders->nextPageUrl() }}" rel="next" aria-label="Next page">›</a>
-                @else
-                    <span class="is-disabled" aria-hidden="true">›</span>
-                @endif
+                <a href="{{ route('account.returns.index') }}">Returns</a>
             </nav>
-        </div>
+            @if($tab === 'drafts')
+                <div class="acct-order-empty">
+                    @if($draftCount)<strong>Current draft order</strong><p>Your saved cart is ready to continue.</p><a class="acct-button acct-button--primary" href="{{ route('cart.index') }}">Continue in Cart</a>
+                    @else<strong>No draft orders</strong><p>Items you add to your cart appear here until you check out.</p><a class="acct-button" href="{{ route('products.index') }}">Browse Products</a>@endif
+                </div>
+            @else
+                <form class="acct-orders-filter" id="orders-filter-form" action="{{ route('account.orders.index') }}" method="get" x-data>
+                    @if($tab !== 'all')<input type="hidden" name="tab" value="{{ $tab }}">@endif
+                    <label class="acct-order-search">
+                        <span class="sr-only">Search order number or product</span><x-storefront.account.icon name="search" :size="17" />
+                        <input name="q" type="search" value="{{ $filterValues['q'] ?? '' }}" placeholder="Search order number or product">
+                    </label>
+                    <label><span class="sr-only">Payment status</span>
+                        <select name="payment_status" x-on:change="$el.form.requestSubmit()">
+                            <option value="">All payments</option>
+                            @foreach($paymentStatuses as $key => $label)<option value="{{ $key }}" @selected(($filterValues['payment_status'] ?? '') === $key)>{{ $label }}</option>@endforeach
+                        </select>
+                    </label>
+                    <label><span class="sr-only">Sort orders</span>
+                        <select name="sort" x-on:change="$el.form.requestSubmit()">
+                            @foreach($sortOptions as $key => $label)<option value="{{ $key }}" @selected(($filterValues['sort'] ?? 'recent') === $key)>{{ $key === 'recent' ? 'Most recent' : $label }}</option>@endforeach
+                        </select>
+                    </label>
+                    <button class="sr-only focus:not-sr-only" type="submit">Apply filters</button>
+                    <noscript><button class="acct-button" type="submit">Apply filters</button></noscript>
+                </form>
+                <div class="acct-orders-list">
+                    @forelse($orders as $order)<x-storefront.account.orders.history-card :order="$order" />
+                    @empty
+                        <div class="acct-order-empty"><strong>{{ $metrics['all'] ? 'No matching orders' : 'No orders yet' }}</strong>
+                            <p>{{ $metrics['all'] ? 'Try another view or clear your filters.' : 'Your orders will appear here after checkout.' }}</p>
+                            <a class="acct-button" href="{{ $metrics['all'] ? route('account.orders.index') : route('products.index') }}">{{ $metrics['all'] ? 'Clear filters' : 'Browse Products' }}</a>
+                        </div>
+                    @endforelse
+                </div>
+            @endif
+            <footer class="acct-orders-foot">
+                <span>{{ trans_choice('{1} :count order|[0,*] :count orders', $tab === 'drafts' ? $draftCount : $orders->total(), ['count' => $tab === 'drafts' ? $draftCount : $orders->total()]) }}</span>
+                @if($tab !== 'drafts' && $orders->hasPages())
+                    <nav aria-label="Orders pagination">
+                        @if($orders->previousPageUrl())<a href="{{ $orders->previousPageUrl() }}" rel="prev">Previous</a>@endif
+                        <span>{{ $orders->currentPage() }} / {{ $orders->lastPage() }}</span>
+                        @if($orders->nextPageUrl())<a href="{{ $orders->nextPageUrl() }}" rel="next">Next</a>@endif
+                    </nav>
+                @endif
+                <details class="acct-order-tools" @if(isset($filterValues['status']) || isset($filterValues['period'])) open @endif>
+                    <summary>Order tools</summary>
+                    <div>
+                        @if($tab !== 'drafts')
+                            <label>Order status<select form="orders-filter-form" name="status">
+                                <option value="">All order statuses</option>
+                                @foreach($orderStatuses as $key => $label)<option value="{{ $key }}" @selected(($filterValues['status'] ?? '') === $key)>{{ $label }}</option>@endforeach
+                            </select></label>
+                            <label>Date range<select form="orders-filter-form" name="period">
+                                <option value="">Any time</option>
+                                @foreach($periodOptions as $key => $label)<option value="{{ $key }}" @selected(($filterValues['period'] ?? '') === (string) $key)>{{ $label }}</option>@endforeach
+                            </select></label>
+                            <button type="submit" class="acct-button" form="orders-filter-form">Apply filters</button>
+                        @endif
+                        <a href="{{ route('account.artwork.index') }}">Artwork approvals</a><a href="{{ route('account.downloads.index') }}">Order downloads</a><a href="{{ route('contact') }}">Order support</a>
+                    </div>
+                </details>
+            </footer>
+        </section>
     </div>
 </x-storefront.account.page>

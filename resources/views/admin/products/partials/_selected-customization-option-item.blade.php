@@ -27,7 +27,7 @@
                 ></span>
                 <span
                     x-show="!value.primary_image_url && !value.color_hex"
-                    class="px-2 text-center text-[10px] font-black uppercase tracking-wide text-slate-400"
+                    class="px-2 text-center text-[length:var(--np-type-micro)] font-black uppercase tracking-wide text-slate-400"
                 >No image</span>
             </div>
 
@@ -40,7 +40,7 @@
                 ></p>
                 <span
                     x-show="value.color_hex"
-                    class="mt-2 inline-flex rounded-full border border-slate-200 bg-slate-50 px-2 py-1 font-mono text-[10px] font-bold text-slate-600"
+                    class="mt-2 inline-flex rounded-full border border-slate-200 bg-slate-50 px-2 py-1 font-mono text-[length:var(--np-type-micro)] font-bold text-slate-600"
                     x-text="value.color_hex"
                 ></span>
             </div>
@@ -130,7 +130,7 @@
                                                 <td class="min-w-[210px] px-3 py-3" style="vertical-align: bottom;">
                                                     <input type="hidden" :name="`fabric_price_tables[${gIndex}_${vIndex}][price_table_rows][${rowIndex}][0]`" :value="quantityRangeLabel(row)">
                                                     <div class="grid grid-cols-2 gap-2">
-                                                        <label class="text-[10px] font-black uppercase tracking-wide text-slate-500">
+                                                        <label class="text-[length:var(--np-type-micro)] font-black uppercase tracking-wide text-slate-500">
                                                             Min
                                                             <input
                                                                 class="admin-input !mt-1 h-10"
@@ -141,7 +141,7 @@
                                                                 @input="recalculateFabricPriceMaximums(value.fabric_price_table)"
                                                             >
                                                         </label>
-                                                        <label class="text-[10px] font-black uppercase tracking-wide text-slate-500">
+                                                        <label class="text-[length:var(--np-type-micro)] font-black uppercase tracking-wide text-slate-500">
                                                             Max
                                                             <input
                                                                 class="admin-input !mt-1 h-10"
