@@ -1,113 +1,63 @@
-# NextPlay E-commerce
+# NextPlay — Google Customer Authentication
 
-NextPlay is a Laravel 13 custom sportswear storefront with customer accounts, categories, catalog administration, checkout, persistent orders, payments, shipments, returns, refunds, invoices, private downloads, content pages, and flexible product customization.
+This package gives Codex and Claude Code a source-grounded implementation and QA specification for adding Google-based customer sign-up and sign-in to the supplied NextPlay Laravel project.
 
-## Admin panel
+## Package contents
 
-The protected admin login is available at:
+| File | Purpose |
+|---|---|
+| `AGENTS.md` | Repository-wide rules for Codex, Claude Code, and other agents. |
+| `CLAUDE.md` | Claude Code entry point, safe commands, architecture notes, active task, and execution rules. |
+| `docs/google-auth/GOOGLE_AUTH_IMPLEMENTATION_PLAN.md` | Phased implementation plan and expected source-file touch points. |
+| `docs/google-auth/GOOGLE_AUTH_SECURITY_AND_ARCHITECTURE.md` | OAuth flow, identity resolution, database design, threat controls, and edge-case policy. |
+| `docs/google-auth/GOOGLE_AUTH_ACCEPTANCE_CRITERIA.md` | Functional, security, compatibility, accessibility, and regression acceptance criteria. |
+| `docs/google-auth/GOOGLE_AUTH_QA_AND_GO_LIVE.md` | Test matrix, safe local QA, Google Cloud setup, staging checklist, deployment, monitoring, and rollback. |
 
-```text
-/admin/login
-```
+## Required reading order
 
-The catalog module supports categories, subcategories, featured products, inventory, variable pricing tables, dynamic customization options, sizes, artwork methods, production speeds, descriptions, images, FAQs, and product SEO.
+1. `AGENTS.md`
+2. `CLAUDE.md`
+3. `docs/google-auth/GOOGLE_AUTH_IMPLEMENTATION_PLAN.md`
+4. `docs/google-auth/GOOGLE_AUTH_SECURITY_AND_ARCHITECTURE.md`
+5. `docs/google-auth/GOOGLE_AUTH_ACCEPTANCE_CRITERIA.md`
+6. `docs/google-auth/GOOGLE_AUTH_QA_AND_GO_LIVE.md`
 
-The order operations module supports order review, payment reconciliation, split shipments, cancellation/change requests, returns/exchanges, refunds, credit notes, and private digital files. Order operations are restricted to Super Admin and Admin roles.
+## Project baseline used to prepare the documents
 
-Implementation documentation:
+The supplied `Archive(2).zip` snapshot contains a Laravel 13 / PHP `^8.3` storefront using Blade, Alpine.js, Tailwind CSS, and Vite. It has separate `web` and `admin` session guards, a three-step customer registration flow with session-bound email-code verification, a `CustomerRegistrationService`, customer referral registration, Laravel email verification, a welcome-email listener, guest-cart claiming on login, and customer session-version enforcement. No Socialite/Google OAuth implementation or `laravel/socialite` dependency was found in the supplied snapshot.
 
-- [ORDER_MANAGEMENT_IMPLEMENTATION_NOTES.md](ORDER_MANAGEMENT_IMPLEMENTATION_NOTES.md)
-- [ADMIN_CATALOG_IMPLEMENTATION_NOTES.md](ADMIN_CATALOG_IMPLEMENTATION_NOTES.md)
-- [CATEGORY_PAGE_IMPLEMENTATION_NOTES.md](CATEGORY_PAGE_IMPLEMENTATION_NOTES.md)
-- [HOMEPAGE_SLIDER_AND_AUTH_SEPARATION_UPDATE.md](HOMEPAGE_SLIDER_AND_AUTH_SEPARATION_UPDATE.md)
-- [RESPONSIVE_IMPLEMENTATION_NOTES.md](RESPONSIVE_IMPLEMENTATION_NOTES.md)
+The uploaded standalone `AGENTS.md` and `CLAUDE.md` match the files in the archive. The archive is a snapshot: the coding agent must inspect the developer's actual working tree before changing any code and must preserve unrelated in-progress work.
 
-## Requirements
+## High-level implementation decisions
 
-- PHP 8.3 or newer
-- Laravel-required PHP extensions, including DOM, Mbstring, XML, XMLWriter, Fileinfo, OpenSSL, and PDO
-- PDO MySQL or PDO PostgreSQL
-- Composer
-- Node.js and npm
-- MySQL or PostgreSQL
+- Use the server-side Google driver in Laravel Socialite; no browser-side Google SDK is needed.
+- Keep Socialite state validation enabled. Do not call `stateless()` for the session-based storefront flow.
+- Google sign-in from the login screen is sign-in-only. It must not silently create an account.
+- Google registration from the registration screen is a separate CSRF-protected POST start step that validates Terms and Conditions / Privacy Policy acceptance before leaving the site.
+- Identify a linked Google account by the Google OpenID Connect `sub`, not by email.
+- Require Google's raw `email_verified` claim to be the boolean `true`.
+- Add a `social_accounts` identity table with database uniqueness constraints. Do not store OAuth tokens when the feature only needs authentication.
+- Automatically match an unlinked Google identity to a local account only when the local account is an already-verified, active customer. Never link an admin, inactive/suspended customer, or locally unverified account.
+- Create a genuinely new customer through the existing `CustomerRegistrationService`, preserving referral attribution and the verified-user/welcome-email lifecycle.
+- Authenticate through the `web` guard only, rotate the session, preserve safe intended redirects, and retain guest-cart claiming/session-version behavior.
 
-## New installation
+## Use with Codex or Claude Code
 
-```bash
-composer install
-cp .env.example .env
-php artisan key:generate
-php artisan migrate --seed
-npm install
-npm run build
-php artisan serve
-```
+Open the actual NextPlay repository (the directory containing `artisan` and `composer.json`) in your coding agent. Copy these documents into that repository while preserving or merging legitimate newer instructions. Then ask the agent to follow the required reading order and execute the phases. Keep normal permission prompts enabled.
 
-## Updating an existing installation
+**Suggested first task prompt:**
 
-Back up the database and uploaded files first, then run:
+> Read `AGENTS.md`, `CLAUDE.md`, and all four files under `docs/google-auth/` in the specified order. Audit the current working tree and current customer-authentication implementation before editing. Follow the phases exactly. Implement Google customer sign-up and sign-in without weakening the existing email-code registration, password login, referral flow, admin/customer guard separation, session-version protection, or database safeguards. Add automated tests with fake Socialite responses, run the documented safe QA checks, inspect the complete diff, and report what was passed, failed, blocked, skipped, and not run. Do not deploy or run a persistent-database migration.
 
-```bash
-composer install --no-dev --optimize-autoloader
-php artisan migrate --force
-npm install
-npm run build
-php artisan optimize:clear
-php artisan config:cache
-php artisan route:cache
-php artisan view:cache
-```
+## Important operator actions
 
-Set secure admin credentials before production seeding:
+The coding agent can prepare the Laravel integration, but a project owner must create/configure the OAuth client in Google Cloud Console and supply the client ID, secret, and exact callback URI through the approved secret-management process. Real Google callback verification must be performed on a reachable HTTPS staging environment with an authorized test account. Never place real credentials in these documents or in source control.
 
-```env
-ADMIN_NAME="NextPlay Administrator"
-ADMIN_EMAIL=admin@example.com
-ADMIN_PASSWORD="use-a-long-unique-password"
-```
+## Source and compatibility references
 
-## Enable storefront checkout
-
-Keep your existing `.env` and set:
-
-```dotenv
-STOREFRONT_CHECKOUT_ENABLED=true
-```
-
-Run `php artisan config:clear` after saving the file. If your deployment uses
-cached configuration, regenerate it with `php artisan config:cache`.
-Restart any long-running application processes that retain old configuration.
-Changing this flag does not require a database migration or frontend rebuild.
-
-Set it to `false` to pause **new checkout** without disabling browsing, carts,
-quotes, or existing order/payment handling. If absent or invalid the setting
-fails closed. The existing verified-customer sign-in requirement remains;
-this flag is not an anonymous checkout feature. Hosted payment still requires
-a separately configured Stripe gateway. Use test credentials for local payment
-testing, never production credentials.
-
-## Security notes
-
-- Never trust browser pricing; server services recalculate product tiers and customization surcharges.
-- Keep `APP_DEBUG=false` in production.
-- Use HTTPS and secure session cookies.
-- Keep customer evidence, artwork, invoices, credit notes, and order downloads private.
-- Raw card data must be collected only by a PCI-compliant payment provider and is never stored by NextPlay.
-- Configure a real payment provider and signature-verified webhooks before accepting live online payments.
-- Change all development/fallback administrator credentials before deployment.
-
-## Performance deployment
-
-The project uses Redis for application cache and sessions, direct Nginx delivery for public media, and long-lived browser caching for Vite assets. See [PERFORMANCE_LOADING_UPDATE.md](PERFORMANCE_LOADING_UPDATE.md) and the Nginx files under `deploy/nginx/` before production deployment.
-
-## Storefront typography template (October 2026)
-
-The homepage, shared header and footer now use the centralized **NextPlay Typography v1.1** system (Expose primary, Segoe UI secondary) without changing canonical product-card typography. See [`docs/NEXTPLAY_TYPOGRAPHY_IMPLEMENTATION.md`](docs/NEXTPLAY_TYPOGRAPHY_IMPLEMENTATION.md) for type scale, color palette, and deployment.
-
-**Mandatory once per environment:** install the original font files from the separately supplied archive before using the storefront:
-
-```bash
-bash deploy/install-expose-fonts.sh '/path/to/Expose_Complete.zip'
-```
-
-All four WOFF2 files must be present in `public/fonts/expose/` on production. To regenerate the deployable CSS from the two central source files without Node/Vite, run `python3 deploy/build-storefront-typography.py`. This patch requires **no migration, database change, or backend adjustment**.
+- [Laravel Socialite documentation](https://laravel.com/docs/13.x/socialite)
+- [Laravel Socialite on Packagist](https://packagist.org/packages/laravel/socialite)
+- [Google OpenID Connect reference](https://developers.google.com/identity/openid-connect/openid-connect)
+- [Google OpenID Connect discovery and claims](https://developers.google.com/identity/openid-connect/reference)
+- [OWASP Email Validation and Verification Cheat Sheet](https://cheatsheetseries.owasp.org/cheatsheets/Email_Validation_and_Verification_Cheat_Sheet.html)
+- [OWASP Authentication Cheat Sheet](https://cheatsheetseries.owasp.org/cheatsheets/Authentication_Cheat_Sheet.html)

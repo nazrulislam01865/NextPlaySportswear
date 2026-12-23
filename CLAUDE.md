@@ -1,149 +1,137 @@
 # CLAUDE.md
 
-This file provides guidance to Claude Code (claude.ai/code) when working with code in this repository.
-
-> Read it together with `AGENTS.md` (conventions, scope, accessibility, and safety rules for all agents) before changing any code. The "Current task" section further down is the active work item; the Commands and Architecture sections apply to all work.
+This file provides guidance to Claude Code when working in this repository. Read it together with `AGENTS.md` before changing code. `AGENTS.md` defines the mandatory guardrails for every coding agent.
 
 ## Commands
 
 ### PHP binary
 
-The project needs PHP `^8.3`. Plain `php` is **not** on PATH in the Bash tool's non-interactive shell, and XAMPP's `/Applications/XAMPP/xamppfiles/bin/php` is 8.1 (too old). Use Homebrew's binary explicitly:
+The project requires PHP `^8.3`. The previous project guidance identified Homebrew's PHP binary as:
 
 ```bash
-PHP=/opt/homebrew/opt/php@8.3/bin/php   # php@8.4 is also installed
+PHP=/opt/homebrew/opt/php@8.3/bin/php   # php@8.4 may also be installed
 ```
 
-### Tests — read before running anything
+First inspect the current machine and working tree. Do not assume this absolute path exists in another environment. Do not use XAMPP PHP 8.1 for this Laravel 13 project.
 
-`bootstrap/cache/config.php` exists and points at the developer's real local MySQL database. Tests use `RefreshDatabase`, so a plain `php artisan test` loads the cached config and **wipes the real database** (this has already happened once). Always bypass the cached config and route cache:
+### Tests — safety requirement
+
+The project's `tests/TestCase.php` refuses to run tests unless the active test database is in-memory SQLite. It deliberately bypasses cached config/routes/events. The repository's `bootstrap/cache/config.php` may contain a developer's real local MySQL configuration. A plain test command or a cached bootstrap can cause `RefreshDatabase` to touch the wrong database.
+
+Use the safe command pattern below from the repository root, after verifying the PHP binary:
 
 ```bash
-APP_CONFIG_CACHE=/tmp/nextplay-none.php APP_ROUTES_CACHE=/tmp/nextplay-none-r.php $PHP -d memory_limit=2G artisan test --filter=OrderManagementTest
+APP_CONFIG_CACHE=/tmp/nextplay-none.php \
+APP_ROUTES_CACHE=/tmp/nextplay-none-routes.php \
+APP_EVENTS_CACHE=/tmp/nextplay-none-events.php \
+$PHP -d memory_limit=2G artisan test --filter=GoogleCustomerAuthenticationTest
 ```
 
-With the overrides, `phpunit.xml` applies (sqlite `:memory:`, array cache/mail/session, sync queue). Do not use `composer test` (its `config:clear` deletes the developer's cached config).
-
-Other test layers:
-
-- `tests/Unit`, `tests/Feature`: PHPUnit suites (`--testsuite=Unit` / `--testsuite=Feature`).
-- `tests/Regression/*.php` and `tests/Support/*_check.php`: standalone PHP scripts that read source/Blade/CSS files and assert on markup. They do not boot Laravel; run each one directly: `$PHP tests/Regression/AccountIssuesSourceTest.php`. A non-zero exit means failure.
-- `tests/frontend/*.test.mjs`, `tests/js/*.test.mjs`: Node built-in test runner (`node --test tests/frontend/<file>.test.mjs`). These are also source-level assertions.
-- `tests/frontend/*.py`: browser QA scripts that need a running app.
-
-### Build, format, lint
+Run the relevant existing test classes with the same cache-bypass prefix:
 
 ```bash
-npm run build                                   # Vite production build (public/build)
-npm run dev                                     # Vite dev server
-python3 deploy/build-storefront-typography.py   # regenerate public/css/storefront-typography.css
-vendor/bin/pint path/to/File.php                # Laravel Pint formatter
-$PHP -l path/to/File.php                        # syntax check
+APP_CONFIG_CACHE=/tmp/nextplay-none.php APP_ROUTES_CACHE=/tmp/nextplay-none-routes.php APP_EVENTS_CACHE=/tmp/nextplay-none-events.php $PHP -d memory_limit=2G artisan test tests/Feature/AuthenticationSeparationTest.php tests/Feature/CustomerEmailVerificationTest.php tests/Feature/CustomerPasswordResetTest.php tests/Feature/CustomerSuspensionTest.php tests/Feature/Storefront/RegistrationFinalPasswordAndThrottleTest.php tests/Feature/Storefront/CustomerRememberMeTest.php
 ```
 
-## Architecture
+Do **not** use `composer test`. Its script runs `artisan config:clear`, which removes the developer's cached configuration. Never point PHPUnit or a database client at a persistent local, staging, or production database.
 
-### Request boundaries (`routes/web.php`, `routes/api.php`, `bootstrap/app.php`)
+### Other checks
 
-- **Two auth guards.** `web` is for customers and `admin` is for staff. Admin routes are under `/admin` (`admin.` names) behind `admin.hidden`, `auth:admin`, `admin`, `admin.permission` (RBAC through `AdminRole`/`AdminPermission`), and `admin.activity`. Customer account routes are under `/account` (`account.` names) behind `not.admin`, `auth:web`, `customer`, and `verified`.
-- **Checkout** (`/checkout`) is also gated by `EnsureCheckoutIsOpen`. It reads `STOREFRONT_CHECKOUT_ENABLED` and fails closed. It runs before auth through the middleware priority list.
-- `EnforceCustomerSessionVersion` is appended to every web request. A password reset bumps the user's security version and kills older sessions.
-- `routes/api.php` holds only the inbound **FlowTrack** integration endpoints (`VerifyFlowTrackIntegration` middleware). Outbound sync lives in `app/Services/Integrations/FlowTrack/` (order/inquiry payload factories and sync managers), with artisan diagnostics in `app/Console/Commands/FlowTrack*`.
-- Stripe webhooks are CSRF-exempt at `webhooks/stripe`.
+```bash
+npm run build
+node --test tests/frontend/customer-registration.test.mjs
+node --test tests/frontend/customer-auth-inline-validation.test.mjs
+vendor/bin/pint --test app/Http/Controllers/Storefront/Auth app/Services/Auth app/Models
+$PHP -l path/to/changed.php
+composer audit
+```
 
-### Backend layering
+Run only checks relevant to the final changed files. If a dependency or browser is unavailable, report that exact blocker rather than claiming success.
 
-- Controllers are thin and grouped by area: `Admin/`, `Storefront/` (with `Account/`, `Auth/`, `Checkout/`), `Api/`, `Payments/`, and `Webhooks/`. Validation goes in `app/Http/Requests`. Business logic goes in `app/Services/<Domain>/` (Artwork, BulkQuote, Cart, Catalog, Checkout, Order, Payments, Referrals, Rewards, Shipping, Storefront, …).
-- `CustomerAccountService` builds the My Account page data, including counts and summaries. Blade should not compute these.
-- Payments: `app/Payments/PaymentGatewayManager` with `Gateways/StripeGateway` and `ManualGateway`. Orchestration, audit, and refund sync are in `app/Services/Payments/`. Server-side services always recalculate prices; never trust browser pricing.
-- Customer files (artwork, proofs, invoices, return evidence) are private. Downloads go through authenticated controllers plus `app/Policies/Order*Policy`, never public storage URLs.
+## Architecture reference
+
+### Request boundaries
+
+- `routes/web.php` separates admin routes from storefront routes.
+- Customer login uses the `web` session guard. Admin login uses the `admin` session guard. Both use the `User` model/table but must remain independent.
+- Customer account and checkout routes are protected by `not.admin`, `auth:web`, `customer`, and `verified` middleware.
+- `EnforceCustomerSessionVersion` is appended to the web middleware stack. New customer login flows must regenerate the session and allow this middleware to bind `auth_session_version` on the response.
+- `StorefrontRedirect` captures and sanitizes same-origin storefront destinations. Never use a raw callback query value as a post-login redirect.
+
+### Registration and verification
+
+- `RegisteredUserController` renders and stores regular/referral registration.
+- `RegistrationEmailCodeController` owns the session-bound six-digit email-code challenge used before local account creation.
+- `RegisterRequest` normalizes/validates local registration fields.
+- `CustomerRegistrationService` persists customer users and referral attribution inputs.
+- `User` implements `MustVerifyEmail`. `EmailVerificationController` verifies signed links for the legacy/ongoing email-change flow.
+- `Verified` is listened to by `SendWelcomeEmailAfterVerification`, which sends the welcome message once using `welcome_email_sent_at`.
+- `Login` events are used to claim the current guest cart through `CartService`.
 
 ### Frontend
 
-- Blade + Alpine.js + Tailwind 3. There are two Vite entry pairs: `resources/{css,js}/storefront.*` and `resources/{css,js}/admin.*`.
-- Besides Vite, `resources/views/components/layouts/storefront.blade.php` loads many **directly served** files from `public/css/` and `public/js/` on specific pages, each with a hand-maintained `?v=` cache-busting query. Change a `?v=` value only when the file itself changes.
-- `public/css/storefront-typography.css` is generated from `resources/css/storefront-typography.css` by the Python script above. Never hand-edit it.
-- Blade components live under `resources/views/components/{storefront,admin,admin-modern,shared,layouts,emails}`. My Account pages are composed from `components/storefront/account/` (`page`, `frame`, `shell`, `sidebar`, …) and the views in `resources/views/storefront/account/`.
+- Customer login and registration are Blade views at `resources/views/storefront/auth/login.blade.php` and `register.blade.php`.
+- Referral signup is a separate Blade view at `resources/views/storefront/referral/register.blade.php` but shares the email-code and registration services.
+- Auth styling is project-authored. Preserve `np-auth-proto`, the referral page layout, existing fonts/theme, and the current email/OTP/password UX.
+- Do not add a browser-side Google Identity Services SDK for this server-side Socialite flow.
 
-### Docs
+## Current task — Google-based customer signup and sign-in
 
-`docs/` has one dated implementation note per past change, for example `CHECKOUT_FOUR_STAGE_CORRECTIONS_2026_10_31.md`. Search it for the feature you are touching before changing behavior. These notes are history, not specs to re-apply.
-
----
-
-# Current task
-
-## 1. Task
-
-Implement the five My Account issues documented in the user-supplied **`nextplay Issue list.docx`**. The issue document is an external task reference and may not exist inside the repository. Its screenshots are part of the requirements:
-
-- **Page 1, issue 1:** show uploaded artwork in the customer's order-item details; offer a download when it cannot be previewed.
-- **Page 1, issue 2:** add show/hide password controls to the Profile & Security password form.
-- **Page 1, issue 3:** make My Account metric/counter cards consistent with the Bulk Quotes counter-card design.
-- **Page 2, issue 4:** prevent the Artwork Approvals status dropdown from changing width/height when a multi-word status is selected; keep options on one line.
-- **Page 2, issue 5:** stop rendering Refer a Friend section headings in all capitals; use the normal casing of the other account sections.
-
-Do not expand this task into a general My Account redesign. Implement only what is required to resolve these issues and preserve existing page structure, theme, font, navigation, behavior, and backend contracts.
-
-## 2. Required reading
-
-Read in this order:
+### Required reading order
 
 1. `AGENTS.md`
-2. `docs/implementation/NEXTPLAY_ACCOUNT_ISSUES_IMPLEMENTATION_PLAN.md`
-3. `docs/implementation/NEXTPLAY_ACCOUNT_ISSUES_ACCEPTANCE_CRITERIA.md`
-4. `docs/implementation/NEXTPLAY_ACCOUNT_ISSUES_REFERENCE_MAP.md`
-5. `docs/implementation/NEXTPLAY_ACCOUNT_ISSUES_QA.md`
+2. `docs/google-auth/GOOGLE_AUTH_IMPLEMENTATION_PLAN.md`
+3. `docs/google-auth/GOOGLE_AUTH_SECURITY_AND_ARCHITECTURE.md`
+4. `docs/google-auth/GOOGLE_AUTH_ACCEPTANCE_CRITERIA.md`
+5. `docs/google-auth/GOOGLE_AUTH_QA_AND_GO_LIVE.md`
 
-Also inspect the existing project documents referenced in the Reference Map. They are historical implementation context and design constraints, not permission to reintroduce old layouts.
+These documents were drafted from the supplied project archive. The archive is a snapshot, not proof that the developer's current working tree is identical. Start by confirming the actual repository root (`artisan`, `composer.json`, `routes/web.php`) and auditing current source before editing.
 
-## 3. Repository facts already verified
+### Execution requirements
 
-The supplied archive is a Laravel 13 application using PHP `^8.3`, Blade views, Alpine.js `^3.15`, Tailwind CSS `^3.4`, and Vite `^8`. Customer My Account pages are Blade-based; do not introduce a React/Vue rewrite.
+1. Create a concise baseline inventory of auth routes, controllers, services, views, middleware, provider packages, migrations, and tests. Search the current tree for existing Socialite/OAuth work before adding anything.
+2. Confirm the working tree and existing unrelated changes. Do not overwrite or stage unrelated work.
+3. Add the official `laravel/socialite` package only after checking its Laravel 13 compatibility and reviewing the resolved dependency tree/advisories. The archive currently has no Socialite package.
+4. Implement the additive provider-identity schema and service/controller integration in the phases in the Plan. Keep all provider logic server-side.
+5. Keep Google authentication customer-only. Preserve customer/admin guard isolation, active/suspension checks, session rotation/versioning, safe redirects, referrals, guest-cart claiming, and the welcome-email event lifecycle. Keep login and registration intents separate: the login-page Google action must not create accounts; registration must be a CSRF-protected POST with accepted Terms/Privacy consent stored server-side for a short period.
+6. Do not remove or bypass local email-code registration. A trusted Google identity with `email_verified=true` is a separate, valid proof of ownership; persist `email_verified_at` and run the existing verified-user event once.
+7. Add focused automated tests before considering implementation complete. Use fake Socialite responses; never make Google network calls from tests.
+8. Run the complete QA matrix and inspect the final diff. Record which checks genuinely ran and which require a real Google Console account or HTTPS deployment.
+9. Finish with a report: files changed, migration name, OAuth routes, UI entry points, security decisions, tests run/results, browser/real-provider results, deployment variables required, and anything blocked or unverified.
 
-The storefront entry points include:
+### Expected architecture (decision baseline)
 
-- Shared page/frame: `resources/views/components/storefront/account/`
-- Customer account pages: `resources/views/storefront/account/`
-- Storefront styles: `resources/css/storefront.css`, `resources/css/storefront-theme.css`, and `resources/css/storefront-typography.css`
-- Storefront JavaScript: `resources/js/storefront.js`
-- Vite entry: `resources/js/app.js` and the `@vite` declarations in the storefront layout
-- Account dropdown enhancement: `public/js/bulk-quote-selects.js` and `public/css/nextplay-select-ui.css`
-- Typography generation: `deploy/build-storefront-typography.py`
+- Use Laravel Socialite's built-in Google driver with the browser session's OAuth state verification enabled. Do not use `stateless()` for these web routes.
+- Resolve linked accounts by Google's stable OpenID Connect `sub` (`Socialite` `getId()`), never by email alone.
+- Require an email address and the raw Google `email_verified === true` claim. The current Socialite Google provider maps the Google subject to the user ID and exposes the raw claim through its raw user data; verify this mapping in the installed lockfile version.
+- Add a `social_accounts` table with provider/subject uniqueness and one-provider-per-user uniqueness. Do not store access, refresh, or ID tokens when the only purpose is authentication.
+- For first-time email matching, only link to a pre-existing, active `customer` with a locally verified email. Never link to admin, suspended/inactive, or locally unverified accounts. Do not overwrite the local profile from Google on subsequent logins.
+- Keep sign-in and registration intents distinct. Login intent may authenticate/link an eligible existing customer but must not create a new account. Registration intent must be initiated by a CSRF-protected POST that validates accepted Terms and Conditions / Privacy Policy consent. Validate the short-lived server-side intent after the OAuth callback; never trust callback query parameters for intent or consent.
+- Create new accounts through `CustomerRegistrationService` or a carefully extended equivalent; assign only the customer role; generate a cryptographically random unusable local password; persist `email_verified_at`; dispatch `Verified` once; and retain referral attribution for new referral customers.
+- Authenticate through `Auth::guard('web')`, regenerate the session, update `last_login_at`, and preserve `StorefrontRedirect` handling.
 
-This working copy has `vendor/` and `node_modules/` installed and a local `.env` (never read it). The local database is real developer data, not disposable; see the test warning under Commands. A running app and browser session are not guaranteed. Do not claim runtime or browser checks passed unless you actually executed them.
+### Google configuration
 
-## 4. Execution requirements
+Add only placeholders to `.env.example` and add the corresponding mapping to `config/services.php`:
 
-1. Start by checking the actual working tree and current source. Do not assume the uploaded archive is identical to the developer's current working copy.
-2. Make a concise baseline inventory of the five issue areas and existing tests before editing.
-3. Follow the implementation phases in the Plan in order. Keep each change scoped and preserve the existing route names, middleware, validation, ownership policies, and service-layer responsibilities.
-4. Implement the fixes; do not stop after writing another plan or merely describing the solution.
-5. Add or update regression tests with the code. Update old assertions that explicitly require the incorrect all-uppercase referral title.
-6. Run the checks in the QA document. Distinguish checks that ran and passed from checks that could not run because dependencies or services were unavailable.
-7. Review the final diff for unintended files, generated artifacts, secrets, route changes, migrations, and styling leaks into non-account pages.
-8. Finish with a concise implementation report: files changed, behavior fixed per issue, tests run and results, and anything not verified.
+```dotenv
+GOOGLE_CLIENT_ID=
+GOOGLE_CLIENT_SECRET=
+GOOGLE_REDIRECT_URI=
+```
 
-## 5. Start in Claude Code desktop
+The redirect URI is an operator-provided exact callback URL, for example:
 
-Open the actual NextPlay repository folder in the Claude Code desktop app. Confirm the project root is the folder containing `artisan`, `composer.json`, and this `CLAUDE.md`. Before implementation, confirm that `.claude/settings.json` is loaded and that the protection hook is active. Use the task prompt from the user in the Claude Code chat; do not require a terminal-launch command.
+```text
+https://YOUR-PUBLIC-HOST/auth/google/callback
+```
 
-Do not switch to Auto or bypass-permissions mode for this task. Keep normal permission prompts enabled. Never choose “Yes, and don't ask again” for database, shell, environment, deployment, or file-cleanup operations.
+Never read or print the real `.env`. The operator creates the OAuth client in Google Cloud Console, adds the exact authorized redirect URI, configures the consent screen/test users, and supplies the values through the deployment secret manager or an approved manual secret process.
 
-## 6. Completion rule
+## Database and secret protection
 
-The task is complete only when all five issue groups satisfy the acceptance criteria, all relevant existing and new tests pass (or a specific environment blocker is documented), the production frontend build succeeds, and desktop/mobile visual checks have been performed in a running authenticated application. A source-only static check is not a substitute for verifying the user-visible dropdown, image preview fallback, password toggles, and card layouts in a browser.
-
-
-## 7. Database and secret-file protection (mandatory)
-
-Read `docs/security/NEXTPLAY_CLAUDE_DATABASE_AND_ENV_SECURITY.md` before running any command that could touch application data or environment files.
-
-- The project-level `.claude/settings.json` deny rules and `PreToolUse` guard are mandatory. Do not remove, weaken, bypass, or disable them to make a command run.
-- Never read, print, copy, log, upload, edit, or commit `.env`, `.env.*`, credentials, private keys, database dumps, or production configuration. Use `.env.example` only as a schema reference if the file permission rules permit it; never infer or reveal secret values.
-- Never run `migrate:fresh`, `migrate:refresh`, `migrate:reset`, `db:wipe`, `schema:drop`, destructive seeders, raw `DROP`, `TRUNCATE`, bulk `DELETE`, or remove SQLite/database files.
-- Do not connect to production or a database containing real customer/order/payment data. Use a disposable local database or a sanitised development clone with a restricted database account.
-- Before any schema migration, data migration, seeder, cleanup, or database test that is not isolated, stop and ask the user to run/approve it manually after confirming the target database and a verified backup. Do not treat a Claude approval click as a backup.
-- Never run `chmod`, `chflags`, `sudo`, or other commands to weaken file protection or change environment-file permissions.
-- If a task cannot be completed without a blocked database or `.env` operation, stop, explain the exact blocker, and provide the safe manual step. Do not work around the guard.
-
+- Never read, print, copy, log, edit, upload, or commit `.env`, `.env.*`, credentials, client secrets, private keys, database dumps, or production configuration.
+- Do not run `migrate:fresh`, `migrate:refresh`, `migrate:reset`, `db:wipe`, `schema:drop`, destructive seeders, raw `DROP`, `TRUNCATE`, bulk `DELETE`, or remove database files.
+- New migrations must be additive and reversible. Tests must use the enforced in-memory SQLite database only.
+- Before any migration against a persistent database, stop and provide the migration command for the operator. Require their verified backup and explicit approval for that exact environment before execution.
+- Do not weaken existing `.claude`/Codex permission protections. The supplied archive did not contain a `.claude/` configuration directory or hook; verify the developer's actual working tree rather than assuming a protection hook is active. Never claim a hook is loaded unless you have verified it.

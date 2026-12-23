@@ -1,106 +1,80 @@
 # NextPlay — Agent Instructions
 
-These rules apply to all coding agents working on this repository, including Claude Code, Codex, and other automated agents.
+These rules apply to Codex, Claude Code, and every other coding agent working on this repository. Read this file before editing code. For the active Google authentication task, also read the documents listed in `CLAUDE.md`.
 
-## 1. Project conventions
+## 1. Verified project conventions
 
-- Backend: Laravel 13, PHP 8.3+, Eloquent, Form Requests, policies, Blade components, named routes.
-- Frontend: Blade + Alpine.js + Tailwind utilities + project-authored CSS; Vite builds the storefront bundle.
-- Preserve the project's existing service/controller/request/component boundaries. Keep business logic out of Blade templates.
-- Prefer extending an existing component or service over introducing a parallel implementation.
-- Follow nearby file conventions, formatting, accessibility patterns, route naming, and test style.
-- No new framework, dependency, CSS utility library, icon library, or build system for these five UI fixes.
+- Backend: Laravel 13, PHP `^8.3`, Eloquent, Form Requests, policies, named routes, services, and Blade components.
+- Frontend: Blade + Alpine.js + Tailwind CSS + project-authored CSS; Vite builds the storefront bundle.
+- The application has two session guards sharing the `users` model/table: `web` for customers and `admin` for staff. They must remain independent.
+- Customer routes are grouped under `not.admin`, `auth:web`, `customer`, and, for account/checkout, `verified` middleware. Admin routes use their own admin middleware and RBAC.
+- Customer registration is email-first and session-bound. It uses `RegistrationEmailCodeController`, `RegisterRequest`, `RegisteredUserController`, and `CustomerRegistrationService`. Referral registration reuses the same email-code lifecycle.
+- `User` implements `MustVerifyEmail`; `EnforceCustomerSessionVersion` is appended to web requests and binds successful customer sessions to `auth_session_version`.
+- `Verified` is listened to by `SendWelcomeEmailAfterVerification`; login events also trigger guest-cart claiming through `CartService`.
+- Follow the nearest existing code style and keep controllers thin. Put provider mapping and account-resolution logic in a service, not in Blade or a large controller method.
 
-## 2. Hard safety and scope boundaries
+## 2. Non-negotiable scope and safety boundaries
 
-- Do not modify customer order totals, products, pricing, discounts, fulfilment, shipment, payment, refunds, referral reward calculations, or FlowTrack synchronization.
-- Do not change account authentication middleware, verification requirements, session versioning, ownership policies, role permissions, password hashing, or password validation.
-- Do not expose customer artwork, personalization files, proofs, or reference attachments through `public/`, public symlinks, guessed storage URLs, or unauthenticated endpoints.
-- Do not trust filenames, extensions, client-provided MIME values, hidden form fields, or browser-supplied order/item IDs for access decisions.
-- Do not render user-uploaded SVG/HTML as active inline browser content. Only preview formats explicitly allow-listed and validated from the stored file's actual content type.
-- Do not make account select changes global if a narrowly scoped Artwork Approvals rule will fix the issue.
-- Do not change global typography tokens or product/catalog CSS to fix an account-only heading/card/dropdown issue.
-- Do not change unrelated customer-facing pages, admin pages, checkout, product cards, catalog filters, header/footer, or the shared account sidebar unless a direct dependency is demonstrated.
-- Do not remove existing fields, options, statuses, actions, empty states, pagination, validation messages, or download links.
-- Do not add database migrations or alter stored account/order data for presentation-only work.
-- Never run `migrate:fresh`, `db:wipe`, destructive seeders, bulk file cleanup, or production database writes.
-- Never read, print, copy, or commit `.env` secrets, API keys, credentials, private customer files, or real customer data.
+- Implement Google authentication for **storefront customers only**. Never authenticate an administrator through Google, the `admin` guard, or a customer route.
+- Do not change admin login, admin RBAC, customer suspension rules, password-reset behavior, email-change verification, session-version enforcement, checkout eligibility, or existing customer ownership policies.
+- Do not replace the current email/password registration, email-code verification, login, or password-reset flows. Google is an additional route, not a migration away from them.
+- Do not create a parallel users table or custom session system.
+- Do not expose credentials, OAuth access/refresh tokens, ID tokens, authorization codes, session IDs, raw provider payloads, `.env` values, or customer data in logs, URLs, test output, screenshots, or documentation.
+- Never read, print, copy, upload, edit, or commit `.env`, `.env.*`, credentials, private keys, production configuration, database dumps, or live customer information. Use placeholders only.
+- Never connect to production or a database containing real customer/order/payment data.
+- Never run `migrate:fresh`, `migrate:refresh`, `migrate:reset`, `db:wipe`, `schema:drop`, destructive seeders, raw `DROP`, `TRUNCATE`, bulk `DELETE`, or equivalent operations.
+- Before any schema/data operation outside the isolated test database, require a verified backup and explicit authorization for the exact target. If that is not available, stop and provide the manual step.
+- Do not disable, weaken, bypass, or work around repository or system permission guards. Do not use `sudo`, `chmod`, `chflags`, alternate shells, or wrapper scripts to defeat protections.
 
-## 3. Styling and asset rules
+## 3. Google OAuth implementation rules
 
-- Keep account-specific styling scoped under the existing storefront/account containers or a new narrowly scoped account class.
-- Reuse tokens from `resources/css/storefront-theme.css` and `resources/css/storefront-typography.css`; do not hardcode a new brand palette or font family.
-- The five-card Bulk Quotes group is the visual reference for metric cards. Reproduce its geometry and hierarchy, not its page-specific colors as a universal requirement.
-- Keep semantic tone differences (pending/warning, confirmed/success, closed/neutral) while using one shared card structure.
-- Keep `resources/css/storefront.css` as the Vite source. `resources/css/storefront-typography.css` is the authored typography source for the separately published `public/css/storefront-typography.css`; regenerate the published file with `python3 deploy/build-storefront-typography.py` when the authored typography source changes. Never hand-edit the generated file.
-- `public/css/nextplay-select-ui.css` and `public/js/bulk-quote-selects.js` are directly served account-select assets. Inspect their behavior before editing; avoid changing shared select behavior for unrelated forms.
-- Update cache-busting versions only when a directly served static asset actually changes and the existing project convention requires it. Do not change cache IDs speculatively.
+- Use the official `laravel/socialite` package and its built-in `google` driver after verifying the resolved version supports Laravel 13 and passes `composer audit`.
+- Use the browser-session OAuth flow: `Socialite::driver('google')->redirect()` and `->user()`. **Do not call `stateless()`** for this web/session-based application; keep Socialite state verification enabled.
+- Keep sign-in and registration intents separate. The Google option on the login page must be sign-in-only and must never silently create an account. Google registration must begin through a CSRF-protected POST endpoint that validates Terms and Conditions / Privacy Policy acceptance before redirecting to Google. Store the intent/consent marker server-side for a short period; never trust a callback query parameter for intent or consent.
+- Request only `openid`, `email`, and `profile`. Do not request offline access or extra Google APIs for sign-up/sign-in.
+- Identify a linked Google account by Google OpenID Connect `sub` (Socialite `getId()`), not by email. Email is only a first-link matching attribute and must be normalized consistently.
+- Require a non-empty provider subject, a valid email, and the provider-supplied raw `email_verified === true`. Inspect the installed Socialite Google provider mapping and use its raw provider claims (`getRaw()`); do not infer verification from a non-empty email, Gmail domain, avatar, or display name.
+- Never use `User::updateOrCreate(['email' => ...])` for social login. Never overwrite an existing user's name, email, role, active status, password, marketing consent, or other profile data merely because Google returned different profile details.
+- Prefer an additive `social_accounts` table with unique `(provider, provider_user_id)` and `(user_id, provider)` constraints. Store the Google subject and provider name only; do not persist access tokens, refresh tokens, or ID tokens for sign-in-only use.
+- If automatically linking a first Google identity to an existing customer by matching email, allow it only when the provider email is verified and the existing row is an active customer whose local `email_verified_at` is already non-null. Never link to admin, inactive, suspended, or locally unverified accounts. Never create a duplicate account when an email uniqueness conflict occurs.
+- New Google users may be created only when the server-side intent is `register`, the registration consent marker is valid, and Google returned a verified email. Create them through `CustomerRegistrationService` (or a carefully extended equivalent), assign `role=customer`, `is_active=true`, a cryptographically random unusable local password, and a persisted `email_verified_at` timestamp. A `login` intent must never create a user. Preserve referral attribution only for genuinely new referral registrations.
+- Dispatch Laravel's `Verified` event only after persisting the verified timestamp and only once for the first successful verification lifecycle. Preserve the idempotent welcome-email listener.
+- Authenticate only with `Auth::guard('web')->login($customer)`, call `Auth::shouldUse('web')`, and regenerate the session ID. Preserve `StorefrontRedirect` sanitization and the `auth_session_version` middleware behavior.
+- Update `last_login_at` consistently with the existing customer login path. Ensure login events continue to claim the guest cart.
+- Return safe, user-facing errors for denied consent, cancelled login, provider outage, missing configuration, unverified email, duplicate identity, and suspended accounts. Do not leak account existence or provider exception detail unnecessarily.
+- Do not accept provider IDs, email addresses, redirect destinations, or roles from request parameters as proof of identity. The callback's provider response is the sole source of Google identity claims.
 
-## 4. Accessibility requirements
+## 4. UI, accessibility, and frontend rules
 
-- All new controls must be keyboard operable and have a meaningful accessible name.
-- Password reveal controls must be `type="button"`, update `aria-label`, `aria-pressed`, and `aria-controls`, and must not submit the form.
-- Password fields must be masked by default and blank after a failed validation response; never repopulate or expose password values.
-- Dropdown text must remain readable, with a visible focus state. Preserve the native select's name/value/change/form semantics and the existing custom dropdown's keyboard/listbox behavior.
-- Metric cards that navigate must remain real anchors with meaningful destinations; non-navigation metrics must not be presented as fake links or buttons.
-- Artwork previews need meaningful alt text; download controls need clear labels and keyboard focus.
-- Preserve visible focus indicators, contrast, and minimum usable hit areas.
+- Keep the existing Blade auth pages and `np-auth-proto` / referral design. Do not introduce React, Vue, another CSS framework, or an external Google JavaScript SDK.
+- Use a reusable Blade component/partial for the Google button so login, standard registration, and referral registration stay visually consistent.
+- Add the option without removing or weakening the email/OTP/password paths. Do not change the three-step progress behavior of normal registration.
+- The control must be a real link or form-safe navigation control with a meaningful accessible name, visible focus, keyboard access, readable contrast, and a clear loading/disabled treatment if one is added.
+- Use a local/inline Google mark asset only if it follows the project's asset conventions; do not load a third-party script for the button.
+- Do not widen the Content Security Policy merely for redirect-based Socialite. Add only the OAuth paths to private/no-store/noindex handling where appropriate; do not add Google to script, frame, or connect sources unless a separately approved browser-side integration genuinely requires it.
+- Keep styles scoped to the existing auth component/page classes. Do not modify global typography, storefront theme tokens, header/footer, or unrelated forms.
 
-## 5. Issue-specific implementation guardrails
+## 5. Database and migration rules
 
-### Artwork attachments in order details
-
-- Work from `resources/views/components/shared/order-artwork-details.blade.php`, the customer account item-row, and `OrderCenterController::configurationFile()`.
-- Preserve the existing authenticated account route and `OrderPolicy::view` ownership check.
-- Keep the current download response as the download path. Prefer a separate explicit preview endpoint or a tightly constrained preview mode; do not silently change the default download response.
-- Validate file ownership, order-item/order relationship, allowed storage prefix, path traversal, file existence, and actual stored MIME type on every request.
-- Use private storage and `private, no-store` response headers. Never reveal raw storage paths.
-- Offer a download for every file, including unsupported/unknown formats and preview failures. An unavailable preview must not leave a broken image as the only UI.
-- Allow-list only safe browser-preview types. Raster PNG/JPEG/WebP may be previewed after actual MIME verification. PDF may be previewed only if the response is explicitly `application/pdf` and the browser preview path is handled safely. Do not inline SVG, HTML, or unknown types.
-
-### Password visibility
-
-- The reusable `resources/views/components/storefront/auth/password-input.blade.php` already implements an Alpine-based visibility toggle. Prefer reuse/extension over a new JavaScript implementation.
-- Keep the existing account password route, `UpdatePasswordRequest`, `ProfileController::updatePassword()`, current-password verification, password hashing, notification, and session regeneration unchanged.
-- If the reusable component needs a helper-text or error-state enhancement, preserve its existing auth-page behavior.
-
-### Shared My Account metric cards
-
-- Create one reusable account metric/counter card component with props for icon, value, label, caption, tone, and optional destination.
-- Use it on Dashboard, Orders, Addresses, Payment Methods, Artwork Approvals, and Bulk Quotes so Bulk Quotes is also rendered by the shared component.
-- Preserve the current values and route destinations. Do not change controller/service queries or calculate counts in Blade.
-- Maintain the current number of columns/layout intent for each group, then apply a consistent responsive collapse strategy.
-
-### Artwork status dropdown
-
-- The account page already loads `bulk-quote-selects.js`, which enhances native selects inside `[data-account-controls]`.
-- Scope width/no-wrap changes to the Artwork Approvals status filter. Do not break other account filters or the bulk quote request form.
-- Keep the trigger, selected label, and menu dimensions stable for All Statuses, Pending Review, Approved, Needs Revision, and Rejected.
-
-### Referral headings
-
-- Change only the Refer a Friend page heading/section heading copy and any directly related heading presentation required by the screenshot.
-- Keep uppercase CTA labels such as Copy Link, Share by Email, and Share Link unless a screenshot or acceptance criterion specifically requires changing them.
-- Do not globally change Rewards page, navigation, button, eyebrow, or status-pill casing.
-- Update regression assertions that currently require the incorrect uppercase referral title.
+- Schema changes must be additive, reversible, and compatible with the supported MySQL/PostgreSQL and SQLite test environments.
+- Add database uniqueness constraints for provider identity and one provider identity per local user. Application-level checks alone are not sufficient for concurrent callbacks.
+- Keep the provider subject exact and case-sensitive where the selected database collation requires an explicit binary/case-sensitive configuration.
+- Do not make `users.password` nullable; the current schema and password-reset code expect a password value.
+- Do not change the existing `users.email` unique constraint or rewrite existing customer identities.
 
 ## 6. Test and delivery rules
 
-- Add feature coverage for private artwork preview/download and owner/foreign-user behavior.
-- Add regression coverage for password reveal controls and each relevant account metric group.
-- Update referral markup regression assertions to the intended case.
-- Add a source-level check for fixed one-line artwork status labels if browser automation is unavailable, but do not treat it as visual proof.
-- Run PHP formatting/syntax checks for changed PHP files, relevant existing regression scripts, relevant PHPUnit feature tests, and `npm run build`.
-- Test the account pages at desktop, tablet, and narrow mobile widths with an authenticated customer account.
-- Report failed, skipped, unavailable, and passed checks separately. Never state that visual QA passed without opening the rendered pages.
+- Add feature tests for redirects, callbacks, new customer creation, existing verified-customer linking, already-linked login, duplicate/racing identity, missing/unverified Google email, suspended/inactive user, admin-role collision, provider cancellation/failure, session rotation, intended redirects, referral preservation, and welcome-email idempotency.
+- Add regression coverage proving the existing email/OTP registration, password login, reset, email verification, referral registration, customer/admin separation, cart-claim event, and session-version protection still work.
+- Use Socialite's fake provider support or a deterministic mock. Unit/feature tests must never contact real Google endpoints.
+- Add tests proving access/refresh/ID tokens are not persisted and are not written to application logs.
+- Run focused PHPUnit tests, relevant existing auth tests, PHP syntax/Pint checks, Node auth regression tests, and `npm run build`.
+- Perform real browser QA against a running HTTPS-like staging/local-tunnel environment with a Google test account. A mocked callback is not proof that Google Console settings, real state round-trip, TLS, or callback host are correct.
+- Report passed, failed, skipped, blocked, and not-run checks separately. Never claim visual or real-provider QA passed without performing it.
 
-## 7. Database and secret-file protections (non-negotiable)
+## 7. Storefront styling and generated assets
 
-- Treat all databases as persistent user data. Never assume a database is disposable because the task is a UI change or the repository is a development checkout.
-- Do not run `php artisan migrate:fresh`, `migrate:refresh`, `migrate:reset`, `migrate:rollback`, `db:wipe`, `db:seed`, `schema:drop`, or equivalent commands unless the user separately gives an explicit, current instruction for a specific isolated disposable database. The project guard intentionally blocks several of these operations.
-- Do not execute raw SQL or application code that drops tables/schemas/databases, truncates tables, deletes all rows, or clears production/business data.
-- Do not access production databases, production-like customer data, live payment data, or remote database hosts. Use a disposable local test database or a sanitised clone with restricted privileges.
-- Never read, print, edit, copy, upload, or commit `.env`, `.env.*`, credentials, secrets, certificates, private keys, or database dumps. Never place secret values in logs, test output, screenshots, issue comments, or generated documentation.
-- Do not disable the `.claude/settings.json` permissions or `.claude/hooks/protect_database_and_env.py` guard. Do not bypass them with wrapper commands, scripts, alternate shells, direct database clients, or other tools.
-- Before any operation that may alter persistent data or schema, require a verified backup and explicit user authorization for the exact target. If this cannot be established, stop and ask the user to perform the operation manually.
-- Do not weaken filesystem permissions or flags on protected files. `chmod 600` on `.env` is a useful protection against other local users, but it does not stop a process running as the same macOS user; Claude Code deny rules and OS/database isolation are also required.
+- Reuse `resources/css/storefront-theme.css` and `resources/css/storefront-typography.css` tokens.
+- `resources/css/storefront-typography.css` is the authored source for the separately published `public/css/storefront-typography.css`; regenerate with `python3 deploy/build-storefront-typography.py` if and only if the authored typography source changes. Never hand-edit the generated file.
+- Directly served files under `public/css/` and `public/js/` may have hand-maintained `?v=` query values. Change them only when those files actually change and the page uses that asset convention.
+- Do not leave generated build output, temporary screenshots, debug dumps, credentials, or unrelated formatting changes in the final diff.
