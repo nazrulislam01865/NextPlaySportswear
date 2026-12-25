@@ -1,0 +1,203 @@
+{
+  "results": [
+    {
+      "name": "1440 category storefront HTTP",
+      "pass": true,
+      "detail": 200
+    },
+    {
+      "name": "1440 hover entrance animation observed",
+      "pass": true
+    },
+    {
+      "name": "1440 two text-only collection headings",
+      "pass": true,
+      "detail": [
+        "\n                                                                                    Fan & Event Gear\n                                                                            ",
+        "\n                                                                                    Sports Uniforms\n                                                                            "
+      ]
+    },
+    {
+      "name": "1440 basketball links preserved",
+      "pass": true
+    },
+    {
+      "name": "1440 pending photo visibly shimmers",
+      "pass": true,
+      "detail": {
+        "loading": true,
+        "loaded": false,
+        "width": 168,
+        "height": 72,
+        "before": "visible",
+        "after": "np-category-card-shimmer",
+        "naturalWidth": 0,
+        "hidden": false
+      }
+    },
+    {
+      "name": "1440 real photo revealed without loading frame",
+      "pass": true,
+      "detail": {
+        "loading": false,
+        "loaded": true,
+        "width": 168,
+        "height": 104,
+        "before": "hidden",
+        "after": "none",
+        "naturalWidth": 239,
+        "hidden": false
+      }
+    },
+    {
+      "name": "1440 stable panel hit area",
+      "pass": true
+    },
+    {
+      "name": "1440 text-only missing-source card",
+      "pass": true
+    },
+    {
+      "name": "1440 failed photo clears shimmer, no generic substitute",
+      "pass": true
+    },
+    {
+      "name": "1440 first click confirms hover",
+      "pass": true
+    },
+    {
+      "name": "1440 second click dismisses",
+      "pass": true
+    },
+    {
+      "name": "981 category storefront HTTP",
+      "pass": true,
+      "detail": 200
+    },
+    {
+      "name": "981 hover entrance animation observed",
+      "pass": true
+    },
+    {
+      "name": "981 two text-only collection headings",
+      "pass": true,
+      "detail": [
+        "\n                                                                                    Fan & Event Gear\n                                                                            ",
+        "\n                                                                                    Sports Uniforms\n                                                                            "
+      ]
+    },
+    {
+      "name": "981 basketball links preserved",
+      "pass": true
+    },
+    {
+      "name": "981 pending photo visibly shimmers",
+      "pass": true,
+      "detail": {
+        "loading": true,
+        "loaded": false,
+        "width": 168,
+        "height": 72,
+        "before": "visible",
+        "after": "np-category-card-shimmer",
+        "naturalWidth": 0,
+        "hidden": false
+      }
+    },
+    {
+      "name": "981 real photo revealed without loading frame",
+      "pass": true,
+      "detail": {
+        "loading": false,
+        "loaded": true,
+        "width": 168,
+        "height": 104,
+        "before": "hidden",
+        "after": "none",
+        "naturalWidth": 239,
+        "hidden": false
+      }
+    },
+    {
+      "name": "981 stable panel hit area",
+      "pass": true
+    },
+    {
+      "name": "981 text-only missing-source card",
+      "pass": true
+    },
+    {
+      "name": "981 failed photo clears shimmer, no generic substitute",
+      "pass": true
+    },
+    {
+      "name": "981 first click confirms hover",
+      "pass": true
+    },
+    {
+      "name": "981 second click dismisses",
+      "pass": true
+    },
+    {
+      "name": "390 category storefront HTTP",
+      "pass": true,
+      "detail": 200
+    },
+    {
+      "name": "mobile root collection headings text-only",
+      "pass": true
+    },
+    {
+      "name": "mobile real photo loading placeholder",
+      "pass": true,
+      "detail": {
+        "loading": true,
+        "loaded": false,
+        "width": 53,
+        "height": 42,
+        "before": "visible",
+        "after": "np-category-card-shimmer",
+        "naturalWidth": 0,
+        "hidden": false
+      }
+    },
+    {
+      "name": "mobile photo revealed",
+      "pass": true,
+      "detail": {
+        "loading": false,
+        "loaded": true,
+        "width": 53,
+        "height": 42,
+        "before": "hidden",
+        "after": "none",
+        "naturalWidth": 239,
+        "hidden": false
+      }
+    },
+    {
+      "name": "mobile category links still reachable",
+      "pass": true
+    },
+    {
+      "name": "1440 category storefront HTTP",
+      "pass": true,
+      "detail": 200
+    },
+    {
+      "name": "reduced motion: menu entrance disabled",
+      "pass": true
+    },
+    {
+      "name": "reduced motion no reveal animation",
+      "pass": true
+    },
+    {
+      "name": "no uncaught browser errors",
+      "pass": true,
+      "detail": []
+    }
+  ],
+  "failures": [],
+  "pageErrors": []
+}

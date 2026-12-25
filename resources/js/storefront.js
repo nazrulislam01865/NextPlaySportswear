@@ -63,6 +63,10 @@ const setupGlobalImageFallbacks = () => {
     window.nextPlayUseImagePlaceholder = (image, fallbackSrc = '') => {
         if (!image || String(image.tagName || '').toLowerCase() !== 'img') return;
 
+        // Menu category media has its own genuine-category/icon fallback.
+        // Do not substitute a generic product placeholder for a failed menu photo.
+        if (image.hasAttribute('data-nph-category-photo')) return;
+
         // A removed, unreachable, or invalid merchant logo must resolve to the
         // storefront wordmark, never a product placeholder or its grey frame.
         const brandFallback = image.getAttribute('data-brand-fallback-src');

@@ -46,9 +46,6 @@
                             @if($heading = $section['heading'])
                                 <section class="nph-menu__sport-section" aria-label="{{ $heading->label }}">
                                     <h2 class="nph-menu__sport-heading">
-                                        @if(filled($heading->image_url) || filled($heading->icon_url))
-                                            <x-storefront.menu.category-media :item="$heading" class="nph-menu__sport-heading-media" />
-                                        @endif
                                         @if(($headingUrl = $heading->resolvedUrl()) !== '#')
                                             <a href="{{ $headingUrl }}" target="{{ $heading->target }}" @if($heading->target === '_blank') rel="noopener noreferrer" @endif
                                                 data-header-analytics="header_navigation_click" data-header-analytics-label="category_{{ str($heading->label)->slug('_') }}">{{ $heading->label }}</a>

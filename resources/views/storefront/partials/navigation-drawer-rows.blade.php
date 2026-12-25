@@ -4,7 +4,8 @@
         $url = $node->resolvedUrl();
         $branch = $node->childrenRecursive->isNotEmpty();
         $rowMedia = ($showSportFamilyMedia ?? false) ? $node->sportCardMedia() : $node;
-        $hasThumbnail = (($showSportFamilyMedia ?? false) && $rowMedia !== null) || $level === 1 && (filled($node->image_url ?? null) || filled($node->icon_url ?? null) || ($node->link_type ?? null) === 'category');
+        $isSportCollectionHeading = ($hideSportCollectionMedia ?? false) && $node->hasCategoryFamilies();
+        $hasThumbnail = ! $isSportCollectionHeading && ((($showSportFamilyMedia ?? false) && $rowMedia !== null) || $level === 1 && (filled($node->image_url ?? null) || filled($node->icon_url ?? null) || ($node->link_type ?? null) === 'category'));
     @endphp
     @if($branch)
         <button type="button" class="nph-drawer__row" data-drawer-forward="{{ $key }}" aria-controls="np-drawer-{{ $key }}" aria-expanded="false">

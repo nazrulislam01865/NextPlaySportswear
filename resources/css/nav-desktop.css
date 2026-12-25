@@ -76,7 +76,21 @@
     background: var(--nps-surface);
     box-shadow: var(--np-surface-elevation, none);
 }
+/* Keep the disclosure panel's geometry and hit area stable. Animate only
+   its content, so hover transfer between triggers and panel cannot flash. */
 .nph-menu__inner { padding-block: 23px 24px; }
+@media (prefers-reduced-motion: no-preference) {
+    .nph-menu[open] > .nph-menu__panel > .nph-menu__inner {
+        animation: nph-menu-reveal 180ms ease-out;
+    }
+    .nph-menu[open]:focus-within > .nph-menu__panel > .nph-menu__inner {
+        animation: none;
+    }
+}
+@keyframes nph-menu-reveal {
+    from { opacity: .35; transform: translateY(-4px); }
+    to { opacity: 1; transform: translateY(0); }
+}
 .nph-menu__head, .nph-menu__foot { display: flex; align-items: center; justify-content: space-between; gap: 12px; }
 .nph-menu__head { margin-bottom: 17px; }
 .nph-menu__title { color: inherit; text-decoration: none; }
@@ -120,6 +134,10 @@
 .nph-category-media__fallback { display: grid; place-items: center; height: 100%; width: 100%; color: var(--nps-muted); }
 .nph-category-media__fallback :is(svg,img) { height: 56px; width: 56px; object-fit: contain; }
 .nph-category-media [hidden] { display: none !important; }
+/* The same card loader is used by product/category cards. Hide empty
+   media frames after a failed photo and keep valid icon fallbacks. */
+.nph-category-media:not(:has(> img:not([hidden]), > .nph-category-media__fallback:not([hidden]) :is(img,svg):not([hidden]))) { display: none; }
+.nph-category-media[data-card-image-loader].is-loading { overflow: hidden; }
 /* A desktop thumbnail is the image itself, not a full-column coloured tile.
    Intrinsic proportions also prevent a tall empty frame for panoramic art. */
 .nph-menu__media.nph-category-media {
@@ -129,6 +147,11 @@
     background: transparent;
     border-radius: 0;
     overflow: visible;
+}
+.nph-menu__media.nph-category-media.is-loading {
+    width: min(100%, 10.5rem);
+    min-height: 4.5rem;
+    overflow: hidden;
 }
 .nph-menu__media.nph-category-media > img {
     width: auto;
@@ -171,23 +194,12 @@
 }
 .nph-menu__sport-section { min-inline-size: 0; }
 .nph-menu__sport-heading {
-    display: flex;
-    align-items: center;
-    gap: var(--np-content-space-sm);
+    display: block;
     margin: 0 0 var(--np-content-space-md);
     color: var(--nps-navy);
     font: var(--np-font-weight-bold) var(--nps-h5)/1.35 var(--nps-font);
     overflow-wrap: anywhere;
 }
-.nph-menu__sport-heading-media.nph-category-media {
-    flex: none;
-    inline-size: 2.75rem;
-    block-size: 2.75rem;
-    background: transparent;
-    border-radius: 0;
-}
-.nph-menu__sport-heading-media .nph-category-media__fallback :is(img,svg) { max-width: 100%; max-height: 100%; }
-.nph-menu__sport-heading-media:not(:has(> img:not([hidden]), .nph-category-media__fallback:not([hidden]) :is(img,svg):not([hidden]))) { display: none; }
 .nph-menu__sport-heading a { color: inherit; text-decoration: none; }
 .nph-menu__sport-heading a:hover { color: var(--nps-link); text-decoration: underline; }
 .nph-menu__grid.nph-menu__sport-grid {

@@ -113,6 +113,10 @@ export function bindDesktopNavigation(nav) {
     function useFallback(image) {
         if (!image.matches?.('img[data-nph-category-photo]')) return;
         image.hidden = true;
+        // Stop the shared product/category-card shimmer even on an early failure.
+        const media = image.closest('[data-card-image-loader]');
+        media?.classList.remove('is-loading');
+        media?.classList.add('is-loaded');
         const fallback = image.nextElementSibling;
         if (fallback) fallback.hidden = false;
     }
