@@ -26,3 +26,17 @@ test('menu category photos opt into shared loader and keep category-specific fai
     assert.match(navigation, /media\?\.classList\.remove\('is-loading'\)/);
     assert.match(css, /\.nph-menu__media\.nph-category-media\.is-loading\s*\{[^}]*min-height:\s*4\.5rem;[^}]*overflow:\s*hidden;/s);
 });
+test('desktop category photos align to the category text even inside a wider media box', () => {
+    const imageSelector = '.nph-menu__media.nph-category-media > img';
+    const mediaSelector = '.nph-menu__media.nph-category-media';
+    const props = selector => {
+        const declarations = {};
+        ast.walkRules(rule => { if (rule.selector === selector) rule.walkDecls(d=>declarations[d.prop]=d.value); });
+        return declarations;
+    };
+    assert.equal(props(imageSelector)['object-position'], 'left center');
+    assert.equal(props(imageSelector)['margin-inline'], '0 auto');
+    assert.equal(props(mediaSelector)['margin-inline'], '0 auto');
+    assert.equal(props(imageSelector)['max-height'], '6.5rem');
+    assert.equal(props(imageSelector)['max-width'], '100%');
+});
