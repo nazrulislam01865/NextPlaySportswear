@@ -1,0 +1,33 @@
+{
+  "base": "baseline",
+  "errors": [],
+  "results": [
+    {
+      "name": "hover preview then first pointer click keeps panel; second click closes",
+      "ok": false,
+      "detail": "first click closed an already hover-opened panel"
+    },
+    {
+      "name": "leaving during a hover switch dismisses the previously visible menu",
+      "ok": false,
+      "detail": "The expression evaluated to a falsy value:\n\n  assert.ok(!await state('team'))\n"
+    },
+    {
+      "name": "switch between two triggers with no empty render frame",
+      "ok": true
+    },
+    {
+      "name": "panel pointer, tall-panel scrolling and sticky header stay open",
+      "ok": true
+    },
+    {
+      "name": "keyboard, Esc focus return and outside action coexist",
+      "ok": true
+    },
+    {
+      "name": "phone height-only resize does not reflash utility bar while scrolling",
+      "ok": false,
+      "detail": "height-only resize expanded compact header"
+    }
+  ]
+}

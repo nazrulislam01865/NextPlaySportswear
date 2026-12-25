@@ -61,6 +61,59 @@ class HeaderNavigationPresentationTest extends TestCase
         $this->assertSame('/accessories', $x->evaluate('string(//a[normalize-space()="Accessories"]/@href)'));
     }
 
+    public function test_sport_collections_show_each_family_its_own_card_and_preserve_merchant_order(): void
+    {
+        $leaf = fn (string $label, string $path): array => ['label' => $label, 'url' => $path];
+        $basketball = ['label' => 'Basketball Uniforms', 'url' => '/basketball', 'image_url' => '/media/basketball.jpg',
+            'children' => array_map(fn ($n) => $leaf("Basketball option $n", "/basketball/$n"), range(1, 5))];
+        $baseball = ['label' => 'Baseball Uniforms', 'url' => '/baseball', 'target' => '_blank', 'children' => [
+            ['label' => 'Baseball Jerseys', 'url' => '/baseball/jerseys', 'image_url' => '/media/jerseys.jpg',
+                'children' => [$leaf('Youth Jerseys', '/baseball/youth')]],
+        ]];
+        $uniforms = ['label' => 'Sports Uniforms', 'url' => '/uniforms', 'image_url' => '/media/uniforms.jpg', 'children' => [
+            $baseball, $basketball, $leaf('Coaches Gear', '/coaches'),
+        ]];
+        $payload = ['label' => 'Shop by Sport', 'url' => '/categories#sports', 'children' => [
+            $leaf('Standalone', '/standalone'), $uniforms, $leaf('Final collection', '/final'),
+        ]];
+        $x = $this->renderNav([$payload, ['label' => 'Other menu', 'url' => '/other', 'children' => [$uniforms]]]);
+        $sport = '//div[contains(@class,"nph-menu__sport-sections")]';
+        $cards = $sport.'//section[contains(@class,"nph-menu__group")]';
+        $labels = [];
+        foreach ($x->query($cards) as $card) {
+            $labels[] = $card->getAttribute('aria-label');
+        }
+        $this->assertSame(['Standalone', 'Baseball Uniforms', 'Basketball Uniforms', 'Coaches Gear', 'Final collection'], $labels);
+        $this->assertSame('/uniforms', $x->evaluate('string('.$sport.'//h2/a/@href)'));
+        $this->assertEquals(1, $x->evaluate('count('.$sport.'//h2//img[@src="/media/uniforms.jpg"])'));
+        $this->assertSame('noopener noreferrer', $x->evaluate('string('.$cards.'[@aria-label="Baseball Uniforms"]//strong/a/@rel)'));
+        $this->assertSame('/media/jerseys.jpg', $x->evaluate('string('.$cards.'[@aria-label="Baseball Uniforms"]//img/@src)'));
+        $this->assertSame('/media/basketball.jpg', $x->evaluate('string('.$cards.'[@aria-label="Basketball Uniforms"]//img/@src)'));
+        $this->assertEquals(5, $x->evaluate('count('.$cards.'[@aria-label="Basketball Uniforms"]/ul/li/a)'));
+        $this->assertSame('/baseball/youth', $x->evaluate('string('.$cards.'[@aria-label="Baseball Uniforms"]//a[.="Youth Jerseys"]/@href)'));
+        $this->assertEquals(0, $x->evaluate('count('.$cards.'[@aria-label="Coaches Gear"]//img | '.$cards.'//a[descendant::img])'));
+        $this->assertEquals(0, $x->evaluate('count(//div[@aria-label="Other menu submenu"]//*[contains(@class,"nph-menu__sport-")])'));
+    }
+
+    public function test_mobile_families_have_the_same_art_and_keep_their_native_drilldown(): void
+    {
+        $items = collect([NavigationItem::fromArray(['label' => 'Shop by Sport', 'url' => '/categories#sports', 'children' => [
+            ['label' => 'Sports Uniforms', 'url' => '/uniforms', 'children' => [
+                ['label' => 'Football', 'url' => '/football', 'image_url' => '/media/football.jpg', 'children' => [
+                    ['label' => 'Kits', 'url' => '/kits'],
+                ]],
+                ['label' => 'Staff', 'url' => '/staff'],
+            ]],
+        ]])]);
+        $html = view('storefront.partials.navigation-drawer-panels', ['nodes' => $items, 'path' => 'root', 'level' => 0])->render();
+        $dom = new DOMDocument;
+        $dom->loadHTML($html, LIBXML_NOERROR | LIBXML_NOWARNING);
+        $x = new DOMXPath($dom);
+        $this->assertEquals(1, $x->evaluate('count(//button[span[.="Football"]]//img[@src="/media/football.jpg"])'));
+        $this->assertEquals(0, $x->evaluate('count(//a[span[.="Staff"]]//img)'));
+        $this->assertEquals(1, $x->evaluate('count(//section[@id=//button[span[.="Football"]]/@aria-controls]//a[@href="/kits"])'));
+    }
+
     public function test_uses_only_configured_destinations_for_custom_links_and_quote_control(): void
     {
         $x = $this->renderNav([

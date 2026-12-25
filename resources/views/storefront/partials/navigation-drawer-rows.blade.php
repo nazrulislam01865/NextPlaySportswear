@@ -3,7 +3,8 @@
         $key = $path.'-'.$loop->index;
         $url = $node->resolvedUrl();
         $branch = $node->childrenRecursive->isNotEmpty();
-        $hasThumbnail = $level === 1 && (filled($node->image_url ?? null) || filled($node->icon_url ?? null) || ($node->link_type ?? null) === 'category');
+        $rowMedia = ($showSportFamilyMedia ?? false) ? $node->sportCardMedia() : $node;
+        $hasThumbnail = (($showSportFamilyMedia ?? false) && $rowMedia !== null) || $level === 1 && (filled($node->image_url ?? null) || filled($node->icon_url ?? null) || ($node->link_type ?? null) === 'category');
     @endphp
     @if($branch)
         <button type="button" class="nph-drawer__row" data-drawer-forward="{{ $key }}" aria-controls="np-drawer-{{ $key }}" aria-expanded="false">
@@ -14,7 +15,7 @@
     @else
         <span class="nph-drawer__row">
     @endif
-            @if($hasThumbnail)<x-storefront.menu.category-media :item="$node" class="nph-drawer__photo" />@endif
+            @if($hasThumbnail)<x-storefront.menu.category-media :item="$rowMedia" class="nph-drawer__photo" />@endif
             <span class="nph-drawer__row-name">{{ $node->label }}</span>
             @if($branch)<span class="nph-drawer__chevron" aria-hidden="true"></span>@endif
     @if($branch)</button>@elseif($url !== '#')</a>@else</span>@endif

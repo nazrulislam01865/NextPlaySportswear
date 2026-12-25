@@ -5,7 +5,7 @@
     $isActive = $url !== '#' && url()->current() === $url;
     $panelId = 'nph-panel-'.(int) $index.'-'.str($item->label)->slug();
     $analytics = str($item->label)->slug('_');
-    $isSportIndex = str($item->label)->lower()->squish()->toString() === 'shop by sport' || str_ends_with($url, '#sports');
+    $isSportIndex = $item->isSportIndex();
 @endphp
 @if($children->isEmpty())
     @if($url !== '#')
@@ -40,33 +40,32 @@
                             data-header-analytics="header_navigation_click" data-header-analytics-label="{{ $analytics }}_view_all">View All {{ $item->label }}</a>
                     @endif
                 </div>
-                <div class="nph-menu__grid" style="--nph-columns: {{ min(4, max(1, $children->count())) }}">
-                    @foreach($children as $group)
-                        @php($groupUrl = $group->resolvedUrl())
-                        <section class="nph-menu__group" aria-label="{{ $group->label }}">
-                            <div class="nph-menu__group-top">
-                                @if(filled($group->image_url ?? null) || filled($group->icon_url ?? null))
-                                    <x-storefront.menu.category-media :item="$group" class="nph-menu__media" />
-                                @endif
-                                <strong>
-                                    @if($groupUrl !== '#')
-                                        <a class="nph-menu__group-label" href="{{ $groupUrl }}" target="{{ $group->target }}" @if($group->target === '_blank') rel="noopener noreferrer" @endif
-                                            data-header-analytics="header_navigation_click" data-header-analytics-label="category_{{ str($group->label)->slug('_') }}">{{ $group->label }}</a>
-                                    @else
-                                        {{ $group->label }}
-                                    @endif
-                                </strong>
-                            </div>
-                            @if($group->childrenRecursive->isNotEmpty())
-                                @include('components.storefront.menu.desktop-links', ['children' => $group->childrenRecursive])
+                @if($isSportIndex)
+                    <div class="nph-menu__sport-sections">
+                        @foreach($item->sportSections() as $section)
+                            @if($heading = $section['heading'])
+                                <section class="nph-menu__sport-section" aria-label="{{ $heading->label }}">
+                                    <h2 class="nph-menu__sport-heading">
+                                        @if(filled($heading->image_url) || filled($heading->icon_url))
+                                            <x-storefront.menu.category-media :item="$heading" class="nph-menu__sport-heading-media" />
+                                        @endif
+                                        @if(($headingUrl = $heading->resolvedUrl()) !== '#')
+                                            <a href="{{ $headingUrl }}" target="{{ $heading->target }}" @if($heading->target === '_blank') rel="noopener noreferrer" @endif
+                                                data-header-analytics="header_navigation_click" data-header-analytics-label="category_{{ str($heading->label)->slug('_') }}">{{ $heading->label }}</a>
+                                        @else
+                                            {{ $heading->label }}
+                                        @endif
+                                    </h2>
+                                    @include('components.storefront.menu.desktop-group-grid', ['children' => $section['groups'], 'sportCards' => true])
+                                </section>
+                            @else
+                                @include('components.storefront.menu.desktop-group-grid', ['children' => $section['groups'], 'sportCards' => true])
                             @endif
-                            @if($groupUrl !== '#')
-                                <a class="nph-menu__more" href="{{ $groupUrl }}" target="{{ $group->target }}" @if($group->target === '_blank') rel="noopener noreferrer" @endif
-                                    data-header-analytics="header_navigation_click" data-header-analytics-label="view_all_{{ str($group->label)->slug('_') }}">View All {{ $group->label }}</a>
-                            @endif
-                        </section>
-                    @endforeach
-                </div>
+                        @endforeach
+                    </div>
+                @else
+                    @include('components.storefront.menu.desktop-group-grid', ['children' => $children, 'sportCards' => false])
+                @endif
                 <div class="nph-menu__foot">
                     <a href="{{ $browseItem?->resolvedUrl() ?? route('products.index') }}" @if($browseItem?->target === '_blank') target="_blank" rel="noopener noreferrer" @endif
                         data-header-analytics="header_navigation_click" data-header-analytics-label="browse_all_products">Browse All Products</a>

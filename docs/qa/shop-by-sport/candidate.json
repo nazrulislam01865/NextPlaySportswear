@@ -1,0 +1,30 @@
+{
+  "base": "candidate",
+  "errors": [],
+  "results": [
+    {
+      "name": "hover preview then first pointer click keeps panel; second click closes",
+      "ok": true
+    },
+    {
+      "name": "leaving during a hover switch dismisses the previously visible menu",
+      "ok": true
+    },
+    {
+      "name": "switch between two triggers with no empty render frame",
+      "ok": true
+    },
+    {
+      "name": "panel pointer, tall-panel scrolling and sticky header stay open",
+      "ok": true
+    },
+    {
+      "name": "keyboard, Esc focus return and outside action coexist",
+      "ok": true
+    },
+    {
+      "name": "phone height-only resize does not reflash utility bar while scrolling",
+      "ok": true
+    }
+  ]
+}

@@ -7,9 +7,11 @@ export function bindDesktopNavigation(nav) {
     const menus = [...nav.querySelectorAll('[data-nph-menu]')];
     const desktop = window.matchMedia('(min-width:981px)');
     let openTimer, closeTimer;
+    let hoverPreview = null;
     const stop = () => {
         clearTimeout(openTimer);
         clearTimeout(closeTimer);
+        openTimer = closeTimer = undefined;
     };
     const closeOthers = (keep = null) => {
         menus.forEach(menu => {
@@ -24,13 +26,23 @@ export function bindDesktopNavigation(nav) {
     const show = menu => {
         stop();
         closeOthers(menu);
+        hoverPreview = null;
         menu.open = true;
         syncHeight();
         document.dispatchEvent(new CustomEvent('np:header-surface', {detail:{surface:'menu'}}));
     };
     const dismiss = () => {
         stop();
+        hoverPreview = null;
         closeOthers();
+    };
+    const leaveMenu = () => {
+        clearTimeout(openTimer);
+        const visible = menus.find(item => item.open);
+        // The hover target and the visible menu may differ during a switch.
+        if (visible && !visible.querySelector('.nph-menu__panel')?.contains(document.activeElement)) {
+            closeTimer ??= setTimeout(dismiss, 330);
+        }
     };
     menus.forEach(menu => {
         const trigger = menu.querySelector('summary');
@@ -40,6 +52,13 @@ export function bindDesktopNavigation(nav) {
         menu.addEventListener('toggle', () => trigger.setAttribute('aria-expanded', String(menu.open)));
         trigger.addEventListener('click', event => {
             event.preventDefault();
+            // A pointer click confirms a hover preview; only the next click
+            // toggles it shut. Keyboard/assistive activation toggles normally.
+            if (menu.open && hoverPreview === menu && event.detail > 0) {
+                stop();
+                hoverPreview = null;
+                return;
+            }
             if (menu.open) dismiss(); else show(menu);
         });
         trigger.addEventListener('keydown', event => {
@@ -51,14 +70,14 @@ export function bindDesktopNavigation(nav) {
             if (event.pointerType !== 'mouse' || !desktop.matches) return;
             stop();
             if (menu.open) return;
-            openTimer = setTimeout(() => show(menu), 350);
+            openTimer = setTimeout(() => {
+                show(menu);
+                hoverPreview = menu;
+            }, 350);
         });
         menu.addEventListener('pointerleave', event => {
             if (event.pointerType !== 'mouse') return;
-            stop();
-            if (menu.open && !panel.contains(document.activeElement)) {
-                closeTimer = setTimeout(() => { menu.open = false; }, 330);
-            }
+            leaveMenu();
         });
         menu.addEventListener('focusout', event => {
             if (event.relatedTarget && !menu.contains(event.relatedTarget)) {
@@ -70,6 +89,13 @@ export function bindDesktopNavigation(nav) {
         panel.addEventListener('wheel', stop, { passive: true });
         panel.addEventListener('scroll', stop, { passive: true });
         panel.addEventListener('focusin', stop);
+    });
+    // A hit-test change (e.g. opening/reflowing a native details) can retarget
+    // the mouse without delivering leave to its old box. Do not fire a stale
+    // hover timer after the pointer has moved onto the page or another header row.
+    document.addEventListener('pointerover', event => {
+        if (event.pointerType !== 'mouse' || !desktop.matches) return;
+        if (!nav.contains(event.target) || !event.target.closest('[data-nph-menu]')) leaveMenu();
     });
     document.addEventListener('pointerdown', event => {
         if (!nav.contains(event.target) || !event.target.closest('[data-nph-menu]')) dismiss();

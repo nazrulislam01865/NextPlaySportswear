@@ -1,0 +1,762 @@
+[
+  {
+    "width": 981,
+    "new": [
+      {
+        "name": "/hardware.svg",
+        "natural": [
+          150,
+          150
+        ],
+        "w": 104,
+        "h": 104,
+        "shadow": "none",
+        "bg": "rgba(0, 0, 0, 0)",
+        "fit": "contain"
+      },
+      {
+        "name": "/sport-event.svg",
+        "natural": [
+          150,
+          150
+        ],
+        "w": 104,
+        "h": 104,
+        "shadow": "none",
+        "bg": "rgba(0, 0, 0, 0)",
+        "fit": "contain"
+      },
+      {
+        "name": "/raster-tall.png",
+        "natural": [
+          80,
+          360
+        ],
+        "w": 23.109375,
+        "h": 104,
+        "shadow": "none",
+        "bg": "rgba(0, 0, 0, 0)",
+        "fit": "contain"
+      },
+      {
+        "name": "/raster-wide.png",
+        "natural": [
+          400,
+          100
+        ],
+        "w": 168,
+        "h": 42,
+        "shadow": "none",
+        "bg": "rgba(0, 0, 0, 0)",
+        "fit": "contain"
+      },
+      {
+        "name": "/raster-square.png",
+        "natural": [
+          300,
+          300
+        ],
+        "w": 104,
+        "h": 104,
+        "shadow": "none",
+        "bg": "rgba(0, 0, 0, 0)",
+        "fit": "contain"
+      },
+      {
+        "name": "/tiny.png",
+        "natural": [
+          24,
+          24
+        ],
+        "w": 24,
+        "h": 24,
+        "shadow": "none",
+        "bg": "rgba(0, 0, 0, 0)",
+        "fit": "contain"
+      }
+    ],
+    "legacy": [
+      {
+        "name": "/hardware.svg",
+        "natural": [
+          150,
+          150
+        ],
+        "w": 0,
+        "h": 0,
+        "shadow": "none",
+        "bg": "rgba(0, 0, 0, 0)",
+        "fit": "contain"
+      },
+      {
+        "name": "/sport-event.svg",
+        "natural": [
+          150,
+          150
+        ],
+        "w": 0,
+        "h": 0,
+        "shadow": "none",
+        "bg": "rgba(0, 0, 0, 0)",
+        "fit": "contain"
+      },
+      {
+        "name": "/raster-tall.png",
+        "natural": [
+          80,
+          360
+        ],
+        "w": 23.09375,
+        "h": 103.984375,
+        "shadow": "none",
+        "bg": "rgba(0, 0, 0, 0)",
+        "fit": "contain"
+      },
+      {
+        "name": "/raster-wide.png",
+        "natural": [
+          400,
+          100
+        ],
+        "w": 168,
+        "h": 42,
+        "shadow": "none",
+        "bg": "rgba(0, 0, 0, 0)",
+        "fit": "contain"
+      },
+      {
+        "name": "/raster-square.png",
+        "natural": [
+          300,
+          300
+        ],
+        "w": 104,
+        "h": 104,
+        "shadow": "none",
+        "bg": "rgba(0, 0, 0, 0)",
+        "fit": "contain"
+      },
+      {
+        "name": "/tiny.png",
+        "natural": [
+          24,
+          24
+        ],
+        "w": 24,
+        "h": 24,
+        "shadow": "none",
+        "bg": "rgba(0, 0, 0, 0)",
+        "fit": "contain"
+      }
+    ],
+    "overflow": false
+  },
+  {
+    "width": 1024,
+    "new": [
+      {
+        "name": "/hardware.svg",
+        "natural": [
+          150,
+          150
+        ],
+        "w": 104,
+        "h": 104,
+        "shadow": "none",
+        "bg": "rgba(0, 0, 0, 0)",
+        "fit": "contain"
+      },
+      {
+        "name": "/sport-event.svg",
+        "natural": [
+          150,
+          150
+        ],
+        "w": 104,
+        "h": 104,
+        "shadow": "none",
+        "bg": "rgba(0, 0, 0, 0)",
+        "fit": "contain"
+      },
+      {
+        "name": "/raster-tall.png",
+        "natural": [
+          80,
+          360
+        ],
+        "w": 23.109375,
+        "h": 104,
+        "shadow": "none",
+        "bg": "rgba(0, 0, 0, 0)",
+        "fit": "contain"
+      },
+      {
+        "name": "/raster-wide.png",
+        "natural": [
+          400,
+          100
+        ],
+        "w": 168,
+        "h": 42,
+        "shadow": "none",
+        "bg": "rgba(0, 0, 0, 0)",
+        "fit": "contain"
+      },
+      {
+        "name": "/raster-square.png",
+        "natural": [
+          300,
+          300
+        ],
+        "w": 104,
+        "h": 104,
+        "shadow": "none",
+        "bg": "rgba(0, 0, 0, 0)",
+        "fit": "contain"
+      },
+      {
+        "name": "/tiny.png",
+        "natural": [
+          24,
+          24
+        ],
+        "w": 24,
+        "h": 24,
+        "shadow": "none",
+        "bg": "rgba(0, 0, 0, 0)",
+        "fit": "contain"
+      }
+    ],
+    "legacy": [
+      {
+        "name": "/hardware.svg",
+        "natural": [
+          150,
+          150
+        ],
+        "w": 0,
+        "h": 0,
+        "shadow": "none",
+        "bg": "rgba(0, 0, 0, 0)",
+        "fit": "contain"
+      },
+      {
+        "name": "/sport-event.svg",
+        "natural": [
+          150,
+          150
+        ],
+        "w": 0,
+        "h": 0,
+        "shadow": "none",
+        "bg": "rgba(0, 0, 0, 0)",
+        "fit": "contain"
+      },
+      {
+        "name": "/raster-tall.png",
+        "natural": [
+          80,
+          360
+        ],
+        "w": 23.09375,
+        "h": 103.984375,
+        "shadow": "none",
+        "bg": "rgba(0, 0, 0, 0)",
+        "fit": "contain"
+      },
+      {
+        "name": "/raster-wide.png",
+        "natural": [
+          400,
+          100
+        ],
+        "w": 168,
+        "h": 42,
+        "shadow": "none",
+        "bg": "rgba(0, 0, 0, 0)",
+        "fit": "contain"
+      },
+      {
+        "name": "/raster-square.png",
+        "natural": [
+          300,
+          300
+        ],
+        "w": 104,
+        "h": 104,
+        "shadow": "none",
+        "bg": "rgba(0, 0, 0, 0)",
+        "fit": "contain"
+      },
+      {
+        "name": "/tiny.png",
+        "natural": [
+          24,
+          24
+        ],
+        "w": 24,
+        "h": 24,
+        "shadow": "none",
+        "bg": "rgba(0, 0, 0, 0)",
+        "fit": "contain"
+      }
+    ],
+    "overflow": false
+  },
+  {
+    "width": 1150,
+    "new": [
+      {
+        "name": "/hardware.svg",
+        "natural": [
+          150,
+          150
+        ],
+        "w": 104,
+        "h": 104,
+        "shadow": "none",
+        "bg": "rgba(0, 0, 0, 0)",
+        "fit": "contain"
+      },
+      {
+        "name": "/sport-event.svg",
+        "natural": [
+          150,
+          150
+        ],
+        "w": 104,
+        "h": 104,
+        "shadow": "none",
+        "bg": "rgba(0, 0, 0, 0)",
+        "fit": "contain"
+      },
+      {
+        "name": "/raster-tall.png",
+        "natural": [
+          80,
+          360
+        ],
+        "w": 23.109375,
+        "h": 104,
+        "shadow": "none",
+        "bg": "rgba(0, 0, 0, 0)",
+        "fit": "contain"
+      },
+      {
+        "name": "/raster-wide.png",
+        "natural": [
+          400,
+          100
+        ],
+        "w": 168,
+        "h": 42,
+        "shadow": "none",
+        "bg": "rgba(0, 0, 0, 0)",
+        "fit": "contain"
+      },
+      {
+        "name": "/raster-square.png",
+        "natural": [
+          300,
+          300
+        ],
+        "w": 104,
+        "h": 104,
+        "shadow": "none",
+        "bg": "rgba(0, 0, 0, 0)",
+        "fit": "contain"
+      },
+      {
+        "name": "/tiny.png",
+        "natural": [
+          24,
+          24
+        ],
+        "w": 24,
+        "h": 24,
+        "shadow": "none",
+        "bg": "rgba(0, 0, 0, 0)",
+        "fit": "contain"
+      }
+    ],
+    "legacy": [
+      {
+        "name": "/hardware.svg",
+        "natural": [
+          150,
+          150
+        ],
+        "w": 0,
+        "h": 0,
+        "shadow": "none",
+        "bg": "rgba(0, 0, 0, 0)",
+        "fit": "contain"
+      },
+      {
+        "name": "/sport-event.svg",
+        "natural": [
+          150,
+          150
+        ],
+        "w": 0,
+        "h": 0,
+        "shadow": "none",
+        "bg": "rgba(0, 0, 0, 0)",
+        "fit": "contain"
+      },
+      {
+        "name": "/raster-tall.png",
+        "natural": [
+          80,
+          360
+        ],
+        "w": 23.09375,
+        "h": 103.984375,
+        "shadow": "none",
+        "bg": "rgba(0, 0, 0, 0)",
+        "fit": "contain"
+      },
+      {
+        "name": "/raster-wide.png",
+        "natural": [
+          400,
+          100
+        ],
+        "w": 168,
+        "h": 42,
+        "shadow": "none",
+        "bg": "rgba(0, 0, 0, 0)",
+        "fit": "contain"
+      },
+      {
+        "name": "/raster-square.png",
+        "natural": [
+          300,
+          300
+        ],
+        "w": 104,
+        "h": 104,
+        "shadow": "none",
+        "bg": "rgba(0, 0, 0, 0)",
+        "fit": "contain"
+      },
+      {
+        "name": "/tiny.png",
+        "natural": [
+          24,
+          24
+        ],
+        "w": 24,
+        "h": 24,
+        "shadow": "none",
+        "bg": "rgba(0, 0, 0, 0)",
+        "fit": "contain"
+      }
+    ],
+    "overflow": false
+  },
+  {
+    "width": 1440,
+    "new": [
+      {
+        "name": "/hardware.svg",
+        "natural": [
+          150,
+          150
+        ],
+        "w": 104,
+        "h": 104,
+        "shadow": "none",
+        "bg": "rgba(0, 0, 0, 0)",
+        "fit": "contain"
+      },
+      {
+        "name": "/sport-event.svg",
+        "natural": [
+          150,
+          150
+        ],
+        "w": 104,
+        "h": 104,
+        "shadow": "none",
+        "bg": "rgba(0, 0, 0, 0)",
+        "fit": "contain"
+      },
+      {
+        "name": "/raster-tall.png",
+        "natural": [
+          80,
+          360
+        ],
+        "w": 23.109375,
+        "h": 104,
+        "shadow": "none",
+        "bg": "rgba(0, 0, 0, 0)",
+        "fit": "contain"
+      },
+      {
+        "name": "/raster-wide.png",
+        "natural": [
+          400,
+          100
+        ],
+        "w": 168,
+        "h": 42,
+        "shadow": "none",
+        "bg": "rgba(0, 0, 0, 0)",
+        "fit": "contain"
+      },
+      {
+        "name": "/raster-square.png",
+        "natural": [
+          300,
+          300
+        ],
+        "w": 104,
+        "h": 104,
+        "shadow": "none",
+        "bg": "rgba(0, 0, 0, 0)",
+        "fit": "contain"
+      },
+      {
+        "name": "/tiny.png",
+        "natural": [
+          24,
+          24
+        ],
+        "w": 24,
+        "h": 24,
+        "shadow": "none",
+        "bg": "rgba(0, 0, 0, 0)",
+        "fit": "contain"
+      }
+    ],
+    "legacy": [
+      {
+        "name": "/hardware.svg",
+        "natural": [
+          150,
+          150
+        ],
+        "w": 0,
+        "h": 0,
+        "shadow": "none",
+        "bg": "rgba(0, 0, 0, 0)",
+        "fit": "contain"
+      },
+      {
+        "name": "/sport-event.svg",
+        "natural": [
+          150,
+          150
+        ],
+        "w": 0,
+        "h": 0,
+        "shadow": "none",
+        "bg": "rgba(0, 0, 0, 0)",
+        "fit": "contain"
+      },
+      {
+        "name": "/raster-tall.png",
+        "natural": [
+          80,
+          360
+        ],
+        "w": 23.09375,
+        "h": 103.984375,
+        "shadow": "none",
+        "bg": "rgba(0, 0, 0, 0)",
+        "fit": "contain"
+      },
+      {
+        "name": "/raster-wide.png",
+        "natural": [
+          400,
+          100
+        ],
+        "w": 168,
+        "h": 42,
+        "shadow": "none",
+        "bg": "rgba(0, 0, 0, 0)",
+        "fit": "contain"
+      },
+      {
+        "name": "/raster-square.png",
+        "natural": [
+          300,
+          300
+        ],
+        "w": 104,
+        "h": 104,
+        "shadow": "none",
+        "bg": "rgba(0, 0, 0, 0)",
+        "fit": "contain"
+      },
+      {
+        "name": "/tiny.png",
+        "natural": [
+          24,
+          24
+        ],
+        "w": 24,
+        "h": 24,
+        "shadow": "none",
+        "bg": "rgba(0, 0, 0, 0)",
+        "fit": "contain"
+      }
+    ],
+    "overflow": false
+  },
+  {
+    "width": 1920,
+    "new": [
+      {
+        "name": "/hardware.svg",
+        "natural": [
+          150,
+          150
+        ],
+        "w": 104,
+        "h": 104,
+        "shadow": "none",
+        "bg": "rgba(0, 0, 0, 0)",
+        "fit": "contain"
+      },
+      {
+        "name": "/sport-event.svg",
+        "natural": [
+          150,
+          150
+        ],
+        "w": 104,
+        "h": 104,
+        "shadow": "none",
+        "bg": "rgba(0, 0, 0, 0)",
+        "fit": "contain"
+      },
+      {
+        "name": "/raster-tall.png",
+        "natural": [
+          80,
+          360
+        ],
+        "w": 23.109375,
+        "h": 104,
+        "shadow": "none",
+        "bg": "rgba(0, 0, 0, 0)",
+        "fit": "contain"
+      },
+      {
+        "name": "/raster-wide.png",
+        "natural": [
+          400,
+          100
+        ],
+        "w": 168,
+        "h": 42,
+        "shadow": "none",
+        "bg": "rgba(0, 0, 0, 0)",
+        "fit": "contain"
+      },
+      {
+        "name": "/raster-square.png",
+        "natural": [
+          300,
+          300
+        ],
+        "w": 104,
+        "h": 104,
+        "shadow": "none",
+        "bg": "rgba(0, 0, 0, 0)",
+        "fit": "contain"
+      },
+      {
+        "name": "/tiny.png",
+        "natural": [
+          24,
+          24
+        ],
+        "w": 24,
+        "h": 24,
+        "shadow": "none",
+        "bg": "rgba(0, 0, 0, 0)",
+        "fit": "contain"
+      }
+    ],
+    "legacy": [
+      {
+        "name": "/hardware.svg",
+        "natural": [
+          150,
+          150
+        ],
+        "w": 0,
+        "h": 0,
+        "shadow": "none",
+        "bg": "rgba(0, 0, 0, 0)",
+        "fit": "contain"
+      },
+      {
+        "name": "/sport-event.svg",
+        "natural": [
+          150,
+          150
+        ],
+        "w": 0,
+        "h": 0,
+        "shadow": "none",
+        "bg": "rgba(0, 0, 0, 0)",
+        "fit": "contain"
+      },
+      {
+        "name": "/raster-tall.png",
+        "natural": [
+          80,
+          360
+        ],
+        "w": 23.09375,
+        "h": 103.984375,
+        "shadow": "none",
+        "bg": "rgba(0, 0, 0, 0)",
+        "fit": "contain"
+      },
+      {
+        "name": "/raster-wide.png",
+        "natural": [
+          400,
+          100
+        ],
+        "w": 168,
+        "h": 42,
+        "shadow": "none",
+        "bg": "rgba(0, 0, 0, 0)",
+        "fit": "contain"
+      },
+      {
+        "name": "/raster-square.png",
+        "natural": [
+          300,
+          300
+        ],
+        "w": 104,
+        "h": 104,
+        "shadow": "none",
+        "bg": "rgba(0, 0, 0, 0)",
+        "fit": "contain"
+      },
+      {
+        "name": "/tiny.png",
+        "natural": [
+          24,
+          24
+        ],
+        "w": 24,
+        "h": 24,
+        "shadow": "none",
+        "bg": "rgba(0, 0, 0, 0)",
+        "fit": "contain"
+      }
+    ],
+    "overflow": false
+  }
+]

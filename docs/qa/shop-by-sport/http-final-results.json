@@ -1,0 +1,390 @@
+{
+  "checks": [
+    {
+      "name": "Laravel categories index returns HTTP 200",
+      "detail": 200
+    },
+    {
+      "name": "real PHP storefront, not mocked navigation"
+    },
+    {
+      "name": "1440px: each merchant-defined family is its own visible section",
+      "detail": [
+        "Baseball Uniforms",
+        "Basketball Uniforms",
+        "Coaches Gear",
+        "Soccer Uniforms",
+        "Team Training Apparel",
+        "Test Sport"
+      ]
+    },
+    {
+      "name": "1440px: all five expected basketball category destinations are real, distinct and grouped"
+    },
+    {
+      "name": "1440px: baseball 3, soccer 4, training 3, newly added sport 1, leaf group 0; hidden record excluded"
+    },
+    {
+      "name": "1440px: basketball photo loads from the basketball category and is decorative, not linked"
+    },
+    {
+      "name": "1440px: family with no dedicated image displays a visible child photo"
+    },
+    {
+      "name": "1440px: viewBox-only category photo has real nonzero rendered dimensions",
+      "detail": [
+        104,
+        104,
+        150
+      ]
+    },
+    {
+      "name": "1440px: panel and page have no horizontal overflow",
+      "detail": {
+        "page": 1440,
+        "viewport": 1440,
+        "panel": 1440,
+        "scroll": 1440,
+        "bottom": 799.5
+      }
+    },
+    {
+      "name": "1440px: Escape restores trigger focus"
+    },
+    {
+      "name": "1440px: hover opens"
+    },
+    {
+      "name": "1440px: first click on hovered menu keeps menu open"
+    },
+    {
+      "name": "1440px: second click closes"
+    },
+    {
+      "name": "1440px: adjacent menu change has no blank/double-open frames",
+      "detail": {
+        "empty": 0,
+        "multi": 0
+      }
+    },
+    {
+      "name": "1440px: ordinary Accessories menu keeps its non-sport group, title link, own media, and no full-card link"
+    },
+    {
+      "name": "1440px: account popover is visible and closes mega menu"
+    },
+    {
+      "name": "1440px: wishlist popover is visible and closes mega menu"
+    },
+    {
+      "name": "1440px: cart popover is visible and closes mega menu"
+    },
+    {
+      "name": "1280px: each merchant-defined family is its own visible section",
+      "detail": [
+        "Baseball Uniforms",
+        "Basketball Uniforms",
+        "Coaches Gear",
+        "Soccer Uniforms",
+        "Team Training Apparel",
+        "Test Sport"
+      ]
+    },
+    {
+      "name": "1280px: all five expected basketball category destinations are real, distinct and grouped"
+    },
+    {
+      "name": "1280px: baseball 3, soccer 4, training 3, newly added sport 1, leaf group 0; hidden record excluded"
+    },
+    {
+      "name": "1280px: basketball photo loads from the basketball category and is decorative, not linked"
+    },
+    {
+      "name": "1280px: family with no dedicated image displays a visible child photo"
+    },
+    {
+      "name": "1280px: viewBox-only category photo has real nonzero rendered dimensions",
+      "detail": [
+        104,
+        104,
+        150
+      ]
+    },
+    {
+      "name": "1280px: panel and page have no horizontal overflow",
+      "detail": {
+        "page": 1280,
+        "viewport": 1280,
+        "panel": 1280,
+        "scroll": 1280,
+        "bottom": 799.5
+      }
+    },
+    {
+      "name": "1280px: Escape restores trigger focus"
+    },
+    {
+      "name": "1280px: hover opens"
+    },
+    {
+      "name": "1280px: first click on hovered menu keeps menu open"
+    },
+    {
+      "name": "1280px: second click closes"
+    },
+    {
+      "name": "1280px: adjacent menu change has no blank/double-open frames",
+      "detail": {
+        "empty": 0,
+        "multi": 0
+      }
+    },
+    {
+      "name": "1280px: ordinary Accessories menu keeps its non-sport group, title link, own media, and no full-card link"
+    },
+    {
+      "name": "1280px: account popover is visible and closes mega menu"
+    },
+    {
+      "name": "1280px: wishlist popover is visible and closes mega menu"
+    },
+    {
+      "name": "1280px: cart popover is visible and closes mega menu"
+    },
+    {
+      "name": "1024px: each merchant-defined family is its own visible section",
+      "detail": [
+        "Baseball Uniforms",
+        "Basketball Uniforms",
+        "Coaches Gear",
+        "Soccer Uniforms",
+        "Team Training Apparel",
+        "Test Sport"
+      ]
+    },
+    {
+      "name": "1024px: all five expected basketball category destinations are real, distinct and grouped"
+    },
+    {
+      "name": "1024px: baseball 3, soccer 4, training 3, newly added sport 1, leaf group 0; hidden record excluded"
+    },
+    {
+      "name": "1024px: basketball photo loads from the basketball category and is decorative, not linked"
+    },
+    {
+      "name": "1024px: family with no dedicated image displays a visible child photo"
+    },
+    {
+      "name": "1024px: viewBox-only category photo has real nonzero rendered dimensions",
+      "detail": [
+        104,
+        104,
+        150
+      ]
+    },
+    {
+      "name": "1024px: panel and page have no horizontal overflow",
+      "detail": {
+        "page": 1024,
+        "viewport": 1024,
+        "panel": 1024,
+        "scroll": 1024,
+        "bottom": 799.5
+      }
+    },
+    {
+      "name": "1024px: Escape restores trigger focus"
+    },
+    {
+      "name": "1024px: hover opens"
+    },
+    {
+      "name": "1024px: first click on hovered menu keeps menu open"
+    },
+    {
+      "name": "1024px: second click closes"
+    },
+    {
+      "name": "1024px: adjacent menu change has no blank/double-open frames",
+      "detail": {
+        "empty": 0,
+        "multi": 0
+      }
+    },
+    {
+      "name": "1024px: ordinary Accessories menu keeps its non-sport group, title link, own media, and no full-card link"
+    },
+    {
+      "name": "1024px: account popover is visible and closes mega menu"
+    },
+    {
+      "name": "1024px: wishlist popover is visible and closes mega menu"
+    },
+    {
+      "name": "1024px: cart popover is visible and closes mega menu"
+    },
+    {
+      "name": "981px: each merchant-defined family is its own visible section",
+      "detail": [
+        "Baseball Uniforms",
+        "Basketball Uniforms",
+        "Coaches Gear",
+        "Soccer Uniforms",
+        "Team Training Apparel",
+        "Test Sport"
+      ]
+    },
+    {
+      "name": "981px: all five expected basketball category destinations are real, distinct and grouped"
+    },
+    {
+      "name": "981px: baseball 3, soccer 4, training 3, newly added sport 1, leaf group 0; hidden record excluded"
+    },
+    {
+      "name": "981px: basketball photo loads from the basketball category and is decorative, not linked"
+    },
+    {
+      "name": "981px: family with no dedicated image displays a visible child photo"
+    },
+    {
+      "name": "981px: viewBox-only category photo has real nonzero rendered dimensions",
+      "detail": [
+        104,
+        104,
+        150
+      ]
+    },
+    {
+      "name": "981px: panel and page have no horizontal overflow",
+      "detail": {
+        "page": 981,
+        "viewport": 981,
+        "panel": 981,
+        "scroll": 981,
+        "bottom": 799.5
+      }
+    },
+    {
+      "name": "981px: Escape restores trigger focus"
+    },
+    {
+      "name": "981px: hover opens"
+    },
+    {
+      "name": "981px: first click on hovered menu keeps menu open"
+    },
+    {
+      "name": "981px: second click closes"
+    },
+    {
+      "name": "981px: adjacent menu change has no blank/double-open frames",
+      "detail": {
+        "empty": 0,
+        "multi": 0
+      }
+    },
+    {
+      "name": "981px: ordinary Accessories menu keeps its non-sport group, title link, own media, and no full-card link"
+    },
+    {
+      "name": "981px: account popover is visible and closes mega menu"
+    },
+    {
+      "name": "981px: wishlist popover is visible and closes mega menu"
+    },
+    {
+      "name": "981px: cart popover is visible and closes mega menu"
+    },
+    {
+      "name": "real group child click loads expected Laravel route HTTP 200",
+      "detail": {
+        "status": 200,
+        "path": "/category/basketball-full-kits-qa"
+      }
+    },
+    {
+      "name": "980px: actual mobile disclosure opens without desktop mega panel"
+    },
+    {
+      "name": "980px: mobile family row displays its assigned photo"
+    },
+    {
+      "name": "980px: all five basketball entries reachable in mobile drilldown"
+    },
+    {
+      "name": "980px: back restores focus to the basketball category"
+    },
+    {
+      "name": "980px: closing restores drawer trigger focus"
+    },
+    {
+      "name": "980px: no mobile page overflow"
+    },
+    {
+      "name": "768px: actual mobile disclosure opens without desktop mega panel"
+    },
+    {
+      "name": "768px: mobile family row displays its assigned photo"
+    },
+    {
+      "name": "768px: all five basketball entries reachable in mobile drilldown"
+    },
+    {
+      "name": "768px: back restores focus to the basketball category"
+    },
+    {
+      "name": "768px: closing restores drawer trigger focus"
+    },
+    {
+      "name": "768px: no mobile page overflow"
+    },
+    {
+      "name": "390px: actual mobile disclosure opens without desktop mega panel"
+    },
+    {
+      "name": "390px: mobile family row displays its assigned photo"
+    },
+    {
+      "name": "390px: all five basketball entries reachable in mobile drilldown"
+    },
+    {
+      "name": "390px: back restores focus to the basketball category"
+    },
+    {
+      "name": "390px: closing restores drawer trigger focus"
+    },
+    {
+      "name": "390px: no mobile page overflow"
+    },
+    {
+      "name": "360px: actual mobile disclosure opens without desktop mega panel"
+    },
+    {
+      "name": "360px: mobile family row displays its assigned photo"
+    },
+    {
+      "name": "360px: all five basketball entries reachable in mobile drilldown"
+    },
+    {
+      "name": "360px: back restores focus to the basketball category"
+    },
+    {
+      "name": "360px: closing restores drawer trigger focus"
+    },
+    {
+      "name": "360px: no mobile page overflow"
+    },
+    {
+      "name": "no uncaught browser errors",
+      "detail": []
+    }
+  ],
+  "errors": [],
+  "consoleErrors": [
+    "Failed to load resource: the server responded with a status of 403 (Forbidden)",
+    "Failed to load resource: the server responded with a status of 403 (Forbidden)",
+    "Failed to load resource: the server responded with a status of 403 (Forbidden)",
+    "Failed to load resource: the server responded with a status of 403 (Forbidden)",
+    "Failed to load resource: the server responded with a status of 403 (Forbidden)"
+  ]
+}

@@ -1,8 +1,0 @@
-{
-  "checks": [
-    "Database-assigned template on selected gallery design: text, file acceptance, count and required status",
-    "Both configurable tabs use same assigned fields; Help does not show them; Review includes named gallery design and all selections",
-    "Real Add to Cart persisted selected gallery design, shared notes, field-specific private file with correct template identity"
-  ],
-  "page_errors": []
-}

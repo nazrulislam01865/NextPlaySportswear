@@ -161,3 +161,45 @@
 }
 @media (max-width:980px) { .nph-nav { display: none; } }
 @media (prefers-reduced-motion: reduce) { .nph-nav__caret { transition: none; } }
+
+/* Shop by Sport has an extra catalogue level. Give each collection its own
+   heading and lay its category cards out in the same order as their links. */
+.nph-menu__sport-sections { display: grid; gap: var(--np-content-space-lg); }
+.nph-menu__sport-sections > * + * {
+    border-block-start: 1px solid var(--nps-border);
+    padding-block-start: var(--np-content-space-lg);
+}
+.nph-menu__sport-section { min-inline-size: 0; }
+.nph-menu__sport-heading {
+    display: flex;
+    align-items: center;
+    gap: var(--np-content-space-sm);
+    margin: 0 0 var(--np-content-space-md);
+    color: var(--nps-navy);
+    font: var(--np-font-weight-bold) var(--nps-h5)/1.35 var(--nps-font);
+    overflow-wrap: anywhere;
+}
+.nph-menu__sport-heading-media.nph-category-media {
+    flex: none;
+    inline-size: 2.75rem;
+    block-size: 2.75rem;
+    background: transparent;
+    border-radius: 0;
+}
+.nph-menu__sport-heading-media .nph-category-media__fallback :is(img,svg) { max-width: 100%; max-height: 100%; }
+.nph-menu__sport-heading-media:not(:has(> img:not([hidden]), .nph-category-media__fallback:not([hidden]) :is(img,svg):not([hidden]))) { display: none; }
+.nph-menu__sport-heading a { color: inherit; text-decoration: none; }
+.nph-menu__sport-heading a:hover { color: var(--nps-link); text-decoration: underline; }
+.nph-menu__grid.nph-menu__sport-grid {
+    display: grid;
+    columns: auto;
+    max-inline-size: none;
+    grid-template-columns: repeat(auto-fill, minmax(min(100%, 14rem), 1fr));
+}
+.nph-menu__grid.nph-menu__sport-grid > .nph-menu__group { margin-block-end: 0; }
+/* SVG category artwork can have an aspect ratio but no intrinsic dimensions.
+   A definite transparent containing width avoids the intrinsic-size cycle;
+   the photo keeps its natural proportions and existing thumbnail limits. */
+.nph-menu__sport-grid .nph-menu__media.nph-category-media:has(> img:not([hidden])) {
+    width: min(100%, 10.5rem);
+}

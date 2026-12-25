@@ -7,8 +7,8 @@
             @if($node->resolvedUrl() !== '#')
                 <a class="nph-drawer__all" href="{{ $node->resolvedUrl() }}" target="{{ $node->target }}" @if($node->target === '_blank') rel="noopener noreferrer" @endif>View All {{ $node->label }}</a>
             @endif
-            @include('storefront.partials.navigation-drawer-rows', ['nodes' => $node->childrenRecursive, 'path' => $key, 'level' => $level + 1])
+            @include('storefront.partials.navigation-drawer-rows', ['nodes' => $node->childrenRecursive, 'path' => $key, 'level' => $level + 1, 'showSportFamilyMedia' => ($inSportIndex ?? false) && $node->hasCategoryFamilies()])
         </section>
-        @include('storefront.partials.navigation-drawer-panels', ['nodes' => $node->childrenRecursive, 'path' => $key, 'level' => $level + 1])
+        @include('storefront.partials.navigation-drawer-panels', ['nodes' => $node->childrenRecursive, 'path' => $key, 'level' => $level + 1, 'inSportIndex' => $level === 0 && $node->isSportIndex()])
     @endif
 @endforeach

@@ -76,6 +76,74 @@ final class NavigationItem
         );
     }
 
+    /** The synthetic category-index slot, or its explicitly labelled merchant equivalent. */
+    public function isSportIndex(): bool
+    {
+        return in_array(str($this->label)->lower()->squish()->toString(), ['shop by sport', 'shop by sports'], true)
+            || ($this->link_type === 'custom' && $this->url === route('categories.index', [], false).'#sports');
+    }
+
+    /** A collection such as Sports Uniforms owns families, which themselves own links. */
+    public function hasCategoryFamilies(): bool
+    {
+        return $this->childrenRecursive->contains(fn (self $child): bool => $child->childrenRecursive->isNotEmpty());
+    }
+
+    /**
+     * Preserve merchant order and root links. A deep collection gets one card per
+     * direct family (including leaf siblings); adjacent shallow roots stay ordinary cards.
+     * This is only a projection of the already visibility-filtered navigation tree.
+     *
+     * @return array<int, array{heading: ?self, groups: Collection<int, self>}>
+     */
+    public function sportSections(): array
+    {
+        $sections = [];
+        $shallow = collect();
+        foreach ($this->childrenRecursive as $root) {
+            if (! $root->hasCategoryFamilies()) {
+                $shallow->push($root);
+                continue;
+            }
+            if ($shallow->isNotEmpty()) {
+                $sections[] = ['heading' => null, 'groups' => $shallow];
+                $shallow = collect();
+            }
+            $sections[] = ['heading' => $root, 'groups' => $root->childrenRecursive];
+        }
+        if ($shallow->isNotEmpty()) {
+            $sections[] = ['heading' => null, 'groups' => $shallow];
+        }
+
+        return $sections;
+    }
+
+    /** Prefer this family's photo/icon; otherwise use only a visible descendant's photo. */
+    public function sportCardMedia(): ?self
+    {
+        if (filled($this->image_url) || filled($this->icon_url)) {
+            return $this;
+        }
+
+        return $this->firstVisiblePhoto();
+    }
+
+    private function firstVisiblePhoto(): ?self
+    {
+        foreach ($this->childrenRecursive as $child) {
+            if (filled($child->image_url)) {
+                return $child;
+            }
+        }
+        foreach ($this->childrenRecursive as $child) {
+            if (($photo = $child->firstVisiblePhoto()) !== null) {
+                return $photo;
+            }
+        }
+
+        return null;
+    }
+
     public function resolvedUrl(): string
     {
         if ($this->link_type === 'category' && filled($this->category)) {

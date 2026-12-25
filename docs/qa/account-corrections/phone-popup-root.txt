@@ -1,1 +1,0 @@
-PASS: real US phone input in address dialog - letters rejected, 9 invalid, 10 valid.

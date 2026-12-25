@@ -1,7 +1,8 @@
 // Keep the complete desktop navigation steady. Retain compact behavior on phones.
 export function setupSmartStorefrontHeader() {
     const header = document.querySelector('[data-np-header-chrome]');
-    if (!header) return;
+    if (!header || header.dataset.npStickyBound) return;
+    header.dataset.npStickyBound = '1';
 
     const syncHeaderHeight = () => {
         document.documentElement.style.setProperty('--np-header-actual-height', Math.ceil(header.getBoundingClientRect().height) + 'px');
@@ -43,7 +44,16 @@ export function setupSmartStorefrontHeader() {
     addEventListener('scroll', () => {
         if (!frame) frame = requestAnimationFrame(update);
     }, { passive: true });
-    addEventListener('resize', () => { setCompact(false); lastY = Math.max(0, window.scrollY); }, { passive: true });
+    // Mobile browser toolbars resize the height while you scroll. That is
+    // not a layout breakpoint; expanding here made the utility row flash.
+    let lastWidth = document.documentElement.clientWidth;
+    addEventListener('resize', () => {
+        const width = document.documentElement.clientWidth;
+        if (width === lastWidth) return;
+        lastWidth = width;
+        setCompact(false);
+        lastY = Math.max(0, window.scrollY);
+    }, { passive: true });
     desktop.addEventListener('change', () => setCompact(false));
     addEventListener('pageshow', () => { setCompact(false); lastY = Math.max(0, window.scrollY); });
     header.addEventListener('focusin', event => {

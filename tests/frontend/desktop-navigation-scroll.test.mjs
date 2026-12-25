@@ -11,16 +11,17 @@ function headerAt(desktop) {
     let timer = 0, menuOpen = false, mediaChange;
     const media = { matches:desktop, addEventListener: (_, fn) => { mediaChange = fn; } };
     const win = {scrollY:0, matchMedia: () => media};
-    const header = { getBoundingClientRect: () => ({height:100}), classList: {
+    const header = { dataset:{}, getBoundingClientRect: () => ({height:100}), classList: {
         contains: k => names.has(k), toggle: (k, value) => value ? names.add(k) : names.delete(k),
     }, contains: () => false, querySelector: () => menuOpen ? {} : null, addEventListener() {} };
-    const doc = { querySelector: () => header, documentElement: {style: {setProperty() {}}}, addEventListener() {} };
+    const doc = { querySelector: () => header, documentElement: {clientWidth: desktop ? 1440 : 390, style: {setProperty() {}}}, addEventListener() {} };
     vm.runInNewContext(src+'\nsetupSmartStorefrontHeader();', {
         window: win, document: doc, addEventListener(k, fn) { (events[k] ||= []).push(fn); },
         requestAnimationFrame(fn) { frames.set(++timer, fn); return timer; }, cancelAnimationFrame(id) { frames.delete(id); },
     });
     const flush = () => { while (frames.size) { const pending = [...frames.values()]; frames.clear(); pending.forEach(f => f()); } };
     return { scroll(y) { win.scrollY=y; events.scroll.forEach(fn=>fn()); flush(); },
+        resize(width) { doc.documentElement.clientWidth=width; events.resize.forEach(fn=>fn()); flush(); },
         compact: () => names.has('is-compact'), open() {menuOpen = true;},
         desktop() {media.matches=true; mediaChange?.(); flush();} };
 }
@@ -32,4 +33,13 @@ test('mobile compact behavior remains, but resizing to desktop restores the full
     const h=headerAt(false); h.scroll(400); assert.equal(h.compact(),true);
     h.scroll(150); assert.equal(h.compact(),false); h.scroll(800); assert.equal(h.compact(),true);
     h.desktop(); assert.equal(h.compact(),false);
+});
+
+test('mobile height-only resize leaves a scrolling header compact, width change remeasures it', () => {
+    const h = headerAt(false);
+    h.scroll(450);
+    h.resize(390);
+    assert.equal(h.compact(), true);
+    h.resize(740);
+    assert.equal(h.compact(), false);
 });

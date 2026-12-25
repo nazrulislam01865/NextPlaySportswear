@@ -1,9 +1,0 @@
-[
-  "account popover closed on drawer open",
-  "root links are real; guest My Account points to sign-in with return path",
-  "native quote CTA",
-  "configured category image loaded and sized 53x42",
-  "actual leaf click opens specific category",
-  "actual drawer search opens catalogue query",
-  "no browser runtime errors"
-]

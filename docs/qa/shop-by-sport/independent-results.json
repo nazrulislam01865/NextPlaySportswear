@@ -1,0 +1,14 @@
+{
+  "scope": "Chromium local integration fixture using candidate navigation, mobile and header actions",
+  "checks": [
+    "account panel and mega menu are mutually exclusive",
+    "wishlist panel and mega menu are mutually exclusive",
+    "cart panel and mega menu are mutually exclusive",
+    "search focus closes header actions and reports surface",
+    "tabbing forward out of menu and backwards returns to preceding summary",
+    "toggle setup is idempotent",
+    "changing to mobile cancels pending desktop hover and action popover closes",
+    "mobile back/escape restores originating trigger without reopening desktop"
+  ],
+  "errors": []
+}
