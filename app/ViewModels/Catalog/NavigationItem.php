@@ -83,6 +83,29 @@ final class NavigationItem
             || ($this->link_type === 'custom' && $this->url === route('categories.index', [], false).'#sports');
     }
 
+    /**
+     * Apply the requested collection order only inside Shop by Sport.
+     * Keep all other visible roots in their existing relative order.
+     *
+     * @return Collection<int, self>
+     */
+    public function menuChildren(): Collection
+    {
+        if (! $this->isSportIndex()) {
+            return $this->childrenRecursive;
+        }
+
+        return $this->childrenRecursive->sortBy(function (self $child): int {
+            $slug = $child->category ?? str($child->label)->slug()->toString();
+
+            return match ($slug) {
+                'sports-uniforms' => 0,
+                'fan-event-gear' => 1,
+                default => 2,
+            };
+        })->values();
+    }
+
     /** A collection such as Sports Uniforms owns families, which themselves own links. */
     public function hasCategoryFamilies(): bool
     {
@@ -90,7 +113,7 @@ final class NavigationItem
     }
 
     /**
-     * Preserve merchant order and root links. A deep collection gets one card per
+     * Preserve ordered roots and their links. A deep collection gets one card per
      * direct family (including leaf siblings); adjacent shallow roots stay ordinary cards.
      * This is only a projection of the already visibility-filtered navigation tree.
      *
@@ -100,7 +123,7 @@ final class NavigationItem
     {
         $sections = [];
         $shallow = collect();
-        foreach ($this->childrenRecursive as $root) {
+        foreach ($this->menuChildren() as $root) {
             if (! $root->hasCategoryFamilies()) {
                 $shallow->push($root);
                 continue;

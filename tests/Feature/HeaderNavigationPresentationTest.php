@@ -61,7 +61,7 @@ class HeaderNavigationPresentationTest extends TestCase
         $this->assertSame('/accessories', $x->evaluate('string(//a[normalize-space()="Accessories"]/@href)'));
     }
 
-    public function test_sport_collections_show_each_family_its_own_card_and_preserve_merchant_order(): void
+    public function test_sport_collections_show_each_family_its_own_card_and_prioritize_uniforms(): void
     {
         $leaf = fn (string $label, string $path): array => ['label' => $label, 'url' => $path];
         $basketball = ['label' => 'Basketball Uniforms', 'url' => '/basketball', 'image_url' => '/media/basketball.jpg',
@@ -78,7 +78,7 @@ class HeaderNavigationPresentationTest extends TestCase
                 'children' => [$leaf('World Cup Event Accessories', '/giveaways/accessories')]],
         ]];
         $payload = ['label' => 'Shop by Sport', 'url' => '/categories#sports', 'children' => [
-            $leaf('Standalone', '/standalone'), $uniforms, $fanGear, $leaf('Final collection', '/final'),
+            $leaf('Standalone', '/standalone'), $fanGear, $uniforms, $leaf('Final collection', '/final'),
         ]];
         $x = $this->renderNav([$payload, ['label' => 'Other menu', 'url' => '/other', 'children' => [$uniforms]]]);
         $sport = '//div[contains(@class,"nph-menu__sport-sections")]';
@@ -87,7 +87,7 @@ class HeaderNavigationPresentationTest extends TestCase
         foreach ($x->query($cards) as $card) {
             $labels[] = $card->getAttribute('aria-label');
         }
-        $this->assertSame(['Standalone', 'Baseball Uniforms', 'Basketball Uniforms', 'Coaches Gear', 'Event Giveaway Items', 'Final collection'], $labels);
+        $this->assertSame(['Baseball Uniforms', 'Basketball Uniforms', 'Coaches Gear', 'Event Giveaway Items', 'Standalone', 'Final collection'], $labels);
         $this->assertSame('/uniforms', $x->evaluate('string('.$sport.'//h2/a/@href)'));
         $this->assertSame('/fan-gear', $x->evaluate('string('.$sport.'//h2/a[normalize-space()="Fan & Event Gear"]/@href)'));
         $this->assertSame('/media/giveaways.jpg', $x->evaluate('string('.$cards.'[@aria-label="Event Giveaway Items"]//img/@src)'));
@@ -107,6 +107,7 @@ class HeaderNavigationPresentationTest extends TestCase
     public function test_mobile_families_have_the_same_art_and_keep_their_native_drilldown(): void
     {
         $items = collect([NavigationItem::fromArray(['label' => 'Shop by Sport', 'url' => '/categories#sports', 'children' => [
+            ['label' => 'Fan & Event Gear', 'url' => '/fan-gear', 'children' => [['label' => 'Fan items', 'url' => '/fan-items']]],
             ['label' => 'Sports Uniforms', 'url' => '/uniforms', 'image_url' => '/media/uniforms.jpg', 'children' => [
                 ['label' => 'Football', 'url' => '/football', 'image_url' => '/media/football.jpg', 'children' => [
                     ['label' => 'Kits', 'url' => '/kits'],
@@ -118,6 +119,9 @@ class HeaderNavigationPresentationTest extends TestCase
         $dom = new DOMDocument;
         $dom->loadHTML($html, LIBXML_NOERROR | LIBXML_NOWARNING);
         $x = new DOMXPath($dom);
+        $this->assertSame('Sports Uniforms', $x->evaluate('string(//section[@id="np-drawer-root-0"]/button[@data-drawer-forward][1]/span[contains(@class,"nph-drawer__row-name")])'));
+        $this->assertSame('Fan & Event Gear', $x->evaluate('string(//section[@id="np-drawer-root-0"]/button[@data-drawer-forward][2]/span[contains(@class,"nph-drawer__row-name")])'));
+        $this->assertEquals(1, $x->evaluate('count(//section[@id=//button[span[.="Fan & Event Gear"]]/@aria-controls]//a[@href="/fan-items"])'));
         $this->assertEquals(0, $x->evaluate('count(//button[span[.="Sports Uniforms"]]//img | //button[span[.="Sports Uniforms"]]//*[contains(@class,"nph-category-media")])'));
         $this->assertEquals(1, $x->evaluate('count(//button[span[.="Football"]]//img[@src="/media/football.jpg"])'));
         $this->assertEquals(0, $x->evaluate('count(//a[span[.="Staff"]]//img)'));
