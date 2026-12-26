@@ -10,6 +10,9 @@ class HeaderTopbarService
 {
     public const PAGE_KEY = 'header-topbar';
     public const CACHE_KEY = 'storefront.header-topbar.settings';
+    public const DEFAULT_MARQUEE_SPEED = 45;
+    public const MIN_MARQUEE_SPEED = 15;
+    public const MAX_MARQUEE_SPEED = 150;
 
     /** @return array<string, mixed> */
     public function defaults(): array
@@ -18,6 +21,9 @@ class HeaderTopbarService
             'bar_enabled' => true,
             'announcement_enabled' => true,
             'announcement_text' => 'Custom Sportswear & Teamwear',
+            'announcement_marquee_enabled' => true,
+            // Marquee scroll speed in pixels per second.
+            'announcement_marquee_speed' => self::DEFAULT_MARQUEE_SPEED,
             'track_order_enabled' => true,
             'track_order_label' => 'Track Order',
             'whatsapp_enabled' => true,
@@ -69,6 +75,7 @@ class HeaderTopbarService
             $settings[$key] = trim((string) ($settings[$key] ?? ''));
         }
 
+        $settings['announcement_marquee_speed'] = $this->marqueeSpeed($settings);
         $settings['links_gap_px'] = filled($settings['links_gap_px']) ? (int) $settings['links_gap_px'] : null;
 
         $record = StorefrontPageSetting::query()->updateOrCreate(
@@ -83,6 +90,16 @@ class HeaderTopbarService
         Cache::forget(self::CACHE_KEY);
 
         return $record;
+    }
+
+    /** Clamp the stored speed so a bad saved value can never freeze or blur the ticker. */
+    public function marqueeSpeed(array $settings): int
+    {
+        $speed = $settings['announcement_marquee_speed'] ?? null;
+
+        return is_numeric($speed)
+            ? max(self::MIN_MARQUEE_SPEED, min(self::MAX_MARQUEE_SPEED, (int) $speed))
+            : self::DEFAULT_MARQUEE_SPEED;
     }
 
     /** @return array<string, string> */

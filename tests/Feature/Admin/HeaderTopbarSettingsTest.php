@@ -193,4 +193,78 @@ class HeaderTopbarSettingsTest extends TestCase
 
         $this->assertDatabaseMissing('storefront_page_settings', ['page_key' => HeaderTopbarService::PAGE_KEY]);
     }
+
+    public function test_announcement_marquee_renders_by_default_with_fixed_links_outside_it(): void
+    {
+        $html = Blade::render('<x-storefront.topbar />');
+
+        $this->assertStringContainsString('data-np-marquee', $html);
+        $this->assertStringContainsString('data-np-marquee-speed="45"', $html);
+        // Seamless loop: the text is present twice, the clone hidden from assistive tech.
+        $this->assertSame(2, substr_count($html, 'np-nav-utility__marquee-item"'));
+        $this->assertStringContainsString('aria-hidden="true"><span class="np-nav-utility__marquee-item">', $html);
+        $this->assertGreaterThan(
+            strpos($html, 'data-np-marquee'),
+            strpos($html, 'np-nav-utility__links'),
+            'Track Order, Shipping, Help and region controls must stay outside the marquee.'
+        );
+        $dom = new \DOMDocument;
+        $dom->loadHTML('<meta charset="utf-8">'.$html, LIBXML_NOERROR | LIBXML_NOWARNING);
+        $xpath = new \DOMXPath($dom);
+        $this->assertEquals(0, $xpath->evaluate('count(//*[@data-np-marquee]//a)'));
+        $this->assertEquals(0, $xpath->evaluate('count(//*[@data-np-marquee]//details)'));
+    }
+
+    public function test_admin_can_disable_marquee_and_change_speed(): void
+    {
+        $admin = User::factory()->create(['role' => 'super_admin', 'is_active' => true]);
+
+        $this->actingAs($admin, 'admin')
+            ->put(route('admin.header-topbar-settings.update'), $this->payload([
+                'announcement_text' => 'COMING SOON',
+                'announcement_marquee_speed' => 80,
+            ]))->assertSessionHasNoErrors();
+        $html = Blade::render('<x-storefront.topbar />');
+        $this->assertStringContainsString('data-np-marquee-speed="80"', $html);
+
+        $this->actingAs($admin, 'admin')
+            ->put(route('admin.header-topbar-settings.update'), $this->payload([
+                'announcement_text' => 'COMING SOON',
+                'announcement_marquee_enabled' => false,
+            ]))->assertSessionHasNoErrors();
+        $html = Blade::render('<x-storefront.topbar />');
+        $this->assertStringNotContainsString('data-np-marquee', $html);
+        $this->assertStringContainsString('<span class="np-nav-utility__title">COMING SOON</span>', $html);
+    }
+
+    public function test_marquee_speed_is_validated_and_bad_stored_values_fall_back_safely(): void
+    {
+        $admin = User::factory()->create(['role' => 'super_admin', 'is_active' => true]);
+
+        foreach ([0, 5, 9999, 'fast'] as $bad) {
+            $this->actingAs($admin, 'admin')
+                ->put(route('admin.header-topbar-settings.update'), $this->payload(['announcement_marquee_speed' => $bad]))
+                ->assertSessionHasErrors('announcement_marquee_speed');
+        }
+
+        $service = app(HeaderTopbarService::class);
+        $this->assertSame(45, $service->marqueeSpeed(['announcement_marquee_speed' => 'garbage']));
+        $this->assertSame(150, $service->marqueeSpeed(['announcement_marquee_speed' => 100000]));
+        $this->assertSame(15, $service->marqueeSpeed(['announcement_marquee_speed' => -3]));
+    }
+
+    public function test_header_without_saved_settings_keeps_the_default_announcement(): void
+    {
+        $this->assertDatabaseMissing('storefront_page_settings', ['page_key' => HeaderTopbarService::PAGE_KEY]);
+        $this->assertStringContainsString('Custom Sportswear &amp; Teamwear', Blade::render('<x-storefront.topbar />'));
+    }
+
+    public function test_header_markup_exposes_the_navigation_row_the_scroll_script_keeps_sticky(): void
+    {
+        $html = Blade::render('<x-storefront.header />');
+
+        $this->assertStringContainsString('data-np-header-chrome', $html);
+        $this->assertStringContainsString('data-nph-nav', $html);
+        $this->assertStringContainsString('np-utility-bar', $html);
+    }
 }

@@ -3,6 +3,7 @@
 namespace App\Http\Requests\Admin;
 
 use App\Rules\SafePublicUrl;
+use App\Services\Storefront\HeaderTopbarService;
 use Illuminate\Foundation\Http\FormRequest;
 
 class HeaderTopbarRequest extends FormRequest
@@ -17,6 +18,7 @@ class HeaderTopbarRequest extends FormRequest
     {
         $rules = [
             'announcement_text' => ['required', 'string', 'max:180'],
+            'announcement_marquee_speed' => ['nullable', 'integer', 'between:'.HeaderTopbarService::MIN_MARQUEE_SPEED.','.HeaderTopbarService::MAX_MARQUEE_SPEED],
             'track_order_label' => ['required', 'string', 'max:50'],
             'whatsapp_label' => ['required', 'string', 'max:50'],
             'whatsapp_number' => ['nullable', 'string', 'max:60', 'regex:/^[0-9+().\s-]*$/'],
@@ -27,7 +29,7 @@ class HeaderTopbarRequest extends FormRequest
             'links_gap_px' => ['nullable', 'integer', 'between:4,40'],
         ];
 
-        foreach (['bar', 'announcement', 'track_order', 'whatsapp', 'instagram', 'facebook', 'tiktok', 'youtube'] as $item) {
+        foreach (['bar', 'announcement', 'announcement_marquee', 'track_order', 'whatsapp', 'instagram', 'facebook', 'tiktok', 'youtube'] as $item) {
             $rules[$item.'_enabled'] = ['required', 'boolean'];
         }
 

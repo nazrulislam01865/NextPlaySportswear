@@ -102,3 +102,37 @@
 .np-nav-utility__market[aria-current] { color: var(--nps-orange-hover); font-weight: var(--np-font-weight-bold); }
 .np-nav-utility__market[aria-disabled] { color: var(--nps-muted); }
 .np-nav-utility__market small { display: block; font-size: var(--nps-eyebrow); font-weight: var(--np-font-weight-regular); }
+
+/* Announcement marquee: two identical groups, the track moves by exactly one
+   group (-50%) for a seamless loop. Duration is set from the admin speed. */
+.np-nav-utility__marquee {
+    flex: 1 1 0;
+    min-width: 0;
+    overflow: hidden;
+    white-space: nowrap;
+    -webkit-mask-image: linear-gradient(to right, transparent, #000 14px, #000 calc(100% - 14px), transparent);
+    mask-image: linear-gradient(to right, transparent, #000 14px, #000 calc(100% - 14px), transparent);
+}
+.np-nav-utility__marquee-track {
+    display: flex;
+    width: max-content;
+    will-change: transform;
+    animation: np-utility-marquee var(--np-marquee-duration, 30s) linear infinite;
+}
+.np-nav-utility__marquee-group { display: flex; flex: 0 0 auto; }
+.np-nav-utility__marquee-item { flex: 0 0 auto; padding-inline-end: 56px; }
+.np-nav-utility__marquee:hover .np-nav-utility__marquee-track,
+.np-nav-utility__marquee:focus-within .np-nav-utility__marquee-track { animation-play-state: paused; }
+.np-nav-utility__marquee:focus-visible { outline: 2px solid currentColor; outline-offset: 2px; }
+@keyframes np-utility-marquee {
+    from { transform: translate3d(0, 0, 0); }
+    to { transform: translate3d(-50%, 0, 0); }
+}
+@media (prefers-reduced-motion: reduce) {
+    .np-nav-utility__marquee { -webkit-mask-image: none; mask-image: none; }
+    .np-nav-utility__marquee-track { animation: none; display: block; width: auto; }
+    .np-nav-utility__marquee-group { display: block; overflow: hidden; text-overflow: ellipsis; }
+    .np-nav-utility__marquee-group + .np-nav-utility__marquee-group { display: none; }
+    .np-nav-utility__marquee-item { padding-inline-end: 0; }
+    .np-nav-utility__marquee-item + .np-nav-utility__marquee-item { display: none; }
+}

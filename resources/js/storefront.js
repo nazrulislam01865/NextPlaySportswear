@@ -3,6 +3,7 @@ import './nav-header.js';
 import './nav-desktop.js';
 import './nav-mobile.js';
 import { setupSmartStorefrontHeader } from './nav-sticky.js';
+import { setupAnnouncementMarquee } from './nav-marquee.js';
 
 import Alpine from 'alpinejs';
 import { setupCustomerRegistration } from './customer-registration.js';
@@ -4465,6 +4466,7 @@ const setupCatalogStickyFilterRails = () => {
 const bootStorefront = () => {
     setupGlobalImageFallbacks();
     setupSmartStorefrontHeader();
+    setupAnnouncementMarquee();
     setupHeroCarousels();
     setupHeroCardCarousels();
     setupHomepageSliders();

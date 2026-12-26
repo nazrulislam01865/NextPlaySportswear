@@ -33,6 +33,7 @@
                 @foreach([
                     ['key' => 'bar_enabled', 'label' => 'Show top header bar', 'hint' => 'Master switch for the entire top utility bar.'],
                     ['key' => 'announcement_enabled', 'label' => 'Show announcement', 'hint' => 'Display the announcement at the start of the top utility bar.'],
+                    ['key' => 'announcement_marquee_enabled', 'label' => 'Scroll announcement as a marquee', 'hint' => 'Scrolls the announcement continuously. It pauses on hover or focus and stays still for visitors who prefer reduced motion.'],
                 ] as $toggle)
                     <label class="flex cursor-pointer items-start gap-3 rounded-xl border border-slate-200 bg-slate-50 p-4">
                         <input type="hidden" name="{{ $toggle['key'] }}" value="0">
@@ -45,6 +46,12 @@
                     <input id="topbar-announcement" class="admin-input" name="announcement_text" type="text" maxlength="180" required value="{{ $value('announcement_text') }}" @disabled(! $canManage)>
                     <p class="mt-1 text-xs text-slate-500">Use a short message that also reads well on a phone.</p>
                     @error('announcement_text')<p class="mt-1 text-xs font-bold text-red-600">{{ $message }}</p>@enderror
+                </div>
+                <div class="max-w-xs">
+                    <label class="admin-label" for="topbar-marquee-speed">Marquee speed (pixels per second)</label>
+                    <input id="topbar-marquee-speed" class="admin-input" name="announcement_marquee_speed" type="number" min="{{ \App\Services\Storefront\HeaderTopbarService::MIN_MARQUEE_SPEED }}" max="{{ \App\Services\Storefront\HeaderTopbarService::MAX_MARQUEE_SPEED }}" step="1" value="{{ $value('announcement_marquee_speed') }}" @disabled(! $canManage)>
+                    <p class="mt-1 text-xs text-slate-500">Higher is faster. Default {{ \App\Services\Storefront\HeaderTopbarService::DEFAULT_MARQUEE_SPEED }}; allowed {{ \App\Services\Storefront\HeaderTopbarService::MIN_MARQUEE_SPEED }}–{{ \App\Services\Storefront\HeaderTopbarService::MAX_MARQUEE_SPEED }}.</p>
+                    @error('announcement_marquee_speed')<p class="mt-1 text-xs font-bold text-red-600">{{ $message }}</p>@enderror
                 </div>
             </div>
         </section>

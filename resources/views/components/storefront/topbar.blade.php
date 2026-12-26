@@ -24,7 +24,17 @@
          @if($barBg || $barText || $linksGap !== null) style="@if($barBg)background: {{ $barBg }};@endif @if($barText)color: {{ $barText }};@endif @if($linksGap !== null)--np-utility-gap: {{ $linksGap }}px;@endif" @endif>
         <div class="np-nav-utility__shell">
             @if($topbar['announcement_enabled'] && filled($topbar['announcement_text']))
-                <span class="np-nav-utility__title">{{ $topbar['announcement_text'] }}</span>
+                @if($topbar['announcement_marquee_enabled'])
+                    {{-- Seamless loop: two identical groups, track moves by -50%. JS only tunes repeat count and duration. --}}
+                    <div class="np-nav-utility__title np-nav-utility__marquee" data-np-marquee data-np-marquee-speed="{{ $topbarService->marqueeSpeed($topbar) }}" role="group" aria-label="Announcement" tabindex="0">
+                        <div class="np-nav-utility__marquee-track">
+                            <span class="np-nav-utility__marquee-group"><span class="np-nav-utility__marquee-item">{{ $topbar['announcement_text'] }}</span></span>
+                            <span class="np-nav-utility__marquee-group" aria-hidden="true"><span class="np-nav-utility__marquee-item">{{ $topbar['announcement_text'] }}</span></span>
+                        </div>
+                    </div>
+                @else
+                    <span class="np-nav-utility__title">{{ $topbar['announcement_text'] }}</span>
+                @endif
             @endif
             <nav class="np-nav-utility__links" aria-label="Header utility navigation">
                 @if($topbar['track_order_enabled'])

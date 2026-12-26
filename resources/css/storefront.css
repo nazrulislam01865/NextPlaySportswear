@@ -27951,3 +27951,19 @@ html.np-product-preview-open body { overflow: hidden; }
 /* 4) Profile & Security password fields: keep typed text clear of the
       show/hide control (the shared field geometry sets 14px side padding). */
 .storefront-clean-ui form.nps-form [data-password-field] > input { padding-right: 52px !important; }
+
+/* Desktop order summary: the card is sticky, so once options/extras make it taller
+   than the viewport its bottom (Add to Cart, Save as Quote…) was clipped by
+   `overflow: hidden`. Cap it to the visible area and let it scroll internally. */
+@media (min-width: 1024px) {
+    .storefront-clean-ui .np-custom-order-card {
+        max-height: calc(100vh - 7.25rem - 1rem);
+        max-height: calc(100dvh - 7.25rem - 1rem);
+        overflow-x: hidden;
+        overflow-y: auto;
+        overscroll-behavior: contain;
+        scrollbar-width: thin;
+    }
+    /* Keep the title bar visible while the rest scrolls. */
+    .storefront-clean-ui .np-custom-order-card__head { position: sticky; top: 0; z-index: 2; }
+}

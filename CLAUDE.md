@@ -1,6 +1,6 @@
 # CLAUDE.md
 
-This file provides guidance to Claude Code when working in this repository. Read it together with `AGENTS.md` before changing code. `AGENTS.md` defines the mandatory guardrails for every coding agent.
+This file provides guidance to Claude Code (claude.ai/code) when working with code in this repository. Read it together with `AGENTS.md` before changing code. `AGENTS.md` defines the mandatory guardrails for every coding agent.
 
 ## Commands
 
@@ -35,7 +35,9 @@ APP_CONFIG_CACHE=/tmp/nextplay-none.php APP_ROUTES_CACHE=/tmp/nextplay-none-rout
 
 Do **not** use `composer test`. Its script runs `artisan config:clear`, which removes the developer's cached configuration. Never point PHPUnit or a database client at a persistent local, staging, or production database.
 
-### Other checks
+### Dev server and other checks
+
+`composer dev` runs `artisan serve`, the queue listener, pail, and Vite together. `tests/frontend/` mixes `node --test` files (`*.test.mjs`) with Python browser QA scripts (`*-browser*.py`); run a single one by path.
 
 ```bash
 npm run build
@@ -75,58 +77,24 @@ Run only checks relevant to the final changed files. If a dependency or browser 
 - Auth styling is project-authored. Preserve `np-auth-proto`, the referral page layout, existing fonts/theme, and the current email/OTP/password UX.
 - Do not add a browser-side Google Identity Services SDK for this server-side Socialite flow.
 
-## Current task — Google-based customer signup and sign-in
+## Google customer authentication (implemented)
 
-### Required reading order
+Google sign-up/sign-in is already built; extend it, don't re-create it. `README.md` still describes it as unbuilt and points to `docs/google-auth/*`, but that directory does not exist and `laravel/socialite` is already in `composer.json`/`composer.lock`.
 
-1. `AGENTS.md`
-2. `docs/google-auth/GOOGLE_AUTH_IMPLEMENTATION_PLAN.md`
-3. `docs/google-auth/GOOGLE_AUTH_SECURITY_AND_ARCHITECTURE.md`
-4. `docs/google-auth/GOOGLE_AUTH_ACCEPTANCE_CRITERIA.md`
-5. `docs/google-auth/GOOGLE_AUTH_QA_AND_GO_LIVE.md`
+- Routes (`routes/web.php`, `throttle:google-auth`, prefix `auth/google`): `GET redirect` (sign-in only), `POST register` (CSRF; Terms/Privacy validated by `GoogleRegistrationStartRequest`), `GET callback`.
+- Code: `Storefront/Auth/GoogleAuthenticationController`; `app/Services/Auth/{GoogleCustomerAuthenticationService,GoogleIdentity,GoogleAuthenticationFlow,GoogleAuthenticationException}`; migration `2026_12_23_000001_create_social_accounts_table`; `CaptureCartSessionForLogin` middleware for guest-cart handling.
+- Tests: `tests/Feature/Storefront/GoogleCustomer{Authentication,Registration}Test.php` using `tests/Support/InteractsWithGoogleOAuth.php` (fake Socialite; never call Google).
+- Config: the `google` block in `config/services.php` reads `GOOGLE_CLIENT_ID`, `GOOGLE_CLIENT_SECRET`, `GOOGLE_REDIRECT_URI` (exact callback URL, e.g. `https://HOST/auth/google/callback`). Google auth is off while any is empty. Only placeholders belong in `.env.example`; the operator supplies real values.
 
-These documents were drafted from the supplied project archive. The archive is a snapshot, not proof that the developer's current working tree is identical. Start by confirming the actual repository root (`artisan`, `composer.json`, `routes/web.php`) and auditing current source before editing.
+Invariants to preserve:
 
-### Execution requirements
-
-1. Create a concise baseline inventory of auth routes, controllers, services, views, middleware, provider packages, migrations, and tests. Search the current tree for existing Socialite/OAuth work before adding anything.
-2. Confirm the working tree and existing unrelated changes. Do not overwrite or stage unrelated work.
-3. Add the official `laravel/socialite` package only after checking its Laravel 13 compatibility and reviewing the resolved dependency tree/advisories. The archive currently has no Socialite package.
-4. Implement the additive provider-identity schema and service/controller integration in the phases in the Plan. Keep all provider logic server-side.
-5. Keep Google authentication customer-only. Preserve customer/admin guard isolation, active/suspension checks, session rotation/versioning, safe redirects, referrals, guest-cart claiming, and the welcome-email event lifecycle. Keep login and registration intents separate: the login-page Google action must not create accounts; registration must be a CSRF-protected POST with accepted Terms/Privacy consent stored server-side for a short period.
-6. Do not remove or bypass local email-code registration. A trusted Google identity with `email_verified=true` is a separate, valid proof of ownership; persist `email_verified_at` and run the existing verified-user event once.
-7. Add focused automated tests before considering implementation complete. Use fake Socialite responses; never make Google network calls from tests.
-8. Run the complete QA matrix and inspect the final diff. Record which checks genuinely ran and which require a real Google Console account or HTTPS deployment.
-9. Finish with a report: files changed, migration name, OAuth routes, UI entry points, security decisions, tests run/results, browser/real-provider results, deployment variables required, and anything blocked or unverified.
-
-### Expected architecture (decision baseline)
-
-- Use Laravel Socialite's built-in Google driver with the browser session's OAuth state verification enabled. Do not use `stateless()` for these web routes.
-- Resolve linked accounts by Google's stable OpenID Connect `sub` (`Socialite` `getId()`), never by email alone.
-- Require an email address and the raw Google `email_verified === true` claim. The current Socialite Google provider maps the Google subject to the user ID and exposes the raw claim through its raw user data; verify this mapping in the installed lockfile version.
-- Add a `social_accounts` table with provider/subject uniqueness and one-provider-per-user uniqueness. Do not store access, refresh, or ID tokens when the only purpose is authentication.
-- For first-time email matching, only link to a pre-existing, active `customer` with a locally verified email. Never link to admin, suspended/inactive, or locally unverified accounts. Do not overwrite the local profile from Google on subsequent logins.
-- Keep sign-in and registration intents distinct. Login intent may authenticate/link an eligible existing customer but must not create a new account. Registration intent must be initiated by a CSRF-protected POST that validates accepted Terms and Conditions / Privacy Policy consent. Validate the short-lived server-side intent after the OAuth callback; never trust callback query parameters for intent or consent.
-- Create new accounts through `CustomerRegistrationService` or a carefully extended equivalent; assign only the customer role; generate a cryptographically random unusable local password; persist `email_verified_at`; dispatch `Verified` once; and retain referral attribution for new referral customers.
-- Authenticate through `Auth::guard('web')`, regenerate the session, update `last_login_at`, and preserve `StorefrontRedirect` handling.
-
-### Google configuration
-
-Add only placeholders to `.env.example` and add the corresponding mapping to `config/services.php`:
-
-```dotenv
-GOOGLE_CLIENT_ID=
-GOOGLE_CLIENT_SECRET=
-GOOGLE_REDIRECT_URI=
-```
-
-The redirect URI is an operator-provided exact callback URL, for example:
-
-```text
-https://YOUR-PUBLIC-HOST/auth/google/callback
-```
-
-Never read or print the real `.env`. The operator creates the OAuth client in Google Cloud Console, adds the exact authorized redirect URI, configures the consent screen/test users, and supplies the values through the deployment secret manager or an approved manual secret process.
+- Server-side Socialite with session state verification: no `stateless()`, no browser-side Google SDK. Customer-only; never touch the `admin` guard.
+- Match linked accounts by Google `sub` (`getId()`), never by email alone. Require raw `email_verified === true`. Store no OAuth tokens.
+- First-time email linking only to an active, locally verified `customer`. Never link admin, suspended, or unverified accounts; never overwrite the local profile from Google.
+- Login intent must not create accounts. Registration intent is a CSRF POST with server-side stored consent, re-validated after the callback. Never trust callback query params for intent, consent, or redirects (use `StorefrontRedirect`).
+- New accounts go through `CustomerRegistrationService`: customer role only, random unusable password, `email_verified_at` set, `Verified` dispatched once, referral attribution kept. Local email-code registration stays intact.
+- Sign in via `Auth::guard('web')` with session regeneration and `last_login_at` update.
+- Real Google callback verification needs an HTTPS host and an OAuth client created in Google Cloud Console; it cannot be verified locally.
 
 ## Database and secret protection
 
@@ -134,4 +102,4 @@ Never read or print the real `.env`. The operator creates the OAuth client in Go
 - Do not run `migrate:fresh`, `migrate:refresh`, `migrate:reset`, `db:wipe`, `schema:drop`, destructive seeders, raw `DROP`, `TRUNCATE`, bulk `DELETE`, or remove database files.
 - New migrations must be additive and reversible. Tests must use the enforced in-memory SQLite database only.
 - Before any migration against a persistent database, stop and provide the migration command for the operator. Require their verified backup and explicit approval for that exact environment before execution.
-- Do not weaken existing `.claude`/Codex permission protections. The supplied archive did not contain a `.claude/` configuration directory or hook; verify the developer's actual working tree rather than assuming a protection hook is active. Never claim a hook is loaded unless you have verified it.
+- Do not weaken existing `.claude`/Codex permission protections. A `PreToolUse` Bash guard (`.claude/hooks/security_guard.py`) is active and blocks commands whose text matches destructive or config-clearing patterns, including merely mentioning them in a heredoc. Don't work around it; use the Edit/Write tools for file changes.
