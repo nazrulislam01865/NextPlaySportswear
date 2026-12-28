@@ -104,3 +104,10 @@ body.acct-area > main#main-content {
     .acct-area .acct-page-head{align-items:flex-start;flex-wrap:wrap}
     .acct-area .acct-page-actions{justify-content:flex-start}
 }
+
+/* Optional title action for an actual account record. */
+.acct-area .acct-heading-row {display:flex;align-items:center;gap:.45rem;min-width:0;}
+.acct-area .acct-heading-row h1 {min-width:0;overflow-wrap:anywhere;}
+.acct-area button.np-order-number-copy {display:inline-grid;place-items:center;flex:none;width:var(--np-button-height-compact);min-height:var(--np-button-height-compact);padding:0;color:var(--acct-muted);background:transparent;border:0;box-shadow:none;cursor:pointer;}
+.acct-area button.np-order-number-copy:hover {color:var(--acct-ink);background:transparent;}
+.acct-area button.np-order-number-copy:focus-visible {outline:2px solid var(--nps-focus);outline-offset:2px;}

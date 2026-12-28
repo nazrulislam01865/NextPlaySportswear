@@ -12,7 +12,7 @@ final class SafeStripeWebhookPayload
     {
         $object = (array) data_get($event, 'data.object', []);
         $allowed = [
-            'id', 'payment_status', 'status', 'payment_intent', 'currency',
+            'id', 'mode', 'payment_status', 'status', 'payment_intent', 'currency',
             'amount_total', 'amount_received', 'charge', 'client_reference_id',
         ];
         $safe = [];
@@ -26,7 +26,7 @@ final class SafeStripeWebhookPayload
         }
         $metadata = is_array($object['metadata'] ?? null) ? $object['metadata'] : [];
         $safeMetadata = [];
-        foreach (['order_id', 'order_number', 'payment_id', 'order_payment_id', 'installment_id'] as $key) {
+        foreach (['order_id', 'order_number', 'payment_id', 'order_payment_id', 'installment_id', 'direct_invoice_id', 'direct_invoice_number', 'direct_invoice_payment_id'] as $key) {
             $value = $metadata[$key] ?? null;
             if ((is_string($value) || is_int($value)) && strlen((string) $value) <= 100) {
                 $safeMetadata[$key] = (string) $value;

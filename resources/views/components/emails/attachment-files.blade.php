@@ -1,4 +1,4 @@
-@props(['attachments' => [], 'fallbackUrl' => null])
+@props(['attachments' => [], 'fallbackUrl' => null, 'fluid' => false])
 @php
     // Only list real attachments or authorized download links. The email
     // transport still handles physical attachments; no file or DB reads here.
@@ -7,7 +7,7 @@
         && in_array($item['type'] ?? '', ['data', 'storage', 'link'], true)));
 @endphp
 @if ($files !== [])
-    <table role="presentation" width="100%" cellpadding="0" cellspacing="0" border="0" style="width:100%;margin:27px 0 25px;border-collapse:collapse;">
+    <table role="presentation" width="100%" cellpadding="0" cellspacing="0" border="0" style="width:100%;margin:27px 0 25px;border-collapse:collapse;{{ $fluid ? 'table-layout:fixed;' : '' }}">
         <tr><td>
             <p style="margin:0;color:{{ config('transactional_email.design.navy') }};font-family:{{ config('transactional_email.design.font') }};font-size:19px;line-height:1.45;font-weight:700;">Files included with this email</p>
             <p style="margin:11px 0 14px;color:{{ config('transactional_email.design.muted') }};font-family:{{ config('transactional_email.design.font') }};font-size:14px;line-height:1.55;">The files associated with this message are listed below.</p>
@@ -24,7 +24,7 @@
                     $download = $file['download_url'] ?? null;
                     $recordUrl = ($file['type'] ?? null) === 'link' ? $fallbackUrl : null;
                 @endphp
-                <table role="presentation" width="100%" cellpadding="0" cellspacing="0" border="0" style="width:100%;margin:0 0 9px;border:1px solid {{ config('transactional_email.design.divider') }};border-collapse:separate;border-spacing:0;border-radius:11px;">
+                <table role="presentation" width="100%" cellpadding="0" cellspacing="0" border="0" style="width:100%;margin:0 0 9px;border:1px solid {{ config('transactional_email.design.divider') }};border-collapse:separate;border-spacing:0;border-radius:11px;{{ $fluid ? 'table-layout:fixed;' : '' }}">
                     <tr>
                         <td valign="middle" width="58" style="width:58px;padding:13px 0 13px 14px;">
                             <table role="presentation" cellpadding="0" cellspacing="0" border="0" style="border-collapse:collapse;"><tr>
@@ -32,7 +32,7 @@
                             </tr></table>
                         </td>
                         <td valign="middle" style="padding:12px 7px 12px 2px;min-width:0;">
-                            <p style="margin:0;color:{{ config('transactional_email.design.navy') }};font-family:{{ config('transactional_email.design.font') }};font-size:15px;font-weight:700;line-height:1.35;word-wrap:break-word;">{{ $filename }}</p>
+                            <p style="margin:0;color:{{ config('transactional_email.design.navy') }};font-family:{{ config('transactional_email.design.font') }};font-size:15px;font-weight:700;line-height:1.35;word-wrap:break-word;{{ $fluid ? 'overflow-wrap:anywhere;word-break:break-word;' : '' }}">{{ $filename }}</p>
                             <p style="margin:4px 0 0;color:{{ config('transactional_email.design.muted') }};font-family:{{ config('transactional_email.design.font') }};font-size:12px;line-height:1.35;">{{ $extension }}{{ $size !== null ? ' · '.$size : '' }}</p>
                             @if (filled($file['description'] ?? null))
                                 <p style="margin:4px 0 0;color:#547295;font-family:{{ config('transactional_email.design.font') }};font-size:12px;font-weight:700;line-height:1.35;">{{ $file['description'] }}</p>

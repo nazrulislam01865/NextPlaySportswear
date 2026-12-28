@@ -1,0 +1,55 @@
+[
+  {
+    "width": 1440,
+    "copied": true,
+    "revisionLinks": 2,
+    "changeAligned": true,
+    "dims": {
+      "ay": 364.375,
+      "by": 364.375,
+      "h1": 48,
+      "h2": 58.375,
+      "focusRing": "solid",
+      "focusColour": "rgb(5, 30, 68)",
+      "checkboxRing": "none",
+      "accent": "rgb(5, 30, 68)"
+    }
+  },
+  {
+    "width": 390,
+    "copied": true,
+    "revisionLinks": 2,
+    "changeAligned": true,
+    "dims": {
+      "ay": 528.546875,
+      "by": 617.9375,
+      "h1": 48,
+      "h2": 58.375,
+      "focusRing": "solid",
+      "focusColour": "rgb(5, 30, 68)",
+      "checkboxRing": "none",
+      "accent": "rgb(5, 30, 68)"
+    }
+  },
+  {
+    "width": 320,
+    "copied": true,
+    "revisionLinks": 2,
+    "changeAligned": true,
+    "dims": {
+      "ay": 569.84375,
+      "by": 659.234375,
+      "h1": 48,
+      "h2": 79.375,
+      "focusRing": "solid",
+      "focusColour": "rgb(5, 30, 68)",
+      "checkboxRing": "none",
+      "accent": "rgb(5, 30, 68)"
+    }
+  },
+  {
+    "revisionPersisted": true,
+    "anotherProofUnchanged": true,
+    "otherDenied": true
+  }
+]

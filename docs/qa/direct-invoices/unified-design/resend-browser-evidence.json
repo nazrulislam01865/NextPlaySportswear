@@ -1,0 +1,14 @@
+{
+  "cooldownMessage": true,
+  "canonicalHtmlRoute": true,
+  "actualDeliveryMode": "after_response",
+  "status": [
+    "sent",
+    "sent"
+  ],
+  "recipient_count": 1,
+  "queue_jobs": 0,
+  "payment_count": 0,
+  "order_count": 0,
+  "pageErrors": []
+}

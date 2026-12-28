@@ -1,0 +1,416 @@
+{
+  "rows": [
+    {
+      "width": 1440,
+      "standard": {
+        "heading": {
+          "font": "Expose, \"Segoe UI\", Arial, Helvetica, sans-serif",
+          "size": "39px",
+          "weight": "700",
+          "line": "44.07px",
+          "padding": "0px",
+          "background": "rgba(0, 0, 0, 0)",
+          "color": "rgb(5, 30, 68)",
+          "radius": "0px",
+          "height": 44.0625
+        },
+        "paragraph": {
+          "font": "Expose, \"Segoe UI\", Arial, Helvetica, sans-serif",
+          "size": "20px",
+          "weight": "400",
+          "line": "30px",
+          "padding": "0px",
+          "background": "rgba(0, 0, 0, 0)",
+          "color": "rgb(5, 30, 68)",
+          "radius": "0px",
+          "height": 30
+        },
+        "detail": {
+          "font": "Expose, \"Segoe UI\", Arial, Helvetica, sans-serif",
+          "size": "17px",
+          "weight": "700",
+          "line": "22.95px",
+          "padding": "11px 17px",
+          "background": "rgb(242, 245, 249)",
+          "color": "rgb(53, 75, 104)",
+          "radius": "0px",
+          "height": 45.9375
+        },
+        "button": {
+          "font": "Expose, \"Segoe UI\", Arial, Helvetica, sans-serif",
+          "size": "20px",
+          "weight": "700",
+          "line": "26px",
+          "padding": "19px 47px",
+          "background": "rgb(207, 93, 56)",
+          "color": "rgb(255, 255, 255)",
+          "radius": "9px",
+          "height": 64
+        },
+        "card": {
+          "font": "Expose, \"Segoe UI\", Arial, Helvetica, sans-serif",
+          "size": "16px",
+          "weight": "400",
+          "line": "normal",
+          "padding": "0px",
+          "background": "rgb(255, 255, 255)",
+          "color": "rgb(5, 30, 68)",
+          "radius": "14px",
+          "height": 949.25
+        }
+      },
+      "actual": {
+        "heading": {
+          "font": "Expose, \"Segoe UI\", Arial, Helvetica, sans-serif",
+          "size": "39px",
+          "weight": "700",
+          "line": "44.07px",
+          "padding": "0px",
+          "background": "rgba(0, 0, 0, 0)",
+          "color": "rgb(5, 30, 68)",
+          "radius": "0px",
+          "height": 88.125
+        },
+        "paragraph": {
+          "font": "Expose, \"Segoe UI\", Arial, Helvetica, sans-serif",
+          "size": "20px",
+          "weight": "400",
+          "line": "30px",
+          "padding": "0px",
+          "background": "rgba(0, 0, 0, 0)",
+          "color": "rgb(5, 30, 68)",
+          "radius": "0px",
+          "height": 30
+        },
+        "detail": {
+          "font": "Expose, \"Segoe UI\", Arial, Helvetica, sans-serif",
+          "size": "17px",
+          "weight": "700",
+          "line": "22.95px",
+          "padding": "11px 17px",
+          "background": "rgb(242, 245, 249)",
+          "color": "rgb(53, 75, 104)",
+          "radius": "0px",
+          "height": 45.9375
+        },
+        "pay": {
+          "font": "Expose, \"Segoe UI\", Arial, Helvetica, sans-serif",
+          "size": "20px",
+          "weight": "700",
+          "line": "26px",
+          "padding": "19px 47px",
+          "background": "rgb(207, 93, 56)",
+          "color": "rgb(255, 255, 255)",
+          "radius": "9px",
+          "height": 64
+        },
+        "setup": {
+          "font": "Expose, \"Segoe UI\", Arial, Helvetica, sans-serif",
+          "size": "20px",
+          "weight": "700",
+          "line": "26px",
+          "padding": "19px 47px",
+          "background": "rgb(207, 93, 56)",
+          "color": "rgb(255, 255, 255)",
+          "radius": "9px",
+          "height": 64
+        },
+        "card": {
+          "font": "Expose, \"Segoe UI\", Arial, Helvetica, sans-serif",
+          "size": "16px",
+          "weight": "400",
+          "line": "normal",
+          "padding": "0px",
+          "background": "rgb(255, 255, 255)",
+          "color": "rgb(5, 30, 68)",
+          "radius": "14px",
+          "height": 1813.984375
+        }
+      },
+      "geometry": {
+        "width": 1440,
+        "sw": 1440,
+        "card": 600,
+        "outside": []
+      },
+      "primaryFirst": true,
+      "pendingSetupButton": true,
+      "existingNoSetup": true
+    },
+    {
+      "width": 390,
+      "standard": {
+        "heading": {
+          "font": "Expose, \"Segoe UI\", Arial, Helvetica, sans-serif",
+          "size": "32px",
+          "weight": "700",
+          "line": "36.16px",
+          "padding": "0px",
+          "background": "rgba(0, 0, 0, 0)",
+          "color": "rgb(5, 30, 68)",
+          "radius": "0px",
+          "height": 72.3125
+        },
+        "paragraph": {
+          "font": "Expose, \"Segoe UI\", Arial, Helvetica, sans-serif",
+          "size": "16px",
+          "weight": "400",
+          "line": "24px",
+          "padding": "0px",
+          "background": "rgba(0, 0, 0, 0)",
+          "color": "rgb(5, 30, 68)",
+          "radius": "0px",
+          "height": 24
+        },
+        "detail": {
+          "font": "Expose, \"Segoe UI\", Arial, Helvetica, sans-serif",
+          "size": "14px",
+          "weight": "700",
+          "line": "18.9px",
+          "padding": "12px",
+          "background": "rgb(242, 245, 249)",
+          "color": "rgb(53, 75, 104)",
+          "radius": "0px",
+          "height": 43.890625
+        },
+        "button": {
+          "font": "Expose, \"Segoe UI\", Arial, Helvetica, sans-serif",
+          "size": "20px",
+          "weight": "700",
+          "line": "26px",
+          "padding": "19px 47px",
+          "background": "rgb(207, 93, 56)",
+          "color": "rgb(255, 255, 255)",
+          "radius": "9px",
+          "height": 64
+        },
+        "card": {
+          "font": "Expose, \"Segoe UI\", Arial, Helvetica, sans-serif",
+          "size": "16px",
+          "weight": "400",
+          "line": "normal",
+          "padding": "0px",
+          "background": "rgb(255, 255, 255)",
+          "color": "rgb(5, 30, 68)",
+          "radius": "14px",
+          "height": 971.953125
+        }
+      },
+      "actual": {
+        "heading": {
+          "font": "Expose, \"Segoe UI\", Arial, Helvetica, sans-serif",
+          "size": "32px",
+          "weight": "700",
+          "line": "36.16px",
+          "padding": "0px",
+          "background": "rgba(0, 0, 0, 0)",
+          "color": "rgb(5, 30, 68)",
+          "radius": "0px",
+          "height": 72.3125
+        },
+        "paragraph": {
+          "font": "Expose, \"Segoe UI\", Arial, Helvetica, sans-serif",
+          "size": "16px",
+          "weight": "400",
+          "line": "24px",
+          "padding": "0px",
+          "background": "rgba(0, 0, 0, 0)",
+          "color": "rgb(5, 30, 68)",
+          "radius": "0px",
+          "height": 24
+        },
+        "detail": {
+          "font": "Expose, \"Segoe UI\", Arial, Helvetica, sans-serif",
+          "size": "14px",
+          "weight": "700",
+          "line": "18.9px",
+          "padding": "12px",
+          "background": "rgb(242, 245, 249)",
+          "color": "rgb(53, 75, 104)",
+          "radius": "0px",
+          "height": 62.78125
+        },
+        "pay": {
+          "font": "Expose, \"Segoe UI\", Arial, Helvetica, sans-serif",
+          "size": "20px",
+          "weight": "700",
+          "line": "26px",
+          "padding": "19px 47px",
+          "background": "rgb(207, 93, 56)",
+          "color": "rgb(255, 255, 255)",
+          "radius": "9px",
+          "height": 64
+        },
+        "setup": {
+          "font": "Expose, \"Segoe UI\", Arial, Helvetica, sans-serif",
+          "size": "20px",
+          "weight": "700",
+          "line": "26px",
+          "padding": "19px 47px",
+          "background": "rgb(207, 93, 56)",
+          "color": "rgb(255, 255, 255)",
+          "radius": "9px",
+          "height": 90
+        },
+        "card": {
+          "font": "Expose, \"Segoe UI\", Arial, Helvetica, sans-serif",
+          "size": "16px",
+          "weight": "400",
+          "line": "normal",
+          "padding": "0px",
+          "background": "rgb(255, 255, 255)",
+          "color": "rgb(5, 30, 68)",
+          "radius": "14px",
+          "height": 2060.921875
+        }
+      },
+      "geometry": {
+        "width": 390,
+        "sw": 390,
+        "card": 366,
+        "outside": []
+      },
+      "primaryFirst": true,
+      "pendingSetupButton": true,
+      "existingNoSetup": true
+    },
+    {
+      "width": 320,
+      "standard": {
+        "heading": {
+          "font": "Expose, \"Segoe UI\", Arial, Helvetica, sans-serif",
+          "size": "32px",
+          "weight": "700",
+          "line": "36.16px",
+          "padding": "0px",
+          "background": "rgba(0, 0, 0, 0)",
+          "color": "rgb(5, 30, 68)",
+          "radius": "0px",
+          "height": 72.3125
+        },
+        "paragraph": {
+          "font": "Expose, \"Segoe UI\", Arial, Helvetica, sans-serif",
+          "size": "16px",
+          "weight": "400",
+          "line": "24px",
+          "padding": "0px",
+          "background": "rgba(0, 0, 0, 0)",
+          "color": "rgb(5, 30, 68)",
+          "radius": "0px",
+          "height": 24
+        },
+        "detail": {
+          "font": "Expose, \"Segoe UI\", Arial, Helvetica, sans-serif",
+          "size": "14px",
+          "weight": "700",
+          "line": "18.9px",
+          "padding": "12px",
+          "background": "rgb(242, 245, 249)",
+          "color": "rgb(53, 75, 104)",
+          "radius": "0px",
+          "height": 43.890625
+        },
+        "button": {
+          "font": "Expose, \"Segoe UI\", Arial, Helvetica, sans-serif",
+          "size": "20px",
+          "weight": "700",
+          "line": "26px",
+          "padding": "19px 47px",
+          "background": "rgb(207, 93, 56)",
+          "color": "rgb(255, 255, 255)",
+          "radius": "9px",
+          "height": 64
+        },
+        "card": {
+          "font": "Expose, \"Segoe UI\", Arial, Helvetica, sans-serif",
+          "size": "16px",
+          "weight": "400",
+          "line": "normal",
+          "padding": "0px",
+          "background": "rgb(255, 255, 255)",
+          "color": "rgb(5, 30, 68)",
+          "radius": "14px",
+          "height": 971.953125
+        }
+      },
+      "actual": {
+        "heading": {
+          "font": "Expose, \"Segoe UI\", Arial, Helvetica, sans-serif",
+          "size": "32px",
+          "weight": "700",
+          "line": "36.16px",
+          "padding": "0px",
+          "background": "rgba(0, 0, 0, 0)",
+          "color": "rgb(5, 30, 68)",
+          "radius": "0px",
+          "height": 108.46875
+        },
+        "paragraph": {
+          "font": "Expose, \"Segoe UI\", Arial, Helvetica, sans-serif",
+          "size": "16px",
+          "weight": "400",
+          "line": "24px",
+          "padding": "0px",
+          "background": "rgba(0, 0, 0, 0)",
+          "color": "rgb(5, 30, 68)",
+          "radius": "0px",
+          "height": 24
+        },
+        "detail": {
+          "font": "Expose, \"Segoe UI\", Arial, Helvetica, sans-serif",
+          "size": "14px",
+          "weight": "700",
+          "line": "18.9px",
+          "padding": "12px",
+          "background": "rgb(242, 245, 249)",
+          "color": "rgb(53, 75, 104)",
+          "radius": "0px",
+          "height": 81.671875
+        },
+        "pay": {
+          "font": "Expose, \"Segoe UI\", Arial, Helvetica, sans-serif",
+          "size": "20px",
+          "weight": "700",
+          "line": "26px",
+          "padding": "19px 47px",
+          "background": "rgb(207, 93, 56)",
+          "color": "rgb(255, 255, 255)",
+          "radius": "9px",
+          "height": 90
+        },
+        "setup": {
+          "font": "Expose, \"Segoe UI\", Arial, Helvetica, sans-serif",
+          "size": "20px",
+          "weight": "700",
+          "line": "26px",
+          "padding": "19px 47px",
+          "background": "rgb(207, 93, 56)",
+          "color": "rgb(255, 255, 255)",
+          "radius": "9px",
+          "height": 90
+        },
+        "card": {
+          "font": "Expose, \"Segoe UI\", Arial, Helvetica, sans-serif",
+          "size": "16px",
+          "weight": "400",
+          "line": "normal",
+          "padding": "0px",
+          "background": "rgb(255, 255, 255)",
+          "color": "rgb(5, 30, 68)",
+          "radius": "14px",
+          "height": 2344.984375
+        }
+      },
+      "geometry": {
+        "width": 320,
+        "sw": 320,
+        "card": 296,
+        "outside": []
+      },
+      "primaryFirst": true,
+      "pendingSetupButton": true,
+      "existingNoSetup": true
+    }
+  ],
+  "errors": []
+}

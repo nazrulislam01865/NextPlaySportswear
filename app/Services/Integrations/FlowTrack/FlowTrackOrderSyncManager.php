@@ -41,6 +41,10 @@ final class FlowTrackOrderSyncManager
      */
     public function dispatch(Order $order): void
     {
+        if ($order->direct_invoice_id !== null
+            && ($order->payment_status !== 'paid' || $order->invoiceFinanceHold())) {
+            return;
+        }
         if (! (bool) config('flowtrack.enabled')) {
             $this->saveSyncState($order, [
                 'flowtrack_sync_status' => self::STATUS_DISABLED,
@@ -86,6 +90,10 @@ final class FlowTrackOrderSyncManager
     public function syncNow(Order $order, bool $markFailureImmediately = true): array
     {
         $order = Order::query()->withTrashed()->findOrFail($order->id);
+        if ($order->direct_invoice_id !== null && ($order->trashed() || $order->payment_status !== 'paid'
+            || $order->invoiceFinanceHold() || in_array($order->status, ['cancelled', 'on_hold'], true))) {
+            throw new \App\Exceptions\Integrations\FlowTrackIntegrationException('Direct-invoice order is held pending full settlement or review.');
+        }
 
         $this->incrementAttemptsWithoutTouchingSourceTimestamp($order);
         $this->saveSyncState($order, [

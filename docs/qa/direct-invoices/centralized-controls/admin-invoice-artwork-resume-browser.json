@@ -1,0 +1,25 @@
+{
+  "report": [
+    {
+      "width": 390,
+      "noPageOverflow": true,
+      "existingAndReplacement": true
+    },
+    {
+      "width": 320,
+      "noPageOverflow": true,
+      "existingAndReplacement": true
+    },
+    {
+      "width": 1440,
+      "verifiedPersistedCreate": true,
+      "privateDownloads": true,
+      "undo": true,
+      "cancelReplacementRestoresSaved": true,
+      "realUpdateRemoveAndReplace": true,
+      "guestDenied": true,
+      "noPrivatePath": true
+    }
+  ],
+  "errors": []
+}

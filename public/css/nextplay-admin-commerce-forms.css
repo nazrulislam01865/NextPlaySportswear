@@ -1,4 +1,4 @@
-/* NextPlay admin form guideline: scoped to the six approved commerce pages.
+/* NextPlay admin form guideline: scoped to approved commerce pages and opt-in forms.
    Reuses the existing Expose/brand tokens and the shared searchable-select.
    No new font registration, routes, query calls or form submission behavior. */
 body.admin-ui-compact.np-commerce-form-system #admin-main-content {
@@ -129,7 +129,9 @@ body.np-commerce-form-system > .np-as-menu .np-as-option[aria-selected="true"] {
 
 /* Form controls and actions use the same 48/16/8 sizing contract as Catalog.
    Scope only to these list filters/rewards inputs, not table pagination/icons. */
-body.admin-ui-compact.np-commerce-form-system #admin-main-content :is(.admin-filter-bar, .np-customer-filters, .np-commerce-rewards__form) .admin-input:not([type="checkbox"]):not([type="radio"]):not([type="file"]):not([type="hidden"]) {
+body.admin-ui-compact.np-commerce-form-system #admin-main-content :is(.admin-filter-bar, .np-customer-filters, .np-commerce-rewards__form) .admin-input:not([type="checkbox"]):not([type="radio"]):not([type="file"]):not([type="hidden"]),
+body.admin-ui-compact.np-commerce-form-system #admin-main-content .np-commerce-form .admin-input:where(:not(.np-admin-select-native):not([type="checkbox"]):not([type="radio"]):not([type="file"]):not([type="hidden"])),
+body.admin-ui-compact.np-commerce-form-system #admin-main-content .np-commerce-form :where(textarea.admin-textarea.np-commerce-single-line) {
     min-width: 0;
     width: 100%;
     height: var(--np-commerce-height) !important;
@@ -142,20 +144,39 @@ body.admin-ui-compact.np-commerce-form-system #admin-main-content :is(.admin-fil
     font: 400 var(--nps-body)/1.5 var(--np-commerce-font) !important;
     box-shadow: none !important;
 }
+body.admin-ui-compact.np-commerce-form-system #admin-main-content .np-commerce-form :where(textarea.admin-textarea:not(.np-commerce-single-line)) {
+    min-width:0;
+    width:100%;
+    margin-top:0 !important;
+    border:1px solid var(--np-commerce-border) !important;
+    border-radius:var(--np-commerce-radius) !important;
+    background-color:#fff;
+    color:var(--np-commerce-text) !important;
+    font:400 var(--nps-body)/1.5 var(--np-commerce-font) !important;
+    box-shadow:none !important;
+    resize:vertical;
+}
+body.admin-ui-compact.np-commerce-form-system #admin-main-content .np-commerce-form textarea.np-commerce-single-line {
+    padding-inline:14px !important;
+    padding-block:calc((var(--np-commerce-height) - 1.5 * var(--nps-body) - 2px) / 2) !important;
+    resize:vertical;
+}
 body.admin-ui-compact.np-commerce-form-system #admin-main-content .np-commerce-rewards__form .admin-input {
-    display: block;
-    margin-top: 8px !important;
-    padding-inline: 14px !important;
+    display:block;
+    margin-top:8px !important;
+}
+body.admin-ui-compact.np-commerce-form-system #admin-main-content .np-commerce-rewards__form .admin-input,
+body.admin-ui-compact.np-commerce-form-system #admin-main-content .np-commerce-form .admin-input:not(.np-admin-select-native):not(.np-admin-filter-search__input) {
+    padding-inline:14px !important;
 }
 body.admin-ui-compact.np-commerce-form-system #admin-main-content :is(.admin-filter-bar, .np-customer-filters, .np-commerce-rewards__form) .np-admin-filter-search__input {
     padding-left: 44px !important;
 }
-body.admin-ui-compact.np-commerce-form-system #admin-main-content :is(.admin-filter-bar__actions, .np-customer-filters__actions, .np-commerce-rewards__form) .btn {
+body.admin-ui-compact.np-commerce-form-system #admin-main-content :is(.admin-filter-bar__actions, .np-customer-filters__actions, .np-commerce-rewards__form) .btn,
+body.admin-ui-compact.np-commerce-form-system #admin-main-content .np-commerce-form .btn {
     display: inline-flex;
-    flex: 0 0 auto;
     align-items: center;
     justify-content: center;
-    width: auto !important;
     max-width: 100%;
     height: var(--np-commerce-height) !important;
     min-height: var(--np-commerce-height) !important;
@@ -167,6 +188,13 @@ body.admin-ui-compact.np-commerce-form-system #admin-main-content :is(.admin-fil
     text-decoration: none;
     box-shadow: none !important;
     white-space: nowrap;
+}
+body.admin-ui-compact.np-commerce-form-system #admin-main-content :is(.admin-filter-bar__actions, .np-customer-filters__actions, .np-commerce-rewards__form) .btn {
+    flex:0 0 auto;
+    width:auto !important;
+}
+body.admin-ui-compact.np-commerce-form-system #admin-main-content .np-commerce-form .btn {
+    white-space:normal;
 }
 body.admin-ui-compact.np-commerce-form-system #admin-main-content :is(.admin-filter-bar__actions, .np-customer-filters__actions, .np-commerce-rewards__form) .btn-red {
     background: var(--np-commerce-primary) !important;
@@ -187,6 +215,29 @@ body.np-commerce-form-system #admin-main-content :is(.admin-input, .np-as-trigge
     outline-offset: 2px !important;
 }
 
+
+/* Opt-in standard form visual states. Keep the project's theme focus edge
+   and a single red invalid edge. Native/enhanced dropdowns use the same state. */
+body.admin-ui-compact.np-commerce-form-system #admin-main-content .np-commerce-form :is(input.admin-input, textarea.admin-textarea, select, .np-as-trigger):is(:focus,:focus-visible),
+body.admin-ui-compact.np-commerce-form-system #admin-main-content .np-commerce-form .np-admin-select.is-open > .np-as-trigger,
+body.admin-ui-compact.np-commerce-form-system:has(#admin-main-content .np-commerce-form) > .np-as-menu .np-as-search:is(:focus,:focus-visible) {
+    border-color:var(--np-color-secondary) !important;
+    outline:2px solid var(--np-color-secondary) !important;
+    outline-offset:-1px !important;
+    box-shadow:none !important;
+}
+body.admin-ui-compact.np-commerce-form-system #admin-main-content .np-commerce-form :is(input,select,textarea,.np-as-trigger):is([aria-invalid="true"],.np-field-invalid,.is-invalid),
+body.admin-ui-compact.np-commerce-form-system #admin-main-content .np-commerce-form .np-admin-select:has(> select[aria-invalid="true"]) > .np-as-trigger {
+    border-color:var(--np-color-error) !important;
+}
+body.admin-ui-compact.np-commerce-form-system #admin-main-content .np-commerce-form :is(input,select,textarea,.np-as-trigger):is([aria-invalid="true"],.np-field-invalid,.is-invalid):is(:focus,:focus-visible),
+body.admin-ui-compact.np-commerce-form-system #admin-main-content .np-commerce-form .np-admin-select:has(> select[aria-invalid="true"]) > .np-as-trigger:is(:focus,:focus-visible),
+body.admin-ui-compact.np-commerce-form-system #admin-main-content .np-commerce-form .np-admin-select.is-open:has(> select[aria-invalid="true"]) > .np-as-trigger {
+    border-color:var(--np-color-error) !important;
+    outline:2px solid var(--np-color-error) !important;
+    outline-offset:-1px !important;
+    box-shadow:none !important;
+}
 
 /* Section-header navigation actions (Orders, Quotes and Returns) match
    primary filter controls; compact row/table actions retain their own size. */
@@ -231,7 +282,8 @@ body.np-commerce-form-system #admin-main-content .np-customer-filters__actions {
    checkbox or changing the saved numerical values. */
 body.np-commerce-form-system #admin-main-content .np-commerce-rewards { min-width: 0; }
 body.np-commerce-form-system #admin-main-content .np-commerce-rewards > * { min-width: 0; }
-body.np-commerce-form-system #admin-main-content .np-commerce-rewards__form label {
+body.np-commerce-form-system #admin-main-content .np-commerce-rewards__form label,
+body.np-commerce-form-system #admin-main-content .np-commerce-form :is(label,legend,.admin-label) {
     font: 600 var(--nps-small)/1.45 var(--np-commerce-font) !important;
     color: var(--np-commerce-text) !important;
 }

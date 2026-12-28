@@ -1,0 +1,8 @@
+{
+  "text": "The sort order field must be at least 0.",
+  "color": "rgb(180, 35, 24)",
+  "below": true,
+  "invalid": "true",
+  "value": "-1",
+  "duplicates": 1
+}

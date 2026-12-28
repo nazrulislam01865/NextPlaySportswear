@@ -1,0 +1,10 @@
+{
+  "results": [
+    {
+      "name": "customer-flow",
+      "width": 390,
+      "pass": true
+    }
+  ],
+  "errors": []
+}

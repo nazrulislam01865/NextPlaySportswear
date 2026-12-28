@@ -1,0 +1,238 @@
+{
+  "matrix_status": "All admin checks reached and passed before unrelated customer lookup path in combined runner stopped. Read-only synthetic routes; no provider calls.",
+  "assertions_per_case": [
+    "HTTP 200",
+    "module rendered",
+    "document scrollWidth <= viewport+1",
+    "computed h1 font size equals central admin page-title token"
+  ],
+  "additional_draft_checks": [
+    "disabled issue action",
+    "actionable reason",
+    "print preview enabled"
+  ],
+  "additional_issued_checks": [
+    "sent email link",
+    "copy payment link",
+    "shared destructive text link"
+  ],
+  "note": "Pageerror listener existed, but original combined-run final global error-array assertion was not reached; administrator assertions themselves all completed. Customer rerun has independent successful zero-error evidence.",
+  "checks": [
+    {
+      "name": "invoices",
+      "route": "/admin/direct-invoices",
+      "viewport": 1440,
+      "status": 200,
+      "no_document_horizontal_overflow": true,
+      "central_heading_size_match": true,
+      "passed": true
+    },
+    {
+      "name": "draft",
+      "route": "/admin/direct-invoices/{draft-id}",
+      "viewport": 1440,
+      "status": 200,
+      "no_document_horizontal_overflow": true,
+      "central_heading_size_match": true,
+      "passed": true
+    },
+    {
+      "name": "issued",
+      "route": "/admin/direct-invoices/{issued-id}",
+      "viewport": 1440,
+      "status": 200,
+      "no_document_horizontal_overflow": true,
+      "central_heading_size_match": true,
+      "passed": true
+    },
+    {
+      "name": "transactions",
+      "route": "/admin/direct-invoices/transactions",
+      "viewport": 1440,
+      "status": 200,
+      "no_document_horizontal_overflow": true,
+      "central_heading_size_match": true,
+      "passed": true
+    },
+    {
+      "name": "outbox",
+      "route": "/admin/direct-invoice-emails",
+      "viewport": 1440,
+      "status": 200,
+      "no_document_horizontal_overflow": true,
+      "central_heading_size_match": true,
+      "passed": true
+    },
+    {
+      "name": "email",
+      "route": "/admin/direct-invoice-emails/{email-id}",
+      "viewport": 1440,
+      "status": 200,
+      "no_document_horizontal_overflow": true,
+      "central_heading_size_match": true,
+      "passed": true
+    },
+    {
+      "name": "orders",
+      "route": "/admin/orders?source=direct_invoice",
+      "viewport": 1440,
+      "status": 200,
+      "no_document_horizontal_overflow": true,
+      "central_heading_size_match": true,
+      "passed": true
+    },
+    {
+      "name": "order",
+      "route": "/admin/orders/{order-number}?view=direct",
+      "viewport": 1440,
+      "status": 200,
+      "no_document_horizontal_overflow": true,
+      "central_heading_size_match": true,
+      "passed": true
+    },
+    {
+      "name": "invoices",
+      "route": "/admin/direct-invoices",
+      "viewport": 390,
+      "status": 200,
+      "no_document_horizontal_overflow": true,
+      "central_heading_size_match": true,
+      "passed": true
+    },
+    {
+      "name": "draft",
+      "route": "/admin/direct-invoices/{draft-id}",
+      "viewport": 390,
+      "status": 200,
+      "no_document_horizontal_overflow": true,
+      "central_heading_size_match": true,
+      "passed": true
+    },
+    {
+      "name": "issued",
+      "route": "/admin/direct-invoices/{issued-id}",
+      "viewport": 390,
+      "status": 200,
+      "no_document_horizontal_overflow": true,
+      "central_heading_size_match": true,
+      "passed": true
+    },
+    {
+      "name": "transactions",
+      "route": "/admin/direct-invoices/transactions",
+      "viewport": 390,
+      "status": 200,
+      "no_document_horizontal_overflow": true,
+      "central_heading_size_match": true,
+      "passed": true
+    },
+    {
+      "name": "outbox",
+      "route": "/admin/direct-invoice-emails",
+      "viewport": 390,
+      "status": 200,
+      "no_document_horizontal_overflow": true,
+      "central_heading_size_match": true,
+      "passed": true
+    },
+    {
+      "name": "email",
+      "route": "/admin/direct-invoice-emails/{email-id}",
+      "viewport": 390,
+      "status": 200,
+      "no_document_horizontal_overflow": true,
+      "central_heading_size_match": true,
+      "passed": true
+    },
+    {
+      "name": "orders",
+      "route": "/admin/orders?source=direct_invoice",
+      "viewport": 390,
+      "status": 200,
+      "no_document_horizontal_overflow": true,
+      "central_heading_size_match": true,
+      "passed": true
+    },
+    {
+      "name": "order",
+      "route": "/admin/orders/{order-number}?view=direct",
+      "viewport": 390,
+      "status": 200,
+      "no_document_horizontal_overflow": true,
+      "central_heading_size_match": true,
+      "passed": true
+    },
+    {
+      "name": "invoices",
+      "route": "/admin/direct-invoices",
+      "viewport": 320,
+      "status": 200,
+      "no_document_horizontal_overflow": true,
+      "central_heading_size_match": true,
+      "passed": true
+    },
+    {
+      "name": "draft",
+      "route": "/admin/direct-invoices/{draft-id}",
+      "viewport": 320,
+      "status": 200,
+      "no_document_horizontal_overflow": true,
+      "central_heading_size_match": true,
+      "passed": true
+    },
+    {
+      "name": "issued",
+      "route": "/admin/direct-invoices/{issued-id}",
+      "viewport": 320,
+      "status": 200,
+      "no_document_horizontal_overflow": true,
+      "central_heading_size_match": true,
+      "passed": true
+    },
+    {
+      "name": "transactions",
+      "route": "/admin/direct-invoices/transactions",
+      "viewport": 320,
+      "status": 200,
+      "no_document_horizontal_overflow": true,
+      "central_heading_size_match": true,
+      "passed": true
+    },
+    {
+      "name": "outbox",
+      "route": "/admin/direct-invoice-emails",
+      "viewport": 320,
+      "status": 200,
+      "no_document_horizontal_overflow": true,
+      "central_heading_size_match": true,
+      "passed": true
+    },
+    {
+      "name": "email",
+      "route": "/admin/direct-invoice-emails/{email-id}",
+      "viewport": 320,
+      "status": 200,
+      "no_document_horizontal_overflow": true,
+      "central_heading_size_match": true,
+      "passed": true
+    },
+    {
+      "name": "orders",
+      "route": "/admin/orders?source=direct_invoice",
+      "viewport": 320,
+      "status": 200,
+      "no_document_horizontal_overflow": true,
+      "central_heading_size_match": true,
+      "passed": true
+    },
+    {
+      "name": "order",
+      "route": "/admin/orders/{order-number}?view=direct",
+      "viewport": 320,
+      "status": 200,
+      "no_document_horizontal_overflow": true,
+      "central_heading_size_match": true,
+      "passed": true
+    }
+  ]
+}

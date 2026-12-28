@@ -1,0 +1,26 @@
+{
+  "checks": [
+    {
+      "width": 1440,
+      "grid": "843.219px 310px",
+      "passed": true
+    },
+    {
+      "width": 1024,
+      "grid": "759.219px",
+      "passed": true
+    },
+    {
+      "width": 390,
+      "grid": "369.219px",
+      "passed": true
+    },
+    {
+      "width": 320,
+      "grid": "299.219px",
+      "passed": true
+    }
+  ],
+  "errors": [],
+  "ordinaryOperations": true
+}

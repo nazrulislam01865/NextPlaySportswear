@@ -585,6 +585,7 @@ window.productBuilder = (config = {}) => ({
     inputs: {},
     quantities: {},
     orderQuantity: 0,
+    choosingFirstSize: false,
     activeSizeGroup: config.size_groups?.[0]?.id || null,
     artworkFiles: [],
     artworkSequence: 0,
@@ -650,6 +651,14 @@ window.productBuilder = (config = {}) => ({
             });
         });
 
+        if (!config.initial_state) {
+            const keys = Object.keys(this.quantities);
+            if (this.maximumQuantity() >= this.minimumQuantity()) {
+                if (!keys.length) this.orderQuantity = this.minimumQuantity();
+                else if (keys.length === 1) this.quantities[keys[0]] = this.minimumQuantity();
+                else this.choosingFirstSize = true;
+            }
+        }
         this.restoreInitialState(config.initial_state || {});
     },
 
@@ -685,13 +694,12 @@ window.productBuilder = (config = {}) => ({
             if ((config.size_groups || []).length) {
                 Object.entries(initial.quantities || {}).forEach(([key, value]) => {
                     if (Object.prototype.hasOwnProperty.call(this.quantities, key)) {
-                        this.quantities[key] = Math.max(0, Math.min(Number(config.maximum_quantity || 999), Number(value || 0)));
+                        this.quantities[key] = Math.max(0, Math.trunc(Number(value) || 0));
                     }
                 });
             } else {
-                const minimum = Number(config.minimum_quantity || 1);
-                const maximum = Number(config.maximum_quantity || 999);
-                this.orderQuantity = Math.max(0, Math.min(maximum, Number(initial.order_quantity || 0)));
+                // Preserve saved quantities. A changed MOQ must not raise an old order silently.
+                this.orderQuantity = Math.max(0, Number(initial.order_quantity || 0));
             }
 
             const requestedShipping = String(initial.shipping_method || '');
@@ -878,10 +886,25 @@ window.productBuilder = (config = {}) => ({
         this.sync();
     },
 
+    minimumQuantity() {
+        return Math.max(1, Number(config.minimum_quantity) || 1);
+    },
+
+    maximumQuantity() {
+        return Math.max(0, Number(config.maximum_quantity ?? 999));
+    },
+
+    startSize(key) {
+        if (!this.choosingFirstSize || !Object.hasOwn(this.quantities, key)
+            || this.maximumQuantity() < this.minimumQuantity()) return;
+        this.choosingFirstSize = false;
+        this.changeQuantity(key, this.minimumQuantity());
+    },
+
     changeQuantity(key, amount) {
-        const maximum = Number(config.maximum_quantity || 999);
+        const maximum = this.maximumQuantity();
         const previous = Number(this.quantities[key] || 0);
-        const next = Math.max(0, Math.min(maximum, Number(amount || 0)));
+        const next = Math.max(0, Math.min(maximum, Math.trunc(Number(amount) || 0)));
         this.quantities[key] = next;
         this.syncRosterRows();
         this.sync();
@@ -909,9 +932,10 @@ window.productBuilder = (config = {}) => ({
     },
 
     setOrderQuantity(amount) {
-        const maximum = Number(config.maximum_quantity || 999);
+        const maximum = this.maximumQuantity();
         const previous = Number(this.orderQuantity || 0);
-        const next = Math.max(0, Math.min(maximum, Number(amount || 0)));
+        const next = maximum < this.minimumQuantity() ? 0
+            : Math.max(this.minimumQuantity(), Math.min(maximum, Math.trunc(Number(amount) || 0)));
         this.orderQuantity = next;
         this.syncRosterRows();
         this.sync();
@@ -2054,9 +2078,12 @@ window.productBuilder = (config = {}) => ({
     },
 
     validationIssue() {
-        const minimum = Number(config.minimum_quantity || 1);
-        const maximum = Number(config.maximum_quantity || 999);
+        const minimum = this.minimumQuantity();
+        const maximum = this.maximumQuantity();
         const total = this.totalQuantity();
+        if (maximum < minimum) {
+            return {message: 'Not enough stock for the minimum order.', targetId: 'size-quantity'};
+        }
 
         if (total < minimum) {
             return {
@@ -4498,6 +4525,54 @@ if (document.readyState === 'loading') {
     bootStorefront();
 }
 
+async function writeStorefrontClipboard(value) {
+        if (navigator.clipboard && window.isSecureContext) {
+            try {
+                await navigator.clipboard.writeText(value);
+                return true;
+            } catch { /* Try the traditional browser fallback. */ }
+        }
+
+        const priorFocus = document.activeElement;
+        const textarea = document.createElement('textarea');
+        textarea.value = value;
+        textarea.setAttribute('readonly', '');
+        textarea.style.position = 'fixed';
+        textarea.style.opacity = '0';
+        textarea.style.top = '0';
+        textarea.style.pointerEvents = 'none';
+        document.body.appendChild(textarea);
+        textarea.select();
+
+        let copied = false;
+        try {
+            copied = document.execCommand('copy');
+        } finally {
+            textarea.remove();
+            priorFocus?.focus({preventScroll:true});
+        }
+
+        if (!copied) throw new Error('Clipboard access is unavailable.');
+        return true;
+    }
+
+document.addEventListener('click', async (event) => {
+    const button = event.target instanceof Element ? event.target.closest('button[data-copy-order-number]') : null;
+    if (!button || button.disabled) return;
+    const status = button.parentElement?.querySelector('[data-copy-order-status]');
+    try {
+        await writeStorefrontClipboard(button.dataset.copyOrderNumber);
+        if (status) status.textContent = 'Order number copied';
+        button.title = 'Copied';
+        window.showStorefrontToast?.({type: 'success', title: 'Copied', message: 'Order number copied to your clipboard.', key: 'order-number-copied', duration: 3000});
+    } catch {
+        if (status) status.textContent = 'Copy unavailable. Select the order number to copy manually.';
+        window.showStorefrontToast?.({type: 'error', title: 'Copy unavailable', message: 'Select the order number to copy it manually.', key: 'order-number-copied', duration: 3000});
+    } finally {
+        window.setTimeout(() => { button.title = 'Copy order number'; }, 2500);
+    }
+});
+
 window.referralShareActions = (config = {}) => ({
     busy: false,
     copied: false,
@@ -4521,29 +4596,7 @@ window.referralShareActions = (config = {}) => ({
     },
 
     async writeClipboard(value) {
-        if (navigator.clipboard && window.isSecureContext) {
-            await navigator.clipboard.writeText(value);
-            return true;
-        }
-
-        const textarea = document.createElement('textarea');
-        textarea.value = value;
-        textarea.setAttribute('readonly', '');
-        textarea.style.position = 'fixed';
-        textarea.style.opacity = '0';
-        textarea.style.pointerEvents = 'none';
-        document.body.appendChild(textarea);
-        textarea.select();
-
-        let copied = false;
-        try {
-            copied = document.execCommand('copy');
-        } finally {
-            textarea.remove();
-        }
-
-        if (!copied) throw new Error('Clipboard access is unavailable.');
-        return true;
+        return writeStorefrontClipboard(value);
     },
 
     async copyLink() {

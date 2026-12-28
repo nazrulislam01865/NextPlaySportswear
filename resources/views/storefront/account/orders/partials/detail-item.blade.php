@@ -25,6 +25,9 @@
         <x-shared.order-product-options :options="$options" :sample="(array) ($customization['sample'] ?? [])" />
         @if($sizes = $item->selectedSizes())<h3>Selected Sizes</h3>@foreach($sizes as $size)<p>{{ $size['group_label'] ?? '' }} · {{ $size['size_label'] ?? '' }} × {{ $size['quantity'] ?? 0 }}</p>@endforeach @endif
         <x-shared.order-personalisation :rows="$item->rosterRows()" :fields="$item->rosterFields()" :files="(array) ($customization['personalization_files'] ?? [])" :enabled="(bool) data_get($customization,'configuration.roster_enabled',false)" :order="$order" :item="$item" />
-        <x-shared.order-artwork-details :customization="$customization" :files="$item->artworkFiles()" :order="$order" :item="$item" />
+        {{-- Original invoice uploads are surfaced in the visible Artwork section. --}}
+        @unless($order->direct_invoice_id && ($uploadedArtworkItems ?? collect())->contains('id', $item->id))
+            <x-shared.order-artwork-details :customization="$customization" :files="$item->artworkFiles()" :order="$order" :item="$item" />
+        @endunless
     </div>
 </details>

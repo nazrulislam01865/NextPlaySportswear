@@ -11,6 +11,8 @@ use App\Services\Order\OrderWorkflowService;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\Schema;
+use Illuminate\Support\Facades\DB;
+use Illuminate\Validation\ValidationException;
 use Illuminate\Support\Facades\Storage;
 use Illuminate\View\View;
 use Symfony\Component\HttpFoundation\StreamedResponse;
@@ -27,6 +29,14 @@ class OrderController extends Controller
     {
         $orders = Order::query()->with('user');
         $hasFlowTrackSync = Schema::hasColumn('orders', 'flowtrack_sync_status');
+        $hasDirectInvoice = Schema::hasColumn('orders', 'direct_invoice_id');
+
+        $directSales = $request->query('source') === 'direct_invoice';
+        if ($directSales) {
+            abort_unless($hasDirectInvoice, 404);
+            $orders->whereNotNull('direct_invoice_id');
+        }
+
 
         if ($search = trim((string) $request->query('q'))) {
             $orders->where(function ($query) use ($search): void {
@@ -54,18 +64,33 @@ class OrderController extends Controller
             }
         }
 
-        return view('admin.orders.index', [
+        return view($directSales ? 'admin.orders.direct-index' : 'admin.orders.index', [
             'orders' => $orders->latest('placed_at')->paginate($this->adminPerPage(25))->withQueryString(),
             'orderStatuses' => config('commerce.order_statuses', []),
             'paymentStatuses' => config('commerce.payment_statuses', []),
             'flowTrackSyncStatuses' => FlowTrackOrderSyncManager::statuses(),
             'hasFlowTrackSync' => $hasFlowTrackSync,
+            'hasDirectInvoice' => $hasDirectInvoice,
         ]);
     }
 
-    public function show(Order $order): View
+    public function show(Order $order, Request $request): View
     {
+        if ($request->query('view') === 'direct') {
+            abort_unless($order->direct_invoice_id !== null, 404);
+        }
+
+        $currentArtworkProofs = \App\Models\ArtworkProof::query()->current()
+            ->where('artwork_proofs.order_id', $order->id)->with(['messages'])->get();
+        try {
+            $financial = $order->financialState();
+        } catch (\App\Payments\Exceptions\PaymentGatewayException) {
+            $financial = null; // preserve operations access; financial inconsistency needs review.
+        }
+
         return view('admin.orders.show', [
+            'currentArtworkProofs' => $currentArtworkProofs,
+            'financial' => $financial,
             'order' => $order->load([
                 'user',
                 'items',
@@ -193,6 +218,35 @@ class OrderController extends Controller
         return back()->with('status', 'FlowTrack synchronization has been queued or completed successfully.');
     }
 
+    public function updateNote(Request $request, Order $order): RedirectResponse
+    {
+        $admin = $request->user('admin');
+        abort_unless($admin?->canAdmin('orders.view') && $admin->canAdmin('orders.manage'), 403);
+        $redirect = redirect()->route('admin.orders.show',$order);
+        try {
+            $data = $request->validate([
+                'admin_note' => ['present','nullable','string','max:3000'],
+                ...\App\Support\Payments\AdminFinancialWriteGuard::requestRules(),
+            ]);
+        } catch (ValidationException $error) {
+            // Admin background JSON requests can replace the session's previous
+            // URL; always return to the actual order and retain only note input.
+            $oldNote = $request->input('admin_note');
+            $oldInput = $request->has('admin_note') && (is_string($oldNote) || $oldNote === null)
+                ? ['admin_note'=>$oldNote] : [];
+            return $redirect->withErrors($error->errors())->withInput($oldInput);
+        }
+
+        DB::transaction(function () use ($order,$data): void {
+            $locked = Order::query()->lockForUpdate()->findOrFail($order->id);
+            // No status, quantity, payment, fulfillment, notification email or
+            // integration workflow may run on this note-only operation.
+            $locked->update(['admin_note'=>$data['admin_note']]);
+        });
+
+        return $redirect->with('status','Internal note updated.');
+    }
+
     public function update(UpdateOrderRequest $request, Order $order): RedirectResponse
     {
         $this->workflow->updateOrder(
@@ -201,6 +255,12 @@ class OrderController extends Controller
             $request->validated(),
         );
 
-        return back()->with('status', 'Order status updated.');
+        // Admin pages send Referrer-Policy: no-referrer, so back() cannot use the
+        // Referer header and falls back to the session's stored previous URL, which
+        // a background/new-tab GET (e.g. viewing an artwork proof file) can replace.
+        // Redirect to the order explicitly so Save always returns here.
+        return redirect()
+            ->route('admin.orders.show', $order)
+            ->with('status', 'Order status updated.');
     }
 }

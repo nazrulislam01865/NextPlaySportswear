@@ -1,0 +1,74 @@
+[
+  {
+    "route": "/products",
+    "mode": "full",
+    "card_count": 8,
+    "status": 200,
+    "cache_control": "max-age=0, no-store, private",
+    "before_queries": 138,
+    "combined_queries": 68
+  },
+  {
+    "route": "/products",
+    "mode": "full",
+    "card_count": 8,
+    "status": 200,
+    "cache_control": "max-age=0, no-store, private",
+    "before_queries": 31,
+    "combined_queries": 22
+  },
+  {
+    "route": "/products",
+    "mode": "partial",
+    "card_count": 8,
+    "status": 200,
+    "cache_control": "max-age=0, no-store, private",
+    "before_queries": 25,
+    "combined_queries": 16
+  },
+  {
+    "route": "/category/custom-jerseys",
+    "mode": "full",
+    "card_count": 3,
+    "status": 200,
+    "cache_control": "max-age=0, no-store, private",
+    "before_queries": 189,
+    "combined_queries": 83
+  },
+  {
+    "route": "/category/custom-jerseys",
+    "mode": "full",
+    "card_count": 3,
+    "status": 200,
+    "cache_control": "max-age=0, no-store, private",
+    "before_queries": 30,
+    "combined_queries": 26
+  },
+  {
+    "route": "/category/custom-jerseys",
+    "mode": "partial",
+    "card_count": 3,
+    "status": 200,
+    "cache_control": "max-age=0, no-store, private",
+    "before_queries": 24,
+    "combined_queries": 15
+  },
+  {
+    "route": "/categories",
+    "mode": "full",
+    "card_count": 0,
+    "status": 200,
+    "cache_control": "max-age=0, no-store, private",
+    "before_queries": 65,
+    "combined_queries": 28
+  },
+  {
+    "route": "/categories",
+    "mode": "full",
+    "card_count": 0,
+    "status": 200,
+    "cache_control": "max-age=0, no-store, private",
+    "before_queries": 6,
+    "combined_queries": 6
+  }
+]

@@ -1,0 +1,37 @@
+{
+  "artwork-email-exact-final.log": {
+    "result": "passed",
+    "tests": 28,
+    "passed": 28,
+    "assertions": 418,
+    "duration_ms": 22627
+  },
+  "invoice-private-artwork-download.log": {
+    "result": "passed",
+    "tests": 31,
+    "passed": 31,
+    "assertions": 533,
+    "duration_ms": 26742
+  },
+  "order-snapshot-export-final.log": {
+    "result": "passed",
+    "tests": 19,
+    "passed": 19,
+    "assertions": 4471,
+    "duration_ms": 9551
+  },
+  "artwork-ready-email-tests-final.log": {
+    "result": "passed",
+    "tests": 11,
+    "passed": 11,
+    "assertions": 453,
+    "duration_ms": 15037
+  },
+  "order-studio-regression.log": {
+    "result": "passed",
+    "tests": 24,
+    "passed": 24,
+    "assertions": 291,
+    "duration_ms": 19964
+  }
+}

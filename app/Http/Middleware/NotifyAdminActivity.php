@@ -86,6 +86,10 @@ class NotifyAdminActivity
             'admin.logout',
             'admin.notifications.',
             'admin.products.',
+            // Direct-invoice records contain private customer and financial details;
+            // their own scoped history is visible only to invoice-authorized staff.
+            'admin.direct-invoices.',
+            'admin.direct-invoice-emails.',
             // Remote-area imports arrive in many 1,000-row chunks. Logging each network
             // chunk would create dozens of duplicate audit notifications; only the final
             // successful import endpoint is allowed to generate the activity event.
@@ -329,6 +333,11 @@ class NotifyAdminActivity
 
     private function formatAuditChange(string $field, string $label, mixed $oldValue, mixed $newValue, string $currency): string
     {
+        // Generic activity is delivered to administrators with other roles.
+        // Keep the audit event but never broadcast private note contents.
+        if ($field === 'admin_note') {
+            return 'Updated internal note';
+        }
         if ($this->isLongAuditValue($oldValue) || $this->isLongAuditValue($newValue)) {
             return 'Updated '.Str::lower($label);
         }

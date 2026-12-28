@@ -1072,7 +1072,8 @@
 }
 /* Panels are H4-level subsections, not separate page titles. */
 .storefront-clean-ui .np-account-typography .np-account-prototype-content :is(
-    .np-rq-card > h2,.np-rq-column .np-rq-card h2
+    .np-rq-card > h2,.np-rq-column .np-rq-card h2,
+    .np-artwork-panel-title h2,.np-artwork-order-summary__head h2,.np-artwork-review-checklist h2
 ) {
     font:700 var(--nps-h4)/1.4 var(--nps-font) !important;
     color:var(--nps-navy) !important;

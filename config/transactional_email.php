@@ -143,9 +143,20 @@ return [
     // Email clients cannot load the storefront's Vite CSS. Keep the approved
     // NextPlay palette and font stack in one email-specific set of tokens.
     // These values mirror resources/css/storefront-theme.css.
+    // Raw invoice attachment budget, including the mandatory archived PDF.
+    // E2A's composed-message ceiling requires extra room for base64 and HTML/text.
+    // Values may be reduced for a provider; excess artwork remains private.
+    'invoice_attachments' => [
+        'max_bytes' => 14 * 1024 * 1024,
+        'max_files' => 30,
+        'e2a_max_bytes' => 6 * 1024 * 1024,
+        'e2a_max_files' => 10,
+    ],
+
     'design' => [
         'navy' => '#051E44',
         'orange' => '#CF5D38',
+        'invoice_action' => '#A9492A', // Accessible white text on the invoice CTA.
         'text' => '#051E44',
         'muted' => '#647895',
         'background' => '#F4F7FB',

@@ -333,6 +333,13 @@ class OrderWorkflowService
                 ]);
             }
 
+            if ($locked->direct_invoice_id !== null
+                && ($locked->payment_status !== 'paid' || $locked->invoiceFinanceHold() || ! $locked->invoiceArtworksReady())
+                && (($payload['status'] !== $oldStatus && in_array($payload['status'], ['in_production', 'partially_shipped', 'shipped', 'delivered', 'completed'], true))
+                    || ($payload['fulfillment_status'] !== $locked->fulfillment_status && $payload['fulfillment_status'] !== 'unfulfilled'))) {
+                throw ValidationException::withMessages(['status' => 'Confirm full direct-invoice payment, required artwork approval and resolve finance holds before production or fulfillment.']);
+            }
+
             $timestamps = [];
             if ($payload['status'] === 'cancelled' && ! $locked->cancelled_at) {
                 $timestamps['cancelled_at'] = now();
@@ -419,6 +426,9 @@ class OrderWorkflowService
     {
         $shipment = DB::transaction(function () use ($order, $admin, $payload): OrderShipment {
             $locked = Order::query()->lockForUpdate()->with('items.shipmentItems')->findOrFail($order->id);
+            if ($locked->direct_invoice_id !== null && ($locked->payment_status !== 'paid' || $locked->invoiceFinanceHold() || ! $locked->invoiceArtworksReady())) {
+                throw ValidationException::withMessages(['status' => 'Direct-invoice shipment requires full payment, approved required artwork and no financial hold.']);
+            }
             $items = $this->validatedOrderItemQuantities($locked, $payload['items'], 'fulfill');
             if ($items === []) {
                 throw ValidationException::withMessages(['items' => 'Select at least one unallocated item.']);
@@ -479,6 +489,9 @@ class OrderWorkflowService
                 ->with('order')
                 ->findOrFail($shipment->id);
 
+            if ($locked->order->direct_invoice_id !== null && ($locked->order->payment_status !== 'paid' || $locked->order->invoiceFinanceHold() || ! $locked->order->invoiceArtworksReady())) {
+                throw ValidationException::withMessages(['status' => 'Direct-invoice shipment requires full payment, approved required artwork and no financial hold.']);
+            }
             $oldStatus = $locked->status;
             $status = $payload['status'];
             $allowedStatuses = config('commerce.shipment_status_transitions.'.$oldStatus, [$oldStatus]);

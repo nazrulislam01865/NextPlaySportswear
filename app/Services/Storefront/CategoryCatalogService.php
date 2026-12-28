@@ -27,19 +27,20 @@ class CategoryCatalogService
     ) {
     }
 
-    public function findBySlug(string $slug): ?Category
+    public function findBySlug(string $slug, bool $withPageDetails = true): ?Category
     {
-        $category = Category::query()
-            ->storefrontReachable()
-            ->with([
+        $query = Category::query()->storefrontReachable()->where('slug', $slug);
+        if (! $withPageDetails) {
+            return $query->first();
+        }
+
+        $category = $query->with([
                 'parent',
                 'children' => fn ($query) => $query->storefrontReachable(),
                 'filters.values',
                 'contentBlocks',
                 'faqs',
-            ])
-            ->where('slug', $slug)
-            ->first();
+            ])->first();
 
         if ($category) {
             $this->attachProductCounts(collect([$category]));
@@ -372,7 +373,7 @@ class CategoryCatalogService
             $this->productCatalogService->applyCategorySelection($query, $filters['sports']);
         }
 
-        $allowedAttributeSlugs = $this->filterableAttributeSlugsForListing($category, $categoryIds);
+        $allowedAttributeSlugs = empty($filters['attributes']) ? [] : $this->filterableAttributeSlugsForListing($category, $categoryIds);
         $this->productCatalogService->applyCommonCatalogFilters($query, $filters, $allowedAttributeSlugs);
 
         match ($filters['sort']) {
@@ -404,7 +405,7 @@ class CategoryCatalogService
         // Product and personalization-template updates bump the product cache version.
         // Include it so field labels/counts refresh immediately after admin changes.
         $productCacheVersion = (int) Cache::get('catalog.products.version', 1);
-        $cacheKey = 'catalog.category-facets.master-color-v1.'.$category->id.'.'.$cacheVersion.'.'.$productCacheVersion;
+        $cacheKey = 'catalog.category-facets.master-color-visible-v2.'.$category->id.'.'.$cacheVersion.'.'.$productCacheVersion;
 
         return Cache::remember($cacheKey, config('catalog.facets_cache_seconds', 300), function () use ($category, $categoryIds): array {
             $this->attachProductCounts($category->children);
@@ -421,6 +422,7 @@ class CategoryCatalogService
                 ->joinSub($listing, 'category_listing', fn ($join) => $join->on('category_listing.product_id', '=', 'avp.product_id'))
                 ->join('attribute_values as av', 'av.id', '=', 'avp.attribute_value_id')
                 ->join('products as p', 'p.id', '=', 'avp.product_id')
+                ->whereNull('p.deleted_at')
                 ->where('p.status', 'active')
                 ->where('p.is_active', true)
                 ->where(function ($query): void {
@@ -580,7 +582,7 @@ class CategoryCatalogService
     {
         $categoryId = (int) $category->id;
         $cacheVersion = (int) Cache::get('catalog.category-facets.version', 1);
-        $cacheKey = 'catalog.category-listing-ids.'.$categoryId.'.'.$cacheVersion;
+        $cacheKey = 'catalog.category-listing-ids.visible-v2.'.$categoryId.'.'.$cacheVersion;
 
         if (isset($this->runtimeListingCategoryIds[$categoryId])) {
             return $this->runtimeListingCategoryIds[$categoryId];
@@ -588,53 +590,16 @@ class CategoryCatalogService
 
         $ttl = max(60, (int) config('catalog.category_cache_seconds', 1800));
 
-        return $this->runtimeListingCategoryIds[$categoryId] = Cache::remember($cacheKey, $ttl, function () use ($category, $categoryId): array {
-            $closureIds = $this->treeService->descendantIds($categoryId, true);
-            $fallbackIds = $this->descendantIdsFromParentTree($categoryId);
-
-            $categoryIds = collect([$categoryId])
-                ->merge($closureIds)
-                ->merge($fallbackIds)
-                ->map(fn ($id): int => (int) $id)
-                ->filter(fn (int $id): bool => $id > 0)
-                ->unique()
-                ->values()
-                ->all();
-
-            /*
-             * Menu clicks usually land on a parent category such as Bags,
-             * Accessories, or Performance Apparel. Those parent rows often do not
-             * have products assigned directly; products are assigned to child/leaf
-             * categories. If we only use the parent id, the page looks empty from
-             * the menu while the same products appear after entering through a
-             * product's leaf-category link.
-             *
-             * Leaf categories still respect the Include child products setting.
-             * Parent categories always include descendants so menu category pages
-             * behave like real storefront landing pages.
-             */
-            if (! $category->include_descendant_products && count($categoryIds) <= 1) {
-                $categoryIds = [$categoryId];
-            }
-
-            return Category::query()
-                ->whereIn('id', $categoryIds)
-                ->pluck('id')
-                ->map(fn ($id) => (int) $id)
-                ->whenEmpty(fn (Collection $ids): Collection => collect([$categoryId]))
-                ->unique()
-                ->values()
-                ->all();
+        return $this->runtimeListingCategoryIds[$categoryId] = Cache::remember($cacheKey, $ttl, function () use ($categoryId): array {
+            // Walk the current public parent tree once. Access does not depend on
+            // closure rows having been rebuilt after an import or reparenting;
+            // a hidden parent is never a bridge to another product branch.
+            return $this->descendantIdsFromParentTree($categoryId);
         });
     }
 
-    /**
-     * Fallback for imported/category-edited data when category_closure has not
-     * been rebuilt yet. Category pages should still find products assigned by
-     * category_id, subcategory_id, or category_product while the admin rebuilds
-     * the closure table/cache.
-     *
-     * @return array<int>
+    /** Collect storefront-reachable descendants through their current parents.
+     *  @return array<int>
      */
     private function descendantIdsFromParentTree(int $categoryId): array
     {
@@ -670,10 +635,11 @@ class CategoryCatalogService
         }
 
         $cacheVersion = (int) Cache::get('catalog.category-facets.version', 1);
-        $cacheKey = 'catalog.category-parent-rows.'.$cacheVersion;
+        $cacheKey = 'catalog.category-parent-rows.visible-v2.'.$cacheVersion;
         $ttl = max(60, (int) config('catalog.category_cache_seconds', 1800));
 
         $rows = Cache::remember($cacheKey, $ttl, fn (): array => Category::query()
+            ->storefrontReachable()
             ->get(['id', 'parent_id'])
             ->map(fn (Category $category): array => [
                 'id' => (int) $category->id,
@@ -747,7 +713,8 @@ class CategoryCatalogService
     private function productCount(Category $category): int
     {
         $cacheVersion = (int) Cache::get('catalog.category-facets.version', 1);
-        $cacheKey = 'catalog.category-product-count.'.$category->id.'.'.$cacheVersion;
+        $productVersion = (int) Cache::get('catalog.products.version', 1);
+        $cacheKey = 'catalog.category-product-count.visible-v2.'.$category->id.'.'.$cacheVersion.'.'.$productVersion;
         $ttl = max(60, (int) config('catalog.category_cache_seconds', 1800));
 
         return (int) Cache::remember($cacheKey, $ttl, fn (): int => $this->applyCategoryProductFilter(
@@ -768,7 +735,7 @@ class CategoryCatalogService
     private function filterableAttributeSlugsForListing(Category $category, array $categoryIds): array
     {
         $cacheVersion = (int) Cache::get('catalog.category-facets.version', 1);
-        $cacheKey = 'catalog.category-filterable-slugs.'.$category->id.'.'.$cacheVersion;
+        $cacheKey = 'catalog.category-filterable-slugs.visible-v2.'.$category->id.'.'.$cacheVersion;
         $ttl = max(60, (int) config('catalog.facets_cache_seconds', 300));
 
         return Cache::remember($cacheKey, $ttl, function () use ($category, $categoryIds): array {
@@ -783,6 +750,7 @@ class CategoryCatalogService
                 ->join('attribute_value_product as avp', 'avp.attribute_value_id', '=', 'av.id')
                 ->joinSub($listing, 'category_listing', fn ($join) => $join->on('category_listing.product_id', '=', 'avp.product_id'))
                 ->join('products as p', 'p.id', '=', 'avp.product_id')
+                ->whereNull('p.deleted_at')
                 ->where('p.status', 'active')
                 ->where('p.is_active', true)
                 ->where(function ($query): void {

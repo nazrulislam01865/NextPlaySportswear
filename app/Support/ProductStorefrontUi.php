@@ -123,13 +123,15 @@ class ProductStorefrontUi
         $stored = [];
 
         try {
-            if (Schema::hasTable('product_detail_ui_settings')) {
-                $ttl = max(1, (int) config('storefront.product_detail_ui_cache_seconds', 600));
-                $stored = Cache::remember(self::CACHE_KEY, $ttl, function (): array {
-                    $record = ProductDetailUiSetting::query()->whereKey(1)->first();
-                    return is_array($record?->settings) ? $record->settings : [];
-                });
-            }
+            $ttl = max(1, (int) config('storefront.product_detail_ui_cache_seconds', 600));
+            $stored = Cache::remember(self::CACHE_KEY, $ttl, function (): array {
+                if (! Schema::hasTable('product_detail_ui_settings')) {
+                    return [];
+                }
+                $record = ProductDetailUiSetting::query()->whereKey(1)->first();
+
+                return is_array($record?->settings) ? $record->settings : [];
+            });
         } catch (\Throwable) {
             $stored = [];
         }

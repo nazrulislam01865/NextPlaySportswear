@@ -46,7 +46,8 @@ class CategoryController extends Controller
 
     public function show(CategoryFilterRequest $request, string $slug): View|RedirectResponse
     {
-        $category = $this->catalog->findBySlug($slug);
+        $resultsOnly = $request->header('X-Storefront-Partial') === 'product-results';
+        $category = $this->catalog->findBySlug($slug, withPageDetails: ! $resultsOnly);
         if (! $category) {
             $redirect = UrlRedirect::query()->where('old_path', '/category/'.$slug)->where('is_active', true)->first();
             abort_unless($redirect, 404);
@@ -70,21 +71,21 @@ class CategoryController extends Controller
             $filters['sort'] = $category->default_product_sort ?: 'featured';
         }
         $products = $this->catalog->productsFor($category, $filters);
-        $categoryData = $this->catalog->categoryData($category);
 
         $categoryTopBanner = $this->saleBanners->resolvePageSlot(
             $this->saleCampaigns->bannerCandidates(PromotionBannerPlacement::CATEGORY_TOP, (int) $category->id),
             PromotionBannerPlacement::CATEGORY_TOP
         );
 
-        if ($request->header('X-Storefront-Partial') === 'product-results') {
+        if ($resultsOnly) {
             return view('storefront.categories._product-results', [
                 'products' => $products,
-                'category' => $categoryData,
+                'category' => ['url' => route('categories.show', $category->slug)],
                 'categoryTopBanner' => $categoryTopBanner,
             ]);
         }
 
+        $categoryData = $this->catalog->categoryData($category);
         $breadcrumbs = $this->catalog->breadcrumbs($category);
         $defaultSort = $category->default_product_sort ?: 'featured';
         $activeFilterCount = $this->activeFilterCount($filters);

@@ -35,9 +35,17 @@
             <input type="hidden" name="flowtrack_sync_status" value="">
         @endif
 
+        @if($hasDirectInvoice)
+            <div class="admin-filter-bar__field">
+                <x-admin.searchable-select id="orders-filter-source" name="source" label="Order source">
+                    <option value="">All sources</option>
+                    <option value="direct_invoice" @selected(request('source') === 'direct_invoice')>Direct invoice</option>
+                </x-admin.searchable-select>
+            </div>
+        @endif
         <div class="admin-filter-bar__actions">
             <button class="btn btn-red" type="submit">Filter</button>
-            @if(request()->hasAny(['q', 'status', 'payment_status', 'flowtrack_sync_status']))
+            @if(request()->hasAny(['q', 'status', 'payment_status', 'flowtrack_sync_status', 'source']))
                 <a class="btn btn-white" href="{{ route('admin.orders.index') }}">Clear</a>
             @endif
         </div>
@@ -91,7 +99,7 @@
                                     @endif
                                 </td>
                             @endif
-                            <td class="px-5 py-4 text-right font-black">${{ number_format((float) $order->grand_total, 2) }}</td>
+                            <td class="px-5 py-4 text-right font-black">{{ strtoupper($order->currency ?: 'USD') }} {{ number_format((float) $order->grand_total, 2) }}</td>
                         </tr>
                     @empty
                         <tr>

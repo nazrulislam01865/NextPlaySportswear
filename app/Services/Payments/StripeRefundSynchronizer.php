@@ -58,6 +58,10 @@ final class StripeRefundSynchronizer
             $this->recordException($id, $livemode, 'invalid_provider_record');
             return null;
         }
+        // Retain a verified refund-to-intent relation even when it precedes
+        // the order receipt. Invoice capture then fails closed pending review.
+        app(\App\Services\DirectInvoices\DirectInvoiceFinancialRisk::class)
+            ->resolvedCharge($chargeId, $intentId, 'refund:'.$id, 'provider_refund_review');
         $matches = OrderPayment::query()->where('provider', 'stripe')
             ->where('provider_payment_id', $intentId)->where('status', 'paid')->limit(2)->get();
         $payment = $matches->count() === 1 ? $matches->first() : null;

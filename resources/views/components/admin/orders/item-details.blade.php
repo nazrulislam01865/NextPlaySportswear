@@ -13,122 +13,62 @@
     $rosterEnabled = (bool) data_get($customization, 'configuration.roster_enabled', false);
 @endphp
 
-<article class="overflow-hidden rounded-3xl border border-slate-200 bg-white">
-    <div class="grid min-w-0 grid-cols-[72px_minmax(0,1fr)] gap-4 border-b border-slate-200 p-4 sm:grid-cols-[92px_minmax(0,1fr)] sm:p-5">
-        <img
-            src="{{ \App\Support\PublicMedia::url(null, $item->image_url, '/images/product-placeholder.svg') }}"
-            alt="{{ $item->product_name }}"
-            class="h-[72px] w-[72px] rounded-2xl bg-white object-contain sm:h-[92px] sm:w-[92px]"
-            loading="lazy"
-        >
-        <div class="min-w-0">
-            <div class="flex flex-col justify-between gap-2 sm:flex-row sm:items-start">
-                <div>
-                    <h4 class="text-base font-black text-brand-ink sm:text-lg">{{ $item->product_name }}</h4>
-                    <p class="mt-1 text-xs font-bold text-slate-500">{{ $item->sku ?: 'Custom product' }} · Quantity {{ $item->quantity }}</p>
-                </div>
-                <strong class="text-sm font-black text-brand-ink">${{ number_format((float) $item->line_total, 2) }}</strong>
+<article class="np-os-item">
+    <div class="np-os-product-summary">
+        <img class="np-os-thumb" src="{{ \App\Support\PublicMedia::url(null,$item->image_url,'/images/product-placeholder.svg') }}" alt="{{ $item->product_name }}" loading="lazy">
+        <div class="np-os-product-info">
+            <strong class="np-os-product-name">{{ $item->product_name }}</strong>
+            <div class="np-os-code">{{ $item->sku ?: 'Custom product' }}</div>
+            <div class="np-os-item-meta">
+                @if(!empty($customization['design_option']))<span>{{ $customization['design_option'] }}</span>@endif
+                @if(is_array($fulfillment['production'] ?? null))<span>{{ data_get($fulfillment,'production.label','Standard production') }}</span>@endif
+                @if(is_array($fulfillment['shipping'] ?? null))<span>{{ data_get($fulfillment,'shipping.label','Selected shipping') }}</span>@endif
+                @if(data_get($customization,'item_type'))<span>{{ str(data_get($customization,'item_type'))->headline() }}</span>@endif
             </div>
-
-            <div class="mt-3 flex flex-wrap gap-2 text-xs font-bold">
-                @if(!empty($customization['design_option']))
-                    <span class="rounded-full bg-slate-100 px-3 py-1.5 text-slate-700">{{ $customization['design_option'] }}</span>
-                @endif
-                @if(is_array($fulfillment['production'] ?? null))
-                    <span class="rounded-full bg-blue-50 px-3 py-1.5 text-blue-700">Production: {{ data_get($fulfillment, 'production.label', 'Standard') }}</span>
-                @endif
-                @if(is_array($fulfillment['shipping'] ?? null))
-                    <span class="rounded-full bg-emerald-50 px-3 py-1.5 text-emerald-700">Shipping: {{ data_get($fulfillment, 'shipping.label', 'Selected') }}</span>
-                @endif
-            </div>
-
-            <x-shared.order-product-options :options="$item->selectedOptions()" :sample="(array) ($customization['sample'] ?? [])" />
-            @if(($artworkHelp['mode'] ?? null) === 'help')
-                <div class="mt-3 rounded-xl border border-blue-100 bg-blue-50 p-3 text-xs leading-5 text-slate-700">
-                    <strong class="text-slate-900">Artwork design assistance requested</strong>
-                    @if(!empty($artworkHelp['notes']))<p class="mt-1">{{ $artworkHelp['notes'] }}</p>@endif
-                    @if(!empty($artworkHelp['pantone']['code']))<p>Pantone: {{ $artworkHelp['pantone']['code'] }} — {{ $artworkHelp['pantone']['name'] ?? '' }}</p>@endif
-                    @if(!empty($artworkHelp['style']['name']))<p>Style: {{ $artworkHelp['style']['name'] }}</p>@endif
-                </div>
-            @endif
-            @if(!empty($customization['notes']))
-                <p class="mt-3 rounded-xl bg-slate-50 px-3 py-2 text-xs leading-5 text-slate-600"><b class="text-slate-900">Customer notes:</b> {{ $customization['notes'] }}</p>
-            @endif
+        </div>
+        <div class="np-os-product-amount">
+            <strong>{{ $order->currency }} {{ number_format((float)$item->line_total,2) }}</strong>
+            <span>{{ $item->quantity }} × {{ $order->currency }} {{ number_format((float)$item->unit_price,2) }}</span>
         </div>
     </div>
-
-    <div class="grid gap-5 p-4 sm:p-5 lg:grid-cols-2">
-        <section class="rounded-2xl border border-slate-200 bg-slate-50/70 p-4">
-            <div class="flex items-center justify-between gap-3">
-                <h5 class="font-black text-brand-ink">Selected Sizes</h5>
-                <span class="rounded-full bg-white px-2.5 py-1 text-[length:var(--np-type-fine)] font-black text-slate-500">{{ $selectedSizes->sum('quantity') ?: $item->quantity }} pieces</span>
-            </div>
-
-            @if($selectedSizes->isNotEmpty())
-                <div class="mt-3 grid gap-2">
-                    @foreach($selectedSizes as $size)
-                        <div class="flex items-center justify-between gap-3 rounded-xl bg-white px-3 py-2 text-sm">
-                            <span class="min-w-0"><b>{{ data_get($size, 'size_label', 'Size') }}</b>@if(data_get($size, 'group_label')) <span class="text-xs text-slate-500">· {{ data_get($size, 'group_label') }}</span>@endif</span>
-                            <strong>× {{ (int) data_get($size, 'quantity', 0) }}</strong>
-                        </div>
-                    @endforeach
-                </div>
-                @if(!empty($customization['size_summary']) && strcasecmp((string) $customization['size_summary'], 'Sizes selected in configuration') !== 0)
-                    <p class="mt-3 text-xs leading-5 text-slate-500"><b class="text-slate-700">Saved summary:</b> {{ $customization['size_summary'] }}</p>
-                @endif
-            @elseif(!empty($customization['size_summary']))
-                <p class="mt-3 text-sm leading-6 text-slate-600">{{ $customization['size_summary'] }}</p>
-            @else
-                <p class="mt-3 text-sm text-slate-500">No size selection was captured for this item.</p>
-            @endif
+    <div class="np-os-line"></div>
+    <details class="np-os-specifications" open>
+        <summary><h3>Product specifications</h3><span class="np-os-toggle"><span data-expanded>Hide details</span><span data-collapsed>Show details</span> <span aria-hidden="true">⌄</span></span></summary>
+        @php
+            $specifications = collect($item->selectedOptions())->map(function ($option) {
+                return ['label'=>$option['group_label']??'Option','value'=>collect($option['selected_values']??[])->pluck('label')->push($option['input_value']??null)->filter(fn($value)=>filled($value))->implode(', ')];
+            })->filter(fn($spec)=>filled($spec['value']));
+            if($specifications->isEmpty()){
+                $specifications=collect((array) data_get($customization,'specifications',[]))->filter(fn($spec)=>is_array($spec)&&filled($spec['value']??null));
+            }
+        @endphp
+        @if($specifications->isNotEmpty() || data_get($customization,'sample.requested'))
+            <dl class="np-os-spec-grid">
+                @foreach($specifications as $spec)<div><dt>{{ $spec['label'] ?? 'Specification' }}</dt><dd>{{ $spec['value'] ?? '' }}</dd></div>@endforeach
+                @if(data_get($customization,'sample.requested'))<div><dt>Sample</dt><dd>Requested</dd></div>@endif
+            </dl>
+        @else<p class="np-os-muted">No saved product specifications.</p>@endif
+        @if(filled($customization['notes']??null))<div class="np-os-soft np-os-customer-notes"><div class="np-os-muted">Customer notes</div><p class="whitespace-pre-wrap break-words">{{ $customization['notes'] }}</p></div>@endif
+    </details>
+    <div class="np-os-cols2 np-os-section-gap">
+        <section class="np-os-soft">
+            <div class="np-os-subhead"><h3>Selected sizes</h3><span>{{ $selectedSizes->sum('quantity') ?: $item->quantity }} pcs</span></div>
+            @forelse($selectedSizes as $size)
+                <div class="np-os-size-row"><span class="np-os-size-chip">{{ $size['size_code'] ?? $size['size_label'] ?? 'Size' }}</span><div><strong>{{ $size['size_label'] ?? 'Size' }}</strong><small>{{ $size['group_label'] ?? '' }}</small></div><b>× {{ $size['quantity'] ?? 0 }}</b></div>
+            @empty
+                <p class="np-os-muted">{{ $customization['size_summary'] ?? 'No size selection was captured for this item.' }}</p>
+            @endforelse
         </section>
-
-        <section class="rounded-2xl border border-slate-200 bg-slate-50/70 p-4">
-            <div class="flex items-center justify-between gap-3">
-                <h5 class="font-black text-brand-ink">{{ \App\Support\ArtworkFieldSettings::SECTION_TITLE }}</h5>
-                <span class="rounded-full bg-white px-2.5 py-1 text-[length:var(--np-type-fine)] font-black text-slate-500">{{ $artworkFiles->count() }} file(s)</span>
-            </div>
-
-            @if(($artworkHelp['mode'] ?? null) === 'existing')<p class="mt-2 text-sm font-bold">Use Existing Design</p>@endif
-            <x-shared.artwork-field-values :fields="data_get($customization, 'configuration.shared_artwork.fields', [])" />
-            @if($artworkFiles->isNotEmpty())
-                <div class="mt-3 grid gap-3">
-                    @foreach($artworkFiles as $artwork)
-                        @php
-                            $mimeType = strtolower((string) data_get($artwork, 'mime_type', ''));
-                            $extension = strtolower(pathinfo((string) data_get($artwork, 'original_name', ''), PATHINFO_EXTENSION));
-                            $isImage = \Illuminate\Support\Str::startsWith($mimeType, 'image/') || in_array($extension, ['png', 'jpg', 'jpeg', 'webp', 'gif', 'svg'], true);
-                            $viewUrl = route('admin.orders.artwork.show', [$order, $item, $loop->index]);
-                            $sizeBytes = (int) data_get($artwork, 'size', 0);
-                            $sizeLabel = $sizeBytes > 0 ? number_format($sizeBytes / 1024, 1).' KB' : 'Size unavailable';
-                        @endphp
-                        <div class="flex min-w-0 items-center gap-3 rounded-xl bg-white p-3">
-                            @if($isImage)
-                                <a href="{{ $viewUrl }}" target="_blank" rel="noopener" class="shrink-0">
-                                    <img src="{{ $viewUrl }}" alt="{{ data_get($artwork, 'original_name', 'Artwork') }}" class="h-14 w-14 rounded-lg border border-slate-200 bg-white object-contain" loading="lazy">
-                                </a>
-                            @else
-                                <div class="grid h-14 w-14 shrink-0 place-items-center rounded-lg border border-slate-200 bg-slate-50 text-xs font-black uppercase text-slate-500">{{ $extension ?: 'FILE' }}</div>
-                            @endif
-                            <div class="min-w-0 flex-1">
-                                <p class="truncate text-sm font-black text-slate-900">{{ data_get($artwork, 'original_name', 'Artwork file') }}</p>
-                                <p class="mt-0.5 text-xs text-slate-500">{{ ($artwork['purpose'] ?? 'artwork') === 'reference' ? 'Reference image · ' : (($artwork['artwork_field_label'] ?? (!empty($artwork['gallery_design_id']) ? 'Existing design' : 'Artwork')).' · ') }}{{ $extension ? strtoupper($extension) : ($mimeType ?: 'File') }} · {{ $sizeLabel }}</p>
-                                <div class="mt-2 flex flex-wrap gap-2">
-                                    <a href="{{ $viewUrl }}" target="_blank" rel="noopener" class="text-xs font-black text-brand-red hover:underline">View</a>
-                                    <a href="{{ $viewUrl }}?download=1" class="text-xs font-black text-slate-700 hover:underline">Download</a>
-                                </div>
-                            </div>
-                        </div>
-                    @endforeach
-                </div>
-            @else
-                <p class="mt-3 text-sm text-slate-500">No artwork file was uploaded with this order item.</p>
-            @endif
+        <section class="np-os-soft"><div class="np-os-subhead"><h3>Personalisation</h3></div>
+            @if($rosterEnabled || $rosterRows->isNotEmpty())
+                <p class="np-os-muted">{{ $rosterRows->count() }} roster row(s) saved.</p>
+            @else<p class="np-os-muted">No individual personalisation.</p>@endif
         </section>
     </div>
-
     @if($rosterEnabled || $rosterRows->isNotEmpty())
-        <section class="border-t border-slate-200 p-4 sm:p-5">
+        <div class="np-os-section-gap">
+    @if($rosterEnabled || $rosterRows->isNotEmpty())
+        <section class="np-os-roster">
             <div class="flex flex-col justify-between gap-2 sm:flex-row sm:items-center">
                 <div>
                     <h5 class="font-black text-brand-ink">Roster Details</h5>
@@ -138,7 +78,7 @@
             </div>
 
             @if($rosterRows->isNotEmpty())
-                <div class="mt-4 overflow-x-auto rounded-2xl border border-slate-200">
+                <div class="mt-3 overflow-x-auto rounded-lg border border-slate-200">
                     <table class="min-w-full divide-y divide-slate-200 text-left text-sm">
                         <thead class="bg-slate-50 text-xs font-black uppercase tracking-wide text-slate-500">
                             <tr>
@@ -183,9 +123,25 @@
             @endif
         </section>
     @elseif($rosterFields->isNotEmpty())
-        <section class="border-t border-slate-200 p-4 sm:p-5">
+        <section class="np-os-roster">
             <h5 class="font-black text-brand-ink">Individual Item Personalisation</h5>
             <p class="mt-2 text-sm text-slate-500">No individual personalisation.</p>
         </section>
     @endif
+
+        </div>
+    @endif
+    <section class="np-os-section-gap">
+        <div class="np-os-subhead"><h3>Artwork instructions</h3><span>{{ $artworkFiles->count() }} {{ \Illuminate\Support\Str::plural('file',$artworkFiles->count()) }}</span></div>
+        <div class="np-os-subhead np-os-art-instruction"><strong>{{ ($artworkHelp['mode']??null)==='existing' ? 'Use existing design' : (($artworkHelp['mode']??null)==='help' ? 'Artwork design assistance requested' : ($customization['artwork_status']??($artworkFiles->isNotEmpty()?'Artwork provided':'No artwork uploaded'))) }}</strong><a href="#order-artwork-proofs">Review artwork</a></div>
+        @if(($artworkHelp['mode']??null)==='help')
+            <div class="np-os-soft">
+                @if(filled($artworkHelp['notes']??null))<p>{{ $artworkHelp['notes'] }}</p>@endif
+                @if(filled(data_get($artworkHelp,'pantone.code')))<p>Pantone: {{ data_get($artworkHelp,'pantone.code') }} — {{ data_get($artworkHelp,'pantone.name') }}</p>@endif
+                @if(filled(data_get($artworkHelp,'style.name')))<p>Style: {{ data_get($artworkHelp,'style.name') }}</p>@endif
+            </div>
+        @endif
+        <x-shared.artwork-field-values :fields="data_get($customization,'configuration.shared_artwork.fields',[])" />
+        <x-admin.orders.artwork-files :item="$item" :order="$order" />
+    </section>
 </article>

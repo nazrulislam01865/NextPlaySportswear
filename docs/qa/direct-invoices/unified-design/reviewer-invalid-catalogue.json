@@ -1,0 +1,12 @@
+{
+  "initial": "1",
+  "restored": "1",
+  "caption": "Synthetic QA Jersey · NPS-QA-UI-JERSEY",
+  "quantity": "0",
+  "opts": 2,
+  "calls": [
+    "/admin/direct-invoices/catalog?q=NPS-QA-UI-JERSEY"
+  ],
+  "afterSelect": 1,
+  "initialAndRedirectNoLookup": true
+}

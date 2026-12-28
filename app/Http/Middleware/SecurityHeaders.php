@@ -23,6 +23,7 @@ class SecurityHeaders
             'cart', 'cart/*', 'wishlist', 'wishlist/*', 'checkout', 'checkout/*',
             'track-order', 'orders/*', 'order-details', 'order-confirmation',
             'invoice-download', 'invoice/*', 'payment/*', 'payments/*',
+            'make-a-payment', 'direct-invoices', 'direct-invoices/*',
             'bulk-quote/track', 'bulk-quote/track/*',
             'login', 'logout', 'register', 'register/*', 'auth/google/*', 'forgot-password',
             'reset-password', 'reset-password/*', 'email/verify', 'email/verify/*',
@@ -66,6 +67,7 @@ class SecurityHeaders
                 'checkout.review',
                 'checkout.payment-method',
                 'account.orders.pay',
+                'direct-invoices.show',
             ) && StripeIdentity::validCheckoutHost($checkoutHost)
                 ? ' https://'.strtolower($checkoutHost)
                 : '';

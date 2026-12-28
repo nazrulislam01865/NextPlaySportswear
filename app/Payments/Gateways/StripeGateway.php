@@ -13,6 +13,7 @@ use App\Payments\Exceptions\PaymentGatewayException;
 use App\Payments\Money;
 use App\Payments\StripeIdentity;
 use Illuminate\Support\Facades\Log;
+use Stripe\Stripe;
 use Stripe\StripeClient;
 use Stripe\Webhook;
 use Throwable;
@@ -31,7 +32,8 @@ final class StripeGateway implements PaymentGateway
             && StripeIdentity::hasSigningSecret()
             && StripeIdentity::validCheckoutHost(config('payments.gateways.stripe.checkout_host', 'checkout.stripe.com'))
             && class_exists(StripeClient::class)
-            && class_exists(Webhook::class);
+            && class_exists(Webhook::class)
+            && Stripe::getVerifySslCerts();
     }
 
     public function createCheckout(Order $order, OrderPayment $payment): GatewayRedirect
@@ -220,8 +222,11 @@ final class StripeGateway implements PaymentGateway
         }
     }
 
-    private function client(): StripeClient
+    /** Shared SDK client for order and invoice payment flows. Never bypass TLS verification. */
+    public function client(): StripeClient
     {
+        $this->assertConfigured();
+
         return new StripeClient((string) config('payments.gateways.stripe.secret_key'));
     }
 }

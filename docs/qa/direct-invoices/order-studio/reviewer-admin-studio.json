@@ -1,0 +1,51 @@
+{
+  "results": [
+    {
+      "width": 1440,
+      "drawers": 5,
+      "overflow": false
+    },
+    {
+      "width": 390,
+      "drawers": 5,
+      "overflow": false
+    },
+    {
+      "width": 320,
+      "drawers": 5,
+      "overflow": false
+    },
+    {
+      "type": "normal",
+      "ok": true
+    },
+    {
+      "type": "direct",
+      "ok": true
+    },
+    {
+      "type": "bulk",
+      "ok": true
+    },
+    {
+      "type": "linked",
+      "ok": true
+    },
+    {
+      "type": "cancelled",
+      "ok": true
+    },
+    {
+      "export": "pdf",
+      "ok": true
+    },
+    {
+      "export": "csv",
+      "ok": true
+    },
+    {
+      "realProofPublish": true
+    }
+  ],
+  "errors": []
+}

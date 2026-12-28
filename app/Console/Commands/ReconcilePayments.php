@@ -73,6 +73,32 @@ final class ReconcilePayments extends Command
             }
         }
 
+        // Invoice-first attempts do not have an order until the required
+        // payment is verified. Reconcile them through the same bounded scheduler.
+        if (($provider === '' || $provider === 'stripe')
+            && \Illuminate\Support\Facades\Schema::hasTable('direct_invoice_payments')) {
+            $direct = \App\Models\DirectInvoicePayment::query()
+                ->whereIn('status', ['pending', 'processing'])
+                ->whereNotNull('provider_session_id')
+                ->where('created_at', '<=', now()->subMinutes($minutes))
+                ->where(fn ($builder) => $builder->whereNull('last_reconciled_at')
+                    ->orWhere('last_reconciled_at', '<=', now()->subMinutes($cooldown)))
+                ->orderBy('last_reconciled_at')->orderBy('created_at')->limit($limit)->get();
+            foreach ($direct as $attempt) {
+                try {
+                    app(\App\Services\DirectInvoices\DirectInvoicePaymentService::class)->reconcile($attempt);
+                    $count++;
+                } catch (Throwable $exception) {
+                    Log::warning('Invoice payment reconciliation requires retry.', [
+                        'invoice_payment_id' => $attempt->id, 'type' => class_basename($exception),
+                    ]);
+                    $failed++;
+                } finally {
+                    $attempt->refresh()->update(['last_reconciled_at' => now()]);
+                }
+            }
+        }
+
         $this->info("Reconciled {$count} payment(s); {$failed} failed and can be retried safely.");
 
         return $failed > 0 ? self::FAILURE : self::SUCCESS;

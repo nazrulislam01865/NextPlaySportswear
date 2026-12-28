@@ -66,6 +66,28 @@ class ArtworkProof extends Model
             ->whereKey($this->getKey())->exists();
     }
 
+    /**
+     * Visibility of the existing revision action; the transactional service
+     * still rechecks ownership, version, status and revision limit at submission.
+     */
+    public function customerMayRequestRevision(?Order $order = null): bool
+    {
+        $order ??= $this->order;
+        if ($this->status !== self::PENDING || ! $order
+            || in_array($order->status, ['cancelled', 'completed', 'shipped', 'delivered'], true)
+            || ! $this->isCurrentReviewVersion()) {
+            return false;
+        }
+
+        if ($this->flowtrack_job_id) {
+            return true;
+        }
+
+        $limit = max(0, (int) config('storefront.artwork.max_revisions', 2));
+        return $limit === 0 || static::query()->where('order_item_id', $this->order_item_id)
+            ->where('status', self::REVISION)->count() < $limit;
+    }
+
     public function statusLabel(): string
     {
         return match ($this->status) {

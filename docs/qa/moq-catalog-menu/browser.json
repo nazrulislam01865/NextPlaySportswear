@@ -1,0 +1,65 @@
+{
+  "observations": [
+    {
+      "width": 1440,
+      "plainMinimum": 1,
+      "step": 1,
+      "clamp": true
+    },
+    {
+      "width": 1440,
+      "plainMinimum": 5,
+      "step": 1,
+      "clamp": true
+    },
+    {
+      "width": 1440,
+      "plainMinimum": 10,
+      "step": 1,
+      "clamp": true
+    },
+    {
+      "width": 1440,
+      "startingSize": "second",
+      "allocation": [
+        10,
+        15
+      ],
+      "cartQuantity": 25,
+      "cartIncrement": 26,
+      "restoredAfterEdit": true,
+      "noHorizontalOverflow": true
+    },
+    {
+      "width": 390,
+      "plainMinimum": 1,
+      "step": 1,
+      "clamp": true
+    },
+    {
+      "width": 390,
+      "plainMinimum": 5,
+      "step": 1,
+      "clamp": true
+    },
+    {
+      "width": 390,
+      "plainMinimum": 10,
+      "step": 1,
+      "clamp": true
+    },
+    {
+      "width": 390,
+      "startingSize": "second",
+      "allocation": [
+        10,
+        15
+      ],
+      "cartQuantity": 25,
+      "cartIncrement": 26,
+      "restoredAfterEdit": true,
+      "noHorizontalOverflow": true
+    }
+  ],
+  "errors": []
+}

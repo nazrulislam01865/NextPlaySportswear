@@ -5,9 +5,9 @@
     $customization = (array) ($item['customization'] ?? []);
     $quantity = max(1, (int) ($item['quantity'] ?? 1));
     $minimumQuantity = max(1, (int) ($item['quantity_min'] ?? 1));
-    $maximumQuantity = max($minimumQuantity, (int) ($item['quantity_max'] ?? 999));
-    $decreaseQuantity = max($minimumQuantity, $quantity - 1);
-    $increaseQuantity = min($maximumQuantity, $quantity + 1);
+    $maximumQuantity = max(0, (int) ($item['quantity_max'] ?? 999));
+    $decreaseQuantity = min($maximumQuantity, max($minimumQuantity, $quantity - 1));
+    $increaseQuantity = max($minimumQuantity, min($maximumQuantity, $quantity + 1));
     // Use the same configured total that was calculated on the product page.
     // This includes selected options/production/size charges and product-level
     // shipping, so the cart cannot fall back to showing only the tier base price.
@@ -87,7 +87,7 @@
                     class="np-cart-quantity-button cart-quantity-stepper-button"
                     data-cart-quantity-button
                     aria-label="Decrease quantity for {{ $product['title'] }}"
-                    @disabled($quantity <= $minimumQuantity)
+                    @disabled($maximumQuantity < $minimumQuantity || $quantity <= $minimumQuantity)
                 >−</button>
             </form>
 
@@ -102,7 +102,7 @@
                     class="np-cart-quantity-button cart-quantity-stepper-button"
                     data-cart-quantity-button
                     aria-label="Increase quantity for {{ $product['title'] }}"
-                    @disabled($quantity >= $maximumQuantity)
+                    @disabled($maximumQuantity < $minimumQuantity || $quantity >= $maximumQuantity)
                 >+</button>
             </form>
         </div>

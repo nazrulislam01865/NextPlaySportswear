@@ -181,14 +181,14 @@ class OrderManagementTest extends TestCase
         $this->actingAs($admin, 'admin')
             ->get(route('admin.orders.show', $order))
             ->assertOk()
-            ->assertSee('Selected Sizes')
+            ->assertSee('Selected sizes')
             ->assertSee('Medium')
             ->assertSee('Large')
             ->assertSee('Roster Details')
             ->assertSee('Alex Morgan')
             ->assertSee('Jersey Number')
             ->assertSee('team-logo.png')
-            ->assertSee('Approve Order &amp; Start Design Review', false);
+            ->assertSee('Approve order &amp; start design review', false);
 
         $this->actingAs($admin, 'admin')
             ->get(route('admin.orders.artwork.show', [$order, $item, 0]))

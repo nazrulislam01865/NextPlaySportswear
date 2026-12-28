@@ -11,6 +11,7 @@ use App\Services\Artwork\ArtworkProofService;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
 use Illuminate\View\View;
+use Illuminate\Validation\ValidationException;
 use Symfony\Component\HttpFoundation\StreamedResponse;
 
 class ArtworkProofController extends Controller
@@ -78,20 +79,45 @@ class ArtworkProofController extends Controller
     public function store(Request $request, Order $order): RedirectResponse
     {
         $this->checkPermission($request);
-        $data = $request->validate([
-            'order_item_id' => ['required', 'integer', 'exists:order_items,id'],
-            'design_name' => ['nullable', 'string', 'max:190'],
-            'designer_notes' => ['nullable', 'string', 'max:3000'],
-            'proof_file' => ['required', 'file', 'mimes:jpeg,jpg,png,webp,pdf', 'max:20480'],
-        ]);
-        abort_if(filled($order->flowtrack_job_id), 422, 'Publish artwork from FlowTracker for linked orders.');
-        $item = OrderItem::query()->where('order_id', $order->id)->findOrFail($data['order_item_id']);
-        $proof = $this->proofs->publish($order, $item, $request->file('proof_file'), $data['design_name'] ?? null, $data['designer_notes'] ?? null);
+        try {
+            $data = $request->validate([
+                'order_item_id' => ['required', 'integer', 'exists:order_items,id'],
+                'design_name' => ['nullable', 'string', 'max:190'],
+                'designer_notes' => ['nullable', 'string', 'max:3000'],
+                'proof_source' => ['nullable', 'in:upload,invoice,saved'],
+                'artwork_file_index' => ['required_if:proof_source,saved', 'nullable', 'integer', 'min:0', 'max:1000'],
+                'proof_file' => ['required_unless:proof_source,invoice,saved', 'prohibited_if:proof_source,invoice,saved', 'file', 'mimes:jpeg,jpg,png,webp,pdf', 'max:20480'],
+            ]);
+            abort_if(filled($order->flowtrack_job_id), 422, 'Publish artwork from FlowTracker for linked orders.');
+            $item = OrderItem::query()->where('order_id', $order->id)->findOrFail($data['order_item_id']);
+            if (in_array($data['proof_source'] ?? 'upload', ['saved', 'invoice'], true)) {
+                $result = $data['proof_source'] === 'invoice'
+                    ? $this->proofs->publishInvoiceArtwork($order, $item, $data['design_name'] ?? null, $data['designer_notes'] ?? null)
+                    : $this->proofs->publishSavedArtwork($order, $item, (int) $data['artwork_file_index'], $data['design_name'] ?? null, $data['designer_notes'] ?? null);
+                $proof = $result['proof'];
+                if (! $result['created']) {
+                    return redirect()->route('admin.orders.show', $order)->withFragment('order-artwork-proofs')
+                        ->with('status', 'The original artwork has already been published. Upload the revised file for a new version.');
+                }
+                try {
+                    $this->emails->artworkProofPublished($proof);
+                } catch (\Throwable $error) {
+                    \Illuminate\Support\Facades\Log::warning('Invoice artwork proof notification needs attention.', ['proof_id' => $proof->id, 'type' => class_basename($error)]);
+                    return redirect()->route('admin.orders.show', $order)->withFragment('order-artwork-proofs')
+                        ->with('status', 'Artwork proof published. Email delivery requires attention; the customer can review it in their account.');
+                }
+            } else {
+                $proof = $this->proofs->publish($order, $item, $request->file('proof_file'), $data['design_name'] ?? null, $data['designer_notes'] ?? null);
+                $this->emails->artworkProofPublished($proof);
+            }
 
-        $this->emails->artworkProofPublished($proof);
-
-        return redirect()->route('admin.orders.show', $order)->withFragment('order-artwork-proofs')
-            ->with('status', 'Artwork proof v'.$proof->version.' published to the customer account.');
+            return redirect()->route('admin.orders.show', $order)->withFragment('order-artwork-proofs')
+                ->with('status', 'Artwork proof v'.$proof->version.' published to the customer account.');
+        } catch (ValidationException $error) {
+            // Private admin responses omit Referer; a background JSON feed
+            // must never replace the artwork drawer's return location.
+            throw $error->redirectTo(route('admin.orders.show', $order).'#order-artwork-proofs');
+        }
     }
 
     public function file(Request $request, Order $order, ArtworkProof $proof): StreamedResponse
@@ -106,11 +132,29 @@ class ArtworkProofController extends Controller
         $this->checkPermission($request);
         abort_unless($proof->order_id === $order->id, 404);
         abort_if(filled($order->flowtrack_job_id), 422, 'Reply from FlowTracker for linked orders.');
-        $data = $request->validate(['message' => ['required', 'string', 'min:5', 'max:2000']]);
+        // Each product can have a different artwork conversation. Bind the
+        // validation state to the authorized route, not the last page visited
+        // (a private thumbnail, for example) or a client-provided proof ID.
+        $conversation = route('admin.orders.show', $order).'#order-artwork-conversation';
+        try {
+            $data = $request->validate(['message' => ['required', 'string', 'min:5', 'max:2000']]);
+        } catch (ValidationException $error) {
+            if ($request->expectsJson()) {
+                throw $error;
+            }
+            $attempt = $request->input('message');
+
+            return redirect()->to($conversation)
+                ->withErrors($error->validator)
+                ->withInput([
+                    'artwork_reply_proof_id' => $proof->getKey(),
+                    'message' => is_string($attempt) ? mb_substr($attempt, 0, 2000) : '',
+                ]);
+        }
         $proof->messages()->create(['sender_role' => 'designer', 'message' => $data['message']]);
         $this->emails->artworkProofMessage($proof, false);
 
-        return back()->with('status', 'Reply saved for the customer.');
+        return redirect()->to($conversation)->with('status', 'Reply saved for the customer.');
     }
 
     private function checkPermission(Request $request): void

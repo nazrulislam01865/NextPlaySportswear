@@ -1,0 +1,32 @@
+{
+  "results": [
+    {
+      "name": "visible original+review",
+      "width": 1440,
+      "pass": true
+    },
+    {
+      "name": "visible original+review",
+      "width": 390,
+      "pass": true
+    },
+    {
+      "name": "visible original+review",
+      "width": 320,
+      "pass": true
+    },
+    {
+      "name": "real customer revision",
+      "pass": true
+    },
+    {
+      "name": "real customer approval",
+      "pass": true
+    },
+    {
+      "name": "other account denied 5 paths",
+      "pass": true
+    }
+  ],
+  "errors": []
+}

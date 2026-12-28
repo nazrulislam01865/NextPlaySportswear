@@ -1,0 +1,29 @@
+[
+  {
+    "width": 800,
+    "scrollWidth": 800,
+    "heading": "Your invoice is ready",
+    "ctaWidth": 534,
+    "due": true,
+    "amount": true,
+    "images": 0
+  },
+  {
+    "width": 390,
+    "scrollWidth": 390,
+    "heading": "Your invoice is ready",
+    "ctaWidth": 332,
+    "due": true,
+    "amount": true,
+    "images": 0
+  },
+  {
+    "width": 320,
+    "scrollWidth": 320,
+    "heading": "Your invoice is ready",
+    "ctaWidth": 262,
+    "due": true,
+    "amount": true,
+    "images": 0
+  }
+]

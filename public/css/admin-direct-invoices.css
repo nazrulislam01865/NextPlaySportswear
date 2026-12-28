@@ -1,0 +1,310 @@
+/* Direct sales invoice screens. Keep the established NextPlay admin shell and tokens. */
+.np-direct-invoice { min-width: 0; color: var(--np-color-body); }
+.np-direct-invoice [x-cloak] { display: none !important; }
+.np-di-topline { display:flex; align-items:center; justify-content:space-between; gap:12px; flex-wrap:wrap; margin-bottom:18px; }
+.np-di-breadcrumb { display:flex; align-items:center; gap:8px; flex-wrap:wrap; color:var(--np-color-muted); font-size:var(--admin-small-font-size); }
+.np-di-breadcrumb a { font-weight:600; color:var(--np-color-primary); }
+.np-di-actions { display:flex; align-items:center; flex-wrap:wrap; gap:8px; }
+.np-di-actions form { margin:0; }
+.np-di-split { display:grid; grid-template-columns:minmax(0,1fr); align-items:start; gap:20px; }
+.np-di-stack { min-width:0; display:grid; gap:18px; }
+.np-di-card { min-width:0; border:1px solid #dbe2e9; border-radius:var(--np-card-radius,10px); background:#fff; padding:20px; }
+.np-di-card--flush { padding:0; overflow:hidden; }
+.np-di-card-header { display:flex; justify-content:space-between; align-items:flex-start; gap:10px; margin-bottom:16px; padding-bottom:12px; border-bottom:1px solid #e6ebef; }
+.np-di-card--flush .np-di-card-header { margin:0; padding:18px 20px; }
+.np-di-card h2 { font-size:var(--admin-section-title-font-size); font-weight:800; line-height:1.3; color:var(--np-color-heading); }
+.np-di-card h3 { font-size:var(--admin-section-title-font-size); font-weight:800; line-height:1.4; }
+.np-di-muted { color:var(--np-color-muted); font-size:var(--admin-small-font-size); line-height:1.6; }
+.np-di-metrics { display:grid; grid-template-columns:repeat(2,minmax(0,1fr)); gap:12px; margin-bottom:18px; }
+.np-di-metric { min-width:0; border:1px solid #dbe2e9; border-radius:var(--np-card-radius,10px); background:#fff; padding:16px; display:flex; flex-direction:column; gap:6px; }
+.np-di-metric strong { font-size:var(--np-type-feature); font-weight:800; overflow-wrap:anywhere; line-height:1.35; }
+.np-di-fieldset { display:grid; grid-template-columns:repeat(2,minmax(0,1fr)); gap:14px; }
+.np-di-field, .np-di-fieldset > * { min-width:0; }
+.np-di-field { display:grid; gap:6px; align-content:start; }
+.np-di-span { grid-column:1/-1; }
+.np-di-error { color:var(--np-color-error); margin-top:4px; }
+.np-di-field .admin-input[readonly] { background:var(--np-color-soft); }
+.np-di-line { border:1px solid #dbe2e9; border-radius:10px; padding:14px; margin-bottom:14px; min-width:0; }
+.np-di-line-header { display:flex; align-items:center; justify-content:space-between; gap:8px; flex-wrap:wrap; margin-bottom:12px; }
+.np-di-toggle { display:flex; gap:6px; flex-wrap:wrap; }
+.np-di-toggle button { border:1px solid var(--admin-theme-border); background:var(--admin-theme-surface); color:var(--admin-theme-text); }
+.np-di-link-button:disabled { opacity:.4; cursor:not-allowed; }
+.np-di-link-button { color:var(--np-color-link); font-weight:700; padding:5px 0; text-align:left; background:transparent; border:0; }
+.np-di-line-total { background:#f6f8fa; border:1px solid #e6ebef; padding:10px; border-radius:6px; }
+.np-di-lookup { display:grid; gap:8px; }
+.np-di-lookup select { margin-top:0; }
+.np-di-lookup .np-di-selected { display:flex; justify-content:space-between; gap:10px; align-items:center; min-width:0; border:1px solid #dbe2e9; border-radius:6px; padding:9px 10px; background:var(--np-color-soft); }
+.np-di-selected strong { overflow-wrap:anywhere; min-width:0; }
+.np-di-specs { display:grid; grid-template-columns:minmax(0,.8fr) minmax(0,1.5fr) auto; gap:8px; align-items:end; margin-bottom:8px; }
+.np-di-specs input { margin-top:0!important; }
+.np-di-totals { display:grid; gap:10px; margin:0; }
+.np-di-totals > div { display:flex; justify-content:space-between; gap:8px; min-width:0; align-items:baseline; }
+.np-di-totals dt { color:var(--np-color-muted); font-size:var(--admin-body-font-size); }
+.np-di-totals dd { color:var(--np-color-heading); text-align:right; font-weight:700; overflow-wrap:anywhere; }
+.np-di-totals .np-di-total { padding-top:12px; border-top:1px solid #dbe2e9; }
+.np-di-totals .np-di-total dt,.np-di-totals .np-di-total dd { font-size:var(--admin-section-title-font-size); font-weight:800; color:var(--np-color-heading); }
+.np-di-required { margin-top:16px; border:1px solid #f1d7c8; background:#fff6ef; padding:14px; border-radius:8px; }
+.np-di-required strong { display:block; font-size:var(--np-type-feature); color:#912c16; overflow-wrap:anywhere; }
+.np-di-summary-actions { display:grid; gap:8px; margin-top:16px; }
+.np-di-filters { display:flex; flex-wrap:wrap; gap:12px; align-items:flex-end; }
+.np-di-filter-search { flex:1 1 220px; }
+.np-di-filter-status { flex:0 1 175px; }
+@media(max-width:600px) {
+    .np-di-filters .np-di-field { flex:1 1 100%; }
+    .np-di-filters > .btn { flex:1 1 auto; }
+}
+.np-di-table { table-layout:auto; width:100%; border-collapse:collapse; min-width:720px; font-size:var(--admin-table-body-font-size); }
+.np-di-table th { text-align:left; color:var(--np-color-muted); font-weight:700; background:#f7f9fc; white-space:nowrap; }
+.np-di-table th,.np-di-table td { padding:var(--admin-table-cell-padding-y) var(--admin-table-cell-padding-x); border-bottom:1px solid #e6ebef; vertical-align:top; }
+.np-di-table tr:last-child td { border-bottom:0; }
+.np-di-table .np-di-number { text-align:right; white-space:nowrap; }
+.np-di-table td { overflow-wrap:anywhere; }
+.np-di-table-wrap { position:relative; width:100%; max-width:100%; min-width:0; overflow-x:auto; overscroll-behavior-inline:contain; }
+.np-di-document { border:1px solid #dbe2e9; border-radius:8px; background:#fff; padding:22px; }
+.np-di-document-top { display:flex; justify-content:space-between; gap:18px; align-items:flex-start; flex-wrap:wrap; margin-bottom:22px; }
+.np-di-document-top img { background:transparent; max-width:145px; height:auto; max-height:70px; object-fit:contain; }
+.np-di-invoice-label { letter-spacing:.07em; color:var(--np-color-heading); font-weight:900; font-size:var(--admin-section-title-font-size); }
+.np-di-doc-metadata { display:grid; grid-template-columns:repeat(2,minmax(0,1fr)); gap:18px; margin-bottom:14px; }
+.np-di-preline { white-space:pre-line; overflow-wrap:anywhere; line-height:1.55; }
+.np-di-document .np-di-table { min-width:460px; }
+.np-di-document-item { display:flex; gap:10px; align-items:flex-start; }
+.np-di-item-image { flex:0 0 56px; width:56px; height:56px; object-fit:contain; border-radius:6px; background:white; }
+.np-di-document .np-di-table td:first-child { min-width:185px; }
+.np-di-doc-totals { max-width:340px; margin:18px 0 18px auto; }
+.np-di-terms { border-top:1px solid #e6ebef; padding-top:14px; }
+.np-di-doc-footer { color:var(--np-color-muted); font-size:var(--admin-small-font-size); margin-top:18px; text-align:center; }
+.np-di-status-list { display:grid; gap:12px; }
+.np-di-status-list li { border-bottom:1px solid #e6ebef; padding-bottom:10px; }
+.np-di-status-list li:last-child { border-bottom:0; padding-bottom:0; }
+.np-di-address-box { background:var(--np-color-soft); border:1px solid #dbe2e9; border-radius:8px; padding:12px; }
+.np-di-terms-check { display:flex; align-items:flex-start; gap:8px; }
+.np-di-copy { min-width:0; width:100%; }
+@media (min-width:850px) { .np-di-metrics { grid-template-columns:repeat(4,minmax(0,1fr)); } }
+@media (min-width:1100px) { .np-di-split { grid-template-columns:minmax(0,1fr) minmax(265px,320px); } .np-di-summary { position:sticky; top:104px; } }
+@media (max-width:600px) { .np-di-fieldset,.np-di-doc-metadata { grid-template-columns:minmax(0,1fr); } .np-di-card,.np-di-document { padding:14px; } .np-di-card--flush { padding:0; } .np-di-metric { padding:12px; } .np-di-specs { grid-template-columns:minmax(0,1fr) minmax(0,1fr) auto; } }
+
+@media print {
+    body:has(#invoice-document-title), html:has(#invoice-document-title) { background:white!important; overflow:visible!important; }
+    body:has(#invoice-document-title) #admin-sidebar,
+    body:has(#invoice-document-title) [data-admin-page-header],
+    body:has(#invoice-document-title) .admin-skip-link,
+    body:has(#invoice-document-title) [data-admin-flash],
+    body:has(#invoice-document-title) .admin-toast,
+    body:has(#invoice-document-title) .np-di-topline,
+    body:has(#invoice-document-title) .np-di-card,
+    body:has(#invoice-document-title) .np-di-summary { display:none!important; }
+    body:has(#invoice-document-title) [data-admin-shell],
+    body:has(#invoice-document-title) #admin-main-content,
+    body:has(#invoice-document-title) .np-di-split,
+    body:has(#invoice-document-title) .np-di-stack { display:block!important; width:100%!important; margin:0!important; padding:0!important; overflow:visible!important; }
+    body:has(#invoice-document-title) .np-di-document { border:0!important; box-shadow:none!important; padding:0!important; width:100%; }
+    body:has(#invoice-document-title) .np-di-table-wrap { overflow:visible!important; }
+    body:has(#invoice-document-title) .np-di-table { width:100%!important; min-width:0!important; }
+    body:has(#invoice-document-title) .np-di-table tr { break-inside:avoid; }
+    body:has(#invoice-document-title) .np-di-table thead { display:table-header-group; }
+    body:has(#invoice-document-title) .np-di-doc-totals,
+    body:has(#invoice-document-title) .np-di-terms { break-inside:avoid; }
+}
+
+/* Prototype body geometry; shared admin button, input, font and color tokens
+   remain the source of truth. No modifications to the shell. */
+.np-direct-invoice {
+    --di-line:#e0e5eb;
+    --di-small:var(--admin-small-font-size);
+    --di-body:var(--admin-body-font-size);
+    --di-card-title:var(--admin-section-title-font-size);
+    max-width:1450px; margin-inline:auto; line-height:1.5;
+}
+.np-direct-invoice .np-di-breadcrumb { font-size:var(--admin-small-font-size); margin-bottom:20px; display:block; }
+.np-direct-invoice .np-di-page-head { display:flex;align-items:flex-start;justify-content:space-between;gap:16px;margin-bottom:25px;min-width:0; }
+.np-direct-invoice .np-di-page-head h1 { font-size:var(--admin-page-title-font-size);font-weight:700;letter-spacing:-.03em;line-height:1.15;color:var(--np-color-heading); }
+.np-direct-invoice .np-di-page-head p { color:var(--np-color-muted);margin-top:7px;font-size:var(--admin-body-font-size); }
+.np-direct-invoice .np-di-actions { gap:7px; }
+.np-direct-invoice .np-di-card { border-color:var(--di-line);border-radius:8px;padding:22px;overflow:hidden; }
+.np-direct-invoice .np-di-card--flush { padding:0; }
+.np-direct-invoice .np-di-card-header { align-items:center;padding:19px 22px;margin:-22px -22px 22px;border-color:var(--di-line); }
+.np-direct-invoice .np-di-card--flush .np-di-card-header { padding:19px 22px;margin:0; }
+.np-direct-invoice .np-di-card h2 { font-size:var(--admin-section-title-font-size);font-weight:700;line-height:1.3; }
+.np-direct-invoice .np-di-card h3 { font-size:var(--admin-section-title-font-size);font-weight:650; }
+.np-direct-invoice .np-di-muted { font-size:var(--di-small);line-height:1.5; }
+.np-direct-invoice .np-di-stack { gap:16px; }
+.np-direct-invoice .np-di-split { gap:22px; }
+.np-direct-invoice .np-di-metrics { gap:14px;margin-bottom:24px; }
+.np-direct-invoice .np-di-metric { padding:18px 19px;border-color:var(--di-line);border-radius:7px;gap:0; }
+
+.np-direct-invoice .np-di-filters { position:relative;align-items:center;gap:10px;padding:16px 20px;border-bottom:1px solid var(--di-line); }
+.np-direct-invoice .np-di-filter-search { flex:1 1 240px;max-width:380px; }
+.np-direct-invoice .np-di-filter-status { flex:0 1 195px; }
+.np-direct-invoice .np-di-filters .admin-input { margin:0; }
+.np-direct-invoice .np-di-table { font-size:var(--admin-table-body-font-size);white-space:nowrap; }
+.np-direct-invoice .np-di-table th { font-size:var(--admin-table-head-font-size);font-weight:650;background:#f7f9fb;padding:var(--admin-table-head-padding-y) var(--admin-table-cell-padding-x);border-color:var(--di-line); }
+.np-direct-invoice .np-di-table td { padding:var(--admin-table-cell-padding-y) var(--admin-table-cell-padding-x);vertical-align:middle;border-color:#edf0f3; }
+.np-direct-invoice .np-di-table tbody tr:hover { background:#fafbfd; }
+.np-direct-invoice .np-di-fieldset { gap:16px; }
+.np-direct-invoice .np-di-cols3 { grid-template-columns:repeat(3,minmax(0,1fr)); }
+.np-direct-invoice .np-di-dates { margin-top:16px; }
+.np-direct-invoice .np-di-field { min-width:0; }
+.np-direct-invoice .np-di-line { border-color:var(--di-line);border-radius:7px;padding:18px; }
+.np-direct-invoice .np-di-line-header { margin-bottom:12px; }
+.np-direct-invoice .np-di-row { display:flex;align-items:center;gap:12px;min-width:0;flex-wrap:wrap; }
+.np-direct-invoice .np-di-badge,.np-direct-invoice .np-di-pill { display:inline-flex;align-items:center;gap:6px;font-size:var(--admin-table-badge-font-size);font-weight:650;white-space:nowrap;border-radius:4px;padding:4px 9px;background:#edf1f5;color:#5a6c7f; }
+.np-direct-invoice .np-di-badge { background:#fff;border:1px solid var(--di-line); }
+.np-direct-invoice .np-di-pill--paid { background:#e7f3eb;color:#236d4c; }
+.np-direct-invoice .np-di-pill--awaiting { background:#fff1df;color:#8b5419; }
+.np-direct-invoice .np-di-pill--failed { background:#fcece9;color:#a33e32; }
+.np-direct-invoice .np-di-pill--processing { background:#eaf0fb;color:#355f91; }
+.np-direct-invoice .np-di-toggle { gap:8px; }
+.np-direct-invoice .np-di-toggle button { flex:1; }
+.np-direct-invoice .np-di-toggle button[aria-pressed=true] { background:#fff5ee;color:var(--np-color-link);border-color:var(--np-color-secondary); }
+.np-direct-invoice .np-di-line-total { border:0;background:transparent;padding:0; }
+.np-direct-invoice .np-di-line-total p { padding:10px 0;font-variant-numeric:tabular-nums; }
+.np-direct-invoice .np-di-product-picker { display:grid;grid-template-columns:68px minmax(0,1fr);gap:12px;align-items:center; }
+.np-direct-invoice .np-di-product-thumb { width:68px;height:68px;border:1px solid var(--di-line);border-radius:5px;background:#f6f7f9;display:grid;place-items:center;overflow:hidden;color:var(--np-color-muted); }
+.np-direct-invoice .np-di-product-thumb img { width:100%;height:100%;object-fit:contain; }
+.np-direct-invoice .np-di-details { padding:14px;background:#f7f9fb;border:1px solid var(--di-line);border-radius:6px;margin-top:0; }
+.np-direct-invoice .np-di-details .np-di-standard-specs { display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:16px;margin-bottom:16px; }
+.np-direct-invoice .np-di-divider { background:var(--di-line);min-height:1px;margin:4px 0; }
+.np-direct-invoice .np-di-totals { gap:10px; }
+.np-direct-invoice .np-di-totals > div { align-items:center;font-size:var(--di-body); }
+.np-direct-invoice .np-di-totals dt { font-size:inherit;color:var(--np-color-body); }
+.np-direct-invoice .np-di-totals > div:first-child dt,.np-direct-invoice .np-di-totals > div:nth-child(2) dt { color:var(--np-color-muted); }
+.np-direct-invoice .np-di-totals dd { font-size:inherit;font-weight:500; }
+.np-direct-invoice .np-di-totals .np-di-total { padding-top:14px;border-color:var(--di-line); }
+.np-direct-invoice .np-di-totals .np-di-total dt,.np-direct-invoice .np-di-totals .np-di-total dd { font-size:var(--admin-section-title-font-size);font-weight:700; }
+.np-direct-invoice .np-di-required { margin:17px 0 0;padding:16px;border:0;border-radius:6px;background:#f1f5f9; }
+.np-direct-invoice .np-di-required strong { color:var(--np-color-heading);font-size:var(--np-type-feature);line-height:1.1;letter-spacing:-.04em;font-weight:750; }
+.np-direct-invoice .np-di-summary-actions { gap:10px;margin-top:17px; }
+.np-direct-invoice .np-di-summary-card .np-di-summary-actions { border-top:1px solid var(--di-line);padding:22px;margin:17px -22px -22px; }
+.np-direct-invoice .np-di-document { padding:32px;border:1px solid var(--di-line);border-top:5px solid var(--np-color-primary);border-radius:5px; }
+.np-direct-invoice .np-di-document-top { align-items:center;margin:0 0 22px;padding-bottom:14px;border-bottom:1px solid var(--di-line); }
+.np-direct-invoice .np-di-document-top img { width:185px;max-width:100%;max-height:none; }
+
+.np-direct-invoice .np-di-doc-metadata { gap:20px;margin:22px 0 20px;font-size:var(--admin-body-font-size); }
+.np-direct-invoice .np-di-doc-dates { text-align:right;display:grid;gap:8px;overflow-wrap:anywhere; }
+.np-direct-invoice .np-di-doc-dates dt { font-size:var(--admin-small-font-size);color:var(--np-color-muted); }
+.np-direct-invoice .np-di-document .np-di-table { min-width:0;white-space:normal; }
+.np-direct-invoice .np-di-document .np-di-table td,.np-direct-invoice .np-di-document .np-di-table th { padding:var(--admin-table-cell-padding-y) var(--admin-table-cell-padding-x);vertical-align:top; }
+.np-direct-invoice .np-di-document .np-di-table td:first-child { min-width:100px; }
+.np-direct-invoice .np-di-document .np-di-table td { white-space:normal; }
+.np-direct-invoice .np-di-item-image { width:48px;height:48px;flex-basis:48px;border:1px solid var(--di-line);background:#f6f7f9;border-radius:5px; }
+.np-direct-invoice .np-di-code { font-size:var(--admin-small-font-size);color:#355f91;overflow-wrap:anywhere; }
+.np-direct-invoice .np-di-doc-totals { max-width:320px;margin:17px 0 14px auto; }
+.np-direct-invoice .np-di-terms { border-color:var(--di-line); }
+.np-direct-invoice .np-di-doc-footer { text-align:left;margin-top:10px;font-size:var(--di-small); }
+.np-direct-invoice .np-di-status-list { gap:14px; }
+.np-direct-invoice .np-di-status-list li { position:relative;padding:0 0 0 26px;border:0; }
+.np-direct-invoice .np-di-status-list li::before { content:"";position:absolute;left:0;top:7px;width:10px;height:10px;background:#90a0b1;border-radius:50%; }
+.np-direct-invoice .np-di-notice { background:#f1f6fc;border:1px solid #d5e0ec;border-radius:6px;padding:13px 15px;color:#355572;font-size:var(--admin-body-font-size); }
+.np-direct-invoice .np-di-mailbox { max-width:680px;margin:0 auto; }
+.np-direct-invoice .np-di-email-layout { display:grid;gap:16px; }
+.np-direct-invoice .np-di-email-content { border:1px solid var(--di-line);border-radius:5px;padding:28px; }
+.np-direct-invoice .np-di-email-brand { width:181px;height:auto;max-width:100%; }
+.np-direct-invoice .np-di-email-summary { background:#f4f7fa;border-radius:6px;padding:18px;margin:18px 0; }
+.np-direct-invoice .np-di-email-logo { border-bottom:3px solid var(--np-color-secondary);padding-bottom:18px;margin-bottom:25px; }
+@media(min-width:1101px) {
+    .np-direct-invoice .np-di-split { grid-template-columns:minmax(0,1fr) 310px; }
+    .np-direct-invoice .np-di-summary { position:sticky;top:104px; }
+    .np-direct-invoice .np-di-metrics { grid-template-columns:repeat(4,minmax(0,1fr)); }
+}
+@media(max-width:1100px) {
+    .np-direct-invoice .np-di-split { grid-template-columns:minmax(0,1fr); }
+    .np-direct-invoice .np-di-summary { position:static; }
+    .np-direct-invoice .np-di-metrics { grid-template-columns:repeat(2,minmax(0,1fr)); }
+}
+@media(max-width:720px) {
+    .np-direct-invoice .np-di-page-head { flex-direction:column;gap:12px; }
+    .np-direct-invoice .np-di-page-head > .btn,.np-direct-invoice .np-di-page-head > .np-di-actions { width:100%; }
+    .np-direct-invoice .np-di-page-head .np-di-actions .btn { flex:1; }
+    .np-direct-invoice .np-di-metrics { gap:8px; }
+    .np-direct-invoice .np-di-metric { padding:13px; }
+
+    .np-direct-invoice .np-di-card { padding:16px; }
+    .np-direct-invoice .np-di-card--flush { padding:0; }
+    .np-direct-invoice .np-di-card-header { padding:16px;margin:-16px -16px 16px; }
+    .np-direct-invoice .np-di-card--flush .np-di-card-header { padding:16px;margin:0; }
+    .np-direct-invoice .np-di-fieldset,.np-direct-invoice .np-di-details .np-di-standard-specs { grid-template-columns:minmax(0,1fr); }
+    .np-direct-invoice .np-di-doc-metadata { grid-template-columns:repeat(2,minmax(0,1fr));gap:12px;overflow-wrap:anywhere; }
+    .np-direct-invoice .np-di-document { padding:18px; }
+    .np-direct-invoice .np-di-document-top { flex-wrap:nowrap;gap:10px; }
+    .np-direct-invoice .np-di-document-top img { width:135px;max-width:43%; }
+
+    .np-direct-invoice .np-di-document .np-di-table th,.np-direct-invoice .np-di-document .np-di-table td { font-size:var(--admin-table-body-font-size);padding:var(--admin-table-cell-padding-y) var(--admin-table-cell-padding-x); }
+    .np-direct-invoice .np-di-document .np-di-table { min-width:360px; }
+    .np-direct-invoice .np-di-item-image { width:38px;height:38px;flex-basis:38px; }
+    .np-direct-invoice .np-di-line { padding:13px; }
+    .np-direct-invoice .np-di-email-content { padding:18px; }
+    .np-direct-invoice .np-di-summary-card .np-di-summary-actions { padding:16px;margin:17px -16px -16px; }
+    .np-direct-invoice .np-di-filters { padding:16px; }
+    .np-direct-invoice .np-di-filter-search,.np-direct-invoice .np-di-filter-status { flex:1 1 100%;max-width:none; }
+}
+@media print { .np-direct-invoice .np-di-page-head,.np-direct-invoice .np-di-breadcrumb { display:none!important; } }
+/* Match prototype spacing, while leaving shared typography/control sizing managed centrally. */
+.np-direct-invoice {
+    --di-line:color-mix(in srgb,var(--np-color-border) 48%,white);
+
+
+
+}
+.np-direct-invoice .np-di-filter-search { max-width:none; flex:1 1 240px; }
+body.admin-ui-compact #admin-main-content .np-direct-invoice .np-di-table thead th { text-transform:none;letter-spacing:normal!important; }
+.np-direct-invoice .np-di-toggle button[aria-pressed=true] { background:color-mix(in srgb,var(--np-color-secondary) 8%,white); }
+.np-direct-invoice .np-di-card,.np-direct-invoice .np-di-metric,.np-direct-invoice .np-di-line { border-color:var(--di-line); }
+.np-direct-invoice .np-di-details,.np-direct-invoice .np-di-required,.np-direct-invoice .np-di-email-summary,.np-direct-invoice .np-di-product-thumb { background:var(--np-color-soft); }
+.np-direct-invoice .np-di-card-header { overflow-wrap:anywhere; }
+.np-direct-invoice .np-di-card-header .np-di-muted { margin:0; }
+.np-direct-invoice .np-di-table td > a:not(.btn) { color:var(--np-color-primary)!important;text-decoration:underline;text-underline-offset:3px; }
+.np-direct-invoice .np-di-product-picker { position:relative; }
+.np-direct-invoice .np-di-lookup { position:relative; }
+.np-direct-invoice .np-di-document-top img,.np-direct-invoice .np-di-email-brand {
+    max-height:58px;height:auto;object-fit:contain;object-position:left center;
+}
+body.admin-ui-compact #admin-main-content .np-direct-invoice input.np-di-copy:not(.np-di-copy--revealed) {
+    position:absolute!important;left:0!important;top:0!important;
+    width:1px!important;min-width:0!important;max-width:1px!important;
+    height:1px!important;min-height:0!important;padding:0!important;margin:0!important;
+    border:0!important;overflow:hidden!important;clip-path:inset(50%);opacity:0;
+}
+.np-direct-invoice input.np-di-copy--revealed { margin-bottom:8px; }
+
+/* Compact use of the shared Media Upload dropzone on each invoice item. */
+.np-direct-invoice .np-di-artwork { display:grid; gap:10px; }
+.np-direct-invoice .np-di-artwork-heading { display:flex; align-items:center; justify-content:space-between; gap:8px; flex-wrap:wrap; }
+.np-direct-invoice .np-di-artwork-heading .np-di-muted { font-weight:400; }
+.np-direct-invoice .np-di-artwork-private { display:flex; align-items:center; gap:5px; color:var(--np-color-muted); font-size:var(--admin-small-font-size); }
+.np-direct-invoice .np-di-artwork-private svg { width:16px; height:16px; }
+.np-direct-invoice .np-di-artwork-file { display:grid; grid-template-columns:36px minmax(0,1fr) auto; align-items:center; gap:10px; background:var(--np-color-page); border:1px solid var(--di-line); border-radius:var(--nps-radius); padding:12px; }
+.np-direct-invoice .np-di-artwork-file.is-dragging { border-color:var(--np-color-secondary); background:color-mix(in srgb,var(--np-color-secondary) 5%,var(--np-color-page)); }
+.np-direct-invoice .np-di-artwork-file-icon { display:grid; place-items:center; width:36px; height:36px; border-radius:5px; background:var(--np-color-soft); color:var(--np-color-heading); }
+.np-direct-invoice .np-di-artwork-file-icon svg { width:21px; height:21px; }
+.np-direct-invoice .np-di-artwork-file-info { min-width:0; overflow-wrap:anywhere; }
+.np-direct-invoice .np-di-artwork-file-info strong { display:block; }
+.np-direct-invoice .np-di-artwork-file-info p { margin:3px 0 0; }
+.np-direct-invoice .np-di-artwork-file-actions { display:flex; flex-wrap:wrap; gap:6px; }
+.np-direct-invoice .np-di-artwork-file-actions .np-di-artwork-remove { color:var(--np-color-error); }
+.np-direct-invoice .np-di-artwork-undo { display:flex; align-items:center; justify-content:space-between; gap:10px; font-size:var(--admin-small-font-size); color:var(--np-color-muted); }
+.np-direct-invoice .np-di-artwork-undo p { min-width:0; overflow-wrap:anywhere; margin:0; }
+.np-direct-invoice .np-di-artwork > .np-di-muted,.np-direct-invoice .np-di-artwork > .np-di-error { margin:0; }
+@media(max-width:600px) {
+    .np-direct-invoice .np-di-artwork-file { grid-template-columns:30px minmax(0,1fr); }
+    .np-direct-invoice .np-di-artwork-file-icon { width:30px;height:30px; }
+    .np-direct-invoice .np-di-artwork-file-actions { grid-column:1/-1; }
+    .np-direct-invoice .np-di-artwork-file-actions .btn { flex:1; }
+    .np-direct-invoice .np-di-artwork-undo { align-items:flex-start; flex-direction:column; }
+}
+
+/* Record actions inherit the global admin control sizing, including the
+   existing destructive link and icon geometry; only placement is local. */
+.np-direct-invoice .np-di-summary-actions form { margin:0; }
+.np-direct-invoice .np-di-summary-actions .np-danger-link { justify-content:center; }
+
+.np-direct-invoice .np-di-payments-table { min-width:520px; }
+
+/* The media dropzone owns the visible file interaction. The native multipart
+   input must stay visually hidden despite the global admin file-input style. */
+.np-direct-invoice .np-di-artwork { position:relative; }
+body.admin-ui-compact #admin-main-content .np-direct-invoice input[data-direct-invoice-artwork-input] {
+    position:absolute!important;left:0!important;top:0!important;
+    width:1px!important;min-width:0!important;max-width:1px!important;
+    height:1px!important;min-height:0!important;padding:0!important;margin:0!important;
+    border:0!important;overflow:hidden!important;clip-path:inset(50%);opacity:0!important;
+}

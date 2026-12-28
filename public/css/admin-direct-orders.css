@@ -1,0 +1,33 @@
+/* Direct-sales read-only order overview; ordinary Orders and admin shell are not restyled. */
+.np-direct-orders .np-di-page-head{margin-bottom:25px;min-width:0}
+.np-direct-orders .np-di-page-head h1{overflow-wrap:anywhere}
+.np-direct-orders .np-di-table th,.np-direct-orders .np-di-table td{vertical-align:middle}
+.np-direct-orders .np-di-table .btn{white-space:nowrap}
+.np-direct-orders .np-di-table th:first-child,.np-direct-orders .np-di-table td:first-child{max-width:240px;overflow-wrap:anywhere}
+.np-direct-orders .np-di-table td.np-do-empty{text-align:center;padding:42px;color:var(--np-color-muted)}
+.np-direct-orders .np-do-link{color:var(--np-color-heading);font-weight:650;text-decoration:underline;text-underline-offset:3px;overflow-wrap:anywhere}
+.np-direct-orders .np-do-link:hover{text-decoration:underline}
+.np-direct-orders .np-do-link:focus-visible{outline:2px solid var(--np-color-primary);outline-offset:3px}
+.np-direct-orders .np-do-code{overflow-wrap:anywhere;font-size:var(--admin-small-font-size);color:#355f91}
+.np-direct-orders .np-do-pill{display:inline-flex;align-items:center;border-radius:4px;padding:4px 9px;background:#edf1f5;color:#5a6c7f;font-size:var(--admin-table-badge-font-size);font-weight:650;line-height:1.35;max-width:100%;overflow-wrap:anywhere;text-align:left}
+.np-direct-orders .np-do-pill--paid{background:#e7f3eb;color:#236d4c}
+.np-direct-orders .np-do-pill--pending{background:#fff1df;color:#8b5419}
+.np-direct-orders .np-do-pill--attention{background:#fcece9;color:#a33e32}
+.np-direct-orders .np-do-grid{display:grid;grid-template-columns:minmax(0,1fr);align-items:start;gap:22px}
+.np-direct-orders .np-do-pad{padding:22px;min-width:0}
+.np-direct-orders .np-di-card-header{align-items:center}
+.np-direct-orders .np-do-item-row{display:flex;align-items:center;justify-content:space-between;gap:14px;padding:10px 0;border-bottom:1px solid #e6ebef;overflow-wrap:anywhere}
+.np-direct-orders .np-do-item-row:first-child{padding-top:0}
+.np-direct-orders .np-do-item-row:last-child{padding-bottom:0;border-bottom:0}
+.np-direct-orders .np-do-quantity{flex-shrink:0;white-space:nowrap}
+.np-direct-orders .np-do-row{display:flex;align-items:center;justify-content:space-between;gap:14px;min-width:0;overflow-wrap:anywhere}
+.np-direct-orders .np-do-row .np-do-pill{flex-shrink:1;max-width:50%}
+.np-direct-orders .np-do-task{display:flex;align-items:center;gap:8px;min-width:0}
+.np-direct-orders .np-do-task .np-do-pill{flex-shrink:0}
+.np-direct-orders .np-do-progress,.np-direct-orders .np-do-detail-stack{display:grid;gap:16px;min-width:0}
+.np-direct-orders .np-do-notice{border:1px solid #d5e0ec;background:#f1f6fc;border-radius:6px;padding:13px 15px;color:#355572;font-size:var(--admin-small-font-size);line-height:1.6;overflow-wrap:anywhere}
+.np-direct-orders .np-do-balance{background:#f1f5f9;padding:16px;border-radius:6px;display:grid;gap:6px;justify-items:start;overflow-wrap:anywhere}
+.np-direct-orders .np-do-balance>strong{font-size:var(--np-type-feature);font-weight:700;color:var(--np-color-heading)}
+.np-direct-orders .np-do-divider{border-top:1px solid #e6ebef}
+@media(min-width:1101px){.np-direct-orders .np-do-grid{grid-template-columns:minmax(0,1fr) minmax(280px,310px)}}
+@media(max-width:720px){.np-direct-orders .np-do-pad{padding:16px}.np-direct-orders .np-do-row{gap:9px;align-items:flex-start}.np-direct-orders .np-di-page-head>.btn{width:100%}}

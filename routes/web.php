@@ -90,6 +90,19 @@ Route::get('/shipping-delivery', [ContentPageController::class, 'shipping'])->na
 Route::get('/sustainability', [ContentPageController::class, 'sustainability'])->name('sustainability');
 Route::get('/returns-refunds-exchanges', [ContentPageController::class, 'returns'])->name('returns');
 Route::get('/payment-information', [ContentPageController::class, 'payment'])->name('payment-information');
+
+// Direct invoice pages are separate from normal checkout and never expose invoice data by number alone.
+Route::middleware(['not.admin', \App\Http\Middleware\PrivateGuestQuoteResponse::class])->group(function (): void {
+    Route::get('/make-a-payment', [\App\Http\Controllers\Storefront\DirectInvoicePaymentController::class, 'lookup'])->name('direct-invoices.lookup');
+    Route::post('/make-a-payment', [\App\Http\Controllers\Storefront\DirectInvoicePaymentController::class, 'find'])->middleware('throttle:8,1')->name('direct-invoices.find');
+    Route::get('/direct-invoices/link/{token}', [\App\Http\Controllers\Storefront\DirectInvoicePaymentController::class, 'token'])->where('token', '[A-Za-z0-9_-]{32,200}')->middleware('throttle:20,1')->name('direct-invoices.token');
+    Route::get('/direct-invoices/return', [\App\Http\Controllers\Storefront\DirectInvoicePaymentController::class, 'returned'])->middleware('throttle:30,1')->name('direct-invoices.return');
+    Route::get('/direct-invoices/{number}', [\App\Http\Controllers\Storefront\DirectInvoicePaymentController::class, 'show'])->where('number', '[A-Za-z0-9-]{1,80}')->middleware('throttle:60,1')->name('direct-invoices.show');
+    Route::get('/direct-invoices/{number}/download', [\App\Http\Controllers\Storefront\DirectInvoicePaymentController::class, 'download'])->where('number', '[A-Za-z0-9-]{1,80}')->middleware('throttle:20,1')->name('direct-invoices.download');
+    Route::get('/direct-invoices/{number}/artwork/{itemId}', [\App\Http\Controllers\Storefront\DirectInvoicePaymentController::class, 'artwork'])->where('number', '[A-Za-z0-9-]{1,80}')->whereNumber('itemId')->middleware('throttle:20,1')->name('direct-invoices.artwork');
+    Route::post('/direct-invoices/{number}/checkout', [\App\Http\Controllers\Storefront\DirectInvoicePaymentController::class, 'checkout'])->where('number', '[A-Za-z0-9-]{1,80}')->middleware('throttle:8,1')->name('direct-invoices.checkout');
+});
+
 Route::get('/privacy-policy', [ContentPageController::class, 'privacy'])->name('privacy');
 Route::get('/terms-conditions', [ContentPageController::class, 'terms'])->name('terms');
 Route::get('/cookie-policy', [ContentPageController::class, 'cookies'])->name('cookies');
@@ -119,7 +132,7 @@ Route::prefix('admin')->name('admin.')->middleware('admin.hidden')->group(functi
         Route::post('/logout', [\App\Http\Controllers\Admin\Auth\AdminSessionController::class, 'destroy'])->name('logout');
 
         Route::get('/notifications', [\App\Http\Controllers\Admin\NotificationController::class, 'index'])->name('notifications.index');
-        Route::get('/notifications/feed', [\App\Http\Controllers\Admin\NotificationController::class, 'feed'])->name('notifications.feed');
+        Route::get('/notifications/feed', [\App\Http\Controllers\Admin\NotificationController::class, 'feed'])->middleware(\App\Http\Middleware\PreserveAdminFormFlash::class)->name('notifications.feed');
         Route::post('/notifications/read-all', [\App\Http\Controllers\Admin\NotificationController::class, 'markAllRead'])->name('notifications.read-all');
         Route::post('/notifications/{notification}/read', [\App\Http\Controllers\Admin\NotificationController::class, 'markRead'])->name('notifications.read');
         Route::post('/notifications/pusher/auth', [\App\Http\Controllers\Admin\NotificationController::class, 'pusherAuth'])->name('notifications.pusher-auth');
@@ -379,6 +392,8 @@ Route::prefix('admin')->name('admin.')->middleware('admin.hidden')->group(functi
         Route::delete('country-calling-codes/{countryCallingCode}/regions/{region}', [\App\Http\Controllers\Admin\CountryRegionController::class, 'destroy'])->name('country-regions.destroy');
         Route::post('country-calling-codes/quick-store', [\App\Http\Controllers\Admin\CountryCallingCodeController::class, 'quickStore'])
             ->name('country-calling-codes.quick-store');
+        Route::get('invoice-currencies', [\App\Http\Controllers\Admin\InvoiceCurrencyController::class, 'index'])->name('invoice-currencies.index');
+        Route::patch('invoice-currencies/{invoiceCurrency}', [\App\Http\Controllers\Admin\InvoiceCurrencyController::class, 'update'])->where('invoiceCurrency', '[A-Z]{3}')->middleware('throttle:20,1,invoice-currency-master-update')->name('invoice-currencies.update');
         Route::resource('country-calling-codes', \App\Http\Controllers\Admin\CountryCallingCodeController::class)
             ->parameters(['country-calling-codes' => 'countryCallingCode'])
             ->except('show');
@@ -427,6 +442,31 @@ Route::prefix('admin')->name('admin.')->middleware('admin.hidden')->group(functi
             ->middleware('throttle:20,1')
             ->name('role-matrix.update');
 
+
+        // Invoice operations have explicit Commerce permissions, independent of general orders.
+        Route::prefix('direct-invoices')->name('direct-invoices.')->controller(\App\Http\Controllers\Admin\DirectInvoiceController::class)->group(function (): void {
+            Route::get('/', 'index')->name('index');
+            Route::get('/create', 'create')->name('create');
+            Route::post('/', 'store')->middleware('throttle:20,1,direct-invoice-admin-store')->name('store');
+            Route::get('/catalog', 'catalog')->middleware([\App\Http\Middleware\PreserveAdminFormFlash::class, 'throttle:60,1,direct-invoice-admin-catalog'])->name('catalog');
+            Route::get('/customers', 'customers')->middleware([\App\Http\Middleware\PreserveAdminFormFlash::class, 'throttle:30,1,direct-invoice-admin-customers'])->name('customers');
+            Route::get('/countries', 'countries')->middleware([\App\Http\Middleware\PreserveAdminFormFlash::class, 'throttle:60,1,direct-invoice-admin-countries'])->name('countries');
+            Route::get('/currencies', 'currencies')->middleware([\App\Http\Middleware\PreserveAdminFormFlash::class, 'throttle:60,1,direct-invoice-admin-currencies'])->name('currencies');
+            Route::get('/transactions', 'transactions')->name('transactions');
+            Route::get('/{invoice}', 'show')->whereNumber('invoice')->name('show');
+            Route::get('/{invoice}/edit', 'edit')->whereNumber('invoice')->name('edit');
+            Route::put('/{invoice}', 'update')->whereNumber('invoice')->middleware('throttle:20,1,direct-invoice-admin-update')->name('update');
+            Route::post('/{invoice}/issue', 'issue')->whereNumber('invoice')->middleware('throttle:8,1,direct-invoice-admin-issue')->name('issue');
+            Route::post('/{invoice}/resend', 'resend')->whereNumber('invoice')->middleware('throttle:5,1,direct-invoice-admin-resend')->name('resend');
+            Route::post('/{invoice}/cancel', 'cancel')->whereNumber('invoice')->middleware('throttle:8,1,direct-invoice-admin-cancel')->name('cancel');
+            Route::get('/{invoice}/pdf', 'pdf')->whereNumber('invoice')->middleware('throttle:30,1,direct-invoice-admin-pdf')->name('pdf');
+            Route::get('/{invoice}/items/{item}/attachment', 'attachment')->whereNumber(['invoice', 'item'])->middleware('throttle:30,1,direct-invoice-admin-attachment')->name('attachment');
+        });
+        Route::prefix('direct-invoice-emails')->name('direct-invoice-emails.')->controller(\App\Http\Controllers\Admin\DirectInvoiceEmailController::class)->group(function (): void {
+            Route::get('/', 'index')->name('index');
+            Route::get('/{email}', 'show')->whereNumber('email')->name('show');
+        });
+
         Route::group([], function (): void {
             Route::get('/bulk-quotes', [\App\Http\Controllers\Admin\BulkQuoteRequestController::class, 'index'])->name('bulk-quotes.index');
             Route::get('/bulk-quotes/{bulkQuote}', [\App\Http\Controllers\Admin\BulkQuoteRequestController::class, 'show'])->name('bulk-quotes.show');
@@ -448,6 +488,10 @@ Route::prefix('admin')->name('admin.')->middleware('admin.hidden')->group(functi
                 ->name('artwork-approvals.index');
             Route::get('/orders', [\App\Http\Controllers\Admin\OrderController::class, 'index'])->name('orders.index');
             Route::get('/orders/{order}', [\App\Http\Controllers\Admin\OrderController::class, 'show'])->name('orders.show');
+            Route::get('/orders/{order}/export/pdf', [\App\Http\Controllers\Admin\OrderExportController::class, 'pdf'])
+                ->middleware('throttle:30,1,admin-order-export-pdf')->name('orders.export-pdf');
+            Route::get('/orders/{order}/export/items.csv', [\App\Http\Controllers\Admin\OrderExportController::class, 'items'])
+                ->middleware('throttle:30,1,admin-order-export-items')->name('orders.export-items');
             Route::post('/orders/{order}/forward', [\App\Http\Controllers\Admin\ConfirmationForwardController::class, 'order'])->middleware('throttle:5,1')->name('orders.forward');
             Route::post('/orders/{order}/artwork-proofs', [\App\Http\Controllers\Admin\ArtworkProofController::class, 'store'])
                 ->middleware('throttle:10,1')->name('orders.artwork-proofs.store');
@@ -467,6 +511,8 @@ Route::prefix('admin')->name('admin.')->middleware('admin.hidden')->group(functi
                 ->middleware('throttle:6,1')
                 ->name('orders.retry-sync');
             Route::patch('/orders/{order}', [\App\Http\Controllers\Admin\OrderController::class, 'update'])->middleware('throttle:20,1')->name('orders.update');
+            Route::patch('/orders/{order}/note', [\App\Http\Controllers\Admin\OrderController::class, 'updateNote'])
+                ->middleware('throttle:20,1,admin-order-note')->name('orders.note.update');
             Route::post('/orders/{order}/shipments', [\App\Http\Controllers\Admin\OrderShipmentController::class, 'store'])->middleware('throttle:20,1')->name('orders.shipments.store');
             Route::patch('/orders/{order}/shipments/{shipment}', [\App\Http\Controllers\Admin\OrderShipmentController::class, 'update'])->middleware('throttle:20,1')->name('orders.shipments.update');
             Route::patch('/orders/{order}/requests/{changeRequest}', [\App\Http\Controllers\Admin\OrderChangeRequestController::class, 'update'])->middleware('throttle:20,1')->name('orders.requests.update');

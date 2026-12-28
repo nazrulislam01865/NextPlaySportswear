@@ -1,0 +1,55 @@
+{
+  "checks": [
+    {
+      "waitingBefore": true,
+      "copyOrder": true,
+      "copyStyles": {
+        "border": "none",
+        "background": "rgba(0, 0, 0, 0)"
+      }
+    },
+    {
+      "width": 1440,
+      "sourceSwitch": true,
+      "overflow": false
+    },
+    {
+      "width": 390,
+      "sourceSwitch": true,
+      "overflow": false
+    },
+    {
+      "width": 320,
+      "sourceSwitch": true,
+      "overflow": false
+    },
+    {
+      "published": true
+    },
+    {
+      "duplicateOriginalDenied": true
+    },
+    {
+      "ownerRevision": true
+    },
+    {
+      "crossOwnerDenied": 2
+    },
+    {
+      "dragDrop": true
+    },
+    {
+      "actualV2": true
+    },
+    {
+      "disabledLocal": true,
+      "linkedDenied": true
+    }
+  ],
+  "rail": {
+    "overflow": "visible",
+    "position": "sticky",
+    "maxHeight": "none"
+  },
+  "errors": []
+}

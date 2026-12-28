@@ -34,7 +34,7 @@ class NextPlayAll34EmailScreensAuditTest extends TestCase
         // Each entry: screenshot number, event key, view, icon, expected heading.
         // Variant events use current metadata; no new event keys are needed.
         $screens = [
-            [1, 'artwork.customer-proof-ready', 'emails.customer.artwork-proof-ready', 'notification-artwork', 'Your artwork proof is ready'],
+            [1, 'artwork.customer-proof-ready', 'emails.customer.artwork-proof-ready', 'notification-artwork', 'Let’s get your artwork right.'],
             [2, 'order-request.customer-status-updated', 'emails.customer.order-request-updated', 'notification-refresh', 'Your order request changed'],
             [3, 'order-request.customer-submitted', 'emails.customer.order-request-received', 'notification-bulk-quote', 'Your request was received'],
             [4, 'contact.customer-confirmation', 'emails.customer.message-received', 'notification-envelope', 'Your message has been received'],
@@ -103,10 +103,10 @@ class NextPlayAll34EmailScreensAuditTest extends TestCase
             $this->assertSame($view, $actualView, 'Screen '.str_pad((string) $number, 2, '0', STR_PAD_LEFT));
             $html = view($actualView, ['emailMessage' => $message])->render();
             $this->assertStringContainsString('https://nextplay.example.test/media/branding/current-website-logo.png', $html, 'Screen '.$number.' logo');
-            $this->assertStringContainsString('/images/email/'.$icon.'.png', $html, 'Screen '.$number.' icon');
+            $this->assertStringContainsString($number === 1 ? 'background-color:#051E44' : '/images/email/'.$icon.'.png', $html, 'Screen '.$number.' header');
             $this->assertStringContainsString($heading, $html, 'Screen '.$number.' heading');
             $this->assertStringContainsString('href="https://nextplay.example.test/secure/action"', $html, 'Screen '.$number.' action');
-            $this->assertStringContainsString($isInternal ? 'This is an internal NextPlay Sportswear notification.' : 'Contact support.', $html, 'Screen '.$number.' footer');
+            $this->assertStringContainsString($isInternal ? 'This is an internal NextPlay Sportswear notification.' : ($number === 1 ? 'NextPlay Sportswear · Artwork notification' : 'Contact support.'), $html, 'Screen '.$number.' footer');
             if ($isInternal) {
                 $this->assertStringNotContainsString('Hi Alex,', $html, 'Screen '.$number.' must not use customer greeting');
             } else {
@@ -150,7 +150,7 @@ class NextPlayAll34EmailScreensAuditTest extends TestCase
             ]],
         );
         $html = view('emails.customer.artwork-proof-ready', ['emailMessage' => $artwork])->render();
-        $this->assertStringContainsString('Files included with this email', $html);
+        $this->assertStringContainsString('Review artwork', $html);
         $this->assertStringContainsString('Proof-v2.pdf', $html);
         $this->assertStringContainsString('file?download=1', $html);
         $this->assertStringContainsString('>Download</a>', $html);

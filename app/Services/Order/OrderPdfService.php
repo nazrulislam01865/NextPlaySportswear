@@ -132,7 +132,7 @@ class OrderPdfService
     }
 
     /** Paginated PDF for potentially long descriptions, with no external converter. */
-    private function pagedDocument(array $lines, string $title): string
+    public function pagedDocument(array $lines, string $title): string
     {
         $wrapped = [];
         foreach ($lines as $line) {

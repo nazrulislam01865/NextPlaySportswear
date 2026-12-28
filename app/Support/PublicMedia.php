@@ -57,7 +57,7 @@ final class PublicMedia
         return ltrim($path, '/');
     }
 
-    public static function storedPathFromUrl(?string $value): ?string
+    public static function storedPathFromUrl(?string $value, bool $useRequestHost = true): ?string
     {
         $url = trim((string) $value);
         if ($url === '') {
@@ -84,7 +84,7 @@ final class PublicMedia
 
         $host = strtolower((string) parse_url($url, PHP_URL_HOST));
         $appHost = strtolower((string) parse_url((string) config('app.url'), PHP_URL_HOST));
-        $requestHost = app()->runningInConsole() ? '' : strtolower((string) request()->getHost());
+        $requestHost = ! $useRequestHost || app()->runningInConsole() ? '' : strtolower((string) request()->getHost());
         $localHosts = ['localhost', '127.0.0.1', '::1'];
 
         if (in_array($host, $localHosts, true) || $host === $appHost || $host === $requestHost) {

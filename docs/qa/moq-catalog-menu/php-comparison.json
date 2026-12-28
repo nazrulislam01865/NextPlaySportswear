@@ -1,0 +1,27 @@
+{
+  "suite": "Laravel",
+  "baseline": {
+    "failure": 31,
+    "error": 6,
+    "skipped": 0,
+    "tests": 1406,
+    "passed": 1369
+  },
+  "candidate": {
+    "failure": 31,
+    "error": 6,
+    "skipped": 0,
+    "tests": 1417,
+    "passed": 1380
+  },
+  "new": {
+    "failure": [],
+    "error": [],
+    "skipped": []
+  },
+  "resolved": {
+    "failure": [],
+    "error": [],
+    "skipped": []
+  }
+}

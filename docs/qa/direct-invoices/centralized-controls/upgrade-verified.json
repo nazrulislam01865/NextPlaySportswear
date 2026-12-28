@@ -1,0 +1,28 @@
+{
+  "upgrade-admin-invoice-ui.sqlite": {
+    "existing_counts": {
+      "direct_invoices": 5,
+      "direct_invoice_items": 10,
+      "direct_invoice_emails": 5,
+      "direct_invoice_payments": 0,
+      "orders": 0,
+      "order_payments": 0
+    },
+    "all_existing_digests_unchanged": true,
+    "currency_rows": 4,
+    "migration_registered_once": true
+  },
+  "upgrade-direct-order-ui.sqlite": {
+    "existing_counts": {
+      "direct_invoices": 1,
+      "direct_invoice_items": 0,
+      "direct_invoice_emails": 0,
+      "direct_invoice_payments": 0,
+      "orders": 2,
+      "order_payments": 0
+    },
+    "all_existing_digests_unchanged": true,
+    "currency_rows": 4,
+    "migration_registered_once": true
+  }
+}

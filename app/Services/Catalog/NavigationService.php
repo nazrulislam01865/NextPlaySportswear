@@ -5,13 +5,22 @@ namespace App\Services\Catalog;
 use App\Models\Category;
 use App\Models\Menu;
 use App\Models\MenuItem;
+use App\Support\PublicMedia;
+use App\Support\PublicUrl;
 use App\ViewModels\Catalog\NavigationItem;
 use Illuminate\Support\Collection;
 use Illuminate\Support\Facades\Cache;
+use Illuminate\Support\Facades\DB;
+use Illuminate\Support\Str;
 
 class NavigationService
 {
-    private const CACHE_VERSION = 'v13';
+    private const REVISION_KEY = 'catalog.navigation.v14.revision';
+    private const SNAPSHOT_KEY = 'catalog.navigation.v14.public-menus';
+
+    /** Public menu data only. Cart, wishlist and account data never enter this payload. */
+    private ?array $runtimeSnapshot = null;
+    private bool $flushPending = false;
 
     /** @var array<string, Collection<int, NavigationItem>> */
     private array $runtimeItems = [];
@@ -28,6 +37,8 @@ class NavigationService
         'footer-sports',
         'footer-support',
         'footer-company',
+        'homepage-categories',
+        'homepage-sports',
     ];
 
     /** @return Collection<int, NavigationItem> */
@@ -37,22 +48,7 @@ class NavigationService
             return $this->runtimeItems[$location];
         }
 
-        $cacheKey = $this->cacheKey($location);
-        $ttl = max(1, (int) config('catalog.navigation_cache_seconds', 300));
-
-        $payload = Cache::remember(
-            $cacheKey,
-            $ttl,
-            fn (): array => $this->buildPayload($location)
-        );
-
-        // Protect the storefront from stale/corrupt values created by older
-        // releases that cached Eloquent collections directly.
-        if (! is_array($payload)) {
-            Cache::forget($cacheKey);
-            $payload = $this->buildPayload($location);
-            Cache::put($cacheKey, $payload, $ttl);
-        }
+        $payload = $this->snapshot()[$location] ?? [];
 
         if ($location === 'header-primary') {
             $payload = $this->applyDynamicSaleNavigation($payload);
@@ -169,56 +165,91 @@ class NavigationService
 
     public function flushCache(): void
     {
-        $this->runtimeItems = [];
-        $this->runtimeHeaderNavigation = null;
-        $this->runtimeCategoryRows = null;
-        Cache::forget($this->categoryRowsCacheKey());
-
-        foreach (self::LOCATIONS as $location) {
-            Cache::forget($this->cacheKey($location));
-            // Remove the legacy keys that stored serialized model objects.
-            Cache::forget('catalog.navigation.'.$location);
+        // Coalesce a whole transactional import. A rollback must not invalidate the
+        // committed snapshot; a cold builder already in flight uses the old revision.
+        if ($this->flushPending) {
+            return;
         }
 
-        Cache::forget('catalog.navigation.all');
+        $this->flushPending = true;
+        $clearLocal = function (): void {
+            $this->runtimeItems = [];
+            $this->runtimeSnapshot = null;
+            $this->runtimeHeaderNavigation = null;
+            $this->runtimeCategoryRows = null;
+            $this->flushPending = false;
+        };
+        DB::afterRollBack($clearLocal);
+        DB::afterCommit(function () use ($clearLocal): void {
+            $clearLocal();
+            Cache::forever(self::REVISION_KEY, (string) Str::uuid());
+        });
     }
 
-    /**
-     * Build a scalar-only payload using a fixed number of queries. The payload
-     * is safe for database, file, Redis, or Memcached cache stores even when
-     * object unserialization is disabled.
-     *
-     * @return array<int, array<string, mixed>>
-     */
-    private function buildPayload(string $location): array
+    /** One batched shared-cache read per request. Fixed keys keep obsolete versions bounded. */
+    private function snapshot(): array
     {
-        $menu = Menu::query()
-            ->where('location', $location)
-            ->first(['id', 'is_active']);
+        if ($this->runtimeSnapshot !== null) {
+            return $this->runtimeSnapshot;
+        }
 
+        $cached = Cache::many([self::REVISION_KEY, self::SNAPSHOT_KEY]);
+        $revision = $cached[self::REVISION_KEY];
+        $snapshot = $cached[self::SNAPSHOT_KEY];
+        if (is_string($revision) && is_array($snapshot) && ($snapshot['revision'] ?? null) === $revision
+            && is_array($snapshot['menus'] ?? null)) {
+            return $this->runtimeSnapshot = $snapshot['menus'];
+        }
+
+        // Only publish outside a transaction: never persist uncommitted draft rows.
+        $share = DB::transactionLevel() === 0;
+        if ($share && ! is_string($revision)) {
+            $revision = (string) Str::uuid();
+            Cache::forever(self::REVISION_KEY, $revision);
+        }
+
+        $at = now();
+        $menus = Menu::query()->whereIn('location', self::LOCATIONS)->orderBy('id')
+            ->get(['id', 'location', 'is_active'])->groupBy('location')->map->first();
+        $items = MenuItem::query()->whereIn('menu_id', $menus->where('is_active', true)->pluck('id'))
+            ->where('is_active', true)->orderBy('sort_order')->orderBy('id')
+            ->get(['id', 'menu_id', 'parent_id', 'label', 'link_type', 'category_id',
+                'route_name', 'url', 'target', 'css_class', 'sort_order'])->groupBy('menu_id');
+        $result = [];
+        foreach (self::LOCATIONS as $location) {
+            $menu = $menus->get($location);
+            $result[$location] = $this->buildPayload($location, $menu, $items->get($menu?->id, collect()));
+        }
+
+        if ($share) {
+            // Scheduled publication changes visibility without a write. Expire at
+            // the first possible boundary, not once an hour for every unchanged menu.
+            $next = Category::query()->where('status', 'active')->where('is_active', true)
+                ->where('is_visible_in_catalog', true)->where('is_visible_in_menu', true)
+                ->where('published_at', '>', $at)->min('published_at');
+            $ttl = (int) config('catalog.navigation_cache_seconds', 0);
+            $until = $ttl > 0 ? $at->copy()->addSeconds($ttl) : null;
+            if ($next !== null) {
+                $boundary = \Illuminate\Support\Carbon::parse($next);
+                $until = ! $until || $boundary->lt($until) ? $boundary : $until;
+            }
+            Cache::put(self::SNAPSHOT_KEY, ['revision' => $revision, 'menus' => $result], $until);
+        }
+
+        return $this->runtimeSnapshot = $result;
+    }
+
+    /** @return array<int, array<string, mixed>> */
+    private function buildPayload(string $location, ?Menu $menu, Collection $items): array
+    {
         if (! $menu) {
             return $location === 'header-primary' ? $this->buildDefaultHeaderPayload() : [];
         }
-
         if (! $menu->is_active) {
             return [];
         }
 
-        $menuId = (int) $menu->id;
-
         $reachableCategories = $this->categoryRows();
-
-        /** @var Collection<int, MenuItem> $items */
-        $items = MenuItem::query()
-            ->where('menu_id', $menuId)
-            ->where('is_active', true)
-            ->orderBy('sort_order')
-            ->orderBy('id')
-            ->get([
-                'id', 'parent_id', 'label', 'link_type', 'category_id',
-                'route_name', 'url', 'target', 'css_class', 'sort_order',
-            ]);
-
         $byParent = $items->groupBy(fn (MenuItem $item): int => (int) ($item->parent_id ?? 0));
         $visited = [];
 
@@ -328,11 +359,6 @@ class NavigationService
             ->all();
     }
 
-    private function categoryRowsCacheKey(): string
-    {
-        return 'catalog.navigation.visible-media.'.self::CACHE_VERSION.'.'.(int) Cache::get('catalog.category-facets.version', 1);
-    }
-
     /**
      * Fetch only public menu fields, once across every header, footer and nested card.
      *
@@ -344,8 +370,7 @@ class NavigationService
             return $this->runtimeCategoryRows;
         }
 
-        $ttl = max(60, (int) config('catalog.navigation_cache_seconds', 3600));
-        $rows = Cache::remember($this->categoryRowsCacheKey(), $ttl, fn (): array => Category::query()
+        $rows = Category::query()
             ->storefrontReachable(menuOnly: true)
             ->ordered()
             ->get(['id', 'parent_id', 'name', 'menu_label', 'slug', 'category_type', 'icon_path', 'icon_url',
@@ -356,10 +381,12 @@ class NavigationService
                 'slug' => (string) $category->slug,
                 'label' => $category->displayLabel(),
                 'category_type' => (string) $category->category_type,
-                'icon_url' => $category->uploadedIconUrl(),
-                'image_url' => $category->uploadedThumbnailUrl() ?: $category->uploadedBannerUrl(),
+                'icon_url' => $this->publicImage($category->icon_path, $category->icon_url),
+                'image_url' => $this->publicImage($category->thumbnail_path, $category->thumbnail_url)
+                    ?: $this->publicImage($category->image_path, $category->image_url)
+                    ?: $this->publicImage($category->banner_path, $category->banner_url),
             ]])
-            ->all());
+            ->all();
 
         // A just-imported category may not have all closure rows yet. Starting at
         // visible roots also prevents an explicit admin link to an orphan (or
@@ -550,8 +577,28 @@ class NavigationService
             || in_array($label, ['shop products', 'shop categories', 'categories'], true);
     }
 
-    private function cacheKey(string $location): string
+    /** Menu artwork is public; don't broadcast credentials or expiring signed media links. */
+    private function publicImage(?string $path, ?string $url): ?string
     {
-        return 'catalog.navigation.'.self::CACHE_VERSION.'.'.$location;
+        if (filled($path)) {
+            return PublicMedia::storedPathUrl($path);
+        }
+
+        if (! PublicUrl::isAllowed($url) || str_starts_with($url, '#')
+            || parse_url($url, PHP_URL_USER) !== null || parse_url($url, PHP_URL_PASS) !== null) {
+            return null;
+        }
+
+        parse_str((string) parse_url($url, PHP_URL_QUERY), $query);
+        $keys = array_map('strtolower', array_keys($query));
+
+        if (array_intersect($keys, ['signature', 'sig', 'token', 'access_token', 'x-amz-signature', 'x-goog-signature'])) {
+            return null;
+        }
+
+        // A shared URL must resolve from configuration, never the first visitor's Host.
+        $stored = PublicMedia::storedPathFromUrl($url, useRequestHost: false);
+
+        return $stored !== null ? PublicMedia::storedPathUrl($stored) : $url;
     }
 }

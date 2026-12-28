@@ -38,14 +38,7 @@ final class TransactionalEmailManager
             (int) config('security.email_verification.expire_minutes', 60)
         );
 
-        $verificationUrl = URL::temporarySignedRoute(
-            'verification.verify',
-            now()->addMinutes($expiresInMinutes),
-            [
-                'id' => $user->getKey(),
-                'hash' => sha1($user->getEmailForVerification()),
-            ]
-        );
+        $verificationUrl = $this->verificationUrl($user);
 
         $message = new EmailMessage(
             key: 'customer.email-verification',
@@ -76,6 +69,21 @@ final class TransactionalEmailManager
         }
 
         $this->emails->queue($message);
+    }
+
+    /** Existing signed email verification route, reusable by invoice onboarding. */
+    public function verificationUrl(User $user): string
+    {
+        $expiresInMinutes = max(5, (int) config('security.email_verification.expire_minutes', 60));
+
+        return URL::temporarySignedRoute(
+            'verification.verify',
+            now()->addMinutes($expiresInMinutes),
+            [
+                'id' => $user->getKey(),
+                'hash' => sha1($user->getEmailForVerification()),
+            ],
+        );
     }
 
     public function passwordReset(User $user, string $token): void
@@ -674,10 +682,24 @@ final class TransactionalEmailManager
     /** Notify the customer when an admin publishes a new or updated artwork proof. */
     public function artworkProofPublished(ArtworkProof $proof): void
     {
-        $proof->loadMissing('order');
+        $proof->loadMissing(['order', 'orderItem']);
         $order = $proof->order;
         if (! $order instanceof Order || blank($order->customer_email)) {
             return;
+        }
+
+        $item = $proof->orderItem;
+        $details = [
+            'Order number' => $order->order_number,
+            'Artwork version' => 'V'.$proof->version,
+        ];
+        if ($item && (int) $item->order_id === (int) $order->id) {
+            if (filled($item->product_name)) {
+                $details['Product'] = $item->product_name;
+            }
+            if (filled($item->sku)) {
+                $details['SKU'] = $item->sku;
+            }
         }
 
         $proofFiles = filled($proof->file_path) ? [[
@@ -692,16 +714,13 @@ final class TransactionalEmailManager
         $this->emails->safelyQueue(new EmailMessage(
             key: 'artwork.customer-proof-ready',
             recipients: $this->customerRecipient($order->customer_email, $order->customer_name),
-            subject: 'Artwork proof v'.$proof->version.' ready for order '.$order->order_number,
-            heading: 'Your artwork proof is ready',
-            introLines: ['Your NextPlay design proof is ready for review. Please approve it or request revisions before production.'],
-            details: [
-                'Order Number' => $order->order_number,
-                'Design' => (string) ($proof->design_name ?: 'Custom artwork'),
-                'Proof Version' => 'v'.$proof->version,
-            ],
-            actionText: 'Review Artwork Proof',
+            subject: 'Your artwork is ready for review · '.$order->order_number,
+            heading: 'Let’s get your artwork right.',
+            introLines: ['Your artwork proof is ready. Please review the design and confirm that everything looks right before we start production.'],
+            details: $details,
+            actionText: 'Review artwork',
             actionUrl: route('account.artwork.show', $proof),
+            outroLines: ['Sign in to your NextPlay account to review, approve or request changes. Production starts only after artwork approval.', 'Thank you, NextPlay Sportswear Team'],
             metadata: ['order_id' => $order->id, 'artwork_proof_id' => $proof->id],
             attachments: $proofFiles,
         ));

@@ -1,0 +1,49 @@
+{
+  "browser": "Chromium 145",
+  "source": "Local authenticated order page with synthetic orders; no live send",
+  "screens": [
+    {
+      "screen": "Artwork",
+      "width": 1440,
+      "aligned_title_delta_px": 0.0,
+      "overflow_px": 0,
+      "image": "artwork-1440.png"
+    },
+    {
+      "screen": "Conversation",
+      "width": 1440,
+      "aligned_title_delta_px": null,
+      "overflow_px": 0,
+      "image": "conversation-1440.png"
+    },
+    {
+      "screen": "Artwork",
+      "width": 390,
+      "aligned_title_delta_px": 0.0,
+      "overflow_px": 0,
+      "image": "artwork-390.png"
+    },
+    {
+      "screen": "Conversation",
+      "width": 390,
+      "aligned_title_delta_px": null,
+      "overflow_px": 0,
+      "image": "conversation-390.png"
+    },
+    {
+      "screen": "Artwork",
+      "width": 320,
+      "aligned_title_delta_px": 0.0,
+      "overflow_px": 0,
+      "image": "artwork-320.png"
+    },
+    {
+      "screen": "Conversation",
+      "width": 320,
+      "aligned_title_delta_px": null,
+      "overflow_px": 0,
+      "image": "conversation-320.png"
+    }
+  ],
+  "uncaught_errors": []
+}

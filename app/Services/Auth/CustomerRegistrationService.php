@@ -12,9 +12,9 @@ final class CustomerRegistrationService
     /**
      * @param  array{name: string, email: string, password: string}  $data
      */
-    public function register(array $data, ?int $referredByUserId = null): User
+    public function register(array $data, ?int $referredByUserId = null, bool $invoiceProvisioned = false): User
     {
-        return DB::transaction(function () use ($data, $referredByUserId): User {
+        return DB::transaction(function () use ($data, $referredByUserId, $invoiceProvisioned): User {
             if ($referredByUserId && $referredByUserId > 0) {
                 $referrer = User::query()
                     ->whereKey($referredByUserId)
@@ -37,7 +37,8 @@ final class CustomerRegistrationService
                 'role' => 'customer',
                 'is_active' => true,
                 'referred_by_user_id' => $referredByUserId && $referredByUserId > 0 ? $referredByUserId : null,
-                'email_verified_at' => config('security.email_verification.enabled', false)
+                'invoice_account_setup_pending' => $invoiceProvisioned,
+                'email_verified_at' => $invoiceProvisioned || config('security.email_verification.enabled', false)
                     ? null
                     : now(),
                 'password' => $data['password'],

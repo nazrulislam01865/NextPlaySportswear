@@ -50,3 +50,29 @@
 @media(max-width:1100px){.np-od-grid{grid-template-columns:minmax(0,2fr) minmax(0,1fr)}}
 @media(max-width:850px){.np-od-grid{grid-template-columns:minmax(0,1fr)}.np-od-rail{grid-template-columns:repeat(auto-fit,minmax(min(100%,13rem),1fr));align-items:start}}
 @media(max-width:520px){.np-od-tabs{gap:.8rem}.np-od-proof{grid-template-columns:3.5rem minmax(0,1fr) auto;gap:.55rem;padding:.65rem}.np-od .np-od-proof .np-artwork-preview{height:3rem}.np-od-rail{grid-template-columns:1fr}.np-od-proof .acct-button{padding-inline:calc(var(--np-button-unit) * .55)}.np-od-progress li{font-size:var(--acct-caption)}.np-od-tabs a{min-height:var(--np-button-height)}}
+
+.np-od-proof-actions {display:flex;align-items:center;justify-content:flex-end;gap:.45rem;flex-wrap:wrap;max-width:18rem;}
+@media(max-width:640px){.np-od-proof-actions{grid-column:2/-1;justify-content:flex-start;max-width:none}}
+/* Change request form shares account control sizes and standard typography. */
+.acct-area form.nps-form.np-order-change {display:grid;gap:var(--acct-gap);padding:var(--acct-gap);margin:0;font:400 var(--acct-body)/1.5 var(--nps-font);color:var(--acct-ink);}
+.np-order-change-grid {display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:var(--acct-gap);align-items:start;}
+.acct-area form.nps-form.np-order-change .np-order-change-field {display:grid;gap:.4rem;margin:0;min-width:0;padding:0;border:0;align-content:start;font:600 var(--acct-small)/1.45 var(--nps-font);color:var(--acct-ink);}
+.np-order-change-field legend {padding:0;margin:0 0 .4rem;}
+.acct-area form.nps-form.np-order-change :is(select,textarea) {width:100%;margin:0;min-height:var(--nps-control);font:400 var(--acct-body)/1.45 var(--nps-font);border:1px solid var(--nps-border);border-radius:var(--acct-radius);box-sizing:border-box;}
+.np-order-change-products {display:grid;gap:.5rem;min-width:0;}
+.acct-area form.nps-form.np-order-change .np-order-change-choice {display:flex;align-items:center;gap:.65rem;min-height:var(--nps-control);padding:.45rem .7rem;margin:0;border:1px solid var(--nps-border);border-radius:var(--acct-radius);box-sizing:border-box;overflow-wrap:anywhere;font:600 var(--acct-small)/1.45 var(--nps-font);}
+.acct-area form.nps-form.np-order-change .np-order-change-choice input[type=checkbox] {flex:none;width:1rem;height:1rem;margin:0;accent-color:var(--acct-ink);outline:none;box-shadow:none;--tw-ring-color:transparent;}
+.acct-area form.nps-form.np-order-change .np-order-change-choice input[type=checkbox]:focus-visible {outline:2px solid var(--nps-focus);outline-offset:3px;}
+.np-order-change-notice {padding:.8rem;border:1px solid color-mix(in srgb,var(--nps-warning) 35%,var(--acct-line));background:color-mix(in srgb,var(--nps-warning) 6%,var(--acct-panel));border-radius:var(--acct-radius);}
+@media(max-width:640px){.np-order-change-grid{grid-template-columns:minmax(0,1fr)}}
+/* The enhanced select and native radio/checkbox card have the same control role.
+   Focus remains visible on the whole affected-product control, not a double native ring. */
+.acct-area form.nps-form.np-order-change .bulk-quote-select-ui {margin:0;width:100%;min-width:0;}
+.acct-area form.nps-form.np-order-change .bulk-quote-select-trigger {min-height:var(--nps-control);height:auto;width:100%;box-sizing:border-box;font:400 var(--acct-body)/1.45 var(--nps-font);}
+.acct-area form.nps-form.np-order-change .np-order-change-choice:has(input:focus-visible) {outline:2px solid var(--acct-ink);outline-offset:2px;}
+.acct-area form.nps-form.np-order-change .np-order-change-choice input[type=checkbox]:focus-visible {outline:none;}
+
+.np-od-artwork-status-note {margin:0 0 .8rem;color:var(--acct-muted);font:400 var(--acct-small)/1.5 var(--nps-font);}
+.np-od-artwork-status-note p {margin:.4rem 0 0;}
+.np-od-artwork-waiting {padding:.8rem;border:1px solid var(--acct-line);border-radius:var(--acct-radius);background:var(--acct-bg);}
+.np-od-artwork-waiting + .np-od-proof-heading,.np-od-proof + .np-od-proof-heading {margin-top:1.5rem;}

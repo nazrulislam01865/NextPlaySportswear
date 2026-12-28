@@ -1,0 +1,29 @@
+{
+  "baseline_sha256": "8c818dac4b4162bafb4c0311b2046a292c96e2d857f64368f244b9fca7546d81",
+  "environment": "Local Laravel, isolated SQLite, Chromium at 390 and 1440 CSS pixels. Simulated test fixtures only. Not a production or physical-device test.",
+  "production_build": "Passed, 68 modules transformed",
+  "focused_combined_laravel": {
+    "tool": "phpunit",
+    "result": "passed",
+    "tests": 22,
+    "passed": 22,
+    "assertions": 271,
+    "duration_ms": 93676
+  },
+  "quantity_static_checks": [
+    "ProductDetailResponsiveAndMoqTest.php",
+    "ProductDetailQuantityCardTest.php"
+  ],
+  "browser_moq": 8,
+  "browser_navigation": 4,
+  "fresh_migrations_applied": 155,
+  "extracted_http_200": 11,
+  "browser_catalog_sort": 4,
+  "full_phpunit": {
+    "failure": 31,
+    "error": 6,
+    "skipped": 0,
+    "tests": 1417,
+    "passed": 1380
+  }
+}

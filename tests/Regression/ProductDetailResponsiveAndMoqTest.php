@@ -12,12 +12,12 @@ $expect = static function (bool $condition, string $message) use (&$failures): v
     if (! $condition) $failures[] = $message;
 };
 
-$expect(str_contains($js, 'orderQuantity: 0'), 'Products without size groups start with zero quantity.');
-$expect(str_contains($js, 'Math.max(0, Math.min(maximum, Number(amount || 0)))'), 'Single quantity selector allows zero instead of snapping to MOQ.');
+$expect(str_contains($js, 'this.orderQuantity = this.minimumQuantity()'), 'Products without size groups start at their MOQ.');
+$expect(str_contains($js, 'Math.max(this.minimumQuantity(), Math.min(maximum'), 'Single quantity selector respects its minimum.');
 $expect(str_contains($js, 'Minimum order quantity is'), 'Add-to-cart validation explains the minimum order quantity.');
 $expect(str_contains($builder, '$reviewStep = $showRosterStep ? 6 : 5;') && str_contains($builder, '@submit="if(!validate()) $event.preventDefault()"') && str_contains($js, 'return this.validationIssue() === null'), 'Both configurations retain the same validation regardless of open step.');
 $expect(str_contains($builder, "\$ui['minimum_order_label']") && str_contains($orderSummary, 'validationIssue()?.message'), 'MOQ is visible in the product and validation reasons are exposed next to the Price Summary action.');
-$expect(str_contains($cartService, "abort_if(\$quantity < \$minimum"), 'Server rejects quantities below MOQ instead of silently increasing them.');
+$expect(str_contains($cartService, 'ProductOrderQuantity::issue($quantity, $product)'), 'Server rejects quantities below MOQ instead of silently increasing them.');
 $expect(str_contains($css, 'NEXTPLAY_PRODUCT_DETAIL_RESPONSIVE_AND_MOQ'), 'Responsive/MOQ CSS refinement marker exists.');
 $expect(preg_match('~</form>\s*(?:\{\{--.*?--\}\}\s*)?<x-storefront\.product\.customizer\.review-price-summary~s', $builder), 'Price Summary follows the customizer in document order.');
 $expect(str_contains($css, '.np-proto-step-navigation { grid-template-columns: 1fr;'), 'Small-screen customizer navigation stacks instead of squeezing two buttons.');

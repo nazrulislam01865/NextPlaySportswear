@@ -14,6 +14,7 @@ final class EmailMessage
      * @param array<int,array<string,mixed>> $attachments
      * @param array<int,array{title:string,rows:array<int,array{label:string,value:string,depth:int,group:bool}>}> $sections
      * @param array<string, scalar|null> $metadata
+     * @param array<int, array{label:string,url:string}> $secondaryActions
      */
     public function __construct(
         public string $key,
@@ -30,6 +31,7 @@ final class EmailMessage
         public array $metadata = [],
         public array $attachments = [],
         public array $sections = [],
+        public array $secondaryActions = [],
     ) {
         // Generated before queue dispatch so retries carry the same ID.
         $this->deliveryId = (string) \Illuminate\Support\Str::uuid();

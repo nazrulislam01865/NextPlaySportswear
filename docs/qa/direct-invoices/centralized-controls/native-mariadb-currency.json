@@ -1,0 +1,7 @@
+{
+  "engine": "MariaDB 10.11.18 strict mode, implicit timestamp defaults disabled",
+  "native_generated_table_DDL": "passed",
+  "seed_replay": "passed; four supported currency rows, original inactive USD and sort order 42 preserved",
+  "laravel_partial_schema_tests": "passed separately on isolated SQLite",
+  "live_database": false
+}

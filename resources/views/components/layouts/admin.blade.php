@@ -1,4 +1,4 @@
-@props(['title' => 'Admin', 'eyebrow' => null, 'subtitle' => null, 'compactHeader' => false, 'storefrontUrl' => null, 'mediaGalleryHeader' => false, 'bulkQuoteDetail' => false])
+@props(['title' => 'Admin', 'eyebrow' => null, 'subtitle' => null, 'compactHeader' => false, 'storefrontUrl' => null, 'mediaGalleryHeader' => false, 'bulkQuoteDetail' => false, 'commerceForm' => false])
 @php
     // Single route gate for this incremental Catalog design-system rollout.
     // Catalog-only design controls do not apply to the dashboard prototype.
@@ -14,8 +14,11 @@
         'admin.personalization-templates.*'
     );
     // Reuse the central forms guideline on the requested commerce list/settings screens only.
-    $commerceFormSystemActive = request()->routeIs(
+    $commerceFormSystemActive = $commerceForm || request()->routeIs(
         'admin.orders.index',
+        'admin.direct-invoices.*',
+        'admin.direct-invoice-emails.*',
+        'admin.invoice-currencies.*',
         'admin.bulk-quotes.index',
         'admin.contact-requests.index',
         'admin.returns.index',
@@ -44,7 +47,7 @@
     <link rel="stylesheet" href="{{ asset('css/nextplay-admin-ui-fixes-20261104.css') }}?v=49124ffe9d">
     <link rel="stylesheet" href="{{ asset('css/nextplay-admin-alignment-fixes-20261104b.css') }}?v=1942f2eb39">
     @if($commerceFormSystemActive)
-        <link rel="stylesheet" href="{{ asset('css/nextplay-admin-commerce-forms.css') }}?v=98dcffe7cc">
+        <link rel="stylesheet" href="{{ asset('css/nextplay-admin-commerce-forms.css') }}?v=20261228central5">
     @endif
     <script defer src="{{ asset('js/nextplay-admin-ui-fixes-20261104.js') }}?v=1"></script>
     @if(request()->routeIs('admin.dashboard'))
@@ -96,6 +99,10 @@
                 @php
                     $adminUser = auth('admin')->user();
                     $canAdmin = static fn (string $permission): bool => (bool) ($adminUser?->canAdmin($permission) ?? false);
+                    $directSalesOrderView = $canAdmin('direct_invoices.view') && (
+                        (request()->routeIs('admin.orders.index') && request()->query('source') === 'direct_invoice')
+                        || (request()->routeIs('admin.orders.show') && request()->query('view') === 'direct')
+                    );
                 @endphp
 
                 <p class="px-3 pb-2 text-[length:var(--np-type-micro)] font-black uppercase tracking-[.2em] text-slate-500">Main Menu</p>
@@ -214,7 +221,7 @@
                     <x-admin.sidebar-group
                         label="Master Data"
                         icon="◈"
-                        :active="$isCustomizationActive || request()->routeIs('admin.personalization-templates.*') || $isSizeOptionActive || $isTrainingVestCustomizationActive || $isWorldCupCustomizationActive || request()->routeIs('admin.production-methods.*') || request()->routeIs('admin.shipping-methods.*') || request()->routeIs('admin.faqs.*') || request()->routeIs('admin.genders.*') || request()->routeIs('admin.time-zones.*') || request()->routeIs('admin.country-calling-codes.*') || request()->routeIs('admin.country-regions.*') || request()->routeIs('admin.country-geography.*') || request()->routeIs('admin.bulk-quote-budget-ranges.*') || request()->routeIs('admin.bulk-quote-payment-terms.*') || request()->routeIs('admin.artwork-preferences.*')"
+                        :active="$isCustomizationActive || request()->routeIs('admin.personalization-templates.*') || $isSizeOptionActive || $isTrainingVestCustomizationActive || $isWorldCupCustomizationActive || request()->routeIs('admin.production-methods.*') || request()->routeIs('admin.shipping-methods.*') || request()->routeIs('admin.faqs.*') || request()->routeIs('admin.genders.*') || request()->routeIs('admin.time-zones.*') || request()->routeIs('admin.country-calling-codes.*') || request()->routeIs('admin.country-regions.*') || request()->routeIs('admin.country-geography.*') || request()->routeIs('admin.bulk-quote-budget-ranges.*') || request()->routeIs('admin.bulk-quote-payment-terms.*') || request()->routeIs('admin.artwork-preferences.*') || request()->routeIs('admin.invoice-currencies.*')"
                     >
                         @if($canAdmin('customization.view'))
                         @foreach($primaryCustomizationMenuGroups as $groupKey => $customizationGroup)
@@ -331,6 +338,10 @@
                             >{{ $trailingMasterDataNumbers['time_zones'] }} Time Zones</x-admin.sidebar-sub-link>
                         @endif
 
+                        @if($canAdmin('invoice_currencies.view'))
+                            <x-admin.sidebar-sub-link :href="route('admin.invoice-currencies.index')" :active="request()->routeIs('admin.invoice-currencies.*')">Invoice Currencies</x-admin.sidebar-sub-link>
+                        @endif
+
                         @if($canAdmin('orders.view'))
                             <x-admin.sidebar-sub-link
                                 :href="route('admin.country-calling-codes.index')"
@@ -364,11 +375,24 @@
                     </x-admin.sidebar-group>
                 @endif
 
-                @if($canAdmin('orders.view') || $canAdmin('contact_requests.view') || $canAdmin('returns.view') || $canAdmin('customers.view') || $canAdmin('coupons.view') || $canAdmin('coupons.manage'))
+                @if($canAdmin('orders.view') || $canAdmin('direct_invoices.view') || $canAdmin('contact_requests.view') || $canAdmin('returns.view') || $canAdmin('customers.view') || $canAdmin('coupons.view') || $canAdmin('coupons.manage'))
                     <p class="mt-6 px-3 pb-2 text-[length:var(--np-type-micro)] font-black uppercase tracking-[.2em] text-slate-500">Commerce</p>
                     @if($canAdmin('orders.view'))
-                        <x-admin.sidebar-link :href="route('admin.orders.index')" :active="request()->routeIs('admin.orders.*')" icon="▣">Orders</x-admin.sidebar-link>
+                        <x-admin.sidebar-link :href="route('admin.orders.index')" :active="request()->routeIs('admin.orders.*') && !$directSalesOrderView" icon="▣">Orders</x-admin.sidebar-link>
                         <x-admin.sidebar-link :href="route('admin.bulk-quotes.index')" :active="request()->routeIs('admin.bulk-quotes.*')" icon="▤">Bulk Quote Requests</x-admin.sidebar-link>
+                    @endif
+                    @if($canAdmin('direct_invoices.view'))
+                        <x-admin.sidebar-group label="Sales Management" icon="▤" :active="request()->routeIs('admin.direct-invoices.*', 'admin.direct-invoice-emails.*') || $directSalesOrderView">
+                            <x-admin.sidebar-sub-link :href="route('admin.direct-invoices.index')" :active="request()->routeIs('admin.direct-invoices.*') && !request()->routeIs('admin.direct-invoices.transactions', 'admin.direct-invoices.create')">Proforma Invoices</x-admin.sidebar-sub-link>
+                            @if($canAdmin('direct_invoices.manage'))
+                                <x-admin.sidebar-sub-link :href="route('admin.direct-invoices.create')" :active="request()->routeIs('admin.direct-invoices.create')">Create Invoice</x-admin.sidebar-sub-link>
+                            @endif
+                            <x-admin.sidebar-sub-link :href="route('admin.direct-invoices.transactions')" :active="request()->routeIs('admin.direct-invoices.transactions')">Payment Transactions</x-admin.sidebar-sub-link>
+                            <x-admin.sidebar-sub-link :href="route('admin.direct-invoice-emails.index')" :active="request()->routeIs('admin.direct-invoice-emails.*')">Email Outbox</x-admin.sidebar-sub-link>
+                            @if($canAdmin('orders.view'))
+                                <x-admin.sidebar-sub-link :href="route('admin.orders.index', ['source' => 'direct_invoice'])" :active="$directSalesOrderView">Direct Sales Orders</x-admin.sidebar-sub-link>
+                            @endif
+                        </x-admin.sidebar-group>
                     @endif
                     @if($canAdmin('contact_requests.view'))
                         <x-admin.sidebar-link :href="route('admin.contact-requests.index')" :active="request()->routeIs('admin.contact-requests.*')" icon="✉">Contact Requests</x-admin.sidebar-link>
@@ -611,7 +635,7 @@
                 @if (session('status') && ! request()->routeIs('admin.email-customization.*', 'admin.holiday-calendars.*', 'admin.coupons.index', 'admin.promotions.sales.index', 'admin.storefront-branding.edit', 'admin.header-topbar-settings.edit', 'admin.about-page.edit', 'admin.shipping-delivery-page.edit', 'admin.size-guide-page.edit', 'admin.artwork-guidelines-page.edit', 'admin.how-to-order-page.edit', 'admin.returns-policy-page.edit', 'admin.contact-page.edit', 'admin.terms-page.edit', 'admin.privacy-page.edit', 'admin.payment-page.edit', 'admin.sustainability-page.edit'))
                     <div data-admin-flash role="status" class="mb-6 rounded-2xl border border-emerald-200 bg-emerald-50 px-4 py-3 text-sm font-bold text-emerald-800">{{ session('status') }}</div>
                 @endif
-                @if ($errors->any() && ! request()->routeIs('admin.products.create', 'admin.products.edit', 'admin.homepage.sections.edit', 'admin.menus.create', 'admin.menus.edit', 'admin.email-customization.*', 'admin.holiday-calendars.*', 'admin.categories.create', 'admin.coupons.create', 'admin.coupons.edit', 'admin.storefront-branding.edit', 'admin.header-topbar-settings.edit', 'admin.about-page.edit', 'admin.shipping-delivery-page.edit', 'admin.size-guide-page.edit', 'admin.artwork-guidelines-page.edit', 'admin.how-to-order-page.edit', 'admin.returns-policy-page.edit', 'admin.contact-page.edit', 'admin.terms-page.edit', 'admin.privacy-page.edit', 'admin.payment-page.edit', 'admin.sustainability-page.edit', 'admin.users.index', 'admin.role-matrix.index', 'admin.bulk-quotes.show', 'admin.personalization-templates.*'))
+                @if ($errors->any() && ! request()->routeIs('admin.products.create', 'admin.products.edit', 'admin.homepage.sections.edit', 'admin.menus.create', 'admin.menus.edit', 'admin.email-customization.*', 'admin.holiday-calendars.*', 'admin.categories.create', 'admin.coupons.create', 'admin.coupons.edit', 'admin.storefront-branding.edit', 'admin.header-topbar-settings.edit', 'admin.about-page.edit', 'admin.shipping-delivery-page.edit', 'admin.size-guide-page.edit', 'admin.artwork-guidelines-page.edit', 'admin.how-to-order-page.edit', 'admin.returns-policy-page.edit', 'admin.contact-page.edit', 'admin.terms-page.edit', 'admin.privacy-page.edit', 'admin.payment-page.edit', 'admin.sustainability-page.edit', 'admin.users.index', 'admin.role-matrix.index', 'admin.bulk-quotes.show', 'admin.personalization-templates.*', 'admin.direct-invoices.create', 'admin.direct-invoices.edit', 'admin.direct-invoices.show', 'admin.direct-invoices.index', 'admin.invoice-currencies.index'))
                     <div class="mb-6 rounded-2xl border border-red-200 bg-red-50 p-4 text-sm text-red-800">
                         <p class="font-black">Please correct the highlighted information.</p>
                         <ul class="mt-2 list-disc space-y-1 pl-5">

@@ -1,0 +1,119 @@
+{
+  "report": [
+    {
+      "parity": true,
+      "ref": {
+        "input": {
+          "height": 48,
+          "font": "16px",
+          "radius": "8px",
+          "family": "Expose, \"Segoe UI\", sans-serif",
+          "weight": "400",
+          "color": "rgb(5, 30, 68)"
+        },
+        "select": {
+          "height": 48,
+          "font": "16px",
+          "radius": "8px",
+          "family": "Expose, \"Segoe UI\", sans-serif",
+          "weight": "400",
+          "color": "rgb(5, 30, 68)"
+        },
+        "button": {
+          "height": 48,
+          "font": "16px",
+          "radius": "8px",
+          "family": "Expose, \"Segoe UI\", sans-serif",
+          "weight": "600",
+          "color": "rgb(255, 255, 255)"
+        }
+      },
+      "metricsMap": {
+        "name": {
+          "height": 48,
+          "font": "16px",
+          "radius": "8px",
+          "family": "Expose, \"Segoe UI\", sans-serif",
+          "weight": "400",
+          "color": "rgb(5, 30, 68)"
+        },
+        "country": {
+          "height": 48,
+          "font": "16px",
+          "radius": "8px",
+          "family": "Expose, \"Segoe UI\", sans-serif",
+          "weight": "400",
+          "color": "rgb(5, 30, 68)"
+        },
+        "billing": {
+          "height": 48,
+          "font": "16px",
+          "radius": "8px",
+          "family": "Expose, \"Segoe UI\", sans-serif",
+          "weight": "400",
+          "color": "rgb(5, 30, 68)"
+        },
+        "date": {
+          "height": 48,
+          "font": "16px",
+          "radius": "8px",
+          "family": "Expose, \"Segoe UI\", sans-serif",
+          "weight": "400",
+          "color": "rgb(5, 30, 68)"
+        },
+        "preview": {
+          "height": 48,
+          "font": "16px",
+          "radius": "8px",
+          "family": "Expose, \"Segoe UI\", sans-serif",
+          "weight": "600",
+          "color": "rgb(255, 255, 255)"
+        },
+        "choice": {
+          "height": 48,
+          "font": "16px",
+          "radius": "8px",
+          "family": "Expose, \"Segoe UI\", sans-serif",
+          "weight": "600",
+          "color": "rgb(164, 62, 32)"
+        }
+      }
+    },
+    {
+      "inline": true,
+      "fields": [
+        "invoice-customer-email-error",
+        "invoice-due-date-error",
+        "invoice-item-quantity-1-error",
+        "invoice-item-quantity-2-error",
+        "invoice-spec-value-1-5-error"
+      ],
+      "oldValues": true,
+      "authoritativeMOQ": true,
+      "stableErrorIndex": true,
+      "noGeneric": true,
+      "emailErr": {
+        "text": "The email address field must be a valid email address.",
+        "color": "rgb(180, 35, 24)",
+        "top": 496.765625,
+        "inputBottom": 486.765625
+      }
+    },
+    {
+      "currencyRowError": true,
+      "currencyMetric": {
+        "height": 48,
+        "font": "16px",
+        "radius": "8px",
+        "family": "Expose, \"Segoe UI\", sans-serif",
+        "weight": "400",
+        "color": "rgb(5, 30, 68)"
+      }
+    },
+    {
+      "interleavedNotificationPolls": 2,
+      "flashPreserved": true
+    }
+  ],
+  "errors": []
+}

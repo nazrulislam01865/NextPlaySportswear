@@ -74,7 +74,7 @@ final class CentralEmailService implements EmailService
                     'mailer' => $mailerName,
                     'recipient_count' => count($recipients),
                     'exception' => $exception::class,
-                    'error' => $this->safeErrorMessage($exception),
+                    'error' => $message->key === 'invoice.customer-proforma' ? 'Direct invoice delivery failed.' : $this->safeErrorMessage($exception),
                 ]
             );
 
@@ -226,6 +226,7 @@ final class CentralEmailService implements EmailService
             'customer.pre-registration-code',
             'customer.email-verification',
             'customer.password-reset',
+            'invoice.customer-proforma',
         ], true);
 
         $this->configuration->assertReady(

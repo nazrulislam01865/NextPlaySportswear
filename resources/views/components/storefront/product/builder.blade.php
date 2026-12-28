@@ -42,8 +42,8 @@
         'currency' => $product['currency'] ?? 'USD',
         'base_price' => $product['base_price'],
         'is_customizable' => (bool) ($product['is_customizable'] ?? false),
-        'minimum_quantity' => $product['minimum_quantity'] ?? 1,
-        'maximum_quantity' => $product['maximum_quantity'] ?? 999,
+        'minimum_quantity' => \App\Support\ProductOrderQuantity::minimum($product),
+        'maximum_quantity' => \App\Support\ProductOrderQuantity::maximum($product),
         'gallery' => $product['gallery'],
         'product_profile' => $product['product_profile'] ?? 'standard',
         'option_groups' => $product['option_groups'] ?? [],
@@ -1449,7 +1449,7 @@ window.productBuilderFabricPricing = function (config = {}) {
                             <div class="np-proto-step-content">
                             <div class="np-quantity-selection">
                                 @if(!empty($sizeGroups))
-                                    <p class="np-quantity-selection__help">Enter the quantity required for each size.</p>
+                                    <p class="np-quantity-selection__help">Minimum {{ $builderConfig['minimum_quantity'] }} {{ Str::plural('piece', $builderConfig['minimum_quantity']) }} in total. Choose a starting size, then split the quantity across sizes as needed.</p>
                                     @foreach($sizeGroups as $group)
                                         <div class="np-quantity-selection__group" role="group" aria-label="{{ $group['label'] ?? 'Sizes' }}">
                                             @if(filled($group['label'] ?? null))
@@ -1476,7 +1476,10 @@ window.productBuilderFabricPricing = function (config = {}) {
                                         <x-storefront.product.customizer.quantity-card label="Order quantity" :width-group="$widthGroup" />
                                     </div>
                                 @endif
-                                <p class="np-quantity-selection__total" role="status" x-text="totalQuantity() + ' item(s) selected'"></p>
+                                @if($builderConfig['maximum_quantity'] < $builderConfig['minimum_quantity'])
+                                    <p role="status">Not enough stock for the minimum order.</p>
+                                @endif
+                                <p class="np-quantity-selection__total" role="status"  x-text="totalQuantity() + ' item(s) selected'"></p>
                             </div>
                             @if(!empty($sample['available']))
                                 <x-storefront.product.sample-option :sample="$sample" />

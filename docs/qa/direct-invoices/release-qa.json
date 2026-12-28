@@ -1,0 +1,65 @@
+{
+  "baseline": "NextPlay-Product-MOQ-Catalog-and-Menu-Full.zip",
+  "billing_domain": {
+    "tests": 7,
+    "assertions": 102,
+    "passed": 7
+  },
+  "customer_presentation": {
+    "tests": 7,
+    "assertions": 86,
+    "passed": 7
+  },
+  "payment_finance_artwork_focused": {
+    "tests": 58,
+    "assertions": 432,
+    "passed": 58
+  },
+  "admin_route_policy": {
+    "tests": 17,
+    "assertions": 4325,
+    "passed": 17
+  },
+  "new_rbac_policy": {
+    "tests": 1,
+    "assertions": 18,
+    "passed": 1
+  },
+  "production_build": "passed",
+  "extraction": {
+    "routes_and_assets": 18,
+    "migration_commands": "passed",
+    "config_route_view_cache": "passed"
+  },
+  "full_php": {
+    "baseline_tests": 1417,
+    "baseline_pass": 1380,
+    "candidate_tests": 1443,
+    "candidate_pass": 1406,
+    "inherited_failures": 31,
+    "inherited_errors": 6,
+    "new_failures_or_errors": 0
+  },
+  "full_js": {
+    "baseline_tests": 101,
+    "candidate_tests": 101,
+    "passed": 89,
+    "inherited_failures": 12,
+    "new_failures": 0
+  },
+  "browser": {
+    "admin_widths": [
+      1440,
+      390,
+      320
+    ],
+    "customer_widths": [
+      1440,
+      390,
+      320
+    ],
+    "uncaught_errors": 0
+  },
+  "payment_provider": "synthetic SDK and signed webhook fixtures, no live calls",
+  "deployment": "not performed"
+}

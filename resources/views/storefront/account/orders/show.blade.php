@@ -1,5 +1,6 @@
 @php
-    $tabs = ['details' => 'Order Details', 'artwork' => 'Artwork ('.$reviewProofs->count().')', 'documents' => 'Documents'];
+    $uploadedArtworkCount = ($uploadedArtworkItems ?? collect())->sum(fn ($item) => count($item->artworkFiles()));
+    $tabs = ['details' => 'Order Details', 'artwork' => 'Artwork ('.($reviewProofs->count() + $uploadedArtworkCount).')', 'documents' => 'Documents'];
     $tab = request()->query('tab');
     $tab = is_string($tab) && isset($tabs[$tab]) ? $tab : 'details';
     $pendingProof = $reviewProofs->firstWhere('status', \App\Models\ArtworkProof::PENDING);
@@ -19,6 +20,10 @@
     $money = static fn ($value) => $symbol.number_format((float) $value, 2);
 @endphp
 <x-storefront.account.page :seo="$seo" :account="$account" :navigation="$navigation" :title="$order->order_number" :subtitle="$subtitle" :ancestors="['My Orders' => route('account.orders.index')]">
+    <x-slot:titleActions>
+        <button type="button" class="np-order-number-copy" data-copy-order-number="{{ $order->order_number }}" aria-label="Copy order number" title="Copy order number"><x-storefront.account.icon name="copy" :size="18" /></button>
+        <span class="sr-only" role="status" data-copy-order-status></span>
+    </x-slot:titleActions>
     @if($pendingProof)
         <x-slot:actions><a class="acct-button acct-button--primary" href="{{ route('account.artwork.show', $pendingProof) }}">Review Artwork</a></x-slot:actions>
     @endif
@@ -75,6 +80,9 @@
                     @endif
                     @if($tab === 'details' || $tab === 'artwork')
                         <h2 class="np-od-proof-heading">Artwork Status</h2>
+                        @if($pendingProof)
+                            <p class="np-od-artwork-status-note">Artwork is ready for your review. Review the published version or request a revision before production.</p>
+                        @endif
                         @forelse($reviewProofs as $proof)
                             <div class="np-od-proof">
                                 <x-storefront.account.artwork.preview :proof="$proof" compact />
@@ -82,16 +90,39 @@
                                     <small>Version {{ $proof->version }} · {{ \App\Support\ViewerTime::render($proof->created_at, 'j M') }}</small>
                                     <span class="np-od-pill" data-tone="{{ $proof->status === 'approved' ? 'good' : ($proof->status === 'pending_review' ? 'order' : 'neutral') }}">{{ $proof->status === 'pending_review' ? 'Artwork review' : $proof->statusLabel() }}</span>
                                 </div>
-                                <a class="acct-button {{ $proof->status === 'pending_review' ? 'acct-button--primary' : '' }}" href="{{ route('account.artwork.show', $proof) }}" aria-label="{{ $proof->status === 'pending_review' ? 'Review artwork' : 'View reviewed proof' }}: {{ $proof->design_name ?: $proof->orderItem?->product_name }}, version {{ $proof->version }}">{{ $proof->status === 'pending_review' ? 'Review' : 'View' }}</a>
+                                <div class="np-od-proof-actions">
+                                    <a class="acct-button {{ $proof->status === 'pending_review' ? 'acct-button--primary' : '' }}" href="{{ route('account.artwork.show', $proof) }}" aria-label="{{ $proof->status === 'pending_review' ? 'Review artwork' : 'View reviewed proof' }}: {{ $proof->design_name ?: $proof->orderItem?->product_name }}, version {{ $proof->version }}">{{ $proof->status === 'pending_review' ? 'Review Artwork' : 'View' }}</a>
+                                    @if($proof->customerMayRequestRevision($order))
+                                        <a class="acct-button" href="{{ route('account.artwork.changes', $proof) }}">Request Revision</a>
+                                    @endif
+                                </div>
                             </div>
                         @empty
-                            <p>No artwork proof has been sent for this order yet.</p>
+                            @if($uploadedArtworkCount)
+                                <div class="np-od-artwork-status-note np-od-artwork-waiting" role="status">
+                                    <span class="np-od-pill" data-tone="neutral">Awaiting artwork review</span>
+                                    <p><strong>No artwork proof has been sent for this order yet.</strong> Your original artwork is saved below. Once the design team sends it for review, Review Artwork and Request Revision will be available here.</p>
+                                </div>
+                            @else
+                                <p>No artwork proof has been sent for this order yet. Once the design team sends your artwork for review, you can request a revision here.</p>
+                            @endif
                         @endforelse
+                        @if($uploadedArtworkCount)
+                            <h2 class="np-od-proof-heading">Uploaded Artwork</h2>
+                            <p>These are the original files provided with your invoice. Artwork approval is a separate step when the design team sends a proof for review.</p>
+                            @foreach($uploadedArtworkItems as $artworkItem)
+                                <div class="mt-3">
+                                    <h3>{{ $artworkItem->product_name }}</h3>
+                                    <x-shared.order-artwork-details :customization="(array) $artworkItem->customization" :files="$artworkItem->artworkFiles()" :order="$order" :item="$artworkItem" />
+                                </div>
+                            @endforeach
+                        @endif
                     @endif
                     @if($tab === 'documents')
                         <h2>Documents &amp; Downloads</h2>
                         <div class="np-od-actions">
                             @unless($order->awaitingQuotePrice())<a class="acct-button" href="{{ route('account.orders.invoice', $order) }}">Secure Invoice</a>@endunless
+                            @if($directInvoiceUrl ?? null)<a class="acct-button" href="{{ $directInvoiceUrl }}">Original Proforma Invoice</a>@endif
                             @foreach($order->creditNotes as $note)<a class="acct-button" href="{{ route('account.credit-notes.show', $note) }}">Credit Note {{ $note->credit_note_number }}</a>@endforeach
                             @if($order->downloads->isNotEmpty())<a class="acct-button" href="{{ route('account.downloads.index') }}">Order Downloads</a>@endif
                             @if($order->awaitingQuotePrice() && $order->downloads->isEmpty() && $order->creditNotes->isEmpty())<p>No documents are available yet.</p>@endif
@@ -115,6 +146,12 @@
                         </dl>
                     @endif
                     <span class="np-od-pill" data-tone="{{ $paymentGood ? 'good' : 'neutral' }}">{{ $order->paymentStatusLabel() }}</span>
+                    @if($directInvoiceUrl ?? null)
+                        <div class="np-od-actions mt-3">
+                            <a class="acct-button {{ $paymentGood ? '' : 'acct-button--primary' }}" href="{{ $directInvoiceUrl }}">{{ $paymentGood ? 'View Proforma Invoice' : 'Review Invoice &amp; Pay Balance' }}</a>
+                        </div>
+                    @endif
+
                 </section>
                 <section class="acct-panel np-od-block"><h2>Delivery Address</h2>
                     @if($address)
@@ -132,7 +169,7 @@
                     <details class="np-od-extra"><summary>More order actions</summary>
                         <div class="np-od-actions">
                             @if($order->canPay())<a class="acct-button acct-button--primary" href="{{ route('account.orders.pay', $order) }}">Pay for Order</a>@endif
-                            @if($order->payment_status === 'failed')<a class="acct-button" href="{{ route('account.orders.payment.retry', $order) }}">Retry Payment</a>@endif
+                            @if(!$order->direct_invoice_id && $order->payment_status === 'failed')<a class="acct-button" href="{{ route('account.orders.payment.retry', $order) }}">Retry Payment</a>@endif
                             <a class="acct-button" href="{{ route('account.orders.reorder', $order) }}">Order Again</a>
                             @if($order->canRequestChange())<a class="acct-button" href="{{ route('account.orders.change', $order) }}">Request Change</a>@endif
                             @if($order->canRequestCancellation())<a class="acct-button" href="{{ route('account.orders.cancel', $order) }}">Request Cancellation</a>@endif

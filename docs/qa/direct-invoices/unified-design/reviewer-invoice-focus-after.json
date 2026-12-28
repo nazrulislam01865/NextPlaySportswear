@@ -1,0 +1,290 @@
+[
+  {
+    "width": 1440,
+    "mouse": {
+      "border": "rgb(207, 93, 56)",
+      "outline": "rgb(207, 93, 56)",
+      "outlineStyle": "solid",
+      "outlineWidth": "2px",
+      "outlineOffset": "-1px",
+      "shadow": "none",
+      "theme": "#cf5d38",
+      "focus": true,
+      "focusVisible": true
+    },
+    "keyboard": {
+      "border": "rgb(207, 93, 56)",
+      "outline": "rgb(207, 93, 56)",
+      "outlineStyle": "solid",
+      "outlineWidth": "2px",
+      "outlineOffset": "-1px",
+      "shadow": "none",
+      "theme": "#cf5d38",
+      "focus": true,
+      "focusVisible": true
+    },
+    "invalid": {
+      "border": "rgb(180, 35, 24)",
+      "outline": "rgb(180, 35, 24)",
+      "outlineStyle": "solid",
+      "outlineWidth": "2px",
+      "outlineOffset": "-1px",
+      "shadow": "none",
+      "theme": "#cf5d38",
+      "focus": true,
+      "focusVisible": true
+    },
+    "invalidBlur": {
+      "border": "rgb(180, 35, 24)",
+      "outline": "rgba(0, 0, 0, 0)",
+      "outlineStyle": "solid",
+      "outlineWidth": "2px",
+      "outlineOffset": "2px",
+      "shadow": "none",
+      "theme": "#cf5d38",
+      "focus": false,
+      "focusVisible": false
+    },
+    "selector": {
+      "border": "rgb(207, 93, 56)",
+      "outline": "rgb(207, 93, 56)",
+      "outlineStyle": "solid",
+      "outlineWidth": "2px",
+      "outlineOffset": "-1px",
+      "shadow": "none",
+      "theme": "#cf5d38",
+      "focus": false,
+      "focusVisible": false
+    },
+    "portal": {
+      "border": "rgb(207, 93, 56)",
+      "outline": "rgb(207, 93, 56)",
+      "outlineStyle": "solid",
+      "outlineWidth": "2px",
+      "outlineOffset": "-1px",
+      "shadow": "none",
+      "theme": "#cf5d38",
+      "focus": true,
+      "focusVisible": true
+    },
+    "invalidTrigger": {
+      "border": "rgb(180, 35, 24)",
+      "outline": "rgb(180, 35, 24)",
+      "outlineStyle": "solid",
+      "outlineWidth": "2px",
+      "outlineOffset": "-1px",
+      "shadow": "none",
+      "theme": "#cf5d38",
+      "focus": true,
+      "focusVisible": true
+    },
+    "spec": {
+      "border": "rgb(207, 93, 56)",
+      "outline": "rgb(207, 93, 56)",
+      "outlineStyle": "solid",
+      "outlineWidth": "2px",
+      "outlineOffset": "-1px",
+      "shadow": "none",
+      "theme": "#cf5d38",
+      "focus": true,
+      "focusVisible": true
+    },
+    "overflow": {
+      "viewport": 1440,
+      "doc": 1440,
+      "offenders": []
+    }
+  },
+  {
+    "width": 390,
+    "mouse": {
+      "border": "rgb(207, 93, 56)",
+      "outline": "rgb(207, 93, 56)",
+      "outlineStyle": "solid",
+      "outlineWidth": "2px",
+      "outlineOffset": "-1px",
+      "shadow": "none",
+      "theme": "#cf5d38",
+      "focus": true,
+      "focusVisible": true
+    },
+    "keyboard": {
+      "border": "rgb(207, 93, 56)",
+      "outline": "rgb(207, 93, 56)",
+      "outlineStyle": "solid",
+      "outlineWidth": "2px",
+      "outlineOffset": "-1px",
+      "shadow": "none",
+      "theme": "#cf5d38",
+      "focus": true,
+      "focusVisible": true
+    },
+    "invalid": {
+      "border": "rgb(180, 35, 24)",
+      "outline": "rgb(180, 35, 24)",
+      "outlineStyle": "solid",
+      "outlineWidth": "2px",
+      "outlineOffset": "-1px",
+      "shadow": "none",
+      "theme": "#cf5d38",
+      "focus": true,
+      "focusVisible": true
+    },
+    "invalidBlur": {
+      "border": "rgb(180, 35, 24)",
+      "outline": "rgba(0, 0, 0, 0)",
+      "outlineStyle": "solid",
+      "outlineWidth": "2px",
+      "outlineOffset": "2px",
+      "shadow": "none",
+      "theme": "#cf5d38",
+      "focus": false,
+      "focusVisible": false
+    },
+    "selector": {
+      "border": "rgb(207, 93, 56)",
+      "outline": "rgb(207, 93, 56)",
+      "outlineStyle": "solid",
+      "outlineWidth": "2px",
+      "outlineOffset": "-1px",
+      "shadow": "none",
+      "theme": "#cf5d38",
+      "focus": false,
+      "focusVisible": false
+    },
+    "portal": {
+      "border": "rgb(207, 93, 56)",
+      "outline": "rgb(207, 93, 56)",
+      "outlineStyle": "solid",
+      "outlineWidth": "2px",
+      "outlineOffset": "-1px",
+      "shadow": "none",
+      "theme": "#cf5d38",
+      "focus": true,
+      "focusVisible": true
+    },
+    "invalidTrigger": {
+      "border": "rgb(180, 35, 24)",
+      "outline": "rgb(180, 35, 24)",
+      "outlineStyle": "solid",
+      "outlineWidth": "2px",
+      "outlineOffset": "-1px",
+      "shadow": "none",
+      "theme": "#cf5d38",
+      "focus": true,
+      "focusVisible": true
+    },
+    "spec": {
+      "border": "rgb(207, 93, 56)",
+      "outline": "rgb(207, 93, 56)",
+      "outlineStyle": "solid",
+      "outlineWidth": "2px",
+      "outlineOffset": "-1px",
+      "shadow": "none",
+      "theme": "#cf5d38",
+      "focus": true,
+      "focusVisible": true
+    },
+    "overflow": {
+      "viewport": 390,
+      "doc": 390,
+      "offenders": []
+    }
+  },
+  {
+    "width": 320,
+    "mouse": {
+      "border": "rgb(207, 93, 56)",
+      "outline": "rgb(207, 93, 56)",
+      "outlineStyle": "solid",
+      "outlineWidth": "2px",
+      "outlineOffset": "-1px",
+      "shadow": "none",
+      "theme": "#cf5d38",
+      "focus": true,
+      "focusVisible": true
+    },
+    "keyboard": {
+      "border": "rgb(207, 93, 56)",
+      "outline": "rgb(207, 93, 56)",
+      "outlineStyle": "solid",
+      "outlineWidth": "2px",
+      "outlineOffset": "-1px",
+      "shadow": "none",
+      "theme": "#cf5d38",
+      "focus": true,
+      "focusVisible": true
+    },
+    "invalid": {
+      "border": "rgb(180, 35, 24)",
+      "outline": "rgb(180, 35, 24)",
+      "outlineStyle": "solid",
+      "outlineWidth": "2px",
+      "outlineOffset": "-1px",
+      "shadow": "none",
+      "theme": "#cf5d38",
+      "focus": true,
+      "focusVisible": true
+    },
+    "invalidBlur": {
+      "border": "rgb(180, 35, 24)",
+      "outline": "rgba(0, 0, 0, 0)",
+      "outlineStyle": "solid",
+      "outlineWidth": "2px",
+      "outlineOffset": "2px",
+      "shadow": "none",
+      "theme": "#cf5d38",
+      "focus": false,
+      "focusVisible": false
+    },
+    "selector": {
+      "border": "rgb(207, 93, 56)",
+      "outline": "rgb(207, 93, 56)",
+      "outlineStyle": "solid",
+      "outlineWidth": "2px",
+      "outlineOffset": "-1px",
+      "shadow": "none",
+      "theme": "#cf5d38",
+      "focus": false,
+      "focusVisible": false
+    },
+    "portal": {
+      "border": "rgb(207, 93, 56)",
+      "outline": "rgb(207, 93, 56)",
+      "outlineStyle": "solid",
+      "outlineWidth": "2px",
+      "outlineOffset": "-1px",
+      "shadow": "none",
+      "theme": "#cf5d38",
+      "focus": true,
+      "focusVisible": true
+    },
+    "invalidTrigger": {
+      "border": "rgb(180, 35, 24)",
+      "outline": "rgb(180, 35, 24)",
+      "outlineStyle": "solid",
+      "outlineWidth": "2px",
+      "outlineOffset": "-1px",
+      "shadow": "none",
+      "theme": "#cf5d38",
+      "focus": true,
+      "focusVisible": true
+    },
+    "spec": {
+      "border": "rgb(207, 93, 56)",
+      "outline": "rgb(207, 93, 56)",
+      "outlineStyle": "solid",
+      "outlineWidth": "2px",
+      "outlineOffset": "-1px",
+      "shadow": "none",
+      "theme": "#cf5d38",
+      "focus": true,
+      "focusVisible": true
+    },
+    "overflow": {
+      "viewport": 320,
+      "doc": 320,
+      "offenders": []
+    }
+  }
+]

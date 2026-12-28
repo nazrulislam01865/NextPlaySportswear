@@ -1,0 +1,53 @@
+{
+  "results": [
+    {
+      "width": 1440,
+      "state": "paid",
+      "cleanUrl": true,
+      "printConfirmation": true,
+      "noProviderRef": true,
+      "noOverflow": true
+    },
+    {
+      "width": 1440,
+      "state": "failed",
+      "cleanUrl": true,
+      "printConfirmation": false,
+      "noProviderRef": true,
+      "noOverflow": true
+    },
+    {
+      "width": 390,
+      "state": "paid",
+      "cleanUrl": true,
+      "printConfirmation": true,
+      "noProviderRef": true,
+      "noOverflow": true
+    },
+    {
+      "width": 390,
+      "state": "failed",
+      "cleanUrl": true,
+      "printConfirmation": false,
+      "noProviderRef": true,
+      "noOverflow": true
+    },
+    {
+      "width": 320,
+      "state": "paid",
+      "cleanUrl": true,
+      "printConfirmation": true,
+      "noProviderRef": true,
+      "noOverflow": true
+    },
+    {
+      "width": 320,
+      "state": "failed",
+      "cleanUrl": true,
+      "printConfirmation": false,
+      "noProviderRef": true,
+      "noOverflow": true
+    }
+  ],
+  "errors": []
+}

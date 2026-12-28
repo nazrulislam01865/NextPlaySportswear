@@ -1,0 +1,32 @@
+{
+  "report": [
+    {
+      "width": 1440,
+      "login": true,
+      "customerLookup": true,
+      "catalogLookup": true,
+      "moq": 25,
+      "sample": 1,
+      "repeatedItem": true,
+      "preview": true,
+      "draftSaved": true,
+      "issue": true,
+      "queuedEmail": true,
+      "pdf": true,
+      "noOrder": true,
+      "overview": true,
+      "transactions": true
+    },
+    {
+      "width": 390,
+      "views": 5,
+      "pageOverflow": false
+    },
+    {
+      "width": 320,
+      "views": 5,
+      "pageOverflow": false
+    }
+  ],
+  "pageErrors": []
+}

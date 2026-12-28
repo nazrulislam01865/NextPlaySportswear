@@ -53,6 +53,7 @@ class TransactionalEmail extends Mailable
                 'artwork.internal-customer-message' => 'emails.admin.artwork-message',
                 'return.internal-submitted' => 'emails.admin.return-request',
                 'order-request.internal-submitted' => 'emails.admin.order-request',
+                'invoice.customer-proforma' => 'emails.customer.direct-invoice',
                 'customer.password-reset' => 'emails.customer-password-reset',
                 'customer.password-changed' => 'emails.customer-password-changed',
                 'customer.email-changed-old-address' => 'emails.customer.email-changed',
@@ -90,8 +91,11 @@ class TransactionalEmail extends Mailable
                 'shipment.delivery-estimate-updated' => 'emails.customer.delivery-estimate-updated',
                 default => 'emails.transactional',
             },
-            text: in_array($this->emailMessage->key, ['admin.confirmation-auto-forward', 'admin.confirmation-forward'], true)
-                ? 'emails.forwarded-request-text' : null,
+            text: match ($this->emailMessage->key) {
+                'admin.confirmation-auto-forward', 'admin.confirmation-forward' => 'emails.forwarded-request-text',
+                'invoice.customer-proforma' => 'emails.customer.direct-invoice-text',
+                default => null,
+            },
             with: [
                 'emailMessage' => $this->emailMessage,
             ],

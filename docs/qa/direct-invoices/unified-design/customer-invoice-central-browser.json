@@ -1,0 +1,713 @@
+{
+  "report": [
+    {
+      "width": 1440,
+      "reference": {
+        "heading": {
+          "font": "Expose, \"Segoe UI\", sans-serif",
+          "size": "40px",
+          "weight": "650",
+          "line": "46px",
+          "height": 46,
+          "minHeight": "0px",
+          "radius": "0px",
+          "padding": "0px",
+          "background": "rgba(0, 0, 0, 0)",
+          "color": "rgb(5, 30, 68)"
+        },
+        "subtitle": {
+          "font": "Expose, \"Segoe UI\", sans-serif",
+          "size": "16px",
+          "weight": "400",
+          "line": "25.6px",
+          "height": 25.59375,
+          "minHeight": "0px",
+          "radius": "0px",
+          "padding": "0px",
+          "background": "rgba(0, 0, 0, 0)",
+          "color": "rgb(82, 99, 122)"
+        },
+        "field": {
+          "font": "Expose, \"Segoe UI\", sans-serif",
+          "size": "16px",
+          "weight": "400",
+          "line": "24px",
+          "height": 48,
+          "minHeight": "48px",
+          "radius": "8px",
+          "padding": "12px 14px",
+          "background": "rgb(255, 255, 255)",
+          "color": "rgb(38, 54, 75)"
+        },
+        "label": {
+          "font": "Expose, \"Segoe UI\", sans-serif",
+          "size": "14px",
+          "weight": "600",
+          "line": "21px",
+          "height": 21,
+          "minHeight": "auto",
+          "radius": "0px",
+          "padding": "0px",
+          "background": "rgba(0, 0, 0, 0)",
+          "color": "rgb(5, 30, 68)"
+        },
+        "button": {
+          "font": "Expose, \"Segoe UI\", sans-serif",
+          "size": "16px",
+          "weight": "500",
+          "line": "22.4px",
+          "height": 48.390625,
+          "minHeight": "48px",
+          "radius": "8px",
+          "padding": "12px 20px",
+          "background": "rgb(207, 93, 56)",
+          "color": "rgb(255, 255, 255)"
+        }
+      },
+      "lookup": {
+        "heading": {
+          "font": "Expose, \"Segoe UI\", sans-serif",
+          "size": "40px",
+          "weight": "650",
+          "line": "46px",
+          "height": 46,
+          "minHeight": "0px",
+          "radius": "0px",
+          "padding": "0px",
+          "background": "rgba(0, 0, 0, 0)",
+          "color": "rgb(5, 30, 68)"
+        },
+        "subtitle": {
+          "font": "Expose, \"Segoe UI\", sans-serif",
+          "size": "16px",
+          "weight": "400",
+          "line": "25.6px",
+          "height": 51.1875,
+          "minHeight": "0px",
+          "radius": "0px",
+          "padding": "0px",
+          "background": "rgba(0, 0, 0, 0)",
+          "color": "rgb(82, 99, 122)"
+        },
+        "field": {
+          "font": "Expose, \"Segoe UI\", sans-serif",
+          "size": "16px",
+          "weight": "400",
+          "line": "24px",
+          "height": 48,
+          "minHeight": "48px",
+          "radius": "8px",
+          "padding": "12px 14px",
+          "background": "rgb(255, 255, 255)",
+          "color": "rgb(38, 54, 75)"
+        },
+        "label": {
+          "font": "Expose, \"Segoe UI\", sans-serif",
+          "size": "14px",
+          "weight": "600",
+          "line": "21px",
+          "height": 21,
+          "minHeight": "auto",
+          "radius": "0px",
+          "padding": "0px",
+          "background": "rgba(0, 0, 0, 0)",
+          "color": "rgb(5, 30, 68)"
+        },
+        "button": {
+          "font": "Expose, \"Segoe UI\", sans-serif",
+          "size": "16px",
+          "weight": "500",
+          "line": "22.4px",
+          "height": 48.390625,
+          "minHeight": "48px",
+          "radius": "8px",
+          "padding": "12px 20px",
+          "background": "rgb(207, 93, 56)",
+          "color": "rgb(255, 255, 255)"
+        }
+      },
+      "review": {
+        "heading": {
+          "font": "Expose, \"Segoe UI\", sans-serif",
+          "size": "40px",
+          "weight": "650",
+          "line": "46px",
+          "height": 46,
+          "minHeight": "0px",
+          "radius": "0px",
+          "padding": "0px",
+          "background": "rgba(0, 0, 0, 0)",
+          "color": "rgb(5, 30, 68)"
+        },
+        "button": {
+          "font": "Expose, \"Segoe UI\", sans-serif",
+          "size": "16px",
+          "weight": "500",
+          "line": "22.4px",
+          "height": 48.390625,
+          "minHeight": "48px",
+          "radius": "8px",
+          "padding": "12px 20px",
+          "background": "rgb(207, 93, 56)",
+          "color": "rgb(255, 255, 255)"
+        },
+        "print": {
+          "font": "Expose, \"Segoe UI\", sans-serif",
+          "size": "16px",
+          "weight": "500",
+          "line": "22.4px",
+          "height": 48.390625,
+          "minHeight": "48px",
+          "radius": "8px",
+          "padding": "12px 20px",
+          "background": "rgb(255, 255, 255)",
+          "color": "rgb(5, 30, 68)"
+        },
+        "body": {
+          "font": "Expose, \"Segoe UI\", sans-serif",
+          "size": "16px",
+          "weight": "400",
+          "line": "25.6px",
+          "height": 1416.171875,
+          "minHeight": "0px",
+          "radius": "0px",
+          "padding": "35px 28px 60px",
+          "background": "rgb(245, 247, 250)",
+          "color": "rgb(38, 54, 75)"
+        },
+        "tableMoney": {
+          "font": "Expose, \"Segoe UI\", sans-serif",
+          "size": "16px",
+          "weight": "400",
+          "line": "25.6px",
+          "height": 140.15625,
+          "minHeight": "0px",
+          "radius": "0px",
+          "padding": "12px 8px",
+          "background": "rgba(0, 0, 0, 0)",
+          "color": "rgb(38, 54, 75)"
+        },
+        "amount": {
+          "font": "Expose, \"Segoe UI\", sans-serif",
+          "size": "32px",
+          "weight": "600",
+          "line": "40px",
+          "height": 40,
+          "minHeight": "auto",
+          "radius": "0px",
+          "padding": "0px",
+          "background": "rgba(0, 0, 0, 0)",
+          "color": "rgb(5, 30, 68)"
+        }
+      },
+      "status": {
+        "heading": {
+          "font": "Expose, \"Segoe UI\", sans-serif",
+          "size": "40px",
+          "weight": "650",
+          "line": "46px",
+          "height": 46,
+          "minHeight": "0px",
+          "radius": "0px",
+          "padding": "0px",
+          "background": "rgba(0, 0, 0, 0)",
+          "color": "rgb(5, 30, 68)"
+        },
+        "button": {
+          "font": "Expose, \"Segoe UI\", sans-serif",
+          "size": "16px",
+          "weight": "500",
+          "line": "22.4px",
+          "height": 48.390625,
+          "minHeight": "48px",
+          "radius": "8px",
+          "padding": "12px 20px",
+          "background": "rgb(5, 30, 68)",
+          "color": "rgb(255, 255, 255)"
+        }
+      },
+      "table": {
+        "width": 681,
+        "scrollWidth": 681,
+        "amountStyle": "nowrap"
+      },
+      "actualInlineLookupErrors": true,
+      "actualInlineTermsError": true,
+      "print": true,
+      "noOverflow": true
+    },
+    {
+      "width": 390,
+      "reference": {
+        "heading": {
+          "font": "Expose, \"Segoe UI\", sans-serif",
+          "size": "32px",
+          "weight": "650",
+          "line": "36.8px",
+          "height": 36.796875,
+          "minHeight": "0px",
+          "radius": "0px",
+          "padding": "0px",
+          "background": "rgba(0, 0, 0, 0)",
+          "color": "rgb(5, 30, 68)"
+        },
+        "subtitle": {
+          "font": "Expose, \"Segoe UI\", sans-serif",
+          "size": "16px",
+          "weight": "400",
+          "line": "25.6px",
+          "height": 51.1875,
+          "minHeight": "0px",
+          "radius": "0px",
+          "padding": "0px",
+          "background": "rgba(0, 0, 0, 0)",
+          "color": "rgb(82, 99, 122)"
+        },
+        "field": {
+          "font": "Expose, \"Segoe UI\", sans-serif",
+          "size": "16px",
+          "weight": "400",
+          "line": "24px",
+          "height": 48,
+          "minHeight": "48px",
+          "radius": "8px",
+          "padding": "12px 14px",
+          "background": "rgb(255, 255, 255)",
+          "color": "rgb(38, 54, 75)"
+        },
+        "label": {
+          "font": "Expose, \"Segoe UI\", sans-serif",
+          "size": "14px",
+          "weight": "600",
+          "line": "21px",
+          "height": 21,
+          "minHeight": "auto",
+          "radius": "0px",
+          "padding": "0px",
+          "background": "rgba(0, 0, 0, 0)",
+          "color": "rgb(5, 30, 68)"
+        },
+        "button": {
+          "font": "Expose, \"Segoe UI\", sans-serif",
+          "size": "16px",
+          "weight": "500",
+          "line": "22.4px",
+          "height": 48.390625,
+          "minHeight": "48px",
+          "radius": "8px",
+          "padding": "12px 20px",
+          "background": "rgb(207, 93, 56)",
+          "color": "rgb(255, 255, 255)"
+        }
+      },
+      "lookup": {
+        "heading": {
+          "font": "Expose, \"Segoe UI\", sans-serif",
+          "size": "32px",
+          "weight": "650",
+          "line": "36.8px",
+          "height": 36.796875,
+          "minHeight": "0px",
+          "radius": "0px",
+          "padding": "0px",
+          "background": "rgba(0, 0, 0, 0)",
+          "color": "rgb(5, 30, 68)"
+        },
+        "subtitle": {
+          "font": "Expose, \"Segoe UI\", sans-serif",
+          "size": "16px",
+          "weight": "400",
+          "line": "25.6px",
+          "height": 51.1875,
+          "minHeight": "0px",
+          "radius": "0px",
+          "padding": "0px",
+          "background": "rgba(0, 0, 0, 0)",
+          "color": "rgb(82, 99, 122)"
+        },
+        "field": {
+          "font": "Expose, \"Segoe UI\", sans-serif",
+          "size": "16px",
+          "weight": "400",
+          "line": "24px",
+          "height": 48,
+          "minHeight": "48px",
+          "radius": "8px",
+          "padding": "12px 14px",
+          "background": "rgb(255, 255, 255)",
+          "color": "rgb(38, 54, 75)"
+        },
+        "label": {
+          "font": "Expose, \"Segoe UI\", sans-serif",
+          "size": "14px",
+          "weight": "600",
+          "line": "21px",
+          "height": 21,
+          "minHeight": "auto",
+          "radius": "0px",
+          "padding": "0px",
+          "background": "rgba(0, 0, 0, 0)",
+          "color": "rgb(5, 30, 68)"
+        },
+        "button": {
+          "font": "Expose, \"Segoe UI\", sans-serif",
+          "size": "16px",
+          "weight": "500",
+          "line": "22.4px",
+          "height": 48.390625,
+          "minHeight": "48px",
+          "radius": "8px",
+          "padding": "12px 20px",
+          "background": "rgb(207, 93, 56)",
+          "color": "rgb(255, 255, 255)"
+        }
+      },
+      "review": {
+        "heading": {
+          "font": "Expose, \"Segoe UI\", sans-serif",
+          "size": "32px",
+          "weight": "650",
+          "line": "36.8px",
+          "height": 36.796875,
+          "minHeight": "0px",
+          "radius": "0px",
+          "padding": "0px",
+          "background": "rgba(0, 0, 0, 0)",
+          "color": "rgb(5, 30, 68)"
+        },
+        "button": {
+          "font": "Expose, \"Segoe UI\", sans-serif",
+          "size": "16px",
+          "weight": "500",
+          "line": "22.4px",
+          "height": 48.390625,
+          "minHeight": "48px",
+          "radius": "8px",
+          "padding": "12px 20px",
+          "background": "rgb(207, 93, 56)",
+          "color": "rgb(255, 255, 255)"
+        },
+        "print": {
+          "font": "Expose, \"Segoe UI\", sans-serif",
+          "size": "16px",
+          "weight": "500",
+          "line": "22.4px",
+          "height": 48.390625,
+          "minHeight": "48px",
+          "radius": "8px",
+          "padding": "12px 20px",
+          "background": "rgb(255, 255, 255)",
+          "color": "rgb(5, 30, 68)"
+        },
+        "body": {
+          "font": "Expose, \"Segoe UI\", sans-serif",
+          "size": "16px",
+          "weight": "400",
+          "line": "25.6px",
+          "height": 2455.6875,
+          "minHeight": "0px",
+          "radius": "0px",
+          "padding": "20px 14px 40px",
+          "background": "rgb(245, 247, 250)",
+          "color": "rgb(38, 54, 75)"
+        },
+        "tableMoney": {
+          "font": "Expose, \"Segoe UI\", sans-serif",
+          "size": "16px",
+          "weight": "400",
+          "line": "25.6px",
+          "height": 188.140625,
+          "minHeight": "0px",
+          "radius": "0px",
+          "padding": "12px 8px",
+          "background": "rgba(0, 0, 0, 0)",
+          "color": "rgb(38, 54, 75)"
+        },
+        "amount": {
+          "font": "Expose, \"Segoe UI\", sans-serif",
+          "size": "26px",
+          "weight": "600",
+          "line": "32.5px",
+          "height": 32.5,
+          "minHeight": "auto",
+          "radius": "0px",
+          "padding": "0px",
+          "background": "rgba(0, 0, 0, 0)",
+          "color": "rgb(5, 30, 68)"
+        }
+      },
+      "status": {
+        "heading": {
+          "font": "Expose, \"Segoe UI\", sans-serif",
+          "size": "32px",
+          "weight": "650",
+          "line": "36.8px",
+          "height": 36.796875,
+          "minHeight": "0px",
+          "radius": "0px",
+          "padding": "0px",
+          "background": "rgba(0, 0, 0, 0)",
+          "color": "rgb(5, 30, 68)"
+        },
+        "button": {
+          "font": "Expose, \"Segoe UI\", sans-serif",
+          "size": "16px",
+          "weight": "500",
+          "line": "22.4px",
+          "height": 48.390625,
+          "minHeight": "48px",
+          "radius": "8px",
+          "padding": "12px 20px",
+          "background": "rgb(5, 30, 68)",
+          "color": "rgb(255, 255, 255)"
+        }
+      },
+      "table": {
+        "width": 324,
+        "scrollWidth": 500,
+        "amountStyle": "nowrap"
+      },
+      "actualInlineLookupErrors": true,
+      "actualInlineTermsError": true,
+      "print": true,
+      "noOverflow": true
+    },
+    {
+      "width": 320,
+      "reference": {
+        "heading": {
+          "font": "Expose, \"Segoe UI\", sans-serif",
+          "size": "32px",
+          "weight": "650",
+          "line": "36.8px",
+          "height": 36.796875,
+          "minHeight": "0px",
+          "radius": "0px",
+          "padding": "0px",
+          "background": "rgba(0, 0, 0, 0)",
+          "color": "rgb(5, 30, 68)"
+        },
+        "subtitle": {
+          "font": "Expose, \"Segoe UI\", sans-serif",
+          "size": "16px",
+          "weight": "400",
+          "line": "25.6px",
+          "height": 51.1875,
+          "minHeight": "0px",
+          "radius": "0px",
+          "padding": "0px",
+          "background": "rgba(0, 0, 0, 0)",
+          "color": "rgb(82, 99, 122)"
+        },
+        "field": {
+          "font": "Expose, \"Segoe UI\", sans-serif",
+          "size": "16px",
+          "weight": "400",
+          "line": "24px",
+          "height": 48,
+          "minHeight": "48px",
+          "radius": "8px",
+          "padding": "12px 14px",
+          "background": "rgb(255, 255, 255)",
+          "color": "rgb(38, 54, 75)"
+        },
+        "label": {
+          "font": "Expose, \"Segoe UI\", sans-serif",
+          "size": "14px",
+          "weight": "600",
+          "line": "21px",
+          "height": 21,
+          "minHeight": "auto",
+          "radius": "0px",
+          "padding": "0px",
+          "background": "rgba(0, 0, 0, 0)",
+          "color": "rgb(5, 30, 68)"
+        },
+        "button": {
+          "font": "Expose, \"Segoe UI\", sans-serif",
+          "size": "16px",
+          "weight": "500",
+          "line": "22.4px",
+          "height": 48.390625,
+          "minHeight": "48px",
+          "radius": "8px",
+          "padding": "12px 20px",
+          "background": "rgb(207, 93, 56)",
+          "color": "rgb(255, 255, 255)"
+        }
+      },
+      "lookup": {
+        "heading": {
+          "font": "Expose, \"Segoe UI\", sans-serif",
+          "size": "32px",
+          "weight": "650",
+          "line": "36.8px",
+          "height": 36.796875,
+          "minHeight": "0px",
+          "radius": "0px",
+          "padding": "0px",
+          "background": "rgba(0, 0, 0, 0)",
+          "color": "rgb(5, 30, 68)"
+        },
+        "subtitle": {
+          "font": "Expose, \"Segoe UI\", sans-serif",
+          "size": "16px",
+          "weight": "400",
+          "line": "25.6px",
+          "height": 76.78125,
+          "minHeight": "0px",
+          "radius": "0px",
+          "padding": "0px",
+          "background": "rgba(0, 0, 0, 0)",
+          "color": "rgb(82, 99, 122)"
+        },
+        "field": {
+          "font": "Expose, \"Segoe UI\", sans-serif",
+          "size": "16px",
+          "weight": "400",
+          "line": "24px",
+          "height": 48,
+          "minHeight": "48px",
+          "radius": "8px",
+          "padding": "12px 14px",
+          "background": "rgb(255, 255, 255)",
+          "color": "rgb(38, 54, 75)"
+        },
+        "label": {
+          "font": "Expose, \"Segoe UI\", sans-serif",
+          "size": "14px",
+          "weight": "600",
+          "line": "21px",
+          "height": 21,
+          "minHeight": "auto",
+          "radius": "0px",
+          "padding": "0px",
+          "background": "rgba(0, 0, 0, 0)",
+          "color": "rgb(5, 30, 68)"
+        },
+        "button": {
+          "font": "Expose, \"Segoe UI\", sans-serif",
+          "size": "16px",
+          "weight": "500",
+          "line": "22.4px",
+          "height": 48.390625,
+          "minHeight": "48px",
+          "radius": "8px",
+          "padding": "12px 20px",
+          "background": "rgb(207, 93, 56)",
+          "color": "rgb(255, 255, 255)"
+        }
+      },
+      "review": {
+        "heading": {
+          "font": "Expose, \"Segoe UI\", sans-serif",
+          "size": "32px",
+          "weight": "650",
+          "line": "36.8px",
+          "height": 36.796875,
+          "minHeight": "0px",
+          "radius": "0px",
+          "padding": "0px",
+          "background": "rgba(0, 0, 0, 0)",
+          "color": "rgb(5, 30, 68)"
+        },
+        "button": {
+          "font": "Expose, \"Segoe UI\", sans-serif",
+          "size": "16px",
+          "weight": "500",
+          "line": "22.4px",
+          "height": 48.390625,
+          "minHeight": "48px",
+          "radius": "8px",
+          "padding": "12px 20px",
+          "background": "rgb(207, 93, 56)",
+          "color": "rgb(255, 255, 255)"
+        },
+        "print": {
+          "font": "Expose, \"Segoe UI\", sans-serif",
+          "size": "16px",
+          "weight": "500",
+          "line": "22.4px",
+          "height": 48.390625,
+          "minHeight": "48px",
+          "radius": "8px",
+          "padding": "12px 20px",
+          "background": "rgb(255, 255, 255)",
+          "color": "rgb(5, 30, 68)"
+        },
+        "body": {
+          "font": "Expose, \"Segoe UI\", sans-serif",
+          "size": "16px",
+          "weight": "400",
+          "line": "25.6px",
+          "height": 2603.953125,
+          "minHeight": "0px",
+          "radius": "0px",
+          "padding": "20px 14px 40px",
+          "background": "rgb(245, 247, 250)",
+          "color": "rgb(38, 54, 75)"
+        },
+        "tableMoney": {
+          "font": "Expose, \"Segoe UI\", sans-serif",
+          "size": "16px",
+          "weight": "400",
+          "line": "25.6px",
+          "height": 188.140625,
+          "minHeight": "0px",
+          "radius": "0px",
+          "padding": "12px 8px",
+          "background": "rgba(0, 0, 0, 0)",
+          "color": "rgb(38, 54, 75)"
+        },
+        "amount": {
+          "font": "Expose, \"Segoe UI\", sans-serif",
+          "size": "26px",
+          "weight": "600",
+          "line": "32.5px",
+          "height": 32.5,
+          "minHeight": "auto",
+          "radius": "0px",
+          "padding": "0px",
+          "background": "rgba(0, 0, 0, 0)",
+          "color": "rgb(5, 30, 68)"
+        }
+      },
+      "status": {
+        "heading": {
+          "font": "Expose, \"Segoe UI\", sans-serif",
+          "size": "32px",
+          "weight": "650",
+          "line": "36.8px",
+          "height": 36.796875,
+          "minHeight": "0px",
+          "radius": "0px",
+          "padding": "0px",
+          "background": "rgba(0, 0, 0, 0)",
+          "color": "rgb(5, 30, 68)"
+        },
+        "button": {
+          "font": "Expose, \"Segoe UI\", sans-serif",
+          "size": "16px",
+          "weight": "500",
+          "line": "22.4px",
+          "height": 48.390625,
+          "minHeight": "48px",
+          "radius": "8px",
+          "padding": "12px 20px",
+          "background": "rgb(5, 30, 68)",
+          "color": "rgb(255, 255, 255)"
+        }
+      },
+      "table": {
+        "width": 254,
+        "scrollWidth": 500,
+        "amountStyle": "nowrap"
+      },
+      "actualInlineLookupErrors": true,
+      "actualInlineTermsError": true,
+      "print": true,
+      "noOverflow": true
+    }
+  ],
+  "errors": []
+}

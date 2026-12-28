@@ -27,7 +27,7 @@ class AppServiceProvider extends ServiceProvider
     public function register(): void
     {
         $this->app->scoped(AddressGeography::class);
-        $this->app->singleton(NavigationService::class);
+        $this->app->scoped(NavigationService::class);
         $this->app->singleton(FooterPaymentMethodService::class);
         $this->app->singleton(HomepageSliderService::class);
         $this->app->singleton(HomepageSectionService::class);
@@ -39,6 +39,9 @@ class AppServiceProvider extends ServiceProvider
         \App\Models\BulkQuoteMessage::observe(\App\Observers\BulkQuoteMessageFlowTrackObserver::class);
         \App\Models\Product::observe(\App\Observers\FlowTrackCatalogObserver::class);
         \App\Models\Category::observe(\App\Observers\FlowTrackCategoryObserver::class);
+        foreach ([\App\Models\Category::class, \App\Models\Menu::class, \App\Models\MenuItem::class] as $model) {
+            $model::observe(\App\Observers\StorefrontNavigationObserver::class);
+        }
         \App\Models\User::observe(\App\Observers\FlowTrackCatalogObserver::class);
         foreach ([
             \App\Models\ProductOptionGroup::class,

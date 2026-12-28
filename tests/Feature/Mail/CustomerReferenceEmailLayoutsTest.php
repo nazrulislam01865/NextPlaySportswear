@@ -36,12 +36,12 @@ class CustomerReferenceEmailLayoutsTest extends TestCase
             [
                 'key' => 'artwork.customer-proof-ready',
                 'view' => 'emails.customer.artwork-proof-ready',
-                'heading' => 'Your artwork proof is ready',
+                'heading' => 'Let’s get your artwork right.',
                 'intro' => ['Your NextPlay design proof is ready for review. Please approve it or request revisions before production.'],
                 'details' => ['Order Number' => 'NP-10482', 'Design' => 'Team Home Kit', 'Proof Version' => 'v2'],
-                'action' => 'Review Artwork Proof',
+                'action' => 'Review artwork',
                 'icon' => 'notification-artwork',
-                'required' => ['Team Home Kit', 'Proof Version', 'Need help?'],
+                'required' => ['Team Home Kit', 'Artwork version', 'Artwork approval required', 'Sign in to your NextPlay account', 'NextPlay Sportswear Team'],
             ],
             [
                 'key' => 'shipment.delivery-estimate-updated',
@@ -90,15 +90,16 @@ class CustomerReferenceEmailLayoutsTest extends TestCase
 
             $this->assertSame($example['view'], (new TransactionalEmail($message))->content()->view);
             $html = view($example['view'], ['emailMessage' => $message])->render();
+            $artwork = $example['key'] === 'artwork.customer-proof-ready';
             foreach ([
                 'https://nextplay.example.test/media/branding/active-header-logo.png',
-                'https://nextplay.example.test/images/email/'.$example['icon'].'.png',
+                $artwork ? 'background-color:#051E44' : 'https://nextplay.example.test/images/email/'.$example['icon'].'.png',
                 $example['heading'],
                 'Hi Alex,',
                 $example['action'],
                 'href="https://nextplay.example.test/customer/action"',
-                'This is a transactional message from NextPlay Sportswear.',
-                'Contact support.',
+                $artwork ? 'NextPlay Sportswear · Artwork notification' : 'This is a transactional message from NextPlay Sportswear.',
+                $artwork ? 'Production starts only after artwork approval.' : 'Contact support.',
                 ...$example['required'],
             ] as $expected) {
                 $this->assertStringContainsString($expected, $html, $example['key'].' missing: '.$expected);

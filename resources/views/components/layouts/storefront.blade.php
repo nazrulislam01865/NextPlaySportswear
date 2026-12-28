@@ -5,11 +5,12 @@
 
 @php
     $isCustomerAccount = request()->routeIs('account.*');
+    $isDirectInvoice = request()->routeIs('direct-invoices.*');
     $siteName = config('storefront.name');
     $title = $seo['title'] ?? $siteName;
     $description = $seo['description'] ?? config('storefront.tagline');
     $robots = $seo['robots'] ?? 'index, follow';
-    $canonical = $seo['canonical'] ?? url()->current();
+    $canonical = $isDirectInvoice ? route('direct-invoices.lookup') : ($seo['canonical'] ?? url()->current());
     $ogTitle = $seo['og_title'] ?? $title;
     $ogDescription = $seo['og_description'] ?? $description;
     $configuredOgImage = (string) config('storefront.og_image', 'images/og-default.jpg');
@@ -76,7 +77,7 @@
     <link rel="icon" href="{{ \App\Support\StorefrontBranding::faviconUrl() }}">
     <meta name="description" content="{{ $description }}">
     <meta name="robots" content="{{ $robots }}">
-    <meta name="referrer" content="strict-origin-when-cross-origin">
+    <meta name="referrer" content="{{ $isDirectInvoice ? 'no-referrer' : 'strict-origin-when-cross-origin' }}">
     <link rel="canonical" href="{{ $canonical }}">
     <link rel="sitemap" type="application/xml" title="Sitemap" href="{{ route('sitemap') }}">
 
@@ -121,6 +122,10 @@
     {{-- Generated from the centralized theme + typography sources; loaded last
          so the approved homepage rules work on existing cloud builds too. --}}
     <link rel="stylesheet" href="{{ asset('css/storefront-typography.css') }}?v={{ filemtime(public_path('css/storefront-typography.css')) }}">
+    @if($isDirectInvoice)
+        <link rel="stylesheet" href="{{ asset('css/nextplay-direct-invoices.css') }}?v=20261228central2">
+        <script defer src="{{ asset('js/nextplay-direct-invoices.js') }}?v=20261228invoice2"></script>
+    @endif
     @if(request()->routeIs('contact'))
         <link rel="stylesheet" href="{{ asset('css/nextplay-contact-artwork.css') }}?v=20261106a-central-type1">
     @endif

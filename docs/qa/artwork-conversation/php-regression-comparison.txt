@@ -1,0 +1,6 @@
+Baseline: {'total': 1493, 'assertions': 20310, 'pass': 1455, 'failure': 32, 'error': 6}
+Candidate: {'total': 1498, 'assertions': 20392, 'pass': 1460, 'failure': 32, 'error': 6}
+New issue identities: {}
+Resolved issues: {}
+New tests: {('Tests\\Feature\\Storefront\\ArtworkApprovalWorkflowTest', 'test_admin_reply_stays_in_order_conversation_and_validation_targets_the_selected_version'): 'pass', ('Tests\\Feature\\Storefront\\ArtworkApprovalWorkflowTest', 'test_admin_order_groups_visible_artwork_versions_by_product_and_keeps_conversation_separate'): 'pass', ('Tests\\Feature\\Storefront\\ArtworkApprovalWorkflowTest', 'test_view_only_staff_can_read_the_separate_artwork_conversation_without_publish_or_reply_actions'): 'pass', ('Tests\\Feature\\Storefront\\ArtworkApprovalWorkflowTest', 'test_artwork_layout_keeps_multiple_live_external_slots_current_without_local_reply_buttons'): 'pass', ('Tests\\Feature\\Storefront\\ArtworkApprovalWorkflowTest', 'test_approval_summary_does_not_mark_missing_required_artwork_as_approved'): 'pass'}
+Removed tests: set()

@@ -1,0 +1,39 @@
+{
+  "report": [
+    {
+      "viewportWidth": 1440,
+      "version": "one",
+      "url": "/media/categories/qa/menu-one.png",
+      "width": 90,
+      "height": 55,
+      "mediaCache": "immutable, max-age=31536000, public"
+    },
+    {
+      "viewportWidth": 390,
+      "version": "one",
+      "url": "/media/categories/qa/menu-one.png",
+      "width": 90,
+      "height": 55,
+      "label": "Cache check one",
+      "mediaCache": "immutable, max-age=31536000, public"
+    },
+    {
+      "viewportWidth": 1440,
+      "version": "two",
+      "url": "/media/categories/qa/menu-two.png",
+      "width": 90,
+      "height": 55,
+      "mediaCache": "immutable, max-age=31536000, public"
+    },
+    {
+      "viewportWidth": 390,
+      "version": "two",
+      "url": "/media/categories/qa/menu-two.png",
+      "width": 90,
+      "height": 55,
+      "label": "Cache check two",
+      "mediaCache": "immutable, max-age=31536000, public"
+    }
+  ],
+  "errors": []
+}

@@ -28,6 +28,12 @@ final class FlowTrackOrderProgressController extends Controller
             return response()->json(['ok' => false, 'message' => 'Future progress timestamp rejected.'], 422);
         }
 
+        $source = Order::query()->whereKey($data['source_order_id'])->where('order_number', $orderNumber)->first();
+        if ($source?->direct_invoice_id !== null && ($source->payment_status !== 'paid'
+            || $source->invoiceFinanceHold() || in_array($source->status, ['cancelled', 'on_hold'], true))) {
+            return response()->json(['ok' => false, 'applied' => false], 409);
+        }
+
         $updated = DB::table('orders')
             ->where('id', $data['source_order_id'])
             ->where('order_number', $orderNumber)

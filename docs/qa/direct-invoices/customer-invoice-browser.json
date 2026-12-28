@@ -1,0 +1,32 @@
+{
+  "report": [
+    {
+      "width": 1440,
+      "lookup": 200,
+      "tokenExchanged": true,
+      "payAmount": "GBP 345.00",
+      "agreeGated": true,
+      "pageOverflow": false,
+      "printHidesChrome": true
+    },
+    {
+      "width": 390,
+      "lookup": 200,
+      "tokenExchanged": true,
+      "payAmount": "GBP 345.00",
+      "agreeGated": true,
+      "pageOverflow": false,
+      "printHidesChrome": true
+    },
+    {
+      "width": 320,
+      "lookup": 200,
+      "tokenExchanged": true,
+      "payAmount": "GBP 345.00",
+      "agreeGated": true,
+      "pageOverflow": false,
+      "printHidesChrome": true
+    }
+  ],
+  "errors": []
+}

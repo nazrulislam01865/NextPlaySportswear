@@ -130,7 +130,21 @@ class OrderCenterController extends Controller
         $order->load(['items','histories','shipments.items.orderItem','changeRequests','returnRequests.items.orderItem','refunds.creditNote','creditNotes','downloads']);
 
         $reviewProofs = $artwork->currentForCustomerOrder($request->user()->id, $order->id);
-        return $this->view('storefront.account.orders.show', $request, compact('order', 'reviewProofs'), 'Order '.$order->order_number);
+        // Direct invoices carry the originally uploaded artwork in the immutable
+        // order-item snapshot. It is distinct from a published designer proof.
+        $uploadedArtworkItems = $order->direct_invoice_id
+            ? $order->items->filter(fn (OrderItem $item) => $item->artworkFiles() !== [])
+            : collect();
+        $directInvoiceUrl = null;
+        $customer = $request->user();
+        if ($order->direct_invoice_id && $customer?->hasVerifiedEmail()) {
+            $number = \App\Models\DirectInvoice::query()->whereKey($order->direct_invoice_id)
+                ->where('user_id', $customer->id)->whereNotNull('issued_at')->whereNull('cancelled_at')->value('number');
+            if ($number) {
+                $directInvoiceUrl = route('direct-invoices.show', ['number' => $number]);
+            }
+        }
+        return $this->view('storefront.account.orders.show', $request, compact('order', 'reviewProofs', 'directInvoiceUrl', 'uploadedArtworkItems'), 'Order '.$order->order_number);
     }
 
     public function configurationFile(Order $order, OrderItem $orderItem, string $kind, int $fileIndex): StreamedResponse

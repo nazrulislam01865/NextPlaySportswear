@@ -1,0 +1,60 @@
+{
+  "report": [
+    {
+      "width": 1440,
+      "noUpfront": true,
+      "debounce": 350,
+      "oneChar": false,
+      "staleClosed": true,
+      "repeatCached": true,
+      "manual": true,
+      "keyboard": true,
+      "customerPrefill": true,
+      "productSelection": true,
+      "moq": 25,
+      "sample": 1,
+      "dynamicRow": true,
+      "cleanup": true,
+      "country": true,
+      "remoteCurrency": true,
+      "requiredDue": true,
+      "validatedDraft": true,
+      "retainedSelections": true,
+      "calls": [
+        {
+          "path": "customers",
+          "q": "Synthetic QA Buyer"
+        },
+        {
+          "path": "customers",
+          "q": "stale"
+        },
+        {
+          "path": "currencies",
+          "q": "GBP"
+        },
+        {
+          "path": "countries",
+          "q": "United Kingdom"
+        },
+        {
+          "path": "catalog",
+          "q": "NPS-QA-UI-JERSEY"
+        }
+      ]
+    },
+    {
+      "width": 390,
+      "menuWithinViewport": true,
+      "noPageOverflow": true,
+      "customerSelected": true
+    },
+    {
+      "width": 320,
+      "menuWithinViewport": true,
+      "noPageOverflow": true,
+      "customerSelected": true
+    }
+  ],
+  "errors": []
+}

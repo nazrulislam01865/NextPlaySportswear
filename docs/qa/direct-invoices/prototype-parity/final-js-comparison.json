@@ -1,0 +1,27 @@
+{
+  "suite": "js",
+  "baseline": {
+    "failure": 12,
+    "error": 0,
+    "skipped": 0,
+    "tests": 101,
+    "passed": 89
+  },
+  "candidate": {
+    "failure": 12,
+    "error": 0,
+    "skipped": 0,
+    "tests": 101,
+    "passed": 89
+  },
+  "new": {
+    "failure": [],
+    "error": [],
+    "skipped": []
+  },
+  "resolved": {
+    "failure": [],
+    "error": [],
+    "skipped": []
+  }
+}

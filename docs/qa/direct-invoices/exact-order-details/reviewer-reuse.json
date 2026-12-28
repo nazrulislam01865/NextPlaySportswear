@@ -1,0 +1,40 @@
+{
+  "checks": [
+    {
+      "width": 1440,
+      "sourceSwitch": true,
+      "overflow": false
+    },
+    {
+      "width": 390,
+      "sourceSwitch": true,
+      "overflow": false
+    },
+    {
+      "width": 320,
+      "sourceSwitch": true,
+      "overflow": false
+    },
+    {
+      "published": true
+    },
+    {
+      "duplicateOriginalDenied": true
+    },
+    {
+      "ownerRevision": true
+    },
+    {
+      "crossOwnerDenied": 2
+    },
+    {
+      "actualV2": true
+    }
+  ],
+  "rail": {
+    "overflow": "visible",
+    "position": "sticky",
+    "maxHeight": "none"
+  },
+  "errors": []
+}

@@ -76,6 +76,16 @@ final class StripeWebhookController extends Controller
             return response()->json(['received' => false], 409);
         }
 
+        try {
+            // Persist risk before acknowledging or dispatching a signed financial
+            // event. Earlier refund/dispute notifications must survive order conversion.
+            app(\App\Services\DirectInvoices\DirectInvoiceFinancialRisk::class)
+                ->fromVerifiedWebhook($event->providerEventId, $event->type, (array) data_get($event->payload, 'data.object', []));
+        } catch (Throwable $exception) {
+            Log::warning('Payment risk record requires retry.', ['type' => class_basename($exception)]);
+            return response()->json(['received' => false], 503);
+        }
+
         if ($webhook->status !== 'processed') {
             try {
                 ProcessPaymentWebhook::dispatch($webhook->id)

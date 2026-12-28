@@ -25,7 +25,11 @@
         @endif
         <header class="acct-page-head">
             <div class="acct-page-intro">
-                <h1 id="account-page-title">{{ $title }}</h1>
+                @isset($titleActions)
+                    <div class="acct-heading-row"><h1 id="account-page-title">{{ $title }}</h1>{{ $titleActions }}</div>
+                @else
+                    <h1 id="account-page-title">{{ $title }}</h1>
+                @endisset
                 @if(filled($subtitle))<p>{{ $subtitle }}</p>@endif
                 @isset($badges)<div class="acct-page-badges">{{ $badges }}</div>@endisset
             </div>

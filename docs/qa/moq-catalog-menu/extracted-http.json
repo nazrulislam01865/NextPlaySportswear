@@ -1,0 +1,46 @@
+{
+  "/": {
+    "status": 200,
+    "bytes": 178975
+  },
+  "/products": {
+    "status": 200,
+    "bytes": 68552
+  },
+  "/categories": {
+    "status": 200,
+    "bytes": 57488
+  },
+  "/products/qa-moq-smoke": {
+    "status": 200,
+    "bytes": 197379
+  },
+  "/cart": {
+    "status": 200,
+    "bytes": 59784
+  },
+  "/build/assets/module.esm-Bl0yTPem.js": {
+    "status": 200,
+    "bytes": 53616
+  },
+  "/build/assets/browser-2XjofH4A.js": {
+    "status": 200,
+    "bytes": 62498
+  },
+  "/build/assets/admin-Gv8KQdSl.css": {
+    "status": 200,
+    "bytes": 776941
+  },
+  "/build/assets/storefront-CTxOqu64.css": {
+    "status": 200,
+    "bytes": 1178433
+  },
+  "/build/assets/admin-DmTtJ7lp.js": {
+    "status": 200,
+    "bytes": 113579
+  },
+  "/build/assets/storefront-D7uNLGTh.js": {
+    "status": 200,
+    "bytes": 114670
+  }
+}

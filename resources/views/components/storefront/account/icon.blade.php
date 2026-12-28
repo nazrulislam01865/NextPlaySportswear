@@ -19,6 +19,9 @@
 @endphp
 
 @switch($name)
+    @case('copy')
+        <svg {{ $attributes->merge($attrs) }}><rect x="8" y="8" width="12" height="12" rx="2"/><path d="M16 8V6a2 2 0 0 0-2-2H6a2 2 0 0 0-2 2v8a2 2 0 0 0 2 2h2"/></svg>
+        @break
     @case('dashboard')
         <svg {{ $attributes->merge($attrs) }}><rect x="4" y="3" width="16" height="18" rx="2"/><path d="M8 8h8M8 12h8M8 16h5"/></svg>
         @break

@@ -27748,6 +27748,14 @@ html.np-product-preview-open body { overflow: hidden; }
     opacity: 1;
     margin: 0;
 }
+.storefront-clean-ui .np-quantity-card__start {
+    min-height: 44px;
+    padding: 2px;
+    color: var(--np-color-secondary);
+    font: inherit;
+    cursor: pointer;
+}
+.storefront-clean-ui .np-quantity-card__start:focus-visible,
 .storefront-clean-ui .np-quantity-card__input:focus-visible {
     outline: 2px solid var(--np-color-focus);
     outline-offset: 1px;

@@ -30,6 +30,21 @@ class User extends Authenticatable implements MustVerifyEmail
         return $this->hasMany(CustomerAddress::class)->latest();
     }
 
+    /** One saved address per invoice lookup, using existing default/recency priority. */
+    public function invoiceBillingAddress(): HasOne
+    {
+        return $this->hasOne(CustomerAddress::class)
+            ->select('id','user_id','address_line_1','address_line_2','city','state','country','postal_code')
+            ->whereIn('type',['billing','both'])->orderByDesc('is_default')->orderByDesc('id')->limit(1);
+    }
+
+    public function invoiceShippingAddress(): HasOne
+    {
+        return $this->hasOne(CustomerAddress::class)
+            ->select('id','user_id','address_line_1','address_line_2','city','state','country','postal_code')
+            ->whereIn('type',['shipping','both'])->orderByDesc('is_default')->orderByDesc('id')->limit(1);
+    }
+
     /**
      * @return HasMany<CustomerPaymentMethod>
      */
@@ -195,6 +210,7 @@ class User extends Authenticatable implements MustVerifyEmail
     {
         return [
             'email_verified_at' => 'datetime',
+            'invoice_account_setup_pending' => 'boolean',
             'welcome_email_sent_at' => 'datetime',
             'password' => 'hashed',
             'marketing_consent' => 'boolean',

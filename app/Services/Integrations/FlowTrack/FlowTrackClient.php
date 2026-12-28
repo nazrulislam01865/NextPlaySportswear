@@ -40,6 +40,10 @@ final class FlowTrackClient
             ->with('items')
             ->findOrFail($order->id);
 
+        if ($freshOrder->direct_invoice_id !== null && ($freshOrder->trashed() || $freshOrder->payment_status !== 'paid'
+            || $freshOrder->invoiceFinanceHold() || in_array($freshOrder->status, ['cancelled', 'on_hold'], true))) {
+            throw new FlowTrackIntegrationException('Direct-invoice order is held pending full settlement or review.');
+        }
         $payload = $this->orderPayloadFactory->make($freshOrder);
         $idempotencyKey = trim((string) ($freshOrder->idempotency_key ?: 'nextplay-order-'.$freshOrder->id));
 

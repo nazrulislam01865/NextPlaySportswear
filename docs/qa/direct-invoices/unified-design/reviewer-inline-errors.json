@@ -1,0 +1,215 @@
+{
+  "errors": [
+    {
+      "id": "invoice-customer-name-error",
+      "text": "The customer name field is required.",
+      "color": "rgb(180, 35, 24)",
+      "rect": {
+        "x": 269.390625,
+        "y": 459.234375,
+        "width": 390.609375,
+        "height": 17.46875,
+        "top": 459.234375,
+        "right": 660,
+        "bottom": 476.703125,
+        "left": 269.390625
+      }
+    },
+    {
+      "id": "invoice-customer-email-error",
+      "text": "The email address field must be a valid email address.",
+      "color": "rgb(180, 35, 24)",
+      "rect": {
+        "x": 676,
+        "y": 459.234375,
+        "width": 390.609375,
+        "height": 17.46875,
+        "top": 459.234375,
+        "right": 1066.609375,
+        "bottom": 476.703125,
+        "left": 676
+      }
+    },
+    {
+      "id": "invoice-country-error",
+      "text": "The country field is required.",
+      "color": "rgb(180, 35, 24)",
+      "rect": {
+        "x": 269.390625,
+        "y": 667.296875,
+        "width": 390.609375,
+        "height": 17.46875,
+        "top": 667.296875,
+        "right": 660,
+        "bottom": 684.765625,
+        "left": 269.390625
+      }
+    },
+    {
+      "id": "invoice-reference-error",
+      "text": "The external reference field must not be greater than 160 characters.",
+      "color": "rgb(180, 35, 24)",
+      "rect": {
+        "x": 676,
+        "y": 667.296875,
+        "width": 390.609375,
+        "height": 17.46875,
+        "top": 667.296875,
+        "right": 1066.609375,
+        "bottom": 684.765625,
+        "left": 676
+      }
+    },
+    {
+      "id": "invoice-due-date-error",
+      "text": "The due date must be on or after the issue date.",
+      "color": "rgb(180, 35, 24)",
+      "rect": {
+        "x": 811.53125,
+        "y": 897.125,
+        "width": 255.078125,
+        "height": 34.9375,
+        "top": 897.125,
+        "right": 1066.609375,
+        "bottom": 932.0625,
+        "left": 811.53125
+      }
+    },
+    {
+      "id": "invoice-item-quantity-1-error",
+      "text": "The quantity field must be at least 1.",
+      "color": "rgb(180, 35, 24)",
+      "rect": {
+        "x": 288.390625,
+        "y": 1495.28125,
+        "width": 242.40625,
+        "height": 17.46875,
+        "top": 1495.28125,
+        "right": 530.796875,
+        "bottom": 1512.75,
+        "left": 288.390625
+      }
+    },
+    {
+      "id": "invoice-item-price-1-error",
+      "text": "The unit price field must be at least 0.",
+      "color": "rgb(180, 35, 24)",
+      "rect": {
+        "x": 546.796875,
+        "y": 1495.28125,
+        "width": 242.40625,
+        "height": 17.46875,
+        "top": 1495.28125,
+        "right": 789.203125,
+        "bottom": 1512.75,
+        "left": 546.796875
+      }
+    },
+    {
+      "id": "invoice-spec-value-1-2-error",
+      "text": "The specification value field must not be greater than 1500 characters.",
+      "color": "rgb(180, 35, 24)",
+      "rect": {
+        "x": 303.390625,
+        "y": 1807.34375,
+        "width": 356.609375,
+        "height": 34.9375,
+        "top": 1807.34375,
+        "right": 660,
+        "bottom": 1842.28125,
+        "left": 303.390625
+      }
+    },
+    {
+      "id": "invoice-spec-label-1-5-error",
+      "text": "The specification name field must not be greater than 100 characters.",
+      "color": "rgb(180, 35, 24)",
+      "rect": {
+        "x": 303.390625,
+        "y": 2079.65625,
+        "width": 231.03125,
+        "height": 34.9375,
+        "top": 2079.65625,
+        "right": 534.421875,
+        "bottom": 2114.59375,
+        "left": 303.390625
+      }
+    }
+  ],
+  "controls": [
+    {
+      "id": "invoice-customer-name",
+      "name": "customer_name",
+      "desc": "invoice-customer-name-error",
+      "color": "rgb(186, 198, 213)",
+      "above": true
+    },
+    {
+      "id": "invoice-customer-email",
+      "name": "customer_email",
+      "desc": "invoice-customer-email-error",
+      "color": "rgb(186, 198, 213)",
+      "above": true
+    },
+    {
+      "id": "invoice-country",
+      "name": "country",
+      "desc": "invoice-country-error",
+      "color": "rgb(180, 35, 24)",
+      "above": true
+    },
+    {
+      "id": "",
+      "desc": "invoice-country-error",
+      "color": "rgb(180, 35, 24)",
+      "above": true
+    },
+    {
+      "id": "invoice-reference",
+      "name": "reference",
+      "desc": "invoice-reference-error",
+      "color": "rgb(186, 198, 213)",
+      "above": true
+    },
+    {
+      "id": "invoice-due-date",
+      "name": "due_date",
+      "desc": "invoice-due-date-error",
+      "color": "rgb(186, 198, 213)",
+      "above": true
+    },
+    {
+      "id": "invoice-item-quantity-1",
+      "name": "items[0][quantity]",
+      "desc": "invoice-item-quantity-1-error",
+      "color": "rgb(186, 198, 213)",
+      "above": true
+    },
+    {
+      "id": "invoice-item-price-1",
+      "name": "items[0][unit_price]",
+      "desc": "invoice-item-price-1-error",
+      "color": "rgb(186, 198, 213)",
+      "above": true
+    },
+    {
+      "id": "invoice-spec-value-1-2",
+      "name": "items[0][specifications][2][value]",
+      "desc": "invoice-spec-value-1-2-error",
+      "color": "rgb(186, 198, 213)",
+      "above": true
+    },
+    {
+      "id": "invoice-spec-label-1-5",
+      "name": "items[0][specifications][5][label]",
+      "desc": "invoice-spec-label-1-5-error",
+      "color": "rgb(186, 198, 213)",
+      "above": true
+    }
+  ],
+  "overflow": false,
+  "duplicates": [],
+  "globalErrors": 0,
+  "expanded": 1,
+  "countryTrigger": "true"
+}

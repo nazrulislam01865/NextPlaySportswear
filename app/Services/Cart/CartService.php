@@ -18,6 +18,7 @@ use App\Support\PriceTableShipping;
 use App\Support\OrderShippingCharges;
 use App\Support\PriceTableUnitPrice;
 use App\Support\ProductRoster;
+use App\Support\ProductOrderQuantity;
 use Illuminate\Support\Arr;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Schema;
@@ -679,7 +680,7 @@ class CartService
         }
 
         $customization = $line['customization'];
-        if (! empty($customization['configuration']['roster_enabled']) || ! empty($customization['personalization_files'])) {
+        if ($this->hasIndividualPieces($customization)) {
             // Row-specific names and files belong to a particular ordered piece.
             // Keep these two genuinely separate submissions intact; never collapse
             // row indexes, or bypass the product's combined quantity limit.
@@ -687,16 +688,6 @@ class CartService
             $this->sanitizeQuantity($guest->quantity + $saved->quantity, $product);
             $guest->update(['shopping_cart_id' => $target->getKey(), 'item_key' => Str::uuid()->toString()]);
             return;
-        }
-
-        // Repricing uses the size grid as the source of truth. Updating the scalar
-        // quantity alone silently drops the guest's sizes on the next cart read.
-        $sizes = $customization['configuration']['quantities'] ?? [];
-        if ($sizes !== []) {
-            foreach ($saved->customization['configuration']['quantities'] ?? [] as $size => $count) {
-                $sizes[$size] = ($sizes[$size] ?? 0) + $count;
-            }
-            $line['customization']['configuration']['quantities'] = $sizes;
         }
 
         $this->persistCartItem($target, $line, true);
@@ -941,16 +932,36 @@ class CartService
         ]);
     }
 
+    private function hasIndividualPieces(array $customization): bool
+    {
+        return ! empty($customization['configuration']['roster_enabled']) || ! empty($customization['personalization_files']);
+    }
+
+    private function combineSizeGrids(array $saved, array $incoming): array
+    {
+        // The cart reprices from size quantities whenever a grid is present.
+        foreach ($saved['configuration']['quantities'] ?? [] as $size => $count) {
+            $incoming['configuration']['quantities'][$size] = (int) $count + (int) ($incoming['configuration']['quantities'][$size] ?? 0);
+        }
+        return $incoming;
+    }
+
     private function persistCartItem(ShoppingCart $cart, array $item, bool $merge): ShoppingCartItem
     {
         $record = $cart->items()->where('item_key', $item['key'])->first();
 
         if ($record instanceof ShoppingCartItem && $merge) {
             $product = $this->products->findBySlug((string) $item['product_slug']);
-            $record->quantity = $product
+            $combined = $product
                 ? $this->sanitizeQuantity(((int) $record->quantity) + ((int) $item['quantity']), $product)
                 : ((int) $record->quantity) + ((int) $item['quantity']);
-            $record->customization = $item['customization'] ?? [];
+            if ($this->hasIndividualPieces($item['customization'] ?? [])) {
+                // Keep per-piece roster entries and files on the submitted line.
+                $item['key'] = Str::uuid()->toString();
+                return $this->persistCartItem($cart, $item, false);
+            }
+            $record->quantity = $combined;
+            $record->customization = $this->combineSizeGrids($record->customization ?? [], $item['customization'] ?? []);
             $record->updated_at = now();
             $record->save();
 
@@ -1081,10 +1092,17 @@ class CartService
 
         if ($existingIndex !== false && $merge) {
             $product = $this->products->findBySlug((string) $item['product_slug']);
-            $items[$existingIndex]['quantity'] = $product
+            $combined = $product
                 ? $this->sanitizeQuantity((int) $items[$existingIndex]['quantity'] + (int) $item['quantity'], $product)
                 : (int) $items[$existingIndex]['quantity'] + (int) $item['quantity'];
-            $items[$existingIndex]['updated_at'] = now()->toIso8601String();
+            if ($this->hasIndividualPieces($item['customization'] ?? [])) {
+                $item['key'] = Str::uuid()->toString();
+                $items[] = $item;
+            } else {
+                $items[$existingIndex]['quantity'] = $combined;
+                $items[$existingIndex]['customization'] = $this->combineSizeGrids($items[$existingIndex]['customization'] ?? [], $item['customization'] ?? []);
+                $items[$existingIndex]['updated_at'] = now()->toIso8601String();
+            }
         } else {
             $items[] = $item;
         }
@@ -1145,7 +1163,13 @@ class CartService
             $allowMissingProductionRule
         );
         $configuredQuantity = (int) collect($customization['configuration']['quantities'] ?? [])->sum();
-        $quantity = $this->sanitizeQuantity($configuredQuantity > 0 ? $configuredQuantity : (int) ($item['quantity'] ?? 1), $product);
+        // Never silently raise a saved order if a merchant changes the minimum or stock.
+        // Keep it editable on reads; cart summary/checkout already block configuration errors.
+        $quantity = $configuredQuantity > 0 ? $configuredQuantity : (int) ($item['quantity'] ?? 1);
+        $quantityIssue = $allowMissingProductionRule ? ProductOrderQuantity::issue($quantity, $product) : null;
+        if (! $allowMissingProductionRule) {
+            $this->sanitizeQuantity($quantity, $product);
+        }
         $scopeBlocked = ! empty($product['main_price_scoped']) && (
             ! empty($customization['configuration']['size_price_unavailable'])
             || ! empty($customization['configuration']['size_price_missing_size'])
@@ -1189,9 +1213,9 @@ class CartService
             'key' => $item['key'] ?? $this->makeItemKey($product['slug'], $customization),
             'product' => Arr::only($product, ['id', 'slug', 'title', 'short_title', 'summary', 'sku', 'category', 'sport', 'image', 'alt', 'url', 'base_price', 'price', 'sale_campaign', 'sale_campaigns', 'sale_badge_label']),
             'quantity' => $quantity,
-            'quantity_min' => $this->minimumQuantityForProduct($product),
-            'quantity_max' => $this->maximumQuantityForProduct($product),
-            'configuration_error' => ! empty($customization['configuration']['size_price_unavailable'])
+            'quantity_min' => ProductOrderQuantity::minimum($product),
+            'quantity_max' => ProductOrderQuantity::maximum($product),
+            'configuration_error' => $quantityIssue ?? (! empty($customization['configuration']['size_price_unavailable'])
                 ? 'No price table is available for this size or category. Edit this item to continue.'
                 : (! empty($customization['configuration']['size_price_mixed'])
                 ? 'Sizes with different price tables must be added as separate cart items. Edit this item to continue.'
@@ -1199,7 +1223,7 @@ class CartService
                     ? 'Select your sizes and quantities to use the applicable price. Edit this item to continue.'
                     : ($missingProductionRule
                         ? 'No production rule is available for this quantity. Please update your product options or contact us.'
-                        : null))),
+                        : null)))),
             'customization' => $customization,
             'unit_price' => $unitPrice,
             'original_unit_price' => $originalUnitPrice,
@@ -1963,31 +1987,12 @@ class CartService
 
     private function sanitizeQuantity(int $quantity, array $product): int
     {
-        $minimum = $this->minimumQuantityForProduct($product);
-        $maximum = $this->maximumQuantityForProduct($product);
-
-        abort_if($maximum < $minimum, 422, 'This product is currently unavailable in the required minimum quantity.');
-        abort_if($quantity < $minimum, 422, 'Minimum order quantity is '.$minimum.' piece'.($minimum === 1 ? '' : 's').'.');
-        abort_if($quantity > $maximum, 422, 'The maximum order quantity for this product is '.$maximum.'.');
-
-        return $quantity;
-    }
-
-    private function minimumQuantityForProduct(array $product): int
-    {
-        return max(1, (int) ($product['minimum_quantity'] ?? 1));
-    }
-
-    private function maximumQuantityForProduct(array $product): int
-    {
-        $minimum = $this->minimumQuantityForProduct($product);
-        $maximum = min(999, max($minimum, (int) ($product['maximum_quantity'] ?? 999)));
-
-        if (($product['track_inventory'] ?? false) && ! ($product['allow_backorder'] ?? false)) {
-            $maximum = min($maximum, max(0, (int) ($product['stock_quantity'] ?? 0)));
+        $issue = ProductOrderQuantity::issue($quantity, $product);
+        if ($issue !== null) {
+            abort(422, $issue);
         }
 
-        return $maximum;
+        return $quantity;
     }
 
     private function applyCartQuantityToCustomization(array $customization, int $quantity): array

@@ -91,11 +91,13 @@
                         @endforeach
                     </ul>
                     @if($isCurrent && $proof->status === 'pending_review')
-                        <form method="POST" action="{{ route('account.artwork.approve', $proof) }}" onsubmit="return confirm('Approve this artwork version for production? This action cannot be undone.');">@csrf
+                        <form method="POST" action="{{ route('account.artwork.approve', $proof) }}" onsubmit="return window.confirm('Approve this artwork version for production? This action cannot be undone.');">@csrf
                             <input type="hidden" name="confirm" value="1">
                             <button type="submit" class="np-artwork-button np-artwork-button--primary np-artwork-button--block"><x-storefront.account.icon name="check-circle" :size="20" /> Approve Artwork</button>
                         </form>
-                        <a class="np-artwork-button np-artwork-button--block" href="{{ route('account.artwork.changes', $proof) }}"><x-storefront.account.icon name="message" :size="20" /> Request Changes</a>
+                        @if($proof->customerMayRequestRevision())
+                            <a class="np-artwork-button np-artwork-button--block" href="{{ route('account.artwork.changes', $proof) }}"><x-storefront.account.icon name="message" :size="20" /> Request Revision</a>
+                        @endif
                         <details class="np-artwork-reject"><summary class="np-artwork-button np-artwork-button--reject np-artwork-button--block"><x-storefront.account.icon name="alert" :size="20" /> Reject Proof</summary>
                             <form method="POST" action="{{ route('account.artwork.reject', $proof) }}">@csrf
                                 <label for="reject-reason">Reason for rejection *</label>

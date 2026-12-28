@@ -1,0 +1,44 @@
+{
+  "full_initial": {
+    "baseline": {
+      "tests": 1484,
+      "passed": 1447,
+      "failure": 31,
+      "error": 6,
+      "skipped": 0
+    },
+    "candidate": {
+      "tests": 1491,
+      "passed": 1453,
+      "failure": 32,
+      "error": 6,
+      "skipped": 0
+    },
+    "new": {
+      "failure": [
+        [
+          "Tests.Feature.OrderManagementTest",
+          "test_admin_order_view_shows_sizes_roster_and_private_artwork"
+        ]
+      ],
+      "error": [],
+      "skipped": []
+    },
+    "resolved": {
+      "failure": [],
+      "error": [],
+      "skipped": []
+    }
+  },
+  "final_changes_after_full": [
+    "resources/views/admin/orders/show.blade.php",
+    "tests/Feature/OrderManagementTest.php"
+  ],
+  "final_affected_retest": {
+    "tests": 58,
+    "passed": 58,
+    "assertions": 937
+  },
+  "new_unresolved_failures": [],
+  "comparison_note": "Full isolated run on initial candidate, one obsolete capitalization assertion and visible ampersand corrected. Final extracted affected suite all passed. Other non-doc entries byte-identical; no second full-suite rerun."
+}

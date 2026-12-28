@@ -1,0 +1,27 @@
+{
+  "suite": "php",
+  "baseline": {
+    "failure": 31,
+    "error": 6,
+    "skipped": 0,
+    "tests": 1446,
+    "passed": 1409
+  },
+  "candidate": {
+    "failure": 31,
+    "error": 6,
+    "skipped": 0,
+    "tests": 1453,
+    "passed": 1416
+  },
+  "new": {
+    "failure": [],
+    "error": [],
+    "skipped": []
+  },
+  "resolved": {
+    "failure": [],
+    "error": [],
+    "skipped": []
+  }
+}

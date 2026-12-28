@@ -120,7 +120,8 @@ class Order extends Model
 
     public function canPay(): bool
     {
-        return in_array($this->status, config('commerce.payable_statuses', []), true)
+        return $this->direct_invoice_id === null
+            && in_array($this->status, config('commerce.payable_statuses', []), true)
             && (in_array($this->payment_status, ['pending', 'failed', 'processing'], true)
                 || ($this->payment_status === 'partially_paid'
                     && config('payments.installments.enabled', false)
@@ -128,9 +129,40 @@ class Order extends Model
             && $this->grand_total > 0;
     }
 
+    /** Direct-invoice orders with unresolved finance/stock review may not be released. */
+    public function invoiceFinanceHold(): bool
+    {
+        return $this->direct_invoice_id !== null && (
+            \App\Models\DirectInvoicePayment::query()->where('direct_invoice_id', $this->direct_invoice_id)
+                ->where(function ($query): void {
+                    $query->where('review_required', true)->orWhere('status', 'review');
+                })->exists()
+            || $this->refunds()->whereIn('status', ['pending', 'processing', 'issued'])->exists()
+            || app(\App\Services\DirectInvoices\DirectInvoiceFinancialRisk::class)->invoiceHasRisk($this->direct_invoice_id)
+        );
+    }
+
+    /** A required invoice artwork must have an approved current proof, not a stale revision. */
+    public function invoiceArtworksReady(): bool
+    {
+        if ($this->direct_invoice_id === null) {
+            return true;
+        }
+        $required = $this->items()->get()->filter(fn (OrderItem $item) => (bool) data_get($item->customization, 'artwork_required'));
+        if ($required->isEmpty()) {
+            return true;
+        }
+        $proofs = ArtworkProof::query()->current()->where('artwork_proofs.order_id', $this->id)
+            ->whereIn('artwork_proofs.order_item_id', $required->pluck('id'))->get()->groupBy('order_item_id');
+
+        return $required->every(fn (OrderItem $item) => $proofs->has($item->id)
+            && $proofs->get($item->id)->every(fn (ArtworkProof $proof) => $proof->status === ArtworkProof::APPROVED));
+    }
+
     public function canApproveAfterPayment(): bool
     {
-        return $this->payment_status === 'paid'
+        return ! $this->invoiceFinanceHold()
+            && $this->payment_status === 'paid'
             && in_array($this->status, [
                 'pending_payment',
                 'payment_review',

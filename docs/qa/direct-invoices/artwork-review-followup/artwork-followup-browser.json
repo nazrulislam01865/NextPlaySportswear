@@ -1,0 +1,23 @@
+{
+  "results": [
+    {
+      "width": 1440,
+      "ready": true
+    },
+    {
+      "width": 390,
+      "ready": true
+    },
+    {
+      "width": 320,
+      "ready": true
+    },
+    {
+      "actualSavedPublish": true
+    },
+    {
+      "newUploadControl": true
+    }
+  ],
+  "errors": []
+}

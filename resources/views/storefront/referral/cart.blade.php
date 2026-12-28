@@ -45,7 +45,7 @@
                                     $product = (array) ($item['product'] ?? []);
                                     $quantity = max(1, (int) ($item['quantity'] ?? 1));
                                     $min = max(1, (int) ($item['quantity_min'] ?? 1));
-                                    $max = max($min, (int) ($item['quantity_max'] ?? 999));
+                                    $max = max(0, (int) ($item['quantity_max'] ?? 999));
                                     $lineTotal = (float) ($item['line_total'] ?? 0);
                                     $customization = (array) ($item['customization'] ?? []);
                                     $sizeSummary = (string) ($customization['size_summary'] ?? data_get($customization, 'configuration.size', ''));
@@ -55,15 +55,15 @@
                                     <div class="np-referral-cart-item__details">
                                         <h2><a href="{{ $product['url'] ?? route('products.index') }}">{{ $product['title'] ?? 'NEXTPLAY product' }}</a></h2>
                                         @if ($sizeSummary !== '')<p>Size: {{ $sizeSummary }}</p>@endif
-                                        <p>Customisation details saved</p>
-                                        <a href="{{ $product['url'] ?? route('products.index') }}" class="np-referral-cart-item__edit">Edit customisation</a>
+                                        @if(filled($item['configuration_error'] ?? null))<p role="alert">{{ $item['configuration_error'] }}</p>@else<p>Customisation details saved</p>@endif
+                                        <a href="{{ route('products.show', ['slug' => $item['product_slug'], 'cart_item' => $item['key']]) }}#configure-product" class="np-referral-cart-item__edit">Edit customisation</a>
                                     </div>
                                     <strong class="np-referral-cart-item__price">${{ number_format($lineTotal, 2) }}</strong>
                                     <div class="np-referral-cart-item__actions">
                                         <div class="np-referral-qty">
-                                            <form method="POST" action="{{ route('cart.items.update', $item['key']) }}">@csrf @method('PATCH')<input type="hidden" name="quantity" value="{{ max($min, $quantity - 1) }}"><button type="submit" aria-label="Decrease quantity" @disabled($quantity <= $min)>−</button></form>
+                                            <form method="POST" action="{{ route('cart.items.update', $item['key']) }}">@csrf @method('PATCH')<input type="hidden" name="quantity" value="{{ min($max, max($min, $quantity - 1)) }}"><button type="submit" aria-label="Decrease quantity" @disabled($max < $min || $quantity <= $min)>−</button></form>
                                             <span>{{ $quantity }}</span>
-                                            <form method="POST" action="{{ route('cart.items.update', $item['key']) }}">@csrf @method('PATCH')<input type="hidden" name="quantity" value="{{ min($max, $quantity + 1) }}"><button type="submit" aria-label="Increase quantity" @disabled($quantity >= $max)>+</button></form>
+                                            <form method="POST" action="{{ route('cart.items.update', $item['key']) }}">@csrf @method('PATCH')<input type="hidden" name="quantity" value="{{ max($min, min($max, $quantity + 1)) }}"><button type="submit" aria-label="Increase quantity" @disabled($max < $min || $quantity >= $max)>+</button></form>
                                         </div>
                                         <form method="POST" action="{{ route('cart.items.destroy', $item['key']) }}">@csrf @method('DELETE')<button type="submit" class="np-referral-remove">Remove</button></form>
                                     </div>
@@ -83,7 +83,9 @@
                             <div class="np-referral-summary-divider"></div>
                             <div class="np-referral-summary-total"><span>Estimated total<small>before delivery</small></span><strong>${{ number_format((float) ($cart['estimated_subtotal'] ?? $cart['total']), 2) }}</strong></div>
                             <div class="np-referral-summary-info"><x-storefront.referral.icon name="info" :size="24" /><p>The reward applies while your eligible items total at least £{{ number_format((float) ($offer['minimum_order'] ?? 0), 0) }}. If your total falls below that amount, the reward will be removed.</p></div>
-                            @if(config('storefront.checkout_enabled', false))
+                            @if(! ($cart['checkout_ready'] ?? false))
+                                <p role="status">Update the items marked in your basket before checkout.</p>
+                            @elseif(config('storefront.checkout_enabled', false))
                                 <a href="{{ $checkoutUrl }}" class="btn btn-secondary np-referral-checkout-button">PROCEED TO CHECKOUT <x-storefront.referral.icon name="arrow-right" :size="20" /></a>
                             @else
                                 <p class="mb-3 text-sm" role="status">Online checkout is temporarily unavailable. Your basket is still available.</p>

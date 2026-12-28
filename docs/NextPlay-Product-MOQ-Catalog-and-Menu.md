@@ -1,0 +1,18 @@
+# NextPlay release: product MOQ, catalog listings and shared navigation
+
+## What shoppers see
+A product with a minimum order quantity (MOQ) of 25 starts at 25, and can increase to 26: the minimum is not a pack multiple. The same rule follows the product's configured value (such as 1, 5 or 10). With several available sizes, select the starting size to apply the minimum **once**. Split that total across the grid as needed, for example 10 M + 15 L. The total must satisfy the minimum before Add to cart. A product with a single available size starts populated. Stock and the product's existing maximum still apply. Editing a cart never silently orders extra items. If a saved cart is now below the product minimum or above the available maximum, the shopper must correct or remove the affected line before checkout. Re-adding the same non-personalized size distribution adds both orders rather than discarding the new sizes; per-piece rosters remain distinct.
+
+## Operations
+Use the existing product-level minimum, maximum, stock and backorder settings. No migration, extra service or change to checkout credentials is required. Keep the site's existing environment, media, persistent storage and database. Deploy the compiled public/build assets and application source together, clear Laravel caches using your normal release process, then warm your usual caches. Check a sample item from product → quantity/size → cart in a private window. The default shared navigation cache now lasts until a relevant admin edit or scheduled publication boundary. An existing positive CATALOG_NAVIGATION_CACHE_SECONDS override remains valid. Shared file/Redis cache is required for cross-request reuse; all web nodes should use the same persistent cache store. Never share entire customer/session pages via a CDN.
+
+See **Catalog-Loading-and-Safeguards.md** for loading, measured query counts, known limitations and staging recommendations. See **Shared-Storefront-Navigation-Cache.md** for isolation and invalidation behavior. Browser checks use local seeded products; no production site, customer order or payment gateway was changed.
+
+## Release verification
+- Combined focused Laravel tests: 22 passed, 271 assertions. These exercise purchased totals/size distribution, member and guest cart flows, cart artwork, listing scopes and the shared menu. Both standalone storefront quantity/layout guards passed.
+- Combined browser QA: 8 real product/cart scenarios across 390 and 1440 CSS pixels. Defaults 1, 5 and 10; choose size for 25, split 10 M + 15 L, submit, increment to 26 and reopen saved options with quantities intact. Four menu/media checks confirmed the original and updated thumbnail rendered at both widths. No browser exceptions in those checks.
+- The full JavaScript suite has the same 12 inherited failures as the input: 89 of 101 pass here, versus 86 of 98 in the original.
+- The production build passed. A fresh extraction migrated an empty isolated database, compiled Laravel views/cached routes and served five actual storefront routes plus six compiled assets. Dependency folders, private media, runtime databases, credentials and deployment-specific environment settings are intentionally not bundled.
+
+### Final comparison
+Full Laravel (PHPUnit) run: original 1369/1406 passed, updated 1380/1417 passed. The updated run includes 31 assertion failures and 6 errors; no new failure or error identities relative to the supplied original. Details and skip counts are in `docs/qa/moq-catalog-menu/php-comparison.json`. Four compiled desktop/mobile catalog sort flows passed; all eight full/fragment loading checks preserved public product counts and private/no-store headers.

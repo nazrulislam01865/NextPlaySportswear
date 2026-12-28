@@ -1,0 +1,28 @@
+{
+  "upgrade-admin.sqlite": {
+    "historic_data_unchanged": true,
+    "new_default_false": 2,
+    "records": {
+      "users": 2,
+      "direct_invoices": 5,
+      "direct_invoice_items": 10,
+      "direct_invoice_emails": 5,
+      "orders": 0,
+      "direct_invoice_payments": 0,
+      "invoice_currencies": 4
+    }
+  },
+  "upgrade-order.sqlite": {
+    "historic_data_unchanged": true,
+    "new_default_false": 1,
+    "records": {
+      "users": 1,
+      "direct_invoices": 1,
+      "direct_invoice_items": 0,
+      "direct_invoice_emails": 0,
+      "orders": 2,
+      "direct_invoice_payments": 0,
+      "invoice_currencies": 4
+    }
+  }
+}

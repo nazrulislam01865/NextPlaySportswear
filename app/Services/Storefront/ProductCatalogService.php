@@ -535,7 +535,7 @@ class ProductCatalogService
      *
      * @param array<int, int> $categoryIds
      */
-    private function whereProductsMatchAnyCategory(Builder $products, array $categoryIds): Builder
+    private function whereProductsMatchAnyCategory(Builder $products, array $categoryIds, ?bool $withPivot = null): Builder
     {
         $categoryIds = collect($categoryIds)
             ->map(fn ($id): int => (int) $id)
@@ -548,11 +548,11 @@ class ProductCatalogService
             return $products->whereRaw('1 = 0');
         }
 
-        return $products->where(function (Builder $builder) use ($categoryIds): void {
+        return $products->where(function (Builder $builder) use ($categoryIds, $withPivot): void {
             $builder->whereIn('products.category_id', $categoryIds)
                 ->orWhereIn('products.subcategory_id', $categoryIds);
 
-            if (Schema::hasTable('category_product')) {
+            if ($withPivot ?? Schema::hasTable('category_product')) {
                 $builder->orWhereHas('categories', fn (Builder $categoryQuery) => $categoryQuery->whereIn('categories.id', $categoryIds));
             }
         });
@@ -845,12 +845,14 @@ class ProductCatalogService
             });
         }
 
-        $listingPriceExpression = $this->listingPriceExpression();
-        if (($filters['min_price'] ?? null) !== null) {
-            $query->whereRaw($listingPriceExpression.' >= ?', [(float) $filters['min_price']]);
-        }
-        if (($filters['max_price'] ?? null) !== null) {
-            $query->whereRaw($listingPriceExpression.' <= ?', [(float) $filters['max_price']]);
+        if (($filters['min_price'] ?? null) !== null || ($filters['max_price'] ?? null) !== null) {
+            $listingPriceExpression = $this->listingPriceExpression();
+            if (($filters['min_price'] ?? null) !== null) {
+                $query->whereRaw($listingPriceExpression.' >= ?', [(float) $filters['min_price']]);
+            }
+            if (($filters['max_price'] ?? null) !== null) {
+                $query->whereRaw($listingPriceExpression.' <= ?', [(float) $filters['max_price']]);
+            }
         }
 
         $this->applyMoqFilter($query, $filters['moq'] ?? []);
@@ -872,37 +874,44 @@ class ProductCatalogService
      */
     public function commonFilterOptions(Builder $baseQuery, bool $includeGender = false): array
     {
-        $products = (clone $baseQuery)
-            ->select([
-                'products.id', 'products.product_type', 'products.gender_id', 'products.base_price', 'products.minimum_quantity',
-                'products.is_customizable', 'products.artwork_upload_enabled', 'products.jersey_roster_enabled',
-                'products.personalization_template_id',
-                'products.rating_average', 'products.reviews_count',
-            ])
-            ->selectRaw($this->listingPriceExpression().' AS catalog_filter_price')
-            ->reorder()
-            ->get();
-
-        $listing = $this->listingIdSubquery($baseQuery);
-
-        $productTypes = $products
-            ->filter(fn (Product $product): bool => filled($product->product_type))
-            ->groupBy(fn (Product $product): string => trim((string) $product->product_type))
-            ->map(fn (Collection $items, string $label): array => [
-                'value' => $label,
-                'label' => Str::headline($label),
-                'count' => $items->pluck('id')->unique()->count(),
-            ])
-            ->sortBy('label', SORT_NATURAL | SORT_FLAG_CASE)
-            ->values()
-            ->all();
-
+        // Aggregate the simple facets in SQL. Only roster-enabled rows need
+        // PHP to interpret template field JSON; process those in bounded batches.
+        $rows = (clone $baseQuery)->reorder()->toBase();
+        $price = $this->listingPriceExpression();
+        $measures = [
+            "MIN($price) AS floor_price", "MAX($price) AS ceiling_price",
+            'SUM(CASE WHEN products.is_customizable THEN 1 ELSE 0 END) AS customizable',
+            'SUM(CASE WHEN NOT products.is_customizable THEN 1 ELSE 0 END) AS standard',
+            'SUM(CASE WHEN products.artwork_upload_enabled THEN 1 ELSE 0 END) AS artwork',
+        ];
+        $ranges = [
+            ['single', '1 piece', '<= 1'], ['2-5', '2–5 pieces', 'BETWEEN 2 AND 5'],
+            ['6-11', '6–11 pieces', 'BETWEEN 6 AND 11'], ['12-24', '12–24 pieces', 'BETWEEN 12 AND 24'],
+            ['25-49', '25–49 pieces', 'BETWEEN 25 AND 49'], ['50-plus', '50+ pieces', '>= 50'],
+        ];
+        foreach ($ranges as $index => [, , $condition]) {
+            $measures[] = "SUM(CASE WHEN products.minimum_quantity $condition THEN 1 ELSE 0 END) AS moq_$index";
+        }
+        foreach ([4, 3, 2] as $rating) {
+            $measures[] = "SUM(CASE WHEN products.reviews_count > 0 AND products.rating_average >= $rating THEN 1 ELSE 0 END) AS rating_$rating";
+        }
+        $totals = (clone $rows)->selectRaw(implode(', ', $measures))->first();
+        // Keep distinct merchant-entered type spellings even with a case-insensitive MySQL collation.
+        $typeKey = in_array($rows->getConnection()->getDriverName(), ['mysql', 'mariadb'], true)
+            ? 'BINARY TRIM(products.product_type)' : 'TRIM(products.product_type)';
+        $productTypes = (clone $rows)->whereNotNull('products.product_type')
+            ->selectRaw($typeKey.' AS product_type, COUNT(*) AS aggregate')
+            ->groupByRaw($typeKey)->get()
+            ->filter(fn ($row): bool => filled($row->product_type))
+            ->map(fn ($row): array => [
+                'value' => $row->product_type, 'label' => Str::headline($row->product_type), 'count' => (int) $row->aggregate,
+            ])->sortBy('label', SORT_NATURAL | SORT_FLAG_CASE)->values()->all();
         $genderCounts = $includeGender
-            ? $products
-                ->filter(fn (Product $product): bool => (int) ($product->gender_id ?? 0) > 0)
-                ->groupBy(fn (Product $product): int => (int) $product->gender_id)
-                ->map(fn (Collection $items): int => $items->pluck('id')->unique()->count())
+            ? (clone $rows)->whereNotNull('products.gender_id')
+                ->selectRaw('products.gender_id, COUNT(*) AS aggregate')
+                ->groupBy('products.gender_id')->pluck('aggregate', 'gender_id')
             : collect();
+        $listing = $this->listingIdSubquery($baseQuery);
 
         $genders = $includeGender ? Gender::query()
             ->active()
@@ -920,48 +929,38 @@ class ProductCatalogService
         $artworkMethods = $this->artworkFacetOptions($listing);
         $attributes = $this->genericAttributeFacetOptions($listing);
 
-        $moqDefinitions = [
-            'single' => ['1 piece', fn (int $quantity): bool => $quantity <= 1],
-            '2-5' => ['2–5 pieces', fn (int $quantity): bool => $quantity >= 2 && $quantity <= 5],
-            '6-11' => ['6–11 pieces', fn (int $quantity): bool => $quantity >= 6 && $quantity <= 11],
-            '12-24' => ['12–24 pieces', fn (int $quantity): bool => $quantity >= 12 && $quantity <= 24],
-            '25-49' => ['25–49 pieces', fn (int $quantity): bool => $quantity >= 25 && $quantity <= 49],
-            '50-plus' => ['50+ pieces', fn (int $quantity): bool => $quantity >= 50],
-        ];
+        $moq = [];
+        foreach ($ranges as $index => [$value, $label]) {
+            $count = (int) ($totals->{"moq_$index"} ?? 0);
+            if ($count > 0) {
+                $moq[] = compact('value', 'label', 'count');
+            }
+        }
 
-        $moq = collect($moqDefinitions)->map(function (array $definition, string $value) use ($products): array {
-            [$label, $matches] = $definition;
+        $fieldCounts = [];
+        (clone $baseQuery)->reorder()->where('products.jersey_roster_enabled', true)
+            ->select(['products.id', 'products.jersey_roster_enabled', 'products.personalization_template_id'])
+            ->chunkById(400, function ($products) use (&$fieldCounts): void {
+                foreach ($this->personalizationFieldFacets->options($products) as $option) {
+                    $key = $option['value'];
+                    $option['count'] += $fieldCounts[$key]['count'] ?? 0;
+                    $fieldCounts[$key] = $option;
+                }
+            }, 'products.id', 'id');
 
-            return [
-                'value' => $value,
-                'label' => $label,
-                'count' => $products->filter(fn (Product $product): bool => $matches((int) $product->minimum_quantity))->count(),
-            ];
-        })->filter(fn (array $option): bool => $option['count'] > 0)->values()->all();
-
-        $customization = [
-            ['value' => 'customizable', 'label' => 'Customizable', 'count' => $products->where('is_customizable', true)->count()],
-            ['value' => 'ready-made', 'label' => 'Ready-made / standard', 'count' => $products->where('is_customizable', false)->count()],
-            ['value' => 'artwork-upload', 'label' => 'Artwork upload available', 'count' => $products->where('artwork_upload_enabled', true)->count()],
-            ...$this->personalizationFieldFacets->options($products),
-        ];
-        $customization = collect($customization)->filter(fn (array $option): bool => $option['count'] > 0)->values()->all();
-
-        $ratingOptions = collect([4, 3, 2])->map(fn (int $rating): array => [
-            'value' => $rating,
-            'label' => $rating.' stars & up',
-            'count' => $products->filter(fn (Product $product): bool => is_numeric($product->rating_average)
-                && (float) $product->rating_average >= $rating
-                && (int) $product->reviews_count > 0)->count(),
+        $customization = collect([
+            ['value' => 'customizable', 'label' => 'Customizable', 'count' => (int) $totals->customizable],
+            ['value' => 'ready-made', 'label' => 'Ready-made / standard', 'count' => (int) $totals->standard],
+            ['value' => 'artwork-upload', 'label' => 'Artwork upload available', 'count' => (int) $totals->artwork],
+            ...collect($fieldCounts)->sortBy('label', SORT_NATURAL | SORT_FLAG_CASE)->values()->all(),
         ])->filter(fn (array $option): bool => $option['count'] > 0)->values()->all();
 
-        $prices = $products
-            ->map(fn (Product $product) => $product->catalog_filter_price ?? $product->base_price)
-            ->filter(fn ($price): bool => is_numeric($price))
-            ->map(fn ($price): float => (float) $price);
-        $priceFloor = $prices->isEmpty() ? 0 : max(0, (int) floor($prices->min()));
-        $priceCeilingRaw = $prices->isEmpty() ? 100 : (float) $prices->max();
-        $priceCeiling = max(25, (int) ceil($priceCeilingRaw / 25) * 25);
+        $ratingOptions = collect([4, 3, 2])->map(fn (int $rating): array => [
+            'value' => $rating, 'label' => $rating.' stars & up', 'count' => (int) ($totals->{"rating_$rating"} ?? 0),
+        ])->filter(fn (array $option): bool => $option['count'] > 0)->values()->all();
+
+        $priceFloor = max(0, (int) floor((float) ($totals->floor_price ?? 0)));
+        $priceCeiling = max(25, (int) ceil((float) ($totals->ceiling_price ?? 100) / 25) * 25);
 
         return [
             'product_types' => $productTypes,
@@ -985,26 +984,29 @@ class ProductCatalogService
             return [];
         }
 
-        return Category::query()
-            ->storefrontReachable()
-            ->whereNull('parent_id')
-            ->where('category_type', 'sport')
-            ->ordered()
-            ->get()
-            ->map(function (Category $category) use ($baseQuery): array {
-                $query = clone $baseQuery;
-                $this->whereProductsMatchAnyCategory($query, $this->expandedCategoryFilterIds([(int) $category->id]));
+        $sports = Category::query()->storefrontReachable()->whereNull('parent_id')
+            ->where('category_type', 'sport')->ordered()->get(['id', 'name', 'slug']);
+        $branches = $this->expandedCategoryFilterMap($sports->modelKeys());
+        $counts = [];
+        $withPivot = Schema::hasTable('category_product');
 
-                return [
-                    'id' => (int) $category->id,
-                    'label' => $category->name,
-                    'slug' => $category->slug,
-                    'count' => (int) $query->distinct('products.id')->count('products.id'),
-                ];
-            })
-            ->filter(fn (array $sport): bool => $sport['count'] > 0)
-            ->values()
-            ->all();
+        // One round trip per batch, not several per sport. Counts stay in SQL,
+        // and a product assigned via both legacy FK and pivot still counts once.
+        foreach ($sports->chunk(20) as $batch) {
+            $union = null;
+            foreach ($batch as $sport) {
+                $count = $this->whereProductsMatchAnyCategory(clone $baseQuery, $branches[$sport->id] ?? [], $withPivot)
+                    ->reorder()->toBase()->selectRaw('? AS sport_id, COUNT(DISTINCT products.id) AS aggregate', [(int) $sport->id]);
+                $union = $union === null ? $count : $union->unionAll($count);
+            }
+            foreach ($union->get() as $row) {
+                $counts[(int) $row->sport_id] = (int) $row->aggregate;
+            }
+        }
+
+        return $sports->map(fn (Category $sport): array => [
+            'id' => (int) $sport->id, 'label' => $sport->name, 'slug' => $sport->slug, 'count' => $counts[$sport->id] ?? 0,
+        ])->filter(fn (array $sport): bool => $sport['count'] > 0)->values()->all();
     }
 
     private function listingIdSubquery(Builder $baseQuery): Builder

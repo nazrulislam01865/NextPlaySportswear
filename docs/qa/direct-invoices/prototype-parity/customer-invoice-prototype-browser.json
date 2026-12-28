@@ -1,0 +1,74 @@
+{
+  "report": [
+    {
+      "width": 1440,
+      "refGeometry": {
+        "body": 1160,
+        "content": 1104,
+        "summary": 335,
+        "step": "flex",
+        "topBorder": "5px"
+      },
+      "actualGeometry": {
+        "body": 1104,
+        "content": 1104,
+        "summary": 335,
+        "step": "flex",
+        "topBorder": "5px"
+      },
+      "lookup": 200,
+      "tokenExchanged": true,
+      "payAmount": "GBP 345.00",
+      "agreeGated": true,
+      "pageOverflow": false,
+      "printHidesChrome": true
+    },
+    {
+      "width": 390,
+      "refGeometry": {
+        "body": 390,
+        "content": 362,
+        "summary": 362,
+        "step": "flex",
+        "topBorder": "5px"
+      },
+      "actualGeometry": {
+        "body": 362,
+        "content": 362,
+        "summary": 362,
+        "step": "flex",
+        "topBorder": "5px"
+      },
+      "lookup": 200,
+      "tokenExchanged": true,
+      "payAmount": "GBP 345.00",
+      "agreeGated": true,
+      "pageOverflow": false,
+      "printHidesChrome": true
+    },
+    {
+      "width": 320,
+      "refGeometry": {
+        "body": 320,
+        "content": 292,
+        "summary": 357.390625,
+        "step": "flex",
+        "topBorder": "5px"
+      },
+      "actualGeometry": {
+        "body": 292,
+        "content": 292,
+        "summary": 292,
+        "step": "flex",
+        "topBorder": "5px"
+      },
+      "lookup": 200,
+      "tokenExchanged": true,
+      "payAmount": "GBP 345.00",
+      "agreeGated": true,
+      "pageOverflow": false,
+      "printHidesChrome": true
+    }
+  ],
+  "errors": []
+}

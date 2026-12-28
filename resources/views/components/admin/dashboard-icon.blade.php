@@ -15,6 +15,11 @@
 @case('search')<circle cx="11" cy="11" r="7"/><path d="m16 16 4 4"/>@break
 @case('bell')<path d="M18 8a6 6 0 0 0-12 0c0 7-3 7-3 9h18c0-2-3-2-3-9M10 21h4"/>@break
 @case('calendar')<rect x="3" y="5" width="18" height="16" rx="2"/><path d="M7 3v4M17 3v4M3 10h18"/>@break
+@case('image')<rect x="3" y="3" width="18" height="18" rx="2"/><circle cx="8.5" cy="8.5" r="1.5"/><path d="m3 17 5-5 3.5 3.5 4.5-5 5 5.5"/>@break
+@case('upload')<path d="M12 16V3m-5 5 5-5 5 5M4 16v5h16v-5"/>@break
+@case('mail')<rect x="3" y="4.5" width="18" height="15" rx="2"/><path d="m3 6 9 6 9-6"/>@break
+@case('message')<path d="M21 15a3 3 0 0 1-3 3H9l-6 4V6a3 3 0 0 1 3-3h12a3 3 0 0 1 3 3z"/>@break
+@case('eye')<path d="M2 12s3.7-7 10-7 10 7 10 7-3.7 7-10 7S2 12 2 12Z"/><circle cx="12" cy="12" r="3"/>@break
 @case('download')<path d="M12 3v12m-4-4 4 4 4-4M4 17v3h16v-3"/>@break
 @case('plus')<path d="M12 5v14M5 12h14"/>@break
 @case('arrow')<path d="M5 12h14m-5-5 5 5-5 5"/>@break

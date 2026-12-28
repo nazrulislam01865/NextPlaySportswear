@@ -60,6 +60,9 @@ final class PaymentOrchestrator
             'refund.failed',
             'charge.refund.updated',
             'charge.refunded',
+            'charge.dispute.created',
+            'charge.dispute.updated',
+            'charge.dispute.closed',
         ];
 
         // Stripe can be configured to send extra event types. A valid signed
@@ -81,15 +84,30 @@ final class PaymentOrchestrator
             throw new PaymentGatewayException('Connected-account financial events are not supported.');
         }
         $object = (array) data_get($payload, 'data.object', []);
+        if (app(\App\Services\DirectInvoices\DirectInvoicePaymentService::class)->processVerifiedWebhook($webhook)) {
+            return;
+        }
+        if (str_starts_with($webhook->event_type, 'charge.dispute.')) {
+            // Preserve existing ordinary-order behavior; invoice dispute hold is handled above.
+            return;
+        }
+
         if (in_array($webhook->event_type, ['refund.created', 'refund.updated', 'refund.failed', 'charge.refund.updated'], true)) {
             $payment = $this->stripeRefunds->syncRefund((string) ($object['id'] ?? ''));
             if ($payment) {
                 $webhook->forceFill(['order_payment_id' => $payment->id])->save();
+                app(\App\Services\DirectInvoices\DirectInvoicePaymentService::class)->syncRefundProjection($payment);
             }
             return;
         }
         if ($webhook->event_type === 'charge.refunded') {
             $this->stripeRefunds->syncCharge((string) ($object['id'] ?? ''));
+            if (filled($object['payment_intent'] ?? null)) {
+                $receipt = OrderPayment::query()->where('provider', 'stripe')->where('provider_payment_id', $object['payment_intent'])->first();
+                if ($receipt) {
+                    app(\App\Services\DirectInvoices\DirectInvoicePaymentService::class)->syncRefundProjection($receipt);
+                }
+            }
             return;
         }
         $payment = $this->findWebhookPayment($webhook->provider, $object, $webhook->event_type);
@@ -141,6 +159,11 @@ final class PaymentOrchestrator
 
     private function initiate(Order $order, string $methodCode, string $idempotencySeed, array $snapshot = []): GatewayRedirect
     {
+        if ($order->direct_invoice_id !== null) {
+            throw ValidationException::withMessages([
+                'payment_method' => 'Use the original direct invoice to pay its agreed remaining balance.',
+            ]);
+        }
         if ($methodCode === 'saved_card') {
             throw ValidationException::withMessages([
                 'payment_method' => 'Saved cards are temporarily disabled until Stripe-hosted vaulting is enabled. Choose Credit / Debit Card instead.',

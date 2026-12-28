@@ -1,0 +1,38 @@
+{
+  "pointer": {
+    "visible": false,
+    "active": true,
+    "outline": "rgb(255, 255, 255)",
+    "style": "none",
+    "shadow": "none",
+    "theme": "rgb(207, 93, 56)"
+  },
+  "keyboard": {
+    "visible": true,
+    "active": true,
+    "outline": "rgb(207, 93, 56)",
+    "style": "solid",
+    "shadow": "none",
+    "theme": "rgb(207, 93, 56)"
+  },
+  "footer": {
+    "display": "grid",
+    "columns": "286px",
+    "buttons": [
+      {
+        "height": 48,
+        "width": 286,
+        "clientHeight": 46,
+        "scrollHeight": 46,
+        "text": "Cancel"
+      },
+      {
+        "height": 48,
+        "width": 286,
+        "clientHeight": 48,
+        "scrollHeight": 48,
+        "text": "Send artwork to client for review"
+      }
+    ]
+  }
+}
