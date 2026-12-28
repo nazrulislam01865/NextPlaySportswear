@@ -5,8 +5,7 @@
     $browseItem = $navigation->first(fn ($item) => $item->route_name === 'products.index' && $item->label === 'All Products');
     $hasPanels = $navigation->contains(fn ($item) => $item->childrenRecursive->isNotEmpty());
     $desktopItems = $navigation->reject(fn ($item) =>
-        $item->route_name === 'quote.request'
-        || ($hasPanels && $item === $browseItem)
+        ($hasPanels && $item === $browseItem)
         || in_array('np-shipping-action', preg_split('/\s+/', trim($item->css_class)) ?: [], true)
     );
 @endphp

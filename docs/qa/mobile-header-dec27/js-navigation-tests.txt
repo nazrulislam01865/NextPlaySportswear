@@ -1,0 +1,33 @@
+✔ desktop menu stays visible when scrolling down, with or without an open panel (12.857652ms)
+✔ mobile compact behavior remains, but resizing to desktop restores the full menu (2.382145ms)
+✔ mobile height-only resize leaves a scrolling header compact, width change remeasures it (8.208436ms)
+✔ compact header keeps its expanded in-flow space and ignores small direction reversals (2.632773ms)
+✔ drawer focus and open surface preserve compact state; tap focus after closing does not block scroll (1.853068ms)
+✔ each action owns its popup, without a menu-row positioning offset (38.774184ms)
+✔ switching icons moves the open preview to its own trigger and Escape restores that icon (14.253376ms)
+✔ a narrow or resized viewport clamps to both edges and recomputes available height on scroll (2.826554ms)
+✔ header popovers shrink to their content and remain bounded on small screens (13.919584ms)
+✔ growing or shrinking an open preview recomputes its anchor without a window resize (8.741952ms)
+✔ scrim dismissal consumes the click before closing; pointerup alone never exposes the background (4.929819ms)
+✔ swipe from inside and cancelled scrim gesture do not dismiss the drawer (64.281677ms)
+✔ rapid reopen is not unlocked by an older close event, and Escape cleans up immediately (33.21642ms)
+✔ click confirms a mouse preview; a subsequent click toggles it closed (15.958037ms)
+✔ keyboard activation toggles normally, including when the item is hover-open (5.661154ms)
+✔ moving outside during a pending switch neither flashes the next menu nor strands the first (2.784586ms)
+✔ re-entering the panel cancels the close deadline and pending sibling switch (2.370744ms)
+✔ competing surfaces and a mobile breakpoint cancel pending hover (1.56519ms)
+✔ menu entrance animates only inner content and respects motion and focus (7.817329ms)
+✔ menu category photos opt into shared loader and keep category-specific failure behavior (2.605471ms)
+✔ desktop category photos align to the category text even inside a wider media box (2.328345ms)
+✔ redesigned storefront navigation owns geometry, not a second type scale (90.002434ms)
+✔ joined header search and mobile drawer consume shared control geometry (44.435223ms)
+✔ visible topbar labels share one central type role across responsive variants (117.369149ms)
+✔ the desktop item list centers its links without dropping long category lists (29.590505ms)
+ℹ tests 25
+ℹ suites 0
+ℹ pass 25
+ℹ fail 0
+ℹ cancelled 0
+ℹ skipped 0
+ℹ todo 0
+ℹ duration_ms 1525.068462

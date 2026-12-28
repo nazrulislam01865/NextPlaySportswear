@@ -10715,7 +10715,9 @@ body :where(.text-4xl, .text-5xl, .text-6xl, .text-7xl) {
 :root {
     --np-commerce-layout-max: 1800px;
     --np-commerce-inline-space: clamp(32px, 5vw, 112px);
-    --np-catalog-filter-width: 336px;
+    /* A stable track at each viewport size, not a fixed-width sidebar.
+       Keep a readable floor on compact desktops and reserve more room for products. */
+    --np-catalog-filter-width: clamp(13rem, 17vw, 17rem);
 }
 
 @media (min-width: 1024px) {
@@ -11921,6 +11923,8 @@ body :where(.text-4xl, .text-5xl, .text-6xl, .text-7xl) {
        stable, but use normal document scrolling instead of clipped, nested
        scrollbars. Mobile continues to scroll only inside its modal drawer. */
     .storefront-clean-ui .np-filter-shell--clean {
+        --np-catalog-control-size: clamp(var(--np-button-height-compact), 2.8vw, var(--np-button-height-sm));
+        --np-catalog-option-size: var(--np-button-height-xs);
         box-sizing: border-box;
         width: var(--np-catalog-filter-width);
         min-width: var(--np-catalog-filter-width);
@@ -12006,13 +12010,14 @@ body :where(.text-4xl, .text-5xl, .text-6xl, .text-7xl) {
     }
 
     .storefront-clean-ui .np-filter-shell--clean .np-catalog-filter-header {
-        padding: .15rem 0 .85rem;
+        padding: .1rem 0 .65rem;
         border-bottom: 1px solid var(--np-color-border);
         background: transparent;
     }
 
     .storefront-clean-ui .np-filter-shell--clean .np-catalog-filter-header h3 {
         margin: 0;
+        font-size: var(--nps-h4);
     }
 
     .storefront-clean-ui .np-filter-shell--clean .np-catalog-filter-scroll {
@@ -12021,14 +12026,69 @@ body :where(.text-4xl, .text-5xl, .text-6xl, .text-7xl) {
         max-height: none;
         overflow: visible;
         overscroll-behavior: auto;
-        padding: .8rem 0 1rem;
+        padding: .6rem 0 .75rem;
     }
 
     .storefront-clean-ui .np-filter-shell--clean .np-catalog-filter-actions {
         border-top: 1px solid var(--np-color-border);
         background: transparent;
-        padding: .75rem 0 0;
+        padding: .6rem 0 0;
         box-shadow: none;
+    }
+
+    /* Compact desktop filters keep the mobile drawer's controls unchanged. */
+    .storefront-clean-ui .np-filter-shell--clean .np-catalog-filter-title {
+        min-height: var(--np-catalog-control-size);
+        padding-block: .4rem;
+        gap: .45rem;
+    }
+
+    .storefront-clean-ui .np-filter-shell--clean .np-catalog-filter-title > span:first-child {
+        min-width: 0;
+        overflow-wrap: anywhere;
+    }
+
+    .storefront-clean-ui .np-filter-shell--clean :is(.np-catalog-category-group > summary, .np-catalog-category-parent) {
+        min-height: var(--np-catalog-control-size);
+    }
+
+    .storefront-clean-ui .np-filter-shell--clean .np-catalog-category-parent {
+        gap: .4rem;
+        padding-block: .4rem;
+    }
+
+    .storefront-clean-ui .np-filter-shell--clean :is(.np-catalog-filter-search, .np-catalog-money-input) {
+        height: var(--np-catalog-control-size);
+        min-width: 0;
+    }
+
+    .storefront-clean-ui .np-filter-shell--clean .np-catalog-filter-search {
+        gap: .45rem;
+        padding-inline: .6rem;
+    }
+
+    .storefront-clean-ui .np-filter-shell--clean .np-catalog-filter-option {
+        min-height: var(--np-catalog-option-size);
+        gap: .4rem;
+    }
+
+    /* Adapt grouped controls to the actual rail width instead of compressing
+       swatches, long labels and counts into unusable fixed-width columns. */
+    .storefront-clean-ui .np-filter-shell--clean .np-catalog-color-grid {
+        grid-template-columns: repeat(auto-fit, minmax(min(100%, 8rem), 1fr));
+    }
+
+    .storefront-clean-ui .np-filter-shell--clean .np-catalog-color-option {
+        min-height: var(--np-catalog-control-size);
+    }
+
+    .storefront-clean-ui .np-filter-shell--clean .np-catalog-color-option > span:nth-last-child(2) {
+        min-width: 0;
+        overflow-wrap: anywhere;
+    }
+
+    .storefront-clean-ui .np-filter-shell--clean .np-catalog-filter-actions .btn-sm {
+        min-height: var(--np-catalog-control-size);
     }
 
     /* Sale has a page title above the form in the same rail. Let the form
@@ -12040,6 +12100,14 @@ body :where(.text-4xl, .text-5xl, .text-6xl, .text-7xl) {
     .storefront-clean-ui .np-sale-page .np-filter-shell--clean .np-catalog-filter-form {
         flex: 1 1 auto;
         height: auto;
+    }
+}
+
+/* Wide touch screens still need comfortable tap targets even in the narrow rail. */
+@media (min-width: 1024px) and (any-pointer: coarse) {
+    .storefront-clean-ui .np-filter-shell--clean {
+        --np-catalog-control-size: var(--np-button-height);
+        --np-catalog-option-size: var(--np-button-height);
     }
 }
 

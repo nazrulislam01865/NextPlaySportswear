@@ -1,0 +1,13 @@
+{
+  "baseline": {
+    "pass": 86,
+    "fail": 12
+  },
+  "candidate": {
+    "pass": 86,
+    "fail": 12
+  },
+  "new_failures": [],
+  "resolved": [],
+  "missing": []
+}

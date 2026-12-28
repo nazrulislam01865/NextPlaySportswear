@@ -11,7 +11,7 @@ use Illuminate\Support\Facades\Cache;
 
 class NavigationService
 {
-    private const CACHE_VERSION = 'v12';
+    private const CACHE_VERSION = 'v13';
 
     /** @var array<string, Collection<int, NavigationItem>> */
     private array $runtimeItems = [];
@@ -79,9 +79,10 @@ class NavigationService
 
     /**
      * Present the merchant's category browser as first-level mega menus. Explicit
-     * admin links retain their original label, destination, target and ordering.
-     * Only the canonical category-index slot expands, and only from publishable
-     * data. Footer menus and the original administration contract stay unchanged.
+     * admin links retain their custom label, destination, target and ordering.
+     * The canonical category-index slot retains its direct link alongside the
+     * menus projected from publishable data. Footer menus and administration
+     * remain unchanged.
      *
      * @return Collection<int, NavigationItem>
      */
@@ -93,14 +94,22 @@ class NavigationService
 
         $menu = $this->items('header-primary');
         $explicitCategories = $menu->where('link_type', 'category')->pluck('category')->flip();
-        $expanded = false;
+        $categories = $this->headerDestination($menu, 'categories.index');
+        $quote = $this->headerDestination($menu, 'quote.request');
 
-        return $this->runtimeHeaderNavigation = $menu->flatMap(function (NavigationItem $item) use ($explicitCategories, &$expanded): array {
-            if ($expanded || $item->link_type !== 'route' || $item->route_name !== 'categories.index' || $item->childrenRecursive->isEmpty()) {
+        $projected = $menu->flatMap(function (NavigationItem $item) use ($explicitCategories, $categories, $quote): array {
+            // A custom URL can point to the same page as a named route. Keep
+            // the configured named destination (or first exact custom link)
+            // instead of duplicating the new primary navigation links.
+            if (($categories !== $item && $item->isHeaderDestination('categories.index'))
+                || ($quote !== $item && $item->isHeaderDestination('quote.request'))) {
+                return [];
+            }
+
+            if ($item !== $categories) {
                 return [$item];
             }
 
-            $expanded = true;
             [$sports, $collections] = $item->childrenRecursive
                 ->reject(fn (NavigationItem $node): bool => $explicitCategories->has($node->category))
                 ->partition(fn (NavigationItem $node): bool => $node->category_type === 'sport');
@@ -119,8 +128,43 @@ class NavigationService
                 ));
             }
 
-            return $collections->isEmpty() ? [$item] : $collections->values()->all();
+            // Restore the category index as a normal link, rather than losing
+            // it when the existing category-index slot expands into mega menus.
+            // A merchant's deliberately customized caption is respected.
+            $legacyLabel = in_array(str($item->label)->lower()->squish()->toString(),
+                ['shop products', 'shop categories', 'categories', 'all category'], true);
+            $collections->push(new NavigationItem(
+                label: $legacyLabel ? 'All Categories' : $item->label,
+                link_type: 'route',
+                category: null,
+                icon_url: $item->icon_url,
+                route_name: 'categories.index',
+                url: null,
+                target: $item->target,
+                css_class: $item->css_class,
+                childrenRecursive: collect(),
+            ));
+
+            return $collections->values()->all();
         })->values();
+
+        // Move only the direct catalog link. Category mega menus keep their
+        // configured slot and order in both the desktop bar and mobile drawer.
+        $index = $projected->firstWhere('route_name', 'categories.index');
+        if ($index && $projected->contains('route_name', 'sale.index')) {
+            $projected = $projected->reject(fn (NavigationItem $item): bool => $item === $index)->values();
+            $salePosition = $projected->search(fn (NavigationItem $item): bool => $item->route_name === 'sale.index');
+            $projected->splice($salePosition + 1, 0, [$index]);
+        }
+
+        return $this->runtimeHeaderNavigation = $projected;
+    }
+
+    /** @param Collection<int, NavigationItem> $menu */
+    private function headerDestination(Collection $menu, string $routeName): ?NavigationItem
+    {
+        return $menu->first(fn (NavigationItem $item): bool => $item->link_type === 'route' && $item->route_name === $routeName)
+            ?? $menu->first(fn (NavigationItem $item): bool => $item->isHeaderDestination($routeName));
     }
 
     public function flushCache(): void
@@ -407,7 +451,7 @@ class NavigationService
                 'children' => [],
             ],
             [
-                'label' => 'Shop Products',
+                'label' => 'All Categories',
                 'link_type' => 'route',
                 'category_slug' => null,
                 'icon_url' => null,

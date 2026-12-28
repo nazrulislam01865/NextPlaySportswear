@@ -8,7 +8,7 @@
 
 
         <x-admin.storefront-editor-toolbar
-            description="Manage the main logo for the storefront and admin panel, a separate footer logo, and the browser favicon."
+            description="Manage the main logo for the storefront and admin panel, a separate footer logo, footer social links, and the browser favicon."
             :preview-url="route('home')"
             preview-label="Preview Storefront"
             save-label="Save Branding"
@@ -19,7 +19,7 @@
             <div data-admin-flash class="rounded-2xl border border-emerald-200 bg-emerald-50 px-4 py-3 text-sm font-bold text-emerald-800">{{ session('status') }}</div>
         @endif
         @if($errors->any())
-            <div class="rounded-2xl border border-red-200 bg-red-50 px-4 py-3 text-sm font-semibold text-red-800">Please check the highlighted upload fields. Your current branding has not been replaced.</div>
+            <div class="rounded-2xl border border-red-200 bg-red-50 px-4 py-3 text-sm font-semibold text-red-800">Please check the highlighted fields. Your current branding and footer links have not changed.</div>
         @endif
 
         <section class="rounded-3xl border border-slate-200 bg-white shadow-card">
@@ -87,6 +87,25 @@
                     </div>
                     <p class="mt-3 text-xs font-semibold text-slate-500">{{ $hasCustomFooterLogo ? 'Separate footer logo is active.' : 'Using the main logo or built-in footer branding.' }}</p>
                 </div>
+            </div>
+        </section>
+
+        <section class="rounded-3xl border border-slate-200 bg-white shadow-card">
+            <div class="border-b border-slate-200 p-5 sm:p-6">
+                <p class="text-xs font-black uppercase tracking-[.22em] text-brand-red">Footer</p>
+                <h2 class="mt-2 text-2xl font-black text-brand-ink">Footer Social Links</h2>
+                <p class="mt-2 text-sm font-semibold leading-6 text-slate-500">Enter your public profile or company page URLs. Each icon appears below the branding and links directly to that profile. Leave a field empty to hide its icon.</p>
+            </div>
+            <div class="grid gap-5 p-5 sm:p-6">
+                @foreach($footerSocialNetworks as $network => $label)
+                    @php($field = 'footer_'.$network.'_url')
+                    <div>
+                        <label class="admin-label" for="{{ $field }}">{{ $label }} URL</label>
+                        <input id="{{ $field }}" type="url" name="{{ $field }}" value="{{ old($field, $footerSocialLinks[$network]) }}" maxlength="500" class="admin-input @error($field) border-red-400 @enderror" @error($field) aria-invalid="true" aria-describedby="{{ $field }}-error" @enderror @disabled(! $canManageBranding)>
+                        @error($field)<p id="{{ $field }}-error" class="mt-2 text-xs font-bold text-red-600">{{ $message }}</p>@enderror
+                    </div>
+                @endforeach
+                <p class="text-xs font-semibold leading-5 text-slate-500">Use HTTPS URLs. These fields only control the footer; the header and Contact Us page settings stay unchanged.</p>
             </div>
         </section>
 

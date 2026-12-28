@@ -5,6 +5,7 @@ namespace App\Http\Controllers\Admin;
 use App\Http\Controllers\Controller;
 use App\Http\Requests\Admin\StorefrontBrandingRequest;
 use App\Models\StorefrontBrandingSetting;
+use App\Services\Storefront\FooterSocialLinksService;
 use App\Support\StorefrontBranding;
 use Illuminate\Http\RedirectResponse;
 use App\Services\Catalog\StoredPublicImage;
@@ -12,6 +13,10 @@ use Illuminate\View\View;
 
 class StorefrontBrandingController extends Controller
 {
+    public function __construct(private readonly FooterSocialLinksService $footerSocialLinks)
+    {
+    }
+
     public function edit(): View
     {
         return view('admin.storefront-branding.edit', [
@@ -21,6 +26,8 @@ class StorefrontBrandingController extends Controller
             'hasCustomFooterLogo' => StorefrontBranding::hasCustomFooterLogo(),
             'faviconUrl' => StorefrontBranding::faviconUrl(),
             'hasCustomFavicon' => StorefrontBranding::hasCustomFavicon(),
+            'footerSocialLinks' => $this->footerSocialLinks->settings(),
+            'footerSocialNetworks' => FooterSocialLinksService::NETWORKS,
             'canManageBranding' => (bool) (auth('admin')->user()?->canAdmin('storefront_branding.manage') ?? false),
         ]);
     }
@@ -91,6 +98,12 @@ class StorefrontBrandingController extends Controller
             StoredPublicImage::retire($previousFaviconPath);
         }
 
+        $socialKeys = array_map(static fn (string $network): string => 'footer_'.$network.'_url', array_keys(FooterSocialLinksService::NETWORKS));
+        $socialValues = $request->safe()->only($socialKeys);
+        if ($socialValues !== []) {
+            $this->footerSocialLinks->update($socialValues, auth('admin')->id());
+        }
+
         StorefrontBranding::flushCache();
         // Branding changes are rare: publish only on update, never on storefront page loads.
         if ($changes !== []) {
@@ -99,7 +112,7 @@ class StorefrontBrandingController extends Controller
 
         return redirect()
             ->route('admin.storefront-branding.edit')
-            ->with('status', ($newPath !== null || $removeLogo || $newFooterPath !== null || $removeFooterLogo || $newFaviconPath !== null || $removeFavicon)
+            ->with('status', ($newPath !== null || $removeLogo || $newFooterPath !== null || $removeFooterLogo || $newFaviconPath !== null || $removeFavicon || $socialValues !== [])
                 ? 'Branding updated successfully.'
                 : 'Storefront branding is unchanged.');
     }

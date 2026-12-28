@@ -1,0 +1,114 @@
+[
+  {
+    "path": "/product/custom-team-hoodie",
+    "width": 390,
+    "response": 200,
+    "transitions": {
+      "start": {
+        "y": 0,
+        "compact": false,
+        "top": 0,
+        "origin": 151.5,
+        "overflow": false,
+        "open": false,
+        "locked": false
+      },
+      "compact": {
+        "y": 550,
+        "compact": true,
+        "top": 0,
+        "origin": 151.5,
+        "overflow": false,
+        "open": false,
+        "locked": false
+      },
+      "opened": {
+        "y": 550,
+        "compact": true,
+        "top": 0,
+        "origin": 151.5,
+        "overflow": false,
+        "open": true,
+        "locked": true
+      },
+      "closed": {
+        "y": 550,
+        "compact": true,
+        "top": 0,
+        "origin": 151.5,
+        "overflow": false,
+        "open": false,
+        "locked": false
+      },
+      "up": {
+        "y": 475,
+        "compact": false,
+        "top": 0,
+        "origin": 151.5,
+        "overflow": false,
+        "open": false,
+        "locked": false
+      }
+    },
+    "uncaught_browser_errors": [],
+    "nested_category_touch_navigation": true,
+    "scrim_tap_after_rapid_reopen_and_escape_dismisses_without_click_through": true,
+    "checked_compiled_script": "assets/storefront-BFs5Y0pX.js"
+  },
+  {
+    "path": "/",
+    "width": 810,
+    "response": 200,
+    "transitions": {
+      "start": {
+        "y": 0,
+        "compact": false,
+        "top": 0,
+        "origin": 154,
+        "overflow": false,
+        "open": false,
+        "locked": false
+      },
+      "compact": {
+        "y": 550,
+        "compact": true,
+        "top": 0,
+        "origin": 154,
+        "overflow": false,
+        "open": false,
+        "locked": false
+      },
+      "opened": {
+        "y": 550,
+        "compact": true,
+        "top": 0,
+        "origin": 154,
+        "overflow": false,
+        "open": true,
+        "locked": true
+      },
+      "closed": {
+        "y": 550,
+        "compact": true,
+        "top": 0,
+        "origin": 154,
+        "overflow": false,
+        "open": false,
+        "locked": false
+      },
+      "up": {
+        "y": 475,
+        "compact": false,
+        "top": 0,
+        "origin": 154,
+        "overflow": false,
+        "open": false,
+        "locked": false
+      }
+    },
+    "uncaught_browser_errors": [],
+    "nested_category_touch_navigation": true,
+    "scrim_tap_after_rapid_reopen_and_escape_dismisses_without_click_through": true,
+    "checked_compiled_script": "assets/storefront-BFs5Y0pX.js"
+  }
+]

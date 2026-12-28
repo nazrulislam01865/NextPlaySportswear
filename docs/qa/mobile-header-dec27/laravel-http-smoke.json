@@ -1,0 +1,30 @@
+[
+  {
+    "route": "http://127.0.0.1:18431/",
+    "status": 200,
+    "title": "Custom Sportswear, Team Uniforms &amp; Jerseys | NextPlay Sportswear",
+    "compiled_assets_http_200_and_identical_to_disk": [
+      "/build/assets/module.esm-Bl0yTPem.js",
+      "/build/assets/storefront-BFs5Y0pX.js",
+      "/build/assets/storefront-CWgnfbnr.css"
+    ],
+    "mobile_nav_markup": [
+      "data-header-search"
+    ],
+    "body_bytes": 283594
+  },
+  {
+    "route": "http://127.0.0.1:18431/product/custom-team-hoodie",
+    "status": 200,
+    "title": "Custom Team Hoodie | NextPlay Sportswear",
+    "compiled_assets_http_200_and_identical_to_disk": [
+      "/build/assets/module.esm-Bl0yTPem.js",
+      "/build/assets/storefront-BFs5Y0pX.js",
+      "/build/assets/storefront-CWgnfbnr.css"
+    ],
+    "mobile_nav_markup": [
+      "data-header-search"
+    ],
+    "body_bytes": 360072
+  }
+]

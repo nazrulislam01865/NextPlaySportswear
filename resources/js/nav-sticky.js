@@ -4,21 +4,50 @@ export function setupSmartStorefrontHeader() {
     if (!header || header.dataset.npStickyBound) return;
     header.dataset.npStickyBound = '1';
 
+    let lastY = Math.max(0, window.scrollY);
+    let frame = 0;
+    const compact = 'is-compact';
+    const desktop = window.matchMedia('(min-width:981px)');
+    // A real, non-interactive flow spacer avoids margins collapsing with
+    // the next page section. It is empty/hidden outside compact mode.
+    const reserve = document.createElement('div');
+    reserve.className = 'np-header-scroll-reserve';
+    reserve.hidden = true;
+    reserve.setAttribute('aria-hidden', 'true');
+    header.after(reserve);
+    let expandedHeight = header.getBoundingClientRect().height;
+    let compactReserve = 0;
+    let directionAnchor = lastY;
     const syncHeaderHeight = () => {
-        document.documentElement.style.setProperty('--np-header-actual-height', Math.ceil(header.getBoundingClientRect().height) + 'px');
+        const height = header.getBoundingClientRect().height;
+        if (header.classList.contains(compact)) {
+            // The visible header can shrink, but the space it occupies in the
+            // document must not. Otherwise scroll anchoring moves the page
+            // in the opposite direction and can repeatedly toggle the header.
+            compactReserve = Math.max(0, expandedHeight - height);
+            reserve.style.blockSize = compactReserve + 'px';
+            reserve.hidden = compactReserve === 0;
+        } else {
+            expandedHeight = height;
+            compactReserve = 0;
+            reserve.hidden = true;
+            reserve.style.blockSize = '';
+        }
+        document.documentElement.style.setProperty('--np-header-actual-height', Math.ceil(height) + 'px');
     };
     syncHeaderHeight();
     if ('ResizeObserver' in window) new ResizeObserver(syncHeaderHeight).observe(header);
     addEventListener('resize', syncHeaderHeight, { passive: true });
-
-    let lastY = Math.max(0, window.scrollY);
-    let frame = 0;
-    let resizeFrame = 0;
-    const compact = 'is-compact';
-    const desktop = window.matchMedia('(min-width:981px)');
     const openSurface = () =>
         header.contains(document.activeElement) ||
         !!header.querySelector('[aria-expanded="true"], dialog[open], details[open], [data-nph-menu][open]');
+    // A tap can leave focus on the hamburger or an action after its panel
+    // closes. That is not an open surface. Keep real panels and search inputs
+    // stable without freezing normal scrolling after a tap.
+    const mobileSurfaceOpen = () => !!header.querySelector(
+        'dialog[open], details[open], [data-header-action][aria-expanded="true"], [data-storefront-search-suggest] input:focus'
+    );
+    const resetDirection = () => { lastY = directionAnchor = Math.max(0, window.scrollY); };
     // Desktop: hide the announcement + logo/search rows on scroll down and keep only the
     // navigation row stuck. The header keeps its in-flow height (it is translated, not
     // resized), so the page below never jumps.
@@ -37,14 +66,12 @@ export function setupSmartStorefrontHeader() {
     const setCompact = value => {
         value = Boolean(value && !desktop.matches);
         if (value === header.classList.contains(compact)) return;
+        if (value) expandedHeight = header.getBoundingClientRect().height;
         header.classList.toggle(compact, value);
-        // Changing in-flow header height can move the scroll anchor. Do not
-        // interpret that browser adjustment as another user scroll direction.
-        cancelAnimationFrame(resizeFrame);
-        resizeFrame = requestAnimationFrame(() => {
-            lastY = Math.max(0, window.scrollY);
-            resizeFrame = 0;
-        });
+        // Update the reserve synchronously, before the browser paints or
+        // performs its scroll-anchor adjustment.
+        syncHeaderHeight();
+        resetDirection();
     };
     const update = () => {
         frame = 0;
@@ -58,10 +85,18 @@ export function setupSmartStorefrontHeader() {
             return;
         }
         setNavOnly(false);
-        if (resizeFrame) { lastY = y; return; }
-        if (y < 70 || delta < -5) setCompact(false);
-        else if (y > 105 && delta > 5 && !openSurface()) setCompact(true);
-        if (Math.abs(delta) > 5 || y < 70) lastY = y;
+        if (mobileSurfaceOpen()) { resetDirection(); return; }
+        // Measure from the last turning point rather than every small
+        // scroll event. Tiny reversals from touch momentum, toolbar changes
+        // and overscroll must not swap the entire header.
+        if (header.classList.contains(compact)) {
+            directionAnchor = Math.max(directionAnchor, y);
+            if (y < Math.max(70, compactReserve + 4) || directionAnchor - y >= 24) setCompact(false);
+        } else {
+            directionAnchor = Math.min(directionAnchor, y);
+            if (y > Math.max(105, expandedHeight) && y - directionAnchor >= 24) setCompact(true);
+        }
+        lastY = y;
     };
     addEventListener('scroll', () => {
         if (!frame) frame = requestAnimationFrame(update);
@@ -75,16 +110,22 @@ export function setupSmartStorefrontHeader() {
         lastWidth = width;
         setCompact(false);
         setNavOnly(false);
-        lastY = Math.max(0, window.scrollY);
+        resetDirection();
     }, { passive: true });
-    desktop.addEventListener('change', () => { setCompact(false); setNavOnly(false); });
-    addEventListener('pageshow', () => { setCompact(false); setNavOnly(false); lastY = Math.max(0, window.scrollY); });
+    desktop.addEventListener('change', () => { setCompact(false); setNavOnly(false); resetDirection(); });
+    addEventListener('pageshow', () => { setCompact(false); setNavOnly(false); resetDirection(); });
     header.addEventListener('focusin', event => {
         // Search/account icon in compact mode must remain accessible; for
         // keyboard entry into the header, restore the navigation row first.
-        if (event.target.matches(':focus-visible')) { setCompact(false); setNavOnly(false); }
+        if (!event.target.matches(':focus-visible')) return;
+        // Native dialog autofocus and focus restoration must not resize the
+        // compact header behind the drawer. Other keyboard navigation can
+        // still reveal the full header (including its search input).
+        if (!desktop.matches && event.target.closest('[data-np-drawer], [data-np-drawer-toggle]')) return;
+        setCompact(false); setNavOnly(false);
     });
     document.addEventListener('np:header-surface', () => {
-        if (openSurface()) { setCompact(false); setNavOnly(false); }
+        if (desktop.matches && openSurface()) setNavOnly(false);
+        else resetDirection();
     });
 }

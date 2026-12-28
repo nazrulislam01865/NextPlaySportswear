@@ -15,29 +15,55 @@ function initializeDrawer() {
     let current = 'root';
     let path = [];
     let outsideDown = false;
+    let dismissFromScrim = false;
+    let scrollLocked = false;
     const reset = () => {
         panels.forEach((el,key) => el.hidden = key !== 'root');
         dialog.querySelectorAll('[data-drawer-forward][aria-expanded="true"]').forEach(el => el.setAttribute('aria-expanded','false'));
         current = 'root'; path = []; body.scrollTop = 0;
     };
-    const close = () => { if (dialog.open) dialog.close(); };
     const onClose = () => {
+        if (dialog.open || !scrollLocked) return;
+        scrollLocked = false;
+        outsideDown = false;
+        dismissFromScrim = false;
         toggle.setAttribute('aria-expanded','false');
         document.documentElement.classList.remove('nph-drawer-open');
         reset();
         if (viewport.matches && toggle.isConnected) toggle.focus({preventScroll:true});
     };
+    const close = () => {
+        if (dialog.open) dialog.close();
+        // Native close events are queued; unlock and reset synchronously for
+        // explicit close actions so rapid reopen cannot inherit stale state.
+        onClose();
+    };
     toggle.addEventListener('click', () => {
         if (!viewport.matches || dialog.open) return;
         document.dispatchEvent(new CustomEvent('np:header-surface', {detail:{surface:'drawer'}}));
-        reset(); dialog.showModal(); toggle.setAttribute('aria-expanded','true');
+        reset();
         document.documentElement.classList.add('nph-drawer-open');
+        scrollLocked = true;
+        toggle.setAttribute('aria-expanded','true');
+        dialog.showModal();
         closer.focus({preventScroll:true});
     });
     document.addEventListener('np:header-surface', e => { if (dialog.open && e.detail?.surface !== 'drawer') close(); });
     closer.addEventListener('click',close);
+    dialog.addEventListener('cancel', event => { event.preventDefault(); close(); });
     dialog.addEventListener('close',onClose);
     dialog.addEventListener('click', event => {
+        // Dismiss on the completed click, not pointerup: on touch devices
+        // closing on pointerup can send the following click to the page
+        // underneath the modal, navigating or jumping the scroll position.
+        const scrimTap = dismissFromScrim && outside(event);
+        dismissFromScrim = false;
+        if (scrimTap) {
+            event.preventDefault();
+            event.stopPropagation();
+            close();
+            return;
+        }
         const forward = event.target.closest('[data-drawer-forward]');
         if (forward) {
             const key = forward.dataset.drawerForward;
@@ -60,9 +86,12 @@ function initializeDrawer() {
         const r = dialog.getBoundingClientRect();
         return event.target === dialog && (event.clientX < r.left || event.clientX >= r.right || event.clientY < r.top || event.clientY >= r.bottom);
     };
-    dialog.addEventListener('pointerdown', e => { outsideDown = outside(e); });
-    dialog.addEventListener('pointercancel', () => { outsideDown = false; });
-    dialog.addEventListener('pointerup', e => { if (outsideDown && outside(e)) close(); outsideDown = false; });
+    dialog.addEventListener('pointerdown', e => { outsideDown = outside(e); dismissFromScrim = false; });
+    dialog.addEventListener('pointercancel', () => { outsideDown = false; dismissFromScrim = false; });
+    dialog.addEventListener('pointerup', e => {
+        dismissFromScrim = outsideDown && outside(e);
+        outsideDown = false;
+    });
     dialog.addEventListener('keydown', event => {
         if (event.key !== 'Tab') return;
         const focusable = [...dialog.querySelectorAll('button:not(:disabled),input:not(:disabled),a[href]')].filter(el => el.getClientRects().length > 0 && el.tabIndex >= 0);

@@ -1,0 +1,104 @@
+[
+  {
+    "width": 1440,
+    "labels": [
+      "Home",
+      "Shop by Sport",
+      "Accessories",
+      "Headwear",
+      "Performance Apparel",
+      "All Categories",
+      "Sale",
+      "Bulk Quote"
+    ],
+    "targets": {
+      "Bulk Quote": 200,
+      "All Categories": 200
+    },
+    "overflow": 0,
+    "errors": [],
+    "oneRow": true
+  },
+  {
+    "width": 1100,
+    "labels": [
+      "Home",
+      "Shop by Sport",
+      "Accessories",
+      "Headwear",
+      "Performance Apparel",
+      "All Categories",
+      "Sale",
+      "Bulk Quote"
+    ],
+    "targets": {
+      "Bulk Quote": 200,
+      "All Categories": 200
+    },
+    "overflow": 0,
+    "errors": [],
+    "oneRow": true
+  },
+  {
+    "width": 1024,
+    "labels": [
+      "Home",
+      "Shop by Sport",
+      "Accessories",
+      "Headwear",
+      "Performance Apparel",
+      "All Categories",
+      "Sale",
+      "Bulk Quote"
+    ],
+    "targets": {
+      "Bulk Quote": 200,
+      "All Categories": 200
+    },
+    "overflow": 0,
+    "errors": [],
+    "oneRow": true
+  },
+  {
+    "width": 390,
+    "labels": [
+      "Home",
+      "Shop by Sport",
+      "Accessories",
+      "Headwear",
+      "Performance Apparel",
+      "All Categories",
+      "All Products",
+      "Sale",
+      "Bulk Quote"
+    ],
+    "targets": {
+      "Bulk Quote": 200,
+      "All Categories": 200
+    },
+    "overflow": 0,
+    "errors": [],
+    "oneRow": false
+  },
+  {
+    "width": 320,
+    "labels": [
+      "Home",
+      "Shop by Sport",
+      "Accessories",
+      "Headwear",
+      "Performance Apparel",
+      "All Categories",
+      "All Products",
+      "Sale",
+      "Bulk Quote"
+    ],
+    "targets": {
+      "Bulk Quote": 200,
+      "All Categories": 200
+    },
+    "overflow": 0,
+    "errors": [],
+    "oneRow": false
+  }
+]

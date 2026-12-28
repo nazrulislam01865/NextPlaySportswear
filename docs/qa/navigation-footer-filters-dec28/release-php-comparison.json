@@ -1,0 +1,16 @@
+{
+  "baseline": {
+    "pass": 31,
+    "failure": 2
+  },
+  "candidate": {
+    "pass": 34,
+    "failure": 2
+  },
+  "new": [],
+  "resolved": [],
+  "missing": [
+    "tests/Feature/HeaderNavigationPresentationTest.php::Tests\\Feature\\HeaderNavigationPresentationTest::test_real_links_and_deep_descendants_survive_without_a_desktop_quote_cta"
+  ],
+  "inherited": 2
+}

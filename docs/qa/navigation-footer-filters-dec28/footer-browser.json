@@ -1,0 +1,186 @@
+[
+  {
+    "width": 1440,
+    "dimensions": {
+      "logo": 590.578125,
+      "left": 72,
+      "top": 685.578125,
+      "paragraphBottom": 669.578125,
+      "overflow": 0,
+      "items": [
+        {
+          "title": "Facebook",
+          "url": "https://www.facebook.com/storefront-test",
+          "x": 72,
+          "y": 685.578125,
+          "w": 44,
+          "h": 44,
+          "svg": 20,
+          "target": "_blank",
+          "rel": "noopener noreferrer"
+        },
+        {
+          "title": "LinkedIn",
+          "url": "https://www.linkedin.com/company/storefront-test/",
+          "x": 124,
+          "y": 685.578125,
+          "w": 44,
+          "h": 44,
+          "svg": 20,
+          "target": "_blank",
+          "rel": "noopener noreferrer"
+        },
+        {
+          "title": "Instagram",
+          "url": "https://www.instagram.com/storefront-test/",
+          "x": 176,
+          "y": 685.578125,
+          "w": 44,
+          "h": 44,
+          "svg": 20,
+          "target": "_blank",
+          "rel": "noopener noreferrer"
+        }
+      ]
+    },
+    "errors": []
+  },
+  {
+    "width": 768,
+    "dimensions": {
+      "logo": 307.890625,
+      "left": 24,
+      "top": 402.890625,
+      "paragraphBottom": 386.890625,
+      "overflow": 0,
+      "items": [
+        {
+          "title": "Facebook",
+          "url": "https://www.facebook.com/storefront-test",
+          "x": 24,
+          "y": 402.890625,
+          "w": 44,
+          "h": 44,
+          "svg": 20,
+          "target": "_blank",
+          "rel": "noopener noreferrer"
+        },
+        {
+          "title": "LinkedIn",
+          "url": "https://www.linkedin.com/company/storefront-test/",
+          "x": 76,
+          "y": 402.890625,
+          "w": 44,
+          "h": 44,
+          "svg": 20,
+          "target": "_blank",
+          "rel": "noopener noreferrer"
+        },
+        {
+          "title": "Instagram",
+          "url": "https://www.instagram.com/storefront-test/",
+          "x": 128,
+          "y": 402.890625,
+          "w": 44,
+          "h": 44,
+          "svg": 20,
+          "target": "_blank",
+          "rel": "noopener noreferrer"
+        }
+      ]
+    },
+    "errors": []
+  },
+  {
+    "width": 390,
+    "dimensions": {
+      "logo": 329.4375,
+      "left": 16,
+      "top": 403.4375,
+      "paragraphBottom": 387.4375,
+      "overflow": 0,
+      "items": [
+        {
+          "title": "Facebook",
+          "url": "https://www.facebook.com/storefront-test",
+          "x": 16,
+          "y": 403.4375,
+          "w": 44,
+          "h": 44,
+          "svg": 20,
+          "target": "_blank",
+          "rel": "noopener noreferrer"
+        },
+        {
+          "title": "LinkedIn",
+          "url": "https://www.linkedin.com/company/storefront-test/",
+          "x": 68,
+          "y": 403.4375,
+          "w": 44,
+          "h": 44,
+          "svg": 20,
+          "target": "_blank",
+          "rel": "noopener noreferrer"
+        },
+        {
+          "title": "Instagram",
+          "url": "https://www.instagram.com/storefront-test/",
+          "x": 120,
+          "y": 403.4375,
+          "w": 44,
+          "h": 44,
+          "svg": 20,
+          "target": "_blank",
+          "rel": "noopener noreferrer"
+        }
+      ]
+    },
+    "errors": []
+  },
+  {
+    "width": 320,
+    "dimensions": {
+      "logo": 307.875,
+      "left": 16,
+      "top": 402.875,
+      "paragraphBottom": 386.875,
+      "overflow": 0,
+      "items": [
+        {
+          "title": "Facebook",
+          "url": "https://www.facebook.com/storefront-test",
+          "x": 16,
+          "y": 402.875,
+          "w": 44,
+          "h": 44,
+          "svg": 20,
+          "target": "_blank",
+          "rel": "noopener noreferrer"
+        },
+        {
+          "title": "LinkedIn",
+          "url": "https://www.linkedin.com/company/storefront-test/",
+          "x": 68,
+          "y": 402.875,
+          "w": 44,
+          "h": 44,
+          "svg": 20,
+          "target": "_blank",
+          "rel": "noopener noreferrer"
+        },
+        {
+          "title": "Instagram",
+          "url": "https://www.instagram.com/storefront-test/",
+          "x": 120,
+          "y": 402.875,
+          "w": 44,
+          "h": 44,
+          "svg": 20,
+          "target": "_blank",
+          "rel": "noopener noreferrer"
+        }
+      ]
+    },
+    "errors": []
+  }
+]

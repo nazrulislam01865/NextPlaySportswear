@@ -3,11 +3,12 @@
 $root = dirname(__DIR__, 2);
 $css = file_get_contents($root.'/resources/css/storefront.css');
 $component = file_get_contents($root.'/resources/views/components/storefront/product/category-filter-panel.blade.php');
+$category = file_get_contents($root.'/resources/views/storefront/categories/show.blade.php');
 $shared = file_get_contents($root.'/resources/views/components/storefront/catalog/shared-filter-sections.blade.php');
 $request = file_get_contents($root.'/app/Http/Requests/Storefront/ProductFilterRequest.php');
 $service = file_get_contents($root.'/app/Services/Storefront/ProductCatalogService.php');
 
-foreach (compact('css', 'component', 'shared', 'request', 'service') as $name => $contents) {
+foreach (compact('css', 'component', 'category', 'shared', 'request', 'service') as $name => $contents) {
     if ($contents === false) {
         fwrite(STDERR, "Unable to read {$name} source.\n");
         exit(1);
@@ -22,8 +23,25 @@ $expect = static function (bool $condition, string $message) use (&$failures): v
 };
 
 $expect(
-    str_contains($css, '--np-catalog-filter-width: 336px;'),
-    'Desktop catalog filter width is centralized in one reusable CSS variable.'
+    str_contains($css, '--np-catalog-filter-width: clamp(13rem, 17vw, 17rem);')
+        && substr_count($css, '--np-catalog-filter-width:') === 1,
+    'Responsive desktop catalog filter width is centralized in one fluid CSS variable with readable minimum and narrower maximum.'
+);
+
+$expect(
+    str_contains($css, '--np-catalog-control-size: clamp(var(--np-button-height-compact), 2.8vw, var(--np-button-height-sm));')
+        && str_contains($css, 'grid-template-columns: repeat(auto-fit, minmax(min(100%, 8rem), 1fr));')
+        && preg_match('/@media \(min-width: 1024px\) and \(any-pointer: coarse\)\s*\{[^}]*--np-catalog-control-size:\s*var\(--np-button-height\)[^}]*--np-catalog-option-size:\s*var\(--np-button-height\)/s', $css) === 1,
+    'Compact responsive desktop filters adapt grouped controls to the rail width and retain comfortable wide touch-screen targets.'
+);
+
+$expect(
+    str_contains($category, 'x-data="catalogFilterDrawer()"')
+        && str_contains($category, 'np-catalog-filter-overlay')
+        && str_contains($category, 'aria-controls="category-filter-drawer"')
+        && str_contains($category, 'x-ref="filterDrawer"')
+        && str_contains($category, 'x-ref="filterClose"'),
+    'Category mobile filters reuse the same accessible drawer above the storefront header.'
 );
 
 $expect(
@@ -38,7 +56,7 @@ $expect(
 
 $expect(
     preg_match('/\.storefront-clean-ui \.np-filter-shell--clean :where\([^}]*\.np-catalog-category-group[^}]*\)\s*\{[^}]*max-width:\s*100%/s', $css) === 1,
-    'Expanded category content is constrained to the fixed filter rail instead of contributing intrinsic width.'
+    'Expanded category content is constrained to the responsive filter rail instead of contributing intrinsic width.'
 );
 
 $expect(

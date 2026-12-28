@@ -1,0 +1,265 @@
+[
+  {
+    "variant": "original",
+    "width": 1440,
+    "labels": [
+      "Home",
+      "Shop by Sport",
+      "Accessories",
+      "Headwear",
+      "Performance Apparel",
+      "Shop by Category",
+      "Sale",
+      "Bulk Quote"
+    ],
+    "rest": {
+      "sale": {
+        "color": "rgb(164, 62, 32)",
+        "border": "rgba(0, 0, 0, 0)",
+        "outline": "rgb(164, 62, 32)",
+        "width": "3px",
+        "style": "none"
+      },
+      "quote": {
+        "color": "color(srgb 0.811765 0.364706 0.219608)",
+        "border": "rgba(0, 0, 0, 0)",
+        "outline": "color(srgb 0.811765 0.364706 0.219608)",
+        "width": "3px",
+        "style": "none"
+      }
+    },
+    "errors": []
+  },
+  {
+    "variant": "updated",
+    "width": 1440,
+    "labels": [
+      "Home",
+      "Shop by Sport",
+      "Accessories",
+      "Headwear",
+      "Performance Apparel",
+      "Sale",
+      "Shop by Category",
+      "Bulk Quote"
+    ],
+    "rest": {
+      "sale": {
+        "color": "rgb(164, 62, 32)",
+        "border": "rgba(0, 0, 0, 0)",
+        "outline": "rgb(164, 62, 32)",
+        "width": "3px",
+        "style": "none"
+      },
+      "quote": {
+        "color": "rgb(164, 62, 32)",
+        "border": "rgba(0, 0, 0, 0)",
+        "outline": "rgb(164, 62, 32)",
+        "width": "3px",
+        "style": "none"
+      }
+    },
+    "errors": [],
+    "hover": {
+      "color": "rgb(164, 62, 32)",
+      "border": "rgb(207, 93, 56)",
+      "outline": "rgb(164, 62, 32)",
+      "width": "3px",
+      "style": "none"
+    },
+    "keyboardFocus": {
+      "color": "rgb(164, 62, 32)",
+      "border": "rgba(0, 0, 0, 0)",
+      "outline": "rgb(33, 100, 197)",
+      "width": "3px",
+      "style": "solid"
+    },
+    "stops": {
+      "Sale": {
+        "color": "rgb(164, 62, 32)",
+        "border": "rgb(207, 93, 56)",
+        "outline": "rgb(164, 62, 32)",
+        "width": "3px",
+        "style": "none"
+      },
+      "Bulk Quote": {
+        "color": "rgb(164, 62, 32)",
+        "border": "rgb(207, 93, 56)",
+        "outline": "rgb(164, 62, 32)",
+        "width": "3px",
+        "style": "none"
+      }
+    }
+  },
+  {
+    "variant": "updated",
+    "width": 1024,
+    "labels": [
+      "Home",
+      "Shop by Sport",
+      "Accessories",
+      "Headwear",
+      "Performance Apparel",
+      "Sale",
+      "Shop by Category",
+      "Bulk Quote"
+    ],
+    "rest": {
+      "sale": {
+        "color": "rgb(164, 62, 32)",
+        "border": "rgba(0, 0, 0, 0)",
+        "outline": "rgb(164, 62, 32)",
+        "width": "3px",
+        "style": "none"
+      },
+      "quote": {
+        "color": "rgb(164, 62, 32)",
+        "border": "rgba(0, 0, 0, 0)",
+        "outline": "rgb(164, 62, 32)",
+        "width": "3px",
+        "style": "none"
+      }
+    },
+    "errors": [],
+    "hover": {
+      "color": "rgb(164, 62, 32)",
+      "border": "rgb(207, 93, 56)",
+      "outline": "rgb(164, 62, 32)",
+      "width": "3px",
+      "style": "none"
+    },
+    "keyboardFocus": {
+      "color": "rgb(164, 62, 32)",
+      "border": "rgba(0, 0, 0, 0)",
+      "outline": "rgb(33, 100, 197)",
+      "width": "3px",
+      "style": "solid"
+    },
+    "stops": {
+      "Sale": {
+        "color": "rgb(164, 62, 32)",
+        "border": "rgb(207, 93, 56)",
+        "outline": "rgb(164, 62, 32)",
+        "width": "3px",
+        "style": "none"
+      },
+      "Bulk Quote": {
+        "color": "rgb(164, 62, 32)",
+        "border": "rgb(207, 93, 56)",
+        "outline": "rgb(164, 62, 32)",
+        "width": "3px",
+        "style": "none"
+      }
+    }
+  },
+  {
+    "variant": "updated",
+    "width": 390,
+    "labels": [
+      "Home",
+      "Shop by Sport",
+      "Accessories",
+      "Headwear",
+      "Performance Apparel",
+      "All Products",
+      "Sale",
+      "Shop by Category",
+      "Bulk Quote"
+    ],
+    "rest": {
+      "sale": {
+        "color": "rgb(164, 62, 32)",
+        "border": "rgb(186, 198, 213)",
+        "outline": "rgb(164, 62, 32)",
+        "width": "3px",
+        "style": "none"
+      },
+      "quote": {
+        "color": "rgb(164, 62, 32)",
+        "border": "rgb(186, 198, 213)",
+        "outline": "rgb(164, 62, 32)",
+        "width": "3px",
+        "style": "none"
+      }
+    },
+    "errors": [],
+    "keyboardFocus": {
+      "color": "rgb(164, 62, 32)",
+      "border": "rgb(186, 198, 213)",
+      "outline": "rgb(33, 100, 197)",
+      "width": "3px",
+      "style": "solid"
+    },
+    "stops": {
+      "Sale": {
+        "color": "rgb(164, 62, 32)",
+        "border": "rgb(186, 198, 213)",
+        "outline": "rgb(164, 62, 32)",
+        "width": "3px",
+        "style": "none"
+      },
+      "Bulk Quote": {
+        "color": "rgb(164, 62, 32)",
+        "border": "rgb(186, 198, 213)",
+        "outline": "rgb(164, 62, 32)",
+        "width": "3px",
+        "style": "none"
+      }
+    }
+  },
+  {
+    "variant": "updated",
+    "width": 320,
+    "labels": [
+      "Home",
+      "Shop by Sport",
+      "Accessories",
+      "Headwear",
+      "Performance Apparel",
+      "All Products",
+      "Sale",
+      "Shop by Category",
+      "Bulk Quote"
+    ],
+    "rest": {
+      "sale": {
+        "color": "rgb(164, 62, 32)",
+        "border": "rgb(186, 198, 213)",
+        "outline": "rgb(164, 62, 32)",
+        "width": "3px",
+        "style": "none"
+      },
+      "quote": {
+        "color": "rgb(164, 62, 32)",
+        "border": "rgb(186, 198, 213)",
+        "outline": "rgb(164, 62, 32)",
+        "width": "3px",
+        "style": "none"
+      }
+    },
+    "errors": [],
+    "keyboardFocus": {
+      "color": "rgb(164, 62, 32)",
+      "border": "rgb(186, 198, 213)",
+      "outline": "rgb(33, 100, 197)",
+      "width": "3px",
+      "style": "solid"
+    },
+    "stops": {
+      "Sale": {
+        "color": "rgb(164, 62, 32)",
+        "border": "rgb(186, 198, 213)",
+        "outline": "rgb(164, 62, 32)",
+        "width": "3px",
+        "style": "none"
+      },
+      "Bulk Quote": {
+        "color": "rgb(164, 62, 32)",
+        "border": "rgb(186, 198, 213)",
+        "outline": "rgb(164, 62, 32)",
+        "width": "3px",
+        "style": "none"
+      }
+    }
+  }
+]

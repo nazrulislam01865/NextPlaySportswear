@@ -6,6 +6,12 @@
         ['title' => 'Company', 'key' => 'footer_company'],
     ];
     $footerPaymentMethods = $footerPaymentMethods ?? [];
+    $stripeMethods = collect($footerPaymentMethods)->filter(fn ($method) => strtolower(trim($method['provider'])) === 'stripe');
+    $isStripeMark = fn ($method) => \App\Support\PaymentMarkBrand::resolve($method['name'], $method['provider'], $method['code']) === 'stripe';
+    $stripeMarks = $stripeMethods->filter($isStripeMark);
+    $stripeFooterMethod = $stripeMarks->first(fn ($method) => strtolower(trim($method['code'])) === 'stripe' || strtolower(trim($method['name'])) === 'stripe')
+        ?? $stripeMarks->first()
+        ?? $stripeMethods->first();
 @endphp
 
 <footer class="bg-brand-dark py-12 text-slate-300">
@@ -16,6 +22,16 @@
                     <x-storefront.brand-logo variant="footer" />
                 </a>
                 <p class="text-sm leading-6">Custom sportswear, apparel, accessories, and promotional products for teams, schools, businesses, and events.</p>
+                @if(!empty($footerSocialLinks))
+                    <nav class="mt-4 flex flex-wrap items-center" aria-label="Follow us on social media">
+                        @foreach($footerSocialLinks as $network => $url)
+                            @php($label = \App\Services\Storefront\FooterSocialLinksService::NETWORKS[$network])
+                            <a href="{{ $url }}" target="_blank" rel="noopener noreferrer" class="inline-flex h-11 w-11 shrink-0 items-center justify-center focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-white" title="{{ $label }}" aria-label="{{ $label }} (opens in a new tab)">
+                                <x-storefront.social-icon :network="$network" />
+                            </a>
+                        @endforeach
+                    </nav>
+                @endif
             </div>
 
             @foreach($columns as $column)
@@ -60,8 +76,14 @@
 
             <div class="flex flex-col items-center gap-4 lg:ml-auto lg:flex-row lg:justify-end lg:gap-6">
                 @if(count($footerPaymentMethods) > 0)
-                    <div class="flex flex-wrap items-center justify-center gap-3 lg:justify-end" aria-label="Accepted payment methods">
+                    <div class="flex flex-wrap items-center justify-center gap-3 lg:justify-end" role="group" aria-label="Payment information">
                         @foreach($footerPaymentMethods as $paymentMethod)
+                            @php($withAvailability = $paymentMethod === $stripeFooterMethod)
+                            {{-- Suppress only redundant default Stripe wordmarks, never uploaded or alternate-brand marks. --}}
+                            @continue(!$withAvailability && $stripeMarks->contains($paymentMethod) && blank($paymentMethod['icon_url']))
+                            @if($withAvailability)
+                                <div class="flex max-w-full flex-wrap items-center justify-center gap-x-3 gap-y-2" data-stripe-footer-payment>
+                            @endif
                             <x-storefront.payment-mark
                                 :name="$paymentMethod['name']"
                                 :provider="$paymentMethod['provider']"
@@ -70,6 +92,10 @@
                                 :icon-alt="$paymentMethod['icon_alt']"
                                 :bare="true"
                             />
+                            @if($withAvailability)
+                                    <x-storefront.stripe-availability />
+                                </div>
+                            @endif
                         @endforeach
                     </div>
                 @endif

@@ -1,0 +1,12 @@
+{
+  "baseline": {
+    "failure": 2
+  },
+  "candidate": {
+    "failure": 2
+  },
+  "new": [],
+  "resolved": [],
+  "missing": [],
+  "inherited": 2
+}

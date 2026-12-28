@@ -18,7 +18,7 @@ class HeaderNavigationPresentationTest extends TestCase
         return new DOMXPath($dom);
     }
 
-    public function test_real_links_and_deep_descendants_survive_without_a_desktop_quote_cta(): void
+    public function test_real_links_and_deep_descendants_survive_with_a_plain_desktop_quote_link(): void
     {
         $x = $this->renderNav([
             ['label' => 'Home', 'link_type' => 'route', 'route_name' => 'home'],
@@ -29,13 +29,17 @@ class HeaderNavigationPresentationTest extends TestCase
                     ]],
                 ]],
             ]],
+            ['label' => 'All Categories', 'link_type' => 'route', 'route_name' => 'categories.index'],
             ['label' => 'Bulk Quote', 'link_type' => 'route', 'route_name' => 'quote.request'],
         ]);
         $this->assertEquals(1, $x->evaluate('count(//details[summary/@aria-controls = div/@id])'));
         $this->assertEquals(1, $x->evaluate('count(//a[text()="Home"])'));
         $this->assertSame(route('categories.show', 'kit-reversible'), $x->evaluate('string(//a[text()="Reversible kit"]/@href)'));
-        // Even when the quote flow exists, the desktop bar and its menus must not promote it.
-        $this->assertEquals(0, $x->evaluate('count(//a[@href="'.route('quote.request').'"])'));
+        // The quote/category routes are ordinary primary links, not promotional panel actions.
+        $primary = '//ul[contains(@class,"nph-nav__items")]/li/a';
+        $this->assertEquals(1, $x->evaluate('count('.$primary.'[text()="Bulk Quote" and @href="'.route('quote.request').'"])'));
+        $this->assertEquals(1, $x->evaluate('count(//a[@href="'.route('quote.request').'"])'));
+        $this->assertEquals(1, $x->evaluate('count('.$primary.'[text()="All Categories" and @href="'.route('categories.index').'"])'));
         $this->assertEquals(0, $x->evaluate('count(//a[@data-header-analytics-label="request_quote" or @data-header-analytics-label="team_quote"])'));
     }
 

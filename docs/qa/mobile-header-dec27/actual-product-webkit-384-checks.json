@@ -1,0 +1,8 @@
+{
+  "product content document origin stays fixed": true,
+  "sticky header visible; no change in height on drawer open/close": true,
+  "deep menu opens and nested forward/back then close keeps exact document scroll": true,
+  "up reveals full header, down compacts, no toolbar-height reflow": true,
+  "top restores full menu": true,
+  "no uncaught browser exceptions": true
+}

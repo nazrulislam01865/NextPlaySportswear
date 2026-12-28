@@ -2,19 +2,25 @@
 
 namespace App\Http\Requests\Admin;
 
+use App\Services\Storefront\FooterSocialLinksService;
+use Closure;
 use Illuminate\Foundation\Http\FormRequest;
 
 class StorefrontBrandingRequest extends FormRequest
 {
+    // The admin notifications poll can change the previous URL. Keep invalid
+    // branding submissions on the actual form so inline errors remain visible.
+    protected $redirectRoute = 'admin.storefront-branding.edit';
+
     public function authorize(): bool
     {
-        return true;
+        return (bool) $this->user('admin')?->canAdmin('storefront_branding.manage');
     }
 
-    /** @return array<string, array<int, string>> */
+    /** @return array<string, array<int, string|Closure>> */
     public function rules(): array
     {
-        return [
+        $rules = [
             'logo' => [
                 'nullable',
                 'file',
@@ -40,5 +46,15 @@ class StorefrontBrandingRequest extends FormRequest
             ],
             'remove_favicon' => ['nullable', 'boolean'],
         ];
+
+        foreach (FooterSocialLinksService::NETWORKS as $network => $label) {
+            $rules['footer_'.$network.'_url'] = ['nullable', 'string', 'max:500', static function (string $attribute, mixed $value, Closure $fail) use ($network, $label): void {
+                if (! FooterSocialLinksService::allowsUrl($network, $value)) {
+                    $fail('Enter a valid HTTPS '.$label.' profile or page URL.');
+                }
+            }];
+        }
+
+        return $rules;
     }
 }

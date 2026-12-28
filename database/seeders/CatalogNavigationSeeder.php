@@ -216,7 +216,7 @@ class CatalogNavigationSeeder extends Seeder
         $header = $this->freshMenu('Primary Header', 'header-primary');
         if (! $header->allItems()->exists()) {
             $this->menuItem($header, null, 'Home', 'route', routeName: 'home', sort: 0);
-            $shop = $this->menuItem($header, null, 'Shop Products', 'route', routeName: 'categories.index', sort: 10);
+            $shop = $this->menuItem($header, null, 'All Categories', 'route', routeName: 'categories.index', sort: 10);
             $this->categoryChildren($header, $shop->id, Category::query()->whereNull('parent_id')->storefrontVisible()->ordered()->get(), 0);
             $this->menuItem($header, null, 'All Products', 'route', routeName: 'products.index', sort: 20);
             $this->menuItem($header, null, 'How It Works', 'route', routeName: 'how-to-order', sort: 30);

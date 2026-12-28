@@ -38,7 +38,10 @@ class HeaderNavigationDataTest extends TestCase
         $this->assertTrue($configured->contains('Our collections'));
         $nav = $service->storefrontMenus()['header_navigation'];
         $this->assertFalse($nav->contains('label', 'Not for sale'));
-        $this->assertSame(['Home', 'Shop by Sport', 'qa-missing', 'qa-outerwear', 'Browse all', 'Sale', 'Get a quote'], $nav->pluck('label')->all());
+        $this->assertSame(['Home', 'Shop by Sport', 'qa-missing', 'qa-outerwear', 'Browse all', 'Sale', 'Our collections', 'Get a quote'], $nav->pluck('label')->all());
+        $index = $nav->where('route_name', 'categories.index')->sole();
+        $this->assertTrue($index->childrenRecursive->isEmpty());
+        $this->assertSame(route('categories.index'), $index->resolvedUrl());
         $group = $nav->firstWhere('label', 'Shop by Sport');
         $this->assertSame('/categories#sports', $group->resolvedUrl());
         $sportItem = $group->childrenRecursive->sole();
@@ -134,6 +137,103 @@ class HeaderNavigationDataTest extends TestCase
         $this->assertCount(5, $nav);
         $this->assertSame('Featured sale', $nav->get(1)->label);
         $this->assertSame('/offers-guide', $nav->get(1)->childrenRecursive->sole()->resolvedUrl());
+    }
+
+    public function test_default_menu_shows_category_index_and_bulk_quote_as_ordinary_desktop_and_mobile_links(): void
+    {
+        $sports = $this->category('qa-uniforms', ['category_type' => 'sport']);
+        $this->category('qa-basketball', ['parent_id' => $sports->id]);
+        $this->category('qa-accessories');
+
+        $nav = app(NavigationService::class)->headerNavigation();
+        $this->assertTrue($nav->contains('label', 'Shop by Sport'));
+        $this->assertTrue($nav->contains('category', 'qa-accessories'));
+        $this->assertTrue($nav->where('route_name', 'categories.index')->sole()->childrenRecursive->isEmpty());
+        $this->assertSame('All Categories', $nav->firstWhere('route_name', 'categories.index')->label);
+        $this->assertSame('Bulk Quote', $nav->where('route_name', 'quote.request')->sole()->label);
+
+        $page = $this->get(route('home'))->assertOk();
+        $dom = new \DOMDocument;
+        $dom->loadHTML('<meta charset="utf-8">'.$page->getContent(), LIBXML_NOERROR | LIBXML_NOWARNING);
+        $x = new \DOMXPath($dom);
+        foreach (['categories.index' => 'All Categories', 'quote.request' => 'Bulk Quote'] as $route => $label) {
+            $this->assertEquals(1, $x->evaluate('count(//nav[@aria-label="Main navigation"]//ul[contains(@class,"nph-nav__items")]/li/a[@href="'.route($route).'" and normalize-space(.)="'.$label.'"])'));
+            $this->assertEquals(1, $x->evaluate('count(//div[@id="np-drawer-root"]/a[contains(@class,"nph-drawer__row") and @href="'.route($route).'" and normalize-space(.)="'.$label.'"])'));
+            $this->assertEquals(1, $x->evaluate('count(//dialog[@id="storefront-mobile-menu"]//a[@href="'.route($route).'"])'));
+            $this->get(route($route))->assertOk();
+        }
+    }
+
+    public function test_merchant_category_link_follows_sale_and_quote_shares_its_accent_across_both_menus(): void
+    {
+        $menu = $this->menu();
+        $menu->allItems()->create(['label' => 'Shop by Category', 'link_type' => 'route', 'route_name' => 'categories.index',
+            'target' => '_blank', 'sort_order' => 1, 'is_active' => true]);
+        $this->routeItem($menu, 'All Products', 'products.index', 2);
+        $menu->allItems()->create(['label' => 'Request pricing', 'link_type' => 'custom', 'url' => '/bulk-quote/',
+            'target' => '_blank', 'css_class' => 'text-brand-red merchant-quote', 'sort_order' => 3, 'is_active' => true]);
+        $menu->allItems()->create(['label' => 'Supplier', 'link_type' => 'custom', 'url' => 'https://example.org/bulk-quote',
+            'sort_order' => 4, 'is_active' => true]);
+
+        $page = $this->get(route('home'))->assertOk();
+        $dom = new \DOMDocument;
+        $dom->loadHTML($page->getContent(), LIBXML_NOERROR | LIBXML_NOWARNING);
+        $x = new \DOMXPath($dom);
+        $desktop = '//nav[@aria-label="Main navigation"]//ul[contains(@class,"nph-nav__items")]';
+        $mobile = '//div[@id="np-drawer-root"]';
+        foreach ([$desktop, $mobile] as $menuPath) {
+            $links = $menuPath === $desktop ? $menuPath.'/li/a' : $menuPath.'/a';
+            $this->assertSame(['All Products', 'Sale', 'Shop by Category', 'Request pricing', 'Supplier'],
+                collect($x->query($links))->map(fn ($a) => trim($a->textContent))->all());
+            $this->assertEquals(2, $x->evaluate('count('.$links.'[contains(@class,"nph-nav__accent")])'));
+            foreach (['Sale', 'Request pricing'] as $label) {
+                $this->assertEquals(1, $x->evaluate('count('.$links.'[normalize-space(.)="'.$label.'" and contains(@class,"nph-nav__accent")])'));
+            }
+            $this->assertSame('_blank', $x->evaluate('string('.$links.'[normalize-space(.)="Shop by Category"]/@target)'));
+            $this->assertSame('noopener noreferrer', $x->evaluate('string('.$links.'[normalize-space(.)="Request pricing"]/@rel)'));
+        }
+        $quoteClass = $x->evaluate('string('.$desktop.'/li/a[normalize-space(.)="Request pricing"]/@class)');
+        $this->assertStringContainsString('merchant-quote', $quoteClass);
+        $this->assertStringNotContainsString('text-brand-red', $quoteClass);
+    }
+
+    public function test_legacy_routes_and_duplicate_exact_custom_aliases_preserve_one_destination_and_custom_targets(): void
+    {
+        $menu = $this->menu();
+        $this->routeItem($menu, 'Shop Products', 'categories.index', 1);
+        $quote = $menu->allItems()->create(['label' => 'Ask for a quote', 'link_type' => 'route', 'route_name' => 'quote.request',
+            'target' => '_blank', 'sort_order' => 2, 'is_active' => true]);
+        $this->category('qa-apparel');
+        foreach (['/categories/', route('categories.index'), '/bulk-quote', route('quote.request').'/'] as $i => $url) {
+            $menu->allItems()->create(['label' => 'Alias '.$i, 'link_type' => 'custom', 'url' => $url,
+                'target' => '_self', 'sort_order' => $i+3, 'is_active' => true]);
+        }
+        foreach (['/categories?sort=name', 'https://example.org/categories'] as $i => $url) {
+            $menu->allItems()->create(['label' => 'Other '.$i, 'link_type' => 'custom', 'url' => $url,
+                'target' => '_blank', 'sort_order' => $i+10, 'is_active' => true]);
+        }
+        $nav = app(NavigationService::class)->headerNavigation();
+        $index = $nav->where('route_name', 'categories.index')->sole();
+        $this->assertSame('All Categories', $index->label);
+        $this->assertTrue($index->childrenRecursive->isEmpty());
+        $this->assertSame('Ask for a quote', $nav->where('route_name', 'quote.request')->sole()->label);
+        $this->assertSame('_blank', $nav->firstWhere('route_name', 'quote.request')->target);
+        $this->assertSame(['/categories?sort=name', 'https://example.org/categories'],
+            $nav->where('link_type', 'custom')->pluck('url')->values()->all());
+        $this->assertTrue($menu->allItems()->whereKey($quote->id)->exists());
+    }
+
+    public function test_missing_and_inactive_admin_entries_are_not_recreated(): void
+    {
+        $menu = $this->menu();
+        $this->routeItem($menu, 'Home', 'home', 1);
+        $menu->allItems()->create(['label' => 'All Categories', 'link_type' => 'route', 'route_name' => 'categories.index',
+            'is_active' => false]);
+        $service = app(NavigationService::class);
+        $nav = $service->headerNavigation();
+        $this->assertFalse($nav->contains('route_name', 'categories.index'));
+        $this->assertFalse($nav->contains('route_name', 'quote.request'));
+        $this->assertCount(2, $menu->allItems);
     }
 
     private function menu(): Menu

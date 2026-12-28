@@ -1,0 +1,8 @@
+{
+  "baseline_testcases": 98,
+  "candidate_testcases": 98,
+  "passed": 86,
+  "inherited_failures": 12,
+  "new_failures": [],
+  "resolved": []
+}

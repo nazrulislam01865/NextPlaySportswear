@@ -10,7 +10,7 @@
 @if($children->isEmpty())
     @if($url !== '#')
         <a href="{{ $url }}" target="{{ $item->target }}" @if($item->target === '_blank') rel="noopener noreferrer" @endif
-            @class(['nph-nav__trigger', 'nph-nav__sale' => $item->route_name === 'sale.index', $item->css_class])
+            @class(['nph-nav__trigger', $item->desktopHeaderClasses()])
             @if($isActive) aria-current="page" @endif
             data-header-analytics="header_navigation_click" data-header-analytics-label="{{ $analytics }}">{{ $item->label }}</a>
     @else
@@ -18,7 +18,7 @@
     @endif
 @else
     <details class="nph-menu" data-nph-menu name="nph-desktop-navigation">
-        <summary class="nph-nav__trigger {{ $item->css_class }}" aria-controls="{{ $panelId }}"
+        <summary @class(['nph-nav__trigger', $item->desktopHeaderClasses()]) aria-controls="{{ $panelId }}"
             data-header-analytics="header_navigation_click" data-header-analytics-label="{{ $analytics }}">
             <span>{{ $item->label }}</span>
             <svg class="nph-nav__caret" width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="m6 9 6 6 6-6"/></svg>

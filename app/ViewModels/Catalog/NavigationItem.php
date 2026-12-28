@@ -167,6 +167,38 @@ final class NavigationItem
         return null;
     }
 
+    public function isHeaderDestination(string $routeName): bool
+    {
+        if ($this->link_type === 'route') {
+            return $this->route_name === $routeName;
+        }
+
+        // Only exact local direct-link aliases, not filtered URLs, external
+        // pages or independently configured nested custom menus.
+        return $this->link_type === 'custom'
+            && $this->childrenRecursive->isEmpty()
+            && in_array(rtrim(trim((string) $this->url), '/'), [
+                rtrim(route($routeName, [], false), '/'), rtrim(route($routeName), '/'),
+            ], true);
+    }
+
+    public function hasHeaderAccent(): bool
+    {
+        return $this->isHeaderDestination('sale.index') || $this->isHeaderDestination('quote.request');
+    }
+
+    /** Keep merchant classes except the old Bulk Quote color, which conflicts with the shared header accent. */
+    public function desktopHeaderClasses(): string
+    {
+        if (! $this->hasHeaderAccent()) {
+            return $this->css_class;
+        }
+
+        $classes = preg_split('/\s+/', $this->css_class, -1, PREG_SPLIT_NO_EMPTY) ?: [];
+
+        return implode(' ', array_merge(array_diff($classes, ['text-brand-red']), ['nph-nav__accent']));
+    }
+
     public function resolvedUrl(): string
     {
         if ($this->link_type === 'category' && filled($this->category)) {

@@ -58,7 +58,7 @@
     color: var(--nps-link);
     border-bottom-color: var(--nps-orange);
 }
-.nph-nav__sale { color: var(--nps-link); }
+.nph-nav__trigger.nph-nav__accent, .nph-drawer__row.nph-nav__accent { color: var(--nps-link); }
 .nph-nav__caret { flex: none; transition: transform .16s; }
 .nph-menu[open] .nph-nav__caret { transform: rotate(180deg); }
 .nph-nav :is(a, summary):focus-visible { outline: 3px solid var(--nps-focus); outline-offset: 2px; }

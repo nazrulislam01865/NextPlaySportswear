@@ -1,0 +1,19 @@
+{
+  "baseline": {
+    "cases": 21,
+    "pass": 15
+  },
+  "candidate": {
+    "cases": 21,
+    "pass": 15
+  },
+  "new": [],
+  "inherited": [
+    "tests/Regression/AllProductsCategoryCountsAndFilteringTest.php",
+    "tests/Regression/AllProductsFilterStableWidthAndFunctionTest.php",
+    "tests/Regression/CatalogFilterNaturalExpansionTest.php",
+    "tests/Regression/CatalogFilterStickyWithoutNestedScrollTest.php",
+    "tests/Regression/CategoryDetailShopBySportReuseTest.php",
+    "tests/Regression/HeaderCatalogSearchConsistencyTest.php"
+  ]
+}

@@ -117,13 +117,13 @@
 
     @if($showsProducts)
         <section id="category-products" class="scroll-mt-32 bg-slate-50 py-10 sm:py-14">
-            <div class="site-container np-products-catalog-container" x-data="{ filtersOpen: false }">
+            <div class="site-container np-products-catalog-container" x-data="catalogFilterDrawer()" @resize.window="if (window.innerWidth >= 1024) filtersOpen = false">
                 <div class="mb-5 flex flex-col gap-4 lg:flex-row lg:items-end lg:justify-between">
                     <div>
                         <h2 class="nps-type-h2 np-category-section-title">Shop {{ $category['short_title'] }}</h2>
                     </div>
 
-                    <button type="button" class="btn btn-outline w-full sm:w-auto lg:hidden" x-on:click="filtersOpen=true">
+                    <button type="button" class="btn btn-outline np-filter-mobile-open w-full sm:w-auto lg:hidden" x-on:click="filtersOpen=true" :aria-expanded="filtersOpen" aria-controls="category-filter-drawer">
                         <span>Filters</span>
                         @if($activeFilterCount > 0)
                             <span class="np-mobile-filter-count">{{ $activeFilterCount }}</span>
@@ -180,10 +180,10 @@
                     </div>
                 </div>
 
-                <div x-cloak x-show="filtersOpen" class="fixed inset-0 z-50 lg:hidden">
+                <div x-cloak x-show="filtersOpen" class="np-catalog-filter-overlay fixed inset-0 lg:hidden" @keydown.escape.window="filtersOpen = false" @keydown.tab="trapFilterFocus($event)">
                     <div class="absolute inset-0 bg-slate-950/60" x-on:click="filtersOpen=false"></div>
-                    <aside class="np-filter-drawer absolute inset-y-0 right-0">
-                        <button type="button" class="np-filter-close" x-on:click="filtersOpen=false" aria-label="Close filters">×</button>
+                    <aside id="category-filter-drawer" x-ref="filterDrawer" role="dialog" aria-modal="true" aria-label="Product filters" class="np-filter-drawer absolute inset-y-0 right-0">
+                        <button type="button" x-ref="filterClose" class="np-filter-close" x-on:click="filtersOpen=false" aria-label="Close filters">×</button>
                         <x-storefront.category.filter-panel
                             :category="$category"
                             :filters="$filters"

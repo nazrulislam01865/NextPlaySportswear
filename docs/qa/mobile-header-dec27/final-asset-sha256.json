@@ -1,0 +1,47 @@
+{
+  "production_build": 4,
+  "verified_files": [
+    {
+      "path": "assets/admin-DmTtJ7lp.js",
+      "bytes": 113579,
+      "sha256": "0aef1ed94cb7c3910fbad5f8300bf134d233f032e103f9ec55bf3b4add18b52d",
+      "matches_isolated_runtime": true
+    },
+    {
+      "path": "assets/admin-ncfAl2b5.css",
+      "bytes": 775719,
+      "sha256": "2dde99d5944a6ea2992bc025bb6696131a259eb8d318ef97fb58caa36ede5ff4",
+      "matches_isolated_runtime": true
+    },
+    {
+      "path": "assets/browser-2XjofH4A.js",
+      "bytes": 62498,
+      "sha256": "bf291f622b996e299dc88e5f1b694365c88c159ae3cc1b4eb51436c03dfaf53c",
+      "matches_isolated_runtime": true
+    },
+    {
+      "path": "assets/module.esm-Bl0yTPem.js",
+      "bytes": 53616,
+      "sha256": "d994c2f641f251e26af9d65e7b1b5d8a250a7b95e22d725243644831d668b532",
+      "matches_isolated_runtime": true
+    },
+    {
+      "path": "assets/storefront-BFs5Y0pX.js",
+      "bytes": 114062,
+      "sha256": "3d0d8419715594402fd51aee209dde927af9105e7e37f28f7e8b7ce04e9e4338",
+      "matches_isolated_runtime": true
+    },
+    {
+      "path": "assets/storefront-CWgnfbnr.css",
+      "bytes": 1175182,
+      "sha256": "0438978d33dbfac5ef20b359e854aa7dd4014a5dd4cb1788fc3603cdd2619583",
+      "matches_isolated_runtime": true
+    },
+    {
+      "path": "manifest.json",
+      "bytes": 1254,
+      "sha256": "7cc4a4b499090f10a9303b373e1eb83b2c22d71ab030b0c036786fd49db634f5",
+      "matches_isolated_runtime": true
+    }
+  ]
+}

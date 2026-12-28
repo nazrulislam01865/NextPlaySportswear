@@ -1,0 +1,1705 @@
+{
+  "source": "actual Laravel local SQLite + seeded catalogue and admin. Not live deployment.",
+  "manifest": "ea4b7d521f16889efb41ea97a306dc87bf31b82b1f5f9054afb83ea4c7eef105",
+  "assets": {
+    "resources/css/admin.css": "assets/admin-CkZrNgv5.css",
+    "resources/css/storefront.css": "assets/storefront-CB5VmGB-.css",
+    "resources/js/admin.js": "assets/admin-DmTtJ7lp.js",
+    "resources/js/storefront.js": "assets/storefront-BFs5Y0pX.js"
+  },
+  "observations": [
+    {
+      "width": 1440,
+      "name": "HTTP /admin/login",
+      "pass": true,
+      "detail": "http://127.0.0.1:8809/admin/login"
+    },
+    {
+      "width": 1440,
+      "name": "Authenticated actual admin guard",
+      "pass": true,
+      "detail": "http://127.0.0.1:8809/admin"
+    },
+    {
+      "width": 1440,
+      "name": "HTTP /admin/storefront-branding",
+      "pass": true,
+      "detail": "http://127.0.0.1:8809/admin/storefront-branding"
+    },
+    {
+      "width": 1440,
+      "name": "Admin saves exact footer values",
+      "pass": true,
+      "detail": {
+        "facebook": "https://www.facebook.com/nextplay-qa-example",
+        "linkedin": "https://www.linkedin.com/company/nextplay-qa-example",
+        "instagram": "https://www.instagram.com/nextplay-qa-example/"
+      }
+    },
+    {
+      "width": 1440,
+      "name": "Branding form restores saved values after refresh",
+      "pass": true,
+      "detail": null
+    },
+    {
+      "width": 1440,
+      "name": "HTTP /products",
+      "pass": true,
+      "detail": "http://127.0.0.1:8809/products"
+    },
+    {
+      "width": 1440,
+      "name": "Saved footer exact links and visibility",
+      "pass": true,
+      "detail": {
+        "Facebook": {
+          "href": "https://www.facebook.com/nextplay-qa-example",
+          "target": "_blank",
+          "rel": "noopener noreferrer",
+          "svg": true,
+          "w": 44,
+          "h": 44
+        },
+        "LinkedIn": {
+          "href": "https://www.linkedin.com/company/nextplay-qa-example",
+          "target": "_blank",
+          "rel": "noopener noreferrer",
+          "svg": true,
+          "w": 44,
+          "h": 44
+        },
+        "Instagram": {
+          "href": "https://www.instagram.com/nextplay-qa-example/",
+          "target": "_blank",
+          "rel": "noopener noreferrer",
+          "svg": true,
+          "w": 44,
+          "h": 44
+        }
+      }
+    },
+    {
+      "width": 1440,
+      "name": "Saved footer brand icons and safe link attributes",
+      "pass": true,
+      "detail": {
+        "Facebook": {
+          "href": "https://www.facebook.com/nextplay-qa-example",
+          "target": "_blank",
+          "rel": "noopener noreferrer",
+          "svg": true,
+          "w": 44,
+          "h": 44
+        },
+        "LinkedIn": {
+          "href": "https://www.linkedin.com/company/nextplay-qa-example",
+          "target": "_blank",
+          "rel": "noopener noreferrer",
+          "svg": true,
+          "w": 44,
+          "h": 44
+        },
+        "Instagram": {
+          "href": "https://www.instagram.com/nextplay-qa-example/",
+          "target": "_blank",
+          "rel": "noopener noreferrer",
+          "svg": true,
+          "w": 44,
+          "h": 44
+        }
+      }
+    },
+    {
+      "width": 1440,
+      "name": "Unsafe wrong-host URL rejected without changing saved values",
+      "pass": true,
+      "detail": {
+        "facebook": "https://www.facebook.com/nextplay-qa-example",
+        "linkedin": "https://www.linkedin.com/company/nextplay-qa-example",
+        "instagram": "https://www.instagram.com/nextplay-qa-example/"
+      }
+    },
+    {
+      "width": 1440,
+      "name": "Explicit blank persisted as empty rather than fallback",
+      "pass": true,
+      "detail": {
+        "facebook": "https://www.facebook.com/nextplay-qa-example",
+        "linkedin": "https://www.linkedin.com/company/nextplay-qa-example",
+        "instagram": ""
+      }
+    },
+    {
+      "width": 1440,
+      "name": "Explicit blank footer exact links and visibility",
+      "pass": true,
+      "detail": {
+        "Facebook": {
+          "href": "https://www.facebook.com/nextplay-qa-example",
+          "target": "_blank",
+          "rel": "noopener noreferrer",
+          "svg": true,
+          "w": 44,
+          "h": 44
+        },
+        "LinkedIn": {
+          "href": "https://www.linkedin.com/company/nextplay-qa-example",
+          "target": "_blank",
+          "rel": "noopener noreferrer",
+          "svg": true,
+          "w": 44,
+          "h": 44
+        }
+      }
+    },
+    {
+      "width": 1440,
+      "name": "Explicit blank footer brand icons and safe link attributes",
+      "pass": true,
+      "detail": {
+        "Facebook": {
+          "href": "https://www.facebook.com/nextplay-qa-example",
+          "target": "_blank",
+          "rel": "noopener noreferrer",
+          "svg": true,
+          "w": 44,
+          "h": 44
+        },
+        "LinkedIn": {
+          "href": "https://www.linkedin.com/company/nextplay-qa-example",
+          "target": "_blank",
+          "rel": "noopener noreferrer",
+          "svg": true,
+          "w": 44,
+          "h": 44
+        }
+      }
+    },
+    {
+      "width": 1440,
+      "name": "All explicit blanks hide the footer social block",
+      "pass": true,
+      "detail": {
+        "facebook": "",
+        "linkedin": "",
+        "instagram": ""
+      }
+    },
+    {
+      "width": 1440,
+      "name": "Reapply all three synthetic links",
+      "pass": true,
+      "detail": null
+    },
+    {
+      "width": 1440,
+      "name": "HTTP /products",
+      "pass": true,
+      "detail": "http://127.0.0.1:8809/products"
+    },
+    {
+      "width": 1440,
+      "name": "Products header no horizontal page overflow",
+      "pass": true,
+      "detail": {
+        "width": 1440,
+        "doc": 1440
+      }
+    },
+    {
+      "width": 1440,
+      "name": "All Categories is direct top-level desktop link",
+      "pass": true,
+      "detail": {
+        "html": "<a href=\"http://127.0.0.1:8809/categories\" target=\"_self\" class=\"nph-nav__trigger \" data-header-analytics=\"header_navigation_click\" data-header-analytics-label=\"all_categories\" data-header-analytics-ready=\"true\">All Categories</a>"
+      }
+    },
+    {
+      "width": 1440,
+      "name": "All Categories actual desktop navigation",
+      "pass": true,
+      "detail": "http://127.0.0.1:8809/categories"
+    },
+    {
+      "width": 1440,
+      "name": "HTTP /products",
+      "pass": true,
+      "detail": "http://127.0.0.1:8809/products"
+    },
+    {
+      "width": 1440,
+      "name": "Bulk Quote is direct top-level desktop link",
+      "pass": true,
+      "detail": {
+        "html": "<a href=\"http://127.0.0.1:8809/bulk-quote\" target=\"_self\" class=\"nph-nav__trigger text-brand-red\" data-header-analytics=\"header_navigation_click\" data-header-analytics-label=\"bulk_quote\" data-header-analytics-ready=\"true\">Bulk Quote</a>"
+      }
+    },
+    {
+      "width": 1440,
+      "name": "Bulk Quote actual desktop navigation",
+      "pass": true,
+      "detail": "http://127.0.0.1:8809/bulk-quote"
+    },
+    {
+      "width": 1440,
+      "name": "HTTP /products",
+      "pass": true,
+      "detail": "http://127.0.0.1:8809/products"
+    },
+    {
+      "width": 1440,
+      "name": "Desktop header stable in scroll",
+      "pass": true,
+      "detail": [
+        {
+          "origin": 158.5,
+          "y": 0,
+          "top": 0,
+          "compact": false,
+          "navonly": false,
+          "drawer": false,
+          "locked": false
+        },
+        {
+          "origin": 158.5,
+          "y": 550,
+          "top": -104,
+          "compact": false,
+          "navonly": true,
+          "drawer": false,
+          "locked": false
+        }
+      ]
+    },
+    {
+      "width": 1440,
+      "name": "Cross-viewport footer exact links and visibility",
+      "pass": true,
+      "detail": {
+        "Facebook": {
+          "href": "https://www.facebook.com/nextplay-qa-example",
+          "target": "_blank",
+          "rel": "noopener noreferrer",
+          "svg": true,
+          "w": 44,
+          "h": 44
+        },
+        "LinkedIn": {
+          "href": "https://www.linkedin.com/company/nextplay-qa-example",
+          "target": "_blank",
+          "rel": "noopener noreferrer",
+          "svg": true,
+          "w": 44,
+          "h": 44
+        },
+        "Instagram": {
+          "href": "https://www.instagram.com/nextplay-qa-example/",
+          "target": "_blank",
+          "rel": "noopener noreferrer",
+          "svg": true,
+          "w": 44,
+          "h": 44
+        }
+      }
+    },
+    {
+      "width": 1440,
+      "name": "Cross-viewport footer brand icons and safe link attributes",
+      "pass": true,
+      "detail": {
+        "Facebook": {
+          "href": "https://www.facebook.com/nextplay-qa-example",
+          "target": "_blank",
+          "rel": "noopener noreferrer",
+          "svg": true,
+          "w": 44,
+          "h": 44
+        },
+        "LinkedIn": {
+          "href": "https://www.linkedin.com/company/nextplay-qa-example",
+          "target": "_blank",
+          "rel": "noopener noreferrer",
+          "svg": true,
+          "w": 44,
+          "h": 44
+        },
+        "Instagram": {
+          "href": "https://www.instagram.com/nextplay-qa-example/",
+          "target": "_blank",
+          "rel": "noopener noreferrer",
+          "svg": true,
+          "w": 44,
+          "h": 44
+        }
+      }
+    },
+    {
+      "width": 1440,
+      "name": "HTTP /products",
+      "pass": true,
+      "detail": "http://127.0.0.1:8809/products"
+    },
+    {
+      "width": 1440,
+      "name": "/products no horizontal page overflow",
+      "pass": true,
+      "detail": {
+        "width": 1440,
+        "doc": 1440
+      }
+    },
+    {
+      "width": 1440,
+      "name": "/products fluid filter rail width",
+      "pass": true,
+      "detail": {
+        "rail": {
+          "x": 72,
+          "w": 244.796875,
+          "h": 673.6875,
+          "right": 316.796875
+        },
+        "results": {
+          "x": 332.796875,
+          "w": 1035.203125,
+          "h": 1103.984375,
+          "right": 1368
+        },
+        "layout": {
+          "x": 72,
+          "w": 1296,
+          "h": 1103.984375,
+          "right": 1368
+        },
+        "columns": "244.797px 1035.2px",
+        "search": {
+          "x": 105.78125,
+          "w": 200.421875,
+          "h": 19.96875,
+          "right": 306.203125
+        },
+        "scroll": "visible",
+        "inner": {
+          "scroll": 590,
+          "client": 590
+        },
+        "form": {
+          "x": 72,
+          "w": 244.796875,
+          "h": 673.6875,
+          "right": 316.796875
+        }
+      }
+    },
+    {
+      "width": 1440,
+      "name": "/products desktop filter inner scrollbar absent",
+      "pass": true,
+      "detail": {
+        "rail": {
+          "x": 72,
+          "w": 244.796875,
+          "h": 673.6875,
+          "right": 316.796875
+        },
+        "results": {
+          "x": 332.796875,
+          "w": 1035.203125,
+          "h": 1103.984375,
+          "right": 1368
+        },
+        "layout": {
+          "x": 72,
+          "w": 1296,
+          "h": 1103.984375,
+          "right": 1368
+        },
+        "columns": "244.797px 1035.2px",
+        "search": {
+          "x": 105.78125,
+          "w": 200.421875,
+          "h": 19.96875,
+          "right": 306.203125
+        },
+        "scroll": "visible",
+        "inner": {
+          "scroll": 590,
+          "client": 590
+        },
+        "form": {
+          "x": 72,
+          "w": 244.796875,
+          "h": 673.6875,
+          "right": 316.796875
+        }
+      }
+    },
+    {
+      "width": 1440,
+      "name": "/products filter accordion can expand/collapse",
+      "pass": true,
+      "detail": null
+    },
+    {
+      "width": 1440,
+      "name": "/products real search changes URL/results and rail stays stable",
+      "pass": true,
+      "detail": {
+        "url": "http://127.0.0.1:8809/products?sort=featured&q=Jersey",
+        "rail": 244.796875,
+        "cards": 3
+      }
+    },
+    {
+      "width": 1440,
+      "name": "/products Clear removes query",
+      "pass": true,
+      "detail": "http://127.0.0.1:8809/products"
+    },
+    {
+      "width": 1440,
+      "name": "/products real option selection applies filter",
+      "pass": true,
+      "detail": {
+        "name": "categories[]",
+        "value": "4",
+        "url": "http://127.0.0.1:8809/products?sort=featured&categories%5B%5D=4"
+      }
+    },
+    {
+      "width": 1440,
+      "name": "HTTP /category/custom-jerseys",
+      "pass": true,
+      "detail": "http://127.0.0.1:8809/category/custom-jerseys"
+    },
+    {
+      "width": 1440,
+      "name": "/category/custom-jerseys no horizontal page overflow",
+      "pass": true,
+      "detail": {
+        "width": 1440,
+        "doc": 1440
+      }
+    },
+    {
+      "width": 1440,
+      "name": "/category/custom-jerseys fluid filter rail width",
+      "pass": true,
+      "detail": {
+        "rail": {
+          "x": 72,
+          "w": 244.796875,
+          "h": 798.90625,
+          "right": 316.796875
+        },
+        "results": {
+          "x": 332.796875,
+          "w": 1035.203125,
+          "h": 1509,
+          "right": 1368
+        },
+        "layout": {
+          "x": 72,
+          "w": 1296,
+          "h": 1509,
+          "right": 1368
+        },
+        "columns": "244.797px 1035.2px",
+        "search": {
+          "x": 105.78125,
+          "w": 200.421875,
+          "h": 19.96875,
+          "right": 306.203125
+        },
+        "scroll": "visible",
+        "inner": {
+          "scroll": 715,
+          "client": 715
+        },
+        "form": {
+          "x": 72,
+          "w": 244.796875,
+          "h": 798.90625,
+          "right": 316.796875
+        }
+      }
+    },
+    {
+      "width": 1440,
+      "name": "/category/custom-jerseys desktop filter inner scrollbar absent",
+      "pass": true,
+      "detail": {
+        "rail": {
+          "x": 72,
+          "w": 244.796875,
+          "h": 798.90625,
+          "right": 316.796875
+        },
+        "results": {
+          "x": 332.796875,
+          "w": 1035.203125,
+          "h": 1509,
+          "right": 1368
+        },
+        "layout": {
+          "x": 72,
+          "w": 1296,
+          "h": 1509,
+          "right": 1368
+        },
+        "columns": "244.797px 1035.2px",
+        "search": {
+          "x": 105.78125,
+          "w": 200.421875,
+          "h": 19.96875,
+          "right": 306.203125
+        },
+        "scroll": "visible",
+        "inner": {
+          "scroll": 715,
+          "client": 715
+        },
+        "form": {
+          "x": 72,
+          "w": 244.796875,
+          "h": 798.90625,
+          "right": 316.796875
+        }
+      }
+    },
+    {
+      "width": 1440,
+      "name": "/category/custom-jerseys filter accordion can expand/collapse",
+      "pass": true,
+      "detail": null
+    },
+    {
+      "width": 1440,
+      "name": "/category/custom-jerseys real search changes URL/results and rail stays stable",
+      "pass": true,
+      "detail": {
+        "url": "http://127.0.0.1:8809/category/custom-jerseys?sort=featured&q=Team",
+        "rail": 244.796875,
+        "cards": 1
+      }
+    },
+    {
+      "width": 1440,
+      "name": "/category/custom-jerseys Clear removes query",
+      "pass": true,
+      "detail": "http://127.0.0.1:8809/category/custom-jerseys"
+    },
+    {
+      "width": 1440,
+      "name": "/category/custom-jerseys real option selection applies filter",
+      "pass": true,
+      "detail": {
+        "name": "subcategory[]",
+        "value": "3",
+        "url": "http://127.0.0.1:8809/category/custom-jerseys?sort=featured&subcategory%5B%5D=3"
+      }
+    },
+    {
+      "width": 1024,
+      "name": "HTTP /products",
+      "pass": true,
+      "detail": "http://127.0.0.1:8809/products"
+    },
+    {
+      "width": 1024,
+      "name": "Products header no horizontal page overflow",
+      "pass": true,
+      "detail": {
+        "width": 1024,
+        "doc": 1024
+      }
+    },
+    {
+      "width": 1024,
+      "name": "All Categories is direct top-level desktop link",
+      "pass": true,
+      "detail": {
+        "html": "<a href=\"http://127.0.0.1:8809/categories\" target=\"_self\" class=\"nph-nav__trigger \" data-header-analytics=\"header_navigation_click\" data-header-analytics-label=\"all_categories\" data-header-analytics-ready=\"true\">All Categories</a>"
+      }
+    },
+    {
+      "width": 1024,
+      "name": "All Categories actual desktop navigation",
+      "pass": true,
+      "detail": "http://127.0.0.1:8809/categories"
+    },
+    {
+      "width": 1024,
+      "name": "HTTP /products",
+      "pass": true,
+      "detail": "http://127.0.0.1:8809/products"
+    },
+    {
+      "width": 1024,
+      "name": "Bulk Quote is direct top-level desktop link",
+      "pass": true,
+      "detail": {
+        "html": "<a href=\"http://127.0.0.1:8809/bulk-quote\" target=\"_self\" class=\"nph-nav__trigger text-brand-red\" data-header-analytics=\"header_navigation_click\" data-header-analytics-label=\"bulk_quote\" data-header-analytics-ready=\"true\">Bulk Quote</a>"
+      }
+    },
+    {
+      "width": 1024,
+      "name": "Bulk Quote actual desktop navigation",
+      "pass": true,
+      "detail": "http://127.0.0.1:8809/bulk-quote"
+    },
+    {
+      "width": 1024,
+      "name": "HTTP /products",
+      "pass": true,
+      "detail": "http://127.0.0.1:8809/products"
+    },
+    {
+      "width": 1024,
+      "name": "Desktop header stable in scroll",
+      "pass": true,
+      "detail": [
+        {
+          "origin": 158.5,
+          "y": 0,
+          "top": 0,
+          "compact": false,
+          "navonly": false,
+          "drawer": false,
+          "locked": false
+        },
+        {
+          "origin": 158.5,
+          "y": 550,
+          "top": -104,
+          "compact": false,
+          "navonly": true,
+          "drawer": false,
+          "locked": false
+        }
+      ]
+    },
+    {
+      "width": 1024,
+      "name": "Cross-viewport footer exact links and visibility",
+      "pass": true,
+      "detail": {
+        "Facebook": {
+          "href": "https://www.facebook.com/nextplay-qa-example",
+          "target": "_blank",
+          "rel": "noopener noreferrer",
+          "svg": true,
+          "w": 44,
+          "h": 44
+        },
+        "LinkedIn": {
+          "href": "https://www.linkedin.com/company/nextplay-qa-example",
+          "target": "_blank",
+          "rel": "noopener noreferrer",
+          "svg": true,
+          "w": 44,
+          "h": 44
+        },
+        "Instagram": {
+          "href": "https://www.instagram.com/nextplay-qa-example/",
+          "target": "_blank",
+          "rel": "noopener noreferrer",
+          "svg": true,
+          "w": 44,
+          "h": 44
+        }
+      }
+    },
+    {
+      "width": 1024,
+      "name": "Cross-viewport footer brand icons and safe link attributes",
+      "pass": true,
+      "detail": {
+        "Facebook": {
+          "href": "https://www.facebook.com/nextplay-qa-example",
+          "target": "_blank",
+          "rel": "noopener noreferrer",
+          "svg": true,
+          "w": 44,
+          "h": 44
+        },
+        "LinkedIn": {
+          "href": "https://www.linkedin.com/company/nextplay-qa-example",
+          "target": "_blank",
+          "rel": "noopener noreferrer",
+          "svg": true,
+          "w": 44,
+          "h": 44
+        },
+        "Instagram": {
+          "href": "https://www.instagram.com/nextplay-qa-example/",
+          "target": "_blank",
+          "rel": "noopener noreferrer",
+          "svg": true,
+          "w": 44,
+          "h": 44
+        }
+      }
+    },
+    {
+      "width": 1024,
+      "name": "HTTP /products",
+      "pass": true,
+      "detail": "http://127.0.0.1:8809/products"
+    },
+    {
+      "width": 1024,
+      "name": "/products no horizontal page overflow",
+      "pass": true,
+      "detail": {
+        "width": 1024,
+        "doc": 1024
+      }
+    },
+    {
+      "width": 1024,
+      "name": "/products fluid filter rail width",
+      "pass": true,
+      "detail": {
+        "rail": {
+          "x": 51.203125,
+          "w": 208,
+          "h": 636.453125,
+          "right": 259.203125
+        },
+        "results": {
+          "x": 275.203125,
+          "w": 697.59375,
+          "h": 1542.1875,
+          "right": 972.796875
+        },
+        "layout": {
+          "x": 51.203125,
+          "w": 921.59375,
+          "h": 1542.1875,
+          "right": 972.796875
+        },
+        "columns": "208px 697.594px",
+        "search": {
+          "x": 84.984375,
+          "w": 163.625,
+          "h": 19.96875,
+          "right": 248.609375
+        },
+        "scroll": "visible",
+        "inner": {
+          "scroll": 557,
+          "client": 557
+        },
+        "form": {
+          "x": 51.203125,
+          "w": 208,
+          "h": 636.453125,
+          "right": 259.203125
+        }
+      }
+    },
+    {
+      "width": 1024,
+      "name": "/products desktop filter inner scrollbar absent",
+      "pass": true,
+      "detail": {
+        "rail": {
+          "x": 51.203125,
+          "w": 208,
+          "h": 636.453125,
+          "right": 259.203125
+        },
+        "results": {
+          "x": 275.203125,
+          "w": 697.59375,
+          "h": 1542.1875,
+          "right": 972.796875
+        },
+        "layout": {
+          "x": 51.203125,
+          "w": 921.59375,
+          "h": 1542.1875,
+          "right": 972.796875
+        },
+        "columns": "208px 697.594px",
+        "search": {
+          "x": 84.984375,
+          "w": 163.625,
+          "h": 19.96875,
+          "right": 248.609375
+        },
+        "scroll": "visible",
+        "inner": {
+          "scroll": 557,
+          "client": 557
+        },
+        "form": {
+          "x": 51.203125,
+          "w": 208,
+          "h": 636.453125,
+          "right": 259.203125
+        }
+      }
+    },
+    {
+      "width": 1024,
+      "name": "/products filter accordion can expand/collapse",
+      "pass": true,
+      "detail": null
+    },
+    {
+      "width": 1024,
+      "name": "/products real search changes URL/results and rail stays stable",
+      "pass": true,
+      "detail": {
+        "url": "http://127.0.0.1:8809/products?sort=featured&q=Jersey",
+        "rail": 208,
+        "cards": 3
+      }
+    },
+    {
+      "width": 1024,
+      "name": "/products Clear removes query",
+      "pass": true,
+      "detail": "http://127.0.0.1:8809/products"
+    },
+    {
+      "width": 1024,
+      "name": "/products real option selection applies filter",
+      "pass": true,
+      "detail": {
+        "name": "categories[]",
+        "value": "4",
+        "url": "http://127.0.0.1:8809/products?sort=featured&categories%5B%5D=4"
+      }
+    },
+    {
+      "width": 1024,
+      "name": "HTTP /category/custom-jerseys",
+      "pass": true,
+      "detail": "http://127.0.0.1:8809/category/custom-jerseys"
+    },
+    {
+      "width": 1024,
+      "name": "/category/custom-jerseys no horizontal page overflow",
+      "pass": true,
+      "detail": {
+        "width": 1024,
+        "doc": 1024
+      }
+    },
+    {
+      "width": 1024,
+      "name": "/category/custom-jerseys fluid filter rail width",
+      "pass": true,
+      "detail": {
+        "rail": {
+          "x": 51.203125,
+          "w": 208,
+          "h": 734.90625,
+          "right": 259.203125
+        },
+        "results": {
+          "x": 275.203125,
+          "w": 697.59375,
+          "h": 1445,
+          "right": 972.796875
+        },
+        "layout": {
+          "x": 51.203125,
+          "w": 921.59375,
+          "h": 1445,
+          "right": 972.796875
+        },
+        "columns": "208px 697.594px",
+        "search": {
+          "x": 84.984375,
+          "w": 163.625,
+          "h": 19.96875,
+          "right": 248.609375
+        },
+        "scroll": "visible",
+        "inner": {
+          "scroll": 655,
+          "client": 655
+        },
+        "form": {
+          "x": 51.203125,
+          "w": 208,
+          "h": 734.90625,
+          "right": 259.203125
+        }
+      }
+    },
+    {
+      "width": 1024,
+      "name": "/category/custom-jerseys desktop filter inner scrollbar absent",
+      "pass": true,
+      "detail": {
+        "rail": {
+          "x": 51.203125,
+          "w": 208,
+          "h": 734.90625,
+          "right": 259.203125
+        },
+        "results": {
+          "x": 275.203125,
+          "w": 697.59375,
+          "h": 1445,
+          "right": 972.796875
+        },
+        "layout": {
+          "x": 51.203125,
+          "w": 921.59375,
+          "h": 1445,
+          "right": 972.796875
+        },
+        "columns": "208px 697.594px",
+        "search": {
+          "x": 84.984375,
+          "w": 163.625,
+          "h": 19.96875,
+          "right": 248.609375
+        },
+        "scroll": "visible",
+        "inner": {
+          "scroll": 655,
+          "client": 655
+        },
+        "form": {
+          "x": 51.203125,
+          "w": 208,
+          "h": 734.90625,
+          "right": 259.203125
+        }
+      }
+    },
+    {
+      "width": 1024,
+      "name": "/category/custom-jerseys filter accordion can expand/collapse",
+      "pass": true,
+      "detail": null
+    },
+    {
+      "width": 1024,
+      "name": "/category/custom-jerseys real search changes URL/results and rail stays stable",
+      "pass": true,
+      "detail": {
+        "url": "http://127.0.0.1:8809/category/custom-jerseys?sort=featured&q=Team",
+        "rail": 208,
+        "cards": 1
+      }
+    },
+    {
+      "width": 1024,
+      "name": "/category/custom-jerseys Clear removes query",
+      "pass": true,
+      "detail": "http://127.0.0.1:8809/category/custom-jerseys"
+    },
+    {
+      "width": 1024,
+      "name": "/category/custom-jerseys real option selection applies filter",
+      "pass": true,
+      "detail": {
+        "name": "subcategory[]",
+        "value": "3",
+        "url": "http://127.0.0.1:8809/category/custom-jerseys?sort=featured&subcategory%5B%5D=3"
+      }
+    },
+    {
+      "width": 810,
+      "name": "HTTP /products",
+      "pass": true,
+      "detail": "http://127.0.0.1:8809/products"
+    },
+    {
+      "width": 810,
+      "name": "Products header no horizontal page overflow",
+      "pass": true,
+      "detail": {
+        "width": 810,
+        "doc": 810
+      }
+    },
+    {
+      "width": 810,
+      "name": "Mobile header compacts without document jump",
+      "pass": true,
+      "detail": [
+        {
+          "origin": 154,
+          "y": 0,
+          "top": 0,
+          "compact": false,
+          "navonly": false,
+          "drawer": false,
+          "locked": false
+        },
+        {
+          "origin": 154,
+          "y": 550,
+          "top": 0,
+          "compact": true,
+          "navonly": false,
+          "drawer": false,
+          "locked": false
+        }
+      ]
+    },
+    {
+      "width": 810,
+      "name": "Mobile menu opens with scroll preserved",
+      "pass": true,
+      "detail": [
+        {
+          "origin": 154,
+          "y": 550,
+          "top": 0,
+          "compact": true,
+          "navonly": false,
+          "drawer": false,
+          "locked": false
+        },
+        {
+          "origin": 154,
+          "y": 550,
+          "top": 0,
+          "compact": true,
+          "navonly": false,
+          "drawer": true,
+          "locked": true
+        }
+      ]
+    },
+    {
+      "width": 810,
+      "name": "Drawer scroll independent of page",
+      "pass": true,
+      "detail": {
+        "initial": 0,
+        "final": 150,
+        "max": 358
+      }
+    },
+    {
+      "width": 810,
+      "name": "All Categories direct mobile link",
+      "pass": true,
+      "detail": 1
+    },
+    {
+      "width": 810,
+      "name": "All Categories actual mobile navigation",
+      "pass": true,
+      "detail": "http://127.0.0.1:8809/categories"
+    },
+    {
+      "width": 810,
+      "name": "HTTP /products",
+      "pass": true,
+      "detail": "http://127.0.0.1:8809/products"
+    },
+    {
+      "width": 810,
+      "name": "Bulk Quote direct mobile link",
+      "pass": true,
+      "detail": 1
+    },
+    {
+      "width": 810,
+      "name": "Bulk Quote actual mobile navigation",
+      "pass": true,
+      "detail": "http://127.0.0.1:8809/bulk-quote"
+    },
+    {
+      "width": 810,
+      "name": "HTTP /products",
+      "pass": true,
+      "detail": "http://127.0.0.1:8809/products"
+    },
+    {
+      "width": 810,
+      "name": "Drawer closes, unlocks and keeps scroll",
+      "pass": true,
+      "detail": {
+        "origin": 154,
+        "y": 550,
+        "top": 0,
+        "compact": true,
+        "navonly": false,
+        "drawer": false,
+        "locked": false
+      }
+    },
+    {
+      "width": 810,
+      "name": "Mobile upward scroll expands without document jump",
+      "pass": true,
+      "detail": {
+        "origin": 154,
+        "y": 430,
+        "top": 0,
+        "compact": false,
+        "navonly": false,
+        "drawer": false,
+        "locked": false
+      }
+    },
+    {
+      "width": 810,
+      "name": "Cross-viewport footer exact links and visibility",
+      "pass": true,
+      "detail": {
+        "Facebook": {
+          "href": "https://www.facebook.com/nextplay-qa-example",
+          "target": "_blank",
+          "rel": "noopener noreferrer",
+          "svg": true,
+          "w": 44,
+          "h": 44
+        },
+        "LinkedIn": {
+          "href": "https://www.linkedin.com/company/nextplay-qa-example",
+          "target": "_blank",
+          "rel": "noopener noreferrer",
+          "svg": true,
+          "w": 44,
+          "h": 44
+        },
+        "Instagram": {
+          "href": "https://www.instagram.com/nextplay-qa-example/",
+          "target": "_blank",
+          "rel": "noopener noreferrer",
+          "svg": true,
+          "w": 44,
+          "h": 44
+        }
+      }
+    },
+    {
+      "width": 810,
+      "name": "Cross-viewport footer brand icons and safe link attributes",
+      "pass": true,
+      "detail": {
+        "Facebook": {
+          "href": "https://www.facebook.com/nextplay-qa-example",
+          "target": "_blank",
+          "rel": "noopener noreferrer",
+          "svg": true,
+          "w": 44,
+          "h": 44
+        },
+        "LinkedIn": {
+          "href": "https://www.linkedin.com/company/nextplay-qa-example",
+          "target": "_blank",
+          "rel": "noopener noreferrer",
+          "svg": true,
+          "w": 44,
+          "h": 44
+        },
+        "Instagram": {
+          "href": "https://www.instagram.com/nextplay-qa-example/",
+          "target": "_blank",
+          "rel": "noopener noreferrer",
+          "svg": true,
+          "w": 44,
+          "h": 44
+        }
+      }
+    },
+    {
+      "width": 810,
+      "name": "HTTP /products",
+      "pass": true,
+      "detail": "http://127.0.0.1:8809/products"
+    },
+    {
+      "width": 810,
+      "name": "/products no horizontal page overflow",
+      "pass": true,
+      "detail": {
+        "width": 810,
+        "doc": 810
+      }
+    },
+    {
+      "width": 810,
+      "name": "/products desktop rail hidden below breakpoint",
+      "pass": true,
+      "detail": null
+    },
+    {
+      "width": 810,
+      "name": "/products mobile filter drawer opens with search",
+      "pass": true,
+      "detail": null
+    },
+    {
+      "width": 810,
+      "name": "/products mobile drawer fits viewport",
+      "pass": true,
+      "detail": {
+        "x": 420,
+        "y": 0,
+        "width": 390,
+        "height": 900
+      }
+    },
+    {
+      "width": 810,
+      "name": "/products mobile drawer scroll remains usable",
+      "pass": true,
+      "detail": {
+        "y": 220,
+        "max": 1143,
+        "overflow": "auto"
+      }
+    },
+    {
+      "width": 810,
+      "name": "/products mobile drawer search updates real listing",
+      "pass": true,
+      "detail": "http://127.0.0.1:8809/products?sort=featured&q=Jersey"
+    },
+    {
+      "width": 810,
+      "name": "/products mobile Close works",
+      "pass": true,
+      "detail": null
+    },
+    {
+      "width": 810,
+      "name": "/products mobile Clear removes filters",
+      "pass": true,
+      "detail": "http://127.0.0.1:8809/products"
+    },
+    {
+      "width": 810,
+      "name": "HTTP /category/custom-jerseys",
+      "pass": true,
+      "detail": "http://127.0.0.1:8809/category/custom-jerseys"
+    },
+    {
+      "width": 810,
+      "name": "/category/custom-jerseys no horizontal page overflow",
+      "pass": true,
+      "detail": {
+        "width": 810,
+        "doc": 810
+      }
+    },
+    {
+      "width": 810,
+      "name": "/category/custom-jerseys desktop rail hidden below breakpoint",
+      "pass": true,
+      "detail": null
+    },
+    {
+      "width": 810,
+      "name": "/category/custom-jerseys mobile filter drawer opens with search",
+      "pass": true,
+      "detail": null
+    },
+    {
+      "width": 810,
+      "name": "/category/custom-jerseys mobile drawer fits viewport",
+      "pass": true,
+      "detail": {
+        "x": 420,
+        "y": 0,
+        "width": 390,
+        "height": 900
+      }
+    },
+    {
+      "width": 810,
+      "name": "/category/custom-jerseys mobile drawer scroll remains usable",
+      "pass": true,
+      "detail": {
+        "y": 220,
+        "max": 1219,
+        "overflow": "auto"
+      }
+    },
+    {
+      "width": 810,
+      "name": "/category/custom-jerseys mobile drawer search updates real listing",
+      "pass": true,
+      "detail": "http://127.0.0.1:8809/category/custom-jerseys?sort=featured&q=Team"
+    },
+    {
+      "width": 810,
+      "name": "/category/custom-jerseys mobile Close works",
+      "pass": true,
+      "detail": null
+    },
+    {
+      "width": 810,
+      "name": "/category/custom-jerseys mobile Clear removes filters",
+      "pass": true,
+      "detail": "http://127.0.0.1:8809/category/custom-jerseys"
+    },
+    {
+      "width": 390,
+      "name": "HTTP /products",
+      "pass": true,
+      "detail": "http://127.0.0.1:8809/products"
+    },
+    {
+      "width": 390,
+      "name": "Products header no horizontal page overflow",
+      "pass": true,
+      "detail": {
+        "width": 390,
+        "doc": 390
+      }
+    },
+    {
+      "width": 390,
+      "name": "Mobile header compacts without document jump",
+      "pass": true,
+      "detail": [
+        {
+          "origin": 151.5,
+          "y": 0,
+          "top": 0,
+          "compact": false,
+          "navonly": false,
+          "drawer": false,
+          "locked": false
+        },
+        {
+          "origin": 151.5,
+          "y": 550,
+          "top": 0,
+          "compact": true,
+          "navonly": false,
+          "drawer": false,
+          "locked": false
+        }
+      ]
+    },
+    {
+      "width": 390,
+      "name": "Mobile menu opens with scroll preserved",
+      "pass": true,
+      "detail": [
+        {
+          "origin": 151.5,
+          "y": 550,
+          "top": 0,
+          "compact": true,
+          "navonly": false,
+          "drawer": false,
+          "locked": false
+        },
+        {
+          "origin": 151.5,
+          "y": 550,
+          "top": 0,
+          "compact": true,
+          "navonly": false,
+          "drawer": true,
+          "locked": true
+        }
+      ]
+    },
+    {
+      "width": 390,
+      "name": "Drawer scroll independent of page",
+      "pass": true,
+      "detail": {
+        "initial": 0,
+        "final": 150,
+        "max": 358
+      }
+    },
+    {
+      "width": 390,
+      "name": "All Categories direct mobile link",
+      "pass": true,
+      "detail": 1
+    },
+    {
+      "width": 390,
+      "name": "All Categories actual mobile navigation",
+      "pass": true,
+      "detail": "http://127.0.0.1:8809/categories"
+    },
+    {
+      "width": 390,
+      "name": "HTTP /products",
+      "pass": true,
+      "detail": "http://127.0.0.1:8809/products"
+    },
+    {
+      "width": 390,
+      "name": "Bulk Quote direct mobile link",
+      "pass": true,
+      "detail": 1
+    },
+    {
+      "width": 390,
+      "name": "Bulk Quote actual mobile navigation",
+      "pass": true,
+      "detail": "http://127.0.0.1:8809/bulk-quote"
+    },
+    {
+      "width": 390,
+      "name": "HTTP /products",
+      "pass": true,
+      "detail": "http://127.0.0.1:8809/products"
+    },
+    {
+      "width": 390,
+      "name": "Drawer closes, unlocks and keeps scroll",
+      "pass": true,
+      "detail": {
+        "origin": 151.5,
+        "y": 550,
+        "top": 0,
+        "compact": true,
+        "navonly": false,
+        "drawer": false,
+        "locked": false
+      }
+    },
+    {
+      "width": 390,
+      "name": "Mobile upward scroll expands without document jump",
+      "pass": true,
+      "detail": {
+        "origin": 151.5,
+        "y": 430,
+        "top": 0,
+        "compact": false,
+        "navonly": false,
+        "drawer": false,
+        "locked": false
+      }
+    },
+    {
+      "width": 390,
+      "name": "Cross-viewport footer exact links and visibility",
+      "pass": true,
+      "detail": {
+        "Facebook": {
+          "href": "https://www.facebook.com/nextplay-qa-example",
+          "target": "_blank",
+          "rel": "noopener noreferrer",
+          "svg": true,
+          "w": 44,
+          "h": 44
+        },
+        "LinkedIn": {
+          "href": "https://www.linkedin.com/company/nextplay-qa-example",
+          "target": "_blank",
+          "rel": "noopener noreferrer",
+          "svg": true,
+          "w": 44,
+          "h": 44
+        },
+        "Instagram": {
+          "href": "https://www.instagram.com/nextplay-qa-example/",
+          "target": "_blank",
+          "rel": "noopener noreferrer",
+          "svg": true,
+          "w": 44,
+          "h": 44
+        }
+      }
+    },
+    {
+      "width": 390,
+      "name": "Cross-viewport footer brand icons and safe link attributes",
+      "pass": true,
+      "detail": {
+        "Facebook": {
+          "href": "https://www.facebook.com/nextplay-qa-example",
+          "target": "_blank",
+          "rel": "noopener noreferrer",
+          "svg": true,
+          "w": 44,
+          "h": 44
+        },
+        "LinkedIn": {
+          "href": "https://www.linkedin.com/company/nextplay-qa-example",
+          "target": "_blank",
+          "rel": "noopener noreferrer",
+          "svg": true,
+          "w": 44,
+          "h": 44
+        },
+        "Instagram": {
+          "href": "https://www.instagram.com/nextplay-qa-example/",
+          "target": "_blank",
+          "rel": "noopener noreferrer",
+          "svg": true,
+          "w": 44,
+          "h": 44
+        }
+      }
+    },
+    {
+      "width": 390,
+      "name": "HTTP /products",
+      "pass": true,
+      "detail": "http://127.0.0.1:8809/products"
+    },
+    {
+      "width": 390,
+      "name": "/products no horizontal page overflow",
+      "pass": true,
+      "detail": {
+        "width": 390,
+        "doc": 390
+      }
+    },
+    {
+      "width": 390,
+      "name": "/products desktop rail hidden below breakpoint",
+      "pass": true,
+      "detail": null
+    },
+    {
+      "width": 390,
+      "name": "/products mobile filter drawer opens with search",
+      "pass": true,
+      "detail": null
+    },
+    {
+      "width": 390,
+      "name": "/products mobile drawer fits viewport",
+      "pass": true,
+      "detail": {
+        "x": 31.203125,
+        "y": 0,
+        "width": 358.796875,
+        "height": 900
+      }
+    },
+    {
+      "width": 390,
+      "name": "/products mobile drawer scroll remains usable",
+      "pass": true,
+      "detail": {
+        "y": 220,
+        "max": 1143,
+        "overflow": "auto"
+      }
+    },
+    {
+      "width": 390,
+      "name": "/products mobile drawer search updates real listing",
+      "pass": true,
+      "detail": "http://127.0.0.1:8809/products?sort=featured&q=Jersey"
+    },
+    {
+      "width": 390,
+      "name": "/products mobile Close works",
+      "pass": true,
+      "detail": null
+    },
+    {
+      "width": 390,
+      "name": "/products mobile Clear removes filters",
+      "pass": true,
+      "detail": "http://127.0.0.1:8809/products"
+    },
+    {
+      "width": 390,
+      "name": "HTTP /category/custom-jerseys",
+      "pass": true,
+      "detail": "http://127.0.0.1:8809/category/custom-jerseys"
+    },
+    {
+      "width": 390,
+      "name": "/category/custom-jerseys no horizontal page overflow",
+      "pass": true,
+      "detail": {
+        "width": 390,
+        "doc": 390
+      }
+    },
+    {
+      "width": 390,
+      "name": "/category/custom-jerseys desktop rail hidden below breakpoint",
+      "pass": true,
+      "detail": null
+    },
+    {
+      "width": 390,
+      "name": "/category/custom-jerseys mobile filter drawer opens with search",
+      "pass": true,
+      "detail": null
+    },
+    {
+      "width": 390,
+      "name": "/category/custom-jerseys mobile drawer fits viewport",
+      "pass": true,
+      "detail": {
+        "x": 31.203125,
+        "y": 0,
+        "width": 358.796875,
+        "height": 900
+      }
+    },
+    {
+      "width": 390,
+      "name": "/category/custom-jerseys mobile drawer scroll remains usable",
+      "pass": true,
+      "detail": {
+        "y": 220,
+        "max": 1219,
+        "overflow": "auto"
+      }
+    },
+    {
+      "width": 390,
+      "name": "/category/custom-jerseys mobile drawer search updates real listing",
+      "pass": true,
+      "detail": "http://127.0.0.1:8809/category/custom-jerseys?sort=featured&q=Team"
+    },
+    {
+      "width": 390,
+      "name": "/category/custom-jerseys mobile Close works",
+      "pass": true,
+      "detail": null
+    },
+    {
+      "width": 390,
+      "name": "/category/custom-jerseys mobile Clear removes filters",
+      "pass": true,
+      "detail": "http://127.0.0.1:8809/category/custom-jerseys"
+    }
+  ],
+  "errors": [],
+  "http_errors": [
+    [
+      1440,
+      403,
+      "http://127.0.0.1:8809/storage/storefront/content/category-hero.webp"
+    ],
+    [
+      1024,
+      403,
+      "http://127.0.0.1:8809/storage/storefront/content/category-hero.webp"
+    ],
+    [
+      810,
+      403,
+      "http://127.0.0.1:8809/storage/storefront/content/category-hero.webp"
+    ],
+    [
+      390,
+      403,
+      "http://127.0.0.1:8809/storage/storefront/content/category-hero.webp"
+    ]
+  ],
+  "blocked_external": 316,
+  "passed": 134,
+  "failed": 0,
+  "notes": "120 unchanged client header/filter/footer observations plus 14 real admin rerun observations after redirectRoute repair; 4 known category hero requests fail because source archive excludes uploaded storage. No actual external profile links followed."
+}

@@ -7,6 +7,7 @@ use App\Services\Cart\CartService;
 use App\Services\Catalog\NavigationService;
 use App\Services\Storefront\AddressGeography;
 use App\Services\Storefront\FooterPaymentMethodService;
+use App\Services\Storefront\FooterSocialLinksService;
 use App\Services\Storefront\HomepageSliderService;
 use App\Services\Storefront\HomepageSectionService;
 use App\Services\Wishlist\WishlistHeaderService;
@@ -124,6 +125,7 @@ class AppServiceProvider extends ServiceProvider
         View::composer('components.storefront.footer', function ($view): void {
             $view->with('storefrontMenus', app(NavigationService::class)->storefrontMenus());
             $view->with('footerPaymentMethods', app(FooterPaymentMethodService::class)->methods());
+            $view->with('footerSocialLinks', app(FooterSocialLinksService::class)->activeLinks());
         });
 
         RateLimiter::for('admin-login', function (Request $request): array {

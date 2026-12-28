@@ -1,0 +1,515 @@
+{
+  "checks": [
+    {
+      "check": "admin saved all three HTTPS URLs; values persisted on reload"
+    },
+    {
+      "check": "social brand assets, accessibility, payment order, unchanged PayPal, no horizontal overflow",
+      "width": 1440,
+      "logos": [
+        {
+          "network": "facebook",
+          "w": 44,
+          "h": 44,
+          "iw": 28,
+          "ih": 28,
+          "imageBackground": "rgba(0, 0, 0, 0)",
+          "src": "/images/social/facebook.svg",
+          "borders": [
+            "0px",
+            "0px",
+            "0px",
+            "0px"
+          ],
+          "bg": "rgba(0, 0, 0, 0)",
+          "shadow": "none",
+          "naturalWidth": 667
+        },
+        {
+          "network": "linkedin",
+          "w": 44,
+          "h": 44,
+          "iw": 28,
+          "ih": 28,
+          "imageBackground": "rgba(0, 0, 0, 0)",
+          "src": "/images/social/linkedin.svg",
+          "borders": [
+            "0px",
+            "0px",
+            "0px",
+            "0px"
+          ],
+          "bg": "rgba(0, 0, 0, 0)",
+          "shadow": "none",
+          "naturalWidth": 72
+        },
+        {
+          "network": "instagram",
+          "w": 44,
+          "h": 44,
+          "iw": 28,
+          "ih": 28,
+          "imageBackground": "rgba(0, 0, 0, 0)",
+          "src": "/images/social/instagram.svg",
+          "borders": [
+            "0px",
+            "0px",
+            "0px",
+            "0px"
+          ],
+          "bg": "rgba(0, 0, 0, 0)",
+          "shadow": "none",
+          "naturalWidth": 1000
+        }
+      ],
+      "sequence": [
+        {
+          "x": 783.5,
+          "y": 813.390625,
+          "width": 36.84375,
+          "height": 17,
+          "right": 820.34375,
+          "cy": 821.890625
+        },
+        {
+          "x": 832.34375,
+          "y": 813.890625,
+          "width": 24,
+          "height": 16,
+          "right": 856.34375,
+          "cy": 821.890625
+        },
+        {
+          "x": 862.34375,
+          "y": 813.890625,
+          "width": 24,
+          "height": 16,
+          "right": 886.34375,
+          "cy": 821.890625
+        },
+        {
+          "x": 892.34375,
+          "y": 813.890625,
+          "width": 24,
+          "height": 16,
+          "right": 916.34375,
+          "cy": 821.890625
+        },
+        {
+          "x": 922.34375,
+          "y": 813.890625,
+          "width": 24,
+          "height": 16,
+          "right": 946.34375,
+          "cy": 821.890625
+        },
+        {
+          "x": 952.34375,
+          "y": 813.890625,
+          "width": 24,
+          "height": 16,
+          "right": 976.34375,
+          "cy": 821.890625
+        },
+        {
+          "x": 982.34375,
+          "y": 813.890625,
+          "width": 24,
+          "height": 16,
+          "right": 1006.34375,
+          "cy": 821.890625
+        },
+        {
+          "x": 1014.34375,
+          "y": 812.140625,
+          "width": 52,
+          "height": 19.5,
+          "right": 1066.34375,
+          "cy": 821.890625
+        }
+      ]
+    },
+    {
+      "check": "social brand assets, accessibility, payment order, unchanged PayPal, no horizontal overflow",
+      "width": 1024,
+      "logos": [
+        {
+          "network": "facebook",
+          "w": 44,
+          "h": 44,
+          "iw": 28,
+          "ih": 28,
+          "imageBackground": "rgba(0, 0, 0, 0)",
+          "src": "/images/social/facebook.svg",
+          "borders": [
+            "0px",
+            "0px",
+            "0px",
+            "0px"
+          ],
+          "bg": "rgba(0, 0, 0, 0)",
+          "shadow": "none",
+          "naturalWidth": 667
+        },
+        {
+          "network": "linkedin",
+          "w": 44,
+          "h": 44,
+          "iw": 28,
+          "ih": 28,
+          "imageBackground": "rgba(0, 0, 0, 0)",
+          "src": "/images/social/linkedin.svg",
+          "borders": [
+            "0px",
+            "0px",
+            "0px",
+            "0px"
+          ],
+          "bg": "rgba(0, 0, 0, 0)",
+          "shadow": "none",
+          "naturalWidth": 72
+        },
+        {
+          "network": "instagram",
+          "w": 44,
+          "h": 44,
+          "iw": 28,
+          "ih": 28,
+          "imageBackground": "rgba(0, 0, 0, 0)",
+          "src": "/images/social/instagram.svg",
+          "borders": [
+            "0px",
+            "0px",
+            "0px",
+            "0px"
+          ],
+          "bg": "rgba(0, 0, 0, 0)",
+          "shadow": "none",
+          "naturalWidth": 1000
+        }
+      ],
+      "sequence": [
+        {
+          "x": 388.296875,
+          "y": 813.96875,
+          "width": 36.84375,
+          "height": 17,
+          "right": 425.140625,
+          "cy": 822.46875
+        },
+        {
+          "x": 437.140625,
+          "y": 814.46875,
+          "width": 24,
+          "height": 16,
+          "right": 461.140625,
+          "cy": 822.46875
+        },
+        {
+          "x": 467.140625,
+          "y": 814.46875,
+          "width": 24,
+          "height": 16,
+          "right": 491.140625,
+          "cy": 822.46875
+        },
+        {
+          "x": 497.140625,
+          "y": 814.46875,
+          "width": 24,
+          "height": 16,
+          "right": 521.140625,
+          "cy": 822.46875
+        },
+        {
+          "x": 527.140625,
+          "y": 814.46875,
+          "width": 24,
+          "height": 16,
+          "right": 551.140625,
+          "cy": 822.46875
+        },
+        {
+          "x": 557.140625,
+          "y": 814.46875,
+          "width": 24,
+          "height": 16,
+          "right": 581.140625,
+          "cy": 822.46875
+        },
+        {
+          "x": 587.140625,
+          "y": 814.46875,
+          "width": 24,
+          "height": 16,
+          "right": 611.140625,
+          "cy": 822.46875
+        },
+        {
+          "x": 619.140625,
+          "y": 812.71875,
+          "width": 52,
+          "height": 19.5,
+          "right": 671.140625,
+          "cy": 822.46875
+        }
+      ]
+    },
+    {
+      "check": "social brand assets, accessibility, payment order, unchanged PayPal, no horizontal overflow",
+      "width": 390,
+      "logos": [
+        {
+          "network": "facebook",
+          "w": 44,
+          "h": 44,
+          "iw": 28,
+          "ih": 28,
+          "imageBackground": "rgba(0, 0, 0, 0)",
+          "src": "/images/social/facebook.svg",
+          "borders": [
+            "0px",
+            "0px",
+            "0px",
+            "0px"
+          ],
+          "bg": "rgba(0, 0, 0, 0)",
+          "shadow": "none",
+          "naturalWidth": 667
+        },
+        {
+          "network": "linkedin",
+          "w": 44,
+          "h": 44,
+          "iw": 28,
+          "ih": 28,
+          "imageBackground": "rgba(0, 0, 0, 0)",
+          "src": "/images/social/linkedin.svg",
+          "borders": [
+            "0px",
+            "0px",
+            "0px",
+            "0px"
+          ],
+          "bg": "rgba(0, 0, 0, 0)",
+          "shadow": "none",
+          "naturalWidth": 72
+        },
+        {
+          "network": "instagram",
+          "w": 44,
+          "h": 44,
+          "iw": 28,
+          "ih": 28,
+          "imageBackground": "rgba(0, 0, 0, 0)",
+          "src": "/images/social/instagram.svg",
+          "borders": [
+            "0px",
+            "0px",
+            "0px",
+            "0px"
+          ],
+          "bg": "rgba(0, 0, 0, 0)",
+          "shadow": "none",
+          "naturalWidth": 1000
+        }
+      ],
+      "sequence": [
+        {
+          "x": 26.25,
+          "y": 777.796875,
+          "width": 36.84375,
+          "height": 17,
+          "right": 63.09375,
+          "cy": 786.296875
+        },
+        {
+          "x": 75.09375,
+          "y": 778.296875,
+          "width": 24,
+          "height": 16,
+          "right": 99.09375,
+          "cy": 786.296875
+        },
+        {
+          "x": 105.09375,
+          "y": 778.296875,
+          "width": 24,
+          "height": 16,
+          "right": 129.09375,
+          "cy": 786.296875
+        },
+        {
+          "x": 135.09375,
+          "y": 778.296875,
+          "width": 24,
+          "height": 16,
+          "right": 159.09375,
+          "cy": 786.296875
+        },
+        {
+          "x": 165.09375,
+          "y": 778.296875,
+          "width": 24,
+          "height": 16,
+          "right": 189.09375,
+          "cy": 786.296875
+        },
+        {
+          "x": 195.09375,
+          "y": 778.296875,
+          "width": 24,
+          "height": 16,
+          "right": 219.09375,
+          "cy": 786.296875
+        },
+        {
+          "x": 225.09375,
+          "y": 778.296875,
+          "width": 24,
+          "height": 16,
+          "right": 249.09375,
+          "cy": 786.296875
+        },
+        {
+          "x": 257.09375,
+          "y": 776.546875,
+          "width": 52,
+          "height": 19.5,
+          "right": 309.09375,
+          "cy": 786.296875
+        }
+      ]
+    },
+    {
+      "check": "social brand assets, accessibility, payment order, unchanged PayPal, no horizontal overflow",
+      "width": 320,
+      "logos": [
+        {
+          "network": "facebook",
+          "w": 44,
+          "h": 44,
+          "iw": 28,
+          "ih": 28,
+          "imageBackground": "rgba(0, 0, 0, 0)",
+          "src": "/images/social/facebook.svg",
+          "borders": [
+            "0px",
+            "0px",
+            "0px",
+            "0px"
+          ],
+          "bg": "rgba(0, 0, 0, 0)",
+          "shadow": "none",
+          "naturalWidth": 667
+        },
+        {
+          "network": "linkedin",
+          "w": 44,
+          "h": 44,
+          "iw": 28,
+          "ih": 28,
+          "imageBackground": "rgba(0, 0, 0, 0)",
+          "src": "/images/social/linkedin.svg",
+          "borders": [
+            "0px",
+            "0px",
+            "0px",
+            "0px"
+          ],
+          "bg": "rgba(0, 0, 0, 0)",
+          "shadow": "none",
+          "naturalWidth": 72
+        },
+        {
+          "network": "instagram",
+          "w": 44,
+          "h": 44,
+          "iw": 28,
+          "ih": 28,
+          "imageBackground": "rgba(0, 0, 0, 0)",
+          "src": "/images/social/instagram.svg",
+          "borders": [
+            "0px",
+            "0px",
+            "0px",
+            "0px"
+          ],
+          "bg": "rgba(0, 0, 0, 0)",
+          "shadow": "none",
+          "naturalWidth": 1000
+        }
+      ],
+      "sequence": [
+        {
+          "x": 18.578125,
+          "y": 752.625,
+          "width": 36.84375,
+          "height": 17,
+          "right": 55.421875,
+          "cy": 761.125
+        },
+        {
+          "x": 67.421875,
+          "y": 753.125,
+          "width": 24,
+          "height": 16,
+          "right": 91.421875,
+          "cy": 761.125
+        },
+        {
+          "x": 97.421875,
+          "y": 753.125,
+          "width": 24,
+          "height": 16,
+          "right": 121.421875,
+          "cy": 761.125
+        },
+        {
+          "x": 127.421875,
+          "y": 753.125,
+          "width": 24,
+          "height": 16,
+          "right": 151.421875,
+          "cy": 761.125
+        },
+        {
+          "x": 157.421875,
+          "y": 753.125,
+          "width": 24,
+          "height": 16,
+          "right": 181.421875,
+          "cy": 761.125
+        },
+        {
+          "x": 187.421875,
+          "y": 753.125,
+          "width": 24,
+          "height": 16,
+          "right": 211.421875,
+          "cy": 761.125
+        },
+        {
+          "x": 217.421875,
+          "y": 753.125,
+          "width": 24,
+          "height": 16,
+          "right": 241.421875,
+          "cy": 761.125
+        },
+        {
+          "x": 249.421875,
+          "y": 751.375,
+          "width": 52,
+          "height": 19.5,
+          "right": 301.421875,
+          "cy": 761.125
+        }
+      ]
+    },
+    {
+      "check": "clearing only LinkedIn in admin hides only LinkedIn in public footer"
+    }
+  ],
+  "errors": []
+}

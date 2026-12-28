@@ -10,7 +10,12 @@
     animation: nph-drawer-in .2s ease-out;
 }
 .nph-drawer::backdrop { background: rgb(var(--np-color-primary-rgb) / .4); }
-html.nph-drawer-open { overflow: hidden; }
+/* Lock the root scrollport. Making body a second overflow container
+   would unstick the header behind the modal at the current scroll depth. */
+html.nph-drawer-open {
+    overflow: hidden;
+    overscroll-behavior: none;
+}
 .nph-drawer :is(a, button, input):focus-visible { outline: 3px solid var(--nps-focus); outline-offset: 1px; }
 .nph-drawer__top { display: flex; align-items: center; justify-content: space-between; flex: 0 0 auto; padding: 16px; border-bottom: 1px solid var(--nps-border); }
 .nph-drawer__logo { display: inline-flex; align-items:center; gap:6px; color:var(--nps-navy); text-decoration:none; }

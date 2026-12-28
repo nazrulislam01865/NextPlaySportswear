@@ -8,19 +8,7 @@
 ])
 
 @php
-    $labelIdentity = strtolower(trim($code.' '.$name));
-    $providerIdentity = strtolower(trim($provider));
-    $brand = match (true) {
-        str_contains($labelIdentity, 'paypal') => 'paypal',
-        str_contains($labelIdentity, 'apple pay'), str_contains($labelIdentity, 'apple-pay') => 'applepay',
-        str_contains($labelIdentity, 'google pay'), str_contains($labelIdentity, 'google-pay'), str_contains($labelIdentity, 'gpay') => 'googlepay',
-        str_contains($labelIdentity, 'mastercard'), str_contains($labelIdentity, 'master card') => 'mastercard',
-        str_contains($labelIdentity, 'visa') => 'visa',
-        str_contains($labelIdentity, 'american express'), str_contains($labelIdentity, 'amex') => 'amex',
-        str_contains($labelIdentity, 'stripe'), str_contains($providerIdentity, 'stripe') => 'stripe',
-        str_contains($providerIdentity, 'paypal') => 'paypal',
-        default => 'generic',
-    };
+    $brand = \App\Support\PaymentMarkBrand::resolve($name, $provider, $code);
     $alt = trim((string) ($iconAlt ?: $name));
     $wrapperClasses = $bare
         ? 'inline-flex items-center justify-center leading-none'

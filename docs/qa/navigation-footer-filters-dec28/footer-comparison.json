@@ -1,0 +1,12 @@
+{
+  "baseline": {
+    "pass": 34
+  },
+  "candidate": {
+    "pass": 39
+  },
+  "new": [],
+  "resolved": [],
+  "missing": [],
+  "inherited": 0
+}

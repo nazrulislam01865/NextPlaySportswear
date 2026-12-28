@@ -5,7 +5,17 @@
     z-index: 90;
     background: var(--nps-surface);
     overflow: visible;
+    overflow-anchor: none;
 }
+/* Invisible flow space replacing the collapsed rows. Unlike a margin it
+   cannot collapse with adjacent sections; it never intercepts clicks. */
+.np-header-scroll-reserve {
+    display: block;
+    flex: none;
+    pointer-events: none;
+    overflow-anchor: none;
+}
+.np-header-scroll-reserve[hidden] { display: none !important; }
 /* The complete desktop menu and region controls stay reachable on scroll.
    Only the narrow-screen chrome retains the existing compact treatment. */
 @media (max-width:980px) {

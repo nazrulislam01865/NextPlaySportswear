@@ -1,8 +1,6 @@
 {{-- Native modal gives the shared header one keyboard-safe drawer on every storefront page. --}}
 @php
-    $drawerMenu = collect($headerMenu)->values();
-    $drawerQuote = $drawerMenu->first(fn ($item) => ($item->route_name ?? null) === 'quote.request' && $item->childrenRecursive->isEmpty());
-    $drawerRows = $drawerMenu->reject(fn ($item) => $item === $drawerQuote)->values();
+    $drawerRows = collect($headerMenu)->values();
     $drawerRouteNames = $drawerRows->pluck('route_name')->filter();
     $drawerUtility = app(\App\Services\Storefront\HeaderTopbarService::class);
     $drawerSettings = $drawerUtility->settings();
@@ -29,7 +27,6 @@
                 <div class="storefront-search-suggestions np-search-suggestions hidden" data-storefront-search-suggestions role="listbox" aria-label="Product suggestions"></div>
             </form>
             @include('storefront.partials.navigation-drawer-rows', ['nodes' => $drawerRows, 'path' => 'root', 'level' => 0])
-            <x-storefront.menu.quote-action :item="$drawerQuote" class="nph-drawer__quote" data-header-analytics-label="mobile_bulk_quote" />
             <div class="nph-drawer__utilities">
                 @unless($drawerRouteNames->contains('account.dashboard'))
                     <a href="{{ $accountHref }}" data-header-analytics="header_cta_click" data-header-analytics-label="mobile_account">My Account</a>

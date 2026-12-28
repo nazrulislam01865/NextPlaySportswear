@@ -1,0 +1,326 @@
+[
+  {
+    "variant": "stripe-only",
+    "width": 1440,
+    "countries": [
+      "United Kingdom",
+      "United States",
+      "Canada",
+      "Australia",
+      "Germany",
+      "France"
+    ],
+    "flagBoxes": [
+      {
+        "country": "United Kingdom",
+        "x": 947,
+        "y": 773.75,
+        "right": 971,
+        "bottom": 789.75,
+        "width": 24,
+        "height": 16
+      },
+      {
+        "country": "United States",
+        "x": 977,
+        "y": 773.75,
+        "right": 1001,
+        "bottom": 789.75,
+        "width": 24,
+        "height": 16
+      },
+      {
+        "country": "Canada",
+        "x": 1007,
+        "y": 773.75,
+        "right": 1031,
+        "bottom": 789.75,
+        "width": 24,
+        "height": 16
+      },
+      {
+        "country": "Australia",
+        "x": 1037,
+        "y": 773.75,
+        "right": 1061,
+        "bottom": 789.75,
+        "width": 24,
+        "height": 16
+      },
+      {
+        "country": "Germany",
+        "x": 1067,
+        "y": 773.75,
+        "right": 1091,
+        "bottom": 789.75,
+        "width": 24,
+        "height": 16
+      },
+      {
+        "country": "France",
+        "x": 1097,
+        "y": 773.75,
+        "right": 1121,
+        "bottom": 789.75,
+        "width": 24,
+        "height": 16
+      }
+    ],
+    "row": {
+      "x": 795.15625,
+      "y": 772,
+      "width": 325.84375,
+      "height": 19.5
+    },
+    "errors": [],
+    "overflow": false
+  },
+  {
+    "variant": "stripe-only",
+    "width": 1024,
+    "countries": [
+      "United Kingdom",
+      "United States",
+      "Canada",
+      "Australia",
+      "Germany",
+      "France"
+    ],
+    "flagBoxes": [
+      {
+        "country": "United Kingdom",
+        "x": 551.796875,
+        "y": 774.421875,
+        "right": 575.796875,
+        "bottom": 790.421875,
+        "width": 24,
+        "height": 16
+      },
+      {
+        "country": "United States",
+        "x": 581.796875,
+        "y": 774.421875,
+        "right": 605.796875,
+        "bottom": 790.421875,
+        "width": 24,
+        "height": 16
+      },
+      {
+        "country": "Canada",
+        "x": 611.796875,
+        "y": 774.421875,
+        "right": 635.796875,
+        "bottom": 790.421875,
+        "width": 24,
+        "height": 16
+      },
+      {
+        "country": "Australia",
+        "x": 641.796875,
+        "y": 774.421875,
+        "right": 665.796875,
+        "bottom": 790.421875,
+        "width": 24,
+        "height": 16
+      },
+      {
+        "country": "Germany",
+        "x": 671.796875,
+        "y": 774.421875,
+        "right": 695.796875,
+        "bottom": 790.421875,
+        "width": 24,
+        "height": 16
+      },
+      {
+        "country": "France",
+        "x": 701.796875,
+        "y": 774.421875,
+        "right": 725.796875,
+        "bottom": 790.421875,
+        "width": 24,
+        "height": 16
+      }
+    ],
+    "row": {
+      "x": 399.953125,
+      "y": 772.671875,
+      "width": 325.84375,
+      "height": 19.5
+    },
+    "errors": [],
+    "overflow": false
+  },
+  {
+    "variant": "stripe-only",
+    "width": 390,
+    "countries": [
+      "United Kingdom",
+      "United States",
+      "Canada",
+      "Australia",
+      "Germany",
+      "France"
+    ],
+    "flagBoxes": [
+      {
+        "country": "United Kingdom",
+        "x": 183.921875,
+        "y": 738.546875,
+        "right": 207.921875,
+        "bottom": 754.546875,
+        "width": 24,
+        "height": 16
+      },
+      {
+        "country": "United States",
+        "x": 213.921875,
+        "y": 738.546875,
+        "right": 237.921875,
+        "bottom": 754.546875,
+        "width": 24,
+        "height": 16
+      },
+      {
+        "country": "Canada",
+        "x": 243.921875,
+        "y": 738.546875,
+        "right": 267.921875,
+        "bottom": 754.546875,
+        "width": 24,
+        "height": 16
+      },
+      {
+        "country": "Australia",
+        "x": 273.921875,
+        "y": 738.546875,
+        "right": 297.921875,
+        "bottom": 754.546875,
+        "width": 24,
+        "height": 16
+      },
+      {
+        "country": "Germany",
+        "x": 303.921875,
+        "y": 738.546875,
+        "right": 327.921875,
+        "bottom": 754.546875,
+        "width": 24,
+        "height": 16
+      },
+      {
+        "country": "France",
+        "x": 333.921875,
+        "y": 738.546875,
+        "right": 357.921875,
+        "bottom": 754.546875,
+        "width": 24,
+        "height": 16
+      }
+    ],
+    "row": {
+      "x": 32.078125,
+      "y": 736.796875,
+      "width": 325.84375,
+      "height": 19.5
+    },
+    "errors": [],
+    "overflow": false
+  },
+  {
+    "variant": "stripe-only",
+    "width": 320,
+    "countries": [
+      "United Kingdom",
+      "United States",
+      "Canada",
+      "Australia",
+      "Germany",
+      "France"
+    ],
+    "flagBoxes": [
+      {
+        "country": "United Kingdom",
+        "x": 124.5,
+        "y": 739.0625,
+        "right": 148.5,
+        "bottom": 755.0625,
+        "width": 24,
+        "height": 16
+      },
+      {
+        "country": "United States",
+        "x": 154.5,
+        "y": 739.0625,
+        "right": 178.5,
+        "bottom": 755.0625,
+        "width": 24,
+        "height": 16
+      },
+      {
+        "country": "Canada",
+        "x": 184.5,
+        "y": 739.0625,
+        "right": 208.5,
+        "bottom": 755.0625,
+        "width": 24,
+        "height": 16
+      },
+      {
+        "country": "Australia",
+        "x": 214.5,
+        "y": 739.0625,
+        "right": 238.5,
+        "bottom": 755.0625,
+        "width": 24,
+        "height": 16
+      },
+      {
+        "country": "Germany",
+        "x": 244.5,
+        "y": 739.0625,
+        "right": 268.5,
+        "bottom": 755.0625,
+        "width": 24,
+        "height": 16
+      },
+      {
+        "country": "France",
+        "x": 274.5,
+        "y": 739.0625,
+        "right": 298.5,
+        "bottom": 755.0625,
+        "width": 24,
+        "height": 16
+      }
+    ],
+    "row": {
+      "x": 16,
+      "y": 712.3125,
+      "width": 288,
+      "height": 44.5
+    },
+    "errors": [],
+    "overflow": false
+  },
+  {
+    "variant": "stripe-and-paypal",
+    "width": 390,
+    "flags": 6,
+    "paypal": true
+  },
+  {
+    "variant": "stripe-hidden-or-inactive",
+    "active": 0,
+    "visible": 1,
+    "paypal": true,
+    "flags": 0
+  },
+  {
+    "variant": "stripe-hidden-or-inactive",
+    "active": 1,
+    "visible": 0,
+    "paypal": true,
+    "flags": 0
+  }
+]
