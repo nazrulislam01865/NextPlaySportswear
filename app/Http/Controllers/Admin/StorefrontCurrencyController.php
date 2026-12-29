@@ -5,6 +5,7 @@ namespace App\Http\Controllers\Admin;
 use App\Http\Controllers\Controller;
 use App\Models\InvoiceCurrency;
 use App\Models\Product;
+use App\Models\ProductMarketPrice;
 use App\Services\Catalog\ProductMarketPricing;
 use App\Services\Catalog\StoredPublicImage;
 use App\Support\MarketContext;
@@ -56,8 +57,9 @@ final class StorefrontCurrencyController extends Controller
     }
 
     /**
-     * Permanently remove a storefront currency's master record. This is only allowed for a
-     * currency with no pricing or order history; otherwise the admin is told to disable it,
+     * Permanently remove a storefront currency's master record, along with any blank price
+     * books for it. This is only allowed for a currency with no saved prices or order history;
+     * otherwise the admin is told to disable it,
      * which preserves prices, invoices and order history exactly as the page promises.
      */
     public function destroy(InvoiceCurrency $invoiceCurrency): RedirectResponse
@@ -78,8 +80,15 @@ final class StorefrontCurrencyController extends Controller
                 if ($record->storefront_default) {
                     throw ValidationException::withMessages(['currency' => 'Make a different enabled currency the default before deleting '.$code.'.']);
                 }
-                if (Schema::hasTable('product_market_prices') && DB::table('product_market_prices')->where('ln', $code)->exists()) {
-                    throw ValidationException::withMessages(['currency' => $code.' still has product price books. Disable it instead so saved prices are kept.']);
+                $books = Schema::hasTable('product_market_prices')
+                    ? ProductMarketPrice::query()->where('currency', $code)->lockForUpdate()->get()
+                    : collect();
+                if ($books->contains(fn (ProductMarketPrice $book): bool => $book->hasPrices())) {
+                    throw ValidationException::withMessages(['currency' => $code.' still has saved product prices. Disable it instead so they are kept.']);
+                }
+                if (Product::query()->where('currency', $code)->exists()
+                    || (Schema::hasColumn('products', 'market_default_currency') && Product::query()->where('market_default_currency', $code)->exists())) {
+                    throw ValidationException::withMessages(['currency' => $code.' is still the base or default currency of at least one product. Change those products first, or disable it instead.']);
                 }
                 if (Schema::hasTable('direct_invoices') && DB::table('direct_invoices')->where('currency', $code)->exists()) {
                     throw ValidationException::withMessages(['currency' => $code.' has been used on direct invoices and cannot be deleted. Disable it instead.']);
@@ -88,6 +97,8 @@ final class StorefrontCurrencyController extends Controller
                     throw ValidationException::withMessages(['currency' => $code.' has order history and cannot be deleted. Disable it instead.']);
                 }
 
+                // Only blank books reach this point; they hold nothing worth keeping.
+                $books->each->delete();
                 StoredPublicImage::retire($record->storefront_flag_path);
                 $record->delete();
                 MarketContext::invalidateAvailability();

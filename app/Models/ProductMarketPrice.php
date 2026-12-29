@@ -25,6 +25,31 @@ final class ProductMarketPrice extends Model
             'listing_price' => 'decimal:2', 'minimum_quantity' => 'integer', 'data' => 'array'];
     }
 
+    /** True once any amount has been entered, including in an unfinished or switched-off book. */
+    public function hasPrices(): bool
+    {
+        if ((float) $this->base_price > 0 || (float) $this->compare_at_price > 0 || (float) $this->listing_price > 0) {
+            return true;
+        }
+
+        $data = $this->data ?? [];
+        if (! empty($data['adjustments']) || ($data['compare_at_price'] ?? '') !== '') {
+            return true;
+        }
+
+        $tables = array_merge([$data['general'] ?? []], $data['fabrics'] ?? [], $data['size_price_tables'] ?? []);
+        foreach ($tables as $table) {
+            foreach ($table['rows'] ?? [] as $row) {
+                // The first cell is the quantity label; every other cell is an authored amount.
+                if (implode('', array_slice(array_values($row), 1)) !== '') {
+                    return true;
+                }
+            }
+        }
+
+        return false;
+    }
+
     public function product(): BelongsTo
     {
         return $this->belongsTo(Product::class);
