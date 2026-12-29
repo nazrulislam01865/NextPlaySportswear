@@ -101,6 +101,7 @@ final class SendDirectInvoiceEmail implements ShouldQueue
                     'Invoice number' => $invoice->number,
                     'Issue date' => $invoice->issue_date->format('j M Y'),
                     'Due date' => $invoice->due_date?->format('j M Y') ?? 'Not specified',
+                    ...(filled($invoice->postal_code) ? ['Delivery postcode' => $invoice->postal_code] : []),
                     'Invoice total' => $money($invoice->total_minor),
                     'Payment received' => $money($invoice->paidMinor()),
                     'Outstanding' => $money($balance),

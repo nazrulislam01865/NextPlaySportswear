@@ -33,7 +33,7 @@
                             <div class="min-w-0 flex-1">
                                 <div class="flex flex-col justify-between gap-2 sm:flex-row">
                                     <h4 class="text-base font-black text-brand-ink">{{ $item['title'] }}</h4>
-                                    <strong class="text-brand-ink">${{ number_format($item['line_total'], 2) }}</strong>
+                                    <strong class="text-brand-ink">{{ \App\Support\MarketContext::format($item['line_total'], $order['currency'] ?? 'USD') }}</strong>
                                 </div>
                                 <div class="mt-3 grid gap-2 text-sm font-semibold leading-6 text-slate-600 md:grid-cols-2">
                                     <p><strong class="text-slate-900">Quantity:</strong> {{ $item['quantity'] }}</p>

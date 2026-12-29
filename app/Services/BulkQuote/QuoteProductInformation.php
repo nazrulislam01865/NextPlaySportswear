@@ -23,12 +23,12 @@ final class QuoteProductInformation
 
     public function find(int $id): ?Product
     {
-        return Product::query()->published()->with(self::RELATIONS)->find($id);
+        return \App\Services\Catalog\ProductMarketPricing::forMarket(Product::query(), \App\Support\MarketContext::current())->published()->with(self::RELATIONS)->find($id);
     }
 
     public function findBySlug(string $slug): ?Product
     {
-        return Product::query()->published()->with(self::RELATIONS)->where('slug', $slug)->first();
+        return \App\Services\Catalog\ProductMarketPricing::forMarket(Product::query(), \App\Support\MarketContext::current())->published()->with(self::RELATIONS)->where('slug', $slug)->first();
     }
 
     /** @return array<string,mixed> */

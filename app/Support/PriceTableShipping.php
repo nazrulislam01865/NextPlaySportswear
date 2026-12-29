@@ -90,14 +90,14 @@ class PriceTableShipping
      * @param array<int, mixed> $rows
      * @param array<int, mixed> $tiers
      */
-    public static function perUnitRate(array $headers, array $rows, array $tiers, int $quantity, string $methodLabel = '', string $methodCode = ''): ?float
+    public static function perUnitRate(array $headers, array $rows, array $tiers, int $quantity, string $methodLabel = '', string $methodCode = '', bool $exactBand = false): ?float
     {
         $column = self::columnIndex($headers, $methodLabel, $methodCode);
         if ($column === null) {
             return null;
         }
 
-        $row = self::rowForQuantity($rows, $tiers, max(1, $quantity));
+        $row = self::rowForQuantity($rows, $tiers, max(1, $quantity), $exactBand);
         if ($row === null) {
             return null;
         }
@@ -111,14 +111,14 @@ class PriceTableShipping
      * A remote-area column is a one-time shipment surcharge for the matching
      * quantity tier. Never substitute another shipping column or a ZIP-list fee.
      */
-    public static function remoteSurcharge(array $headers, array $rows, array $tiers, int $quantity): ?float
+    public static function remoteSurcharge(array $headers, array $rows, array $tiers, int $quantity, bool $exactBand = false): ?float
     {
         foreach (array_values($headers) as $index => $header) {
             if (preg_match('/\b(remote|rural|outlying)\b/i', (string) $header) !== 1
                 || preg_match('/\b(surcharge|shipping|delivery|freight)\b/i', (string) $header) !== 1) {
                 continue;
             }
-            $row = self::rowForQuantity($rows, $tiers, max(1, $quantity));
+            $row = self::rowForQuantity($rows, $tiers, max(1, $quantity), $exactBand);
 
             return $row === null ? null : self::parseMoney(array_values($row)[$index] ?? null);
         }
@@ -149,7 +149,7 @@ class PriceTableShipping
      * @param array<int, mixed> $tiers
      * @return array<int, mixed>|null
      */
-    private static function rowForQuantity(array $rows, array $tiers, int $quantity): ?array
+    private static function rowForQuantity(array $rows, array $tiers, int $quantity, bool $exactBand): ?array
     {
         $rows = array_values(array_filter($rows, 'is_array'));
         if ($rows === []) {
@@ -167,6 +167,9 @@ class PriceTableShipping
             }
         }
 
+        if ($exactBand) {
+            return null; // A different market tier is not a price for this quantity.
+        }
         $fallbackIndex = null;
         foreach ($ranges as $index => $range) {
             if (($range['min'] ?? null) !== null && $quantity >= (int) $range['min']) {

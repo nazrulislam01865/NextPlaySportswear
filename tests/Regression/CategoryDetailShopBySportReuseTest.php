@@ -13,6 +13,7 @@ $catalogServicePath = $root.'/app/Services/Storefront/CategoryCatalogService.php
 $adminFormPath = $root.'/resources/views/admin/categories/_form.blade.php';
 $adminControllerPath = $root.'/app/Http/Controllers/Admin/CategoryController.php';
 $mediaServicePath = $root.'/app/Services/Catalog/CategoryMediaService.php';
+$storedImagePath = $root.'/app/Services/Catalog/StoredPublicImage.php';
 $builtCssPaths = glob($root.'/public/build/assets/storefront-*.css') ?: [];
 
 $view = file_get_contents($viewPath);
@@ -26,13 +27,14 @@ $catalogService = file_get_contents($catalogServicePath);
 $adminForm = file_get_contents($adminFormPath);
 $adminController = file_get_contents($adminControllerPath);
 $mediaService = file_get_contents($mediaServicePath);
+$storedImage = file_get_contents($storedImagePath);
 $builtCss = $builtCssPaths !== [] ? file_get_contents($builtCssPaths[0]) : '';
 
 if (
     $view === false || $index === false || $controller === false || $homePageService === false
     || $shopBySportService === false || $card === false
     || $css === false || $catalogService === false || $adminForm === false
-    || $adminController === false || $mediaService === false || $builtCss === false
+    || $adminController === false || $mediaService === false || $storedImage === false || $builtCss === false
 ) {
     fwrite(STDERR, "Unable to read category storefront sources.\n");
     exit(1);
@@ -56,7 +58,7 @@ $expect(
         && ! str_contains($index, 'Sport-specific')
         && str_contains($view, 'Shop by Sport')
         && str_contains($view, 'Looking for sport-specific uniforms or gear? Start with your sport and find matching products faster.'),
-    'Both category pages remove the Sport-specific eyebrow while keeping the Shop by Sport heading and description.'
+    'Category detail keeps its Shop by Sport heading and description without the Sport-specific eyebrow.'
 );
 
 $expect(
@@ -89,8 +91,9 @@ $expect(
         && str_contains($adminForm, 'title="Category Image"')
         && str_contains($adminForm, 'Shop by Sport card image')
         && str_contains($adminController, '$this->mediaService->sync($category, $request);')
-        && str_contains($mediaService, '$uploaded->store("categories/')
-        && str_contains($mediaService, '", \'public\')'),
+        && str_contains($mediaService, 'StoredPublicImage::replace(')
+        && str_contains($mediaService, '"categories/{$category->id}"')
+        && str_contains($storedImage, "\$file->store(\$directory, 'public')"),
     'Shop by Sport images stay connected to the editable admin Category Image thumbnail flow.'
 );
 
@@ -101,7 +104,9 @@ $expect(
 
 $expect(
     str_contains($controller, 'private readonly ShopBySportService $shopBySport')
-        && str_contains($controller, '$sports = $this->shopBySport->categories();')
+        && str_contains($controller, '$sports = $this->shopBySport->explorerCategories(true);')
+        && str_contains($controller, '$this->shopBySport->explorerCategories(false)')
+        && str_contains($shopBySportService, 'explorerSports($this->configuredCategoryIds(), $withCardMedia)')
         && str_contains($controller, "'sports' => \$this->shopBySport->categories()")
         && ! str_contains($controller, "'sports' => \$this->catalog->sports()")
         && ! str_contains($controller, "'relatedCategories' => \$this->catalog->relatedCategories(\$category)"),
@@ -116,12 +121,11 @@ $expect(
     'Homepage and category pages share one Shop by Sport list with the existing automatic sport fallback.'
 );
 
-$indexSportSectionStart = strpos($index, '<section class="bg-[#f3f5f7] py-[66px]" id="sports"');
 $expect(
-    $indexSportSectionStart !== false
+    str_contains($index, 'class="explorer-sport-card np-sport-card-interaction"')
         && str_contains($view, 'class="bg-[#f3f5f7] py-[66px]"')
         && str_contains($view, 'grid grid-cols-1 gap-5 sm:grid-cols-2 lg:grid-cols-4'),
-    'Category detail Shop by Sport section matches the existing category-index layout classes.'
+    'The category index uses landscape cards while the detail section keeps its existing grid.'
 );
 
 if ($failures !== []) {

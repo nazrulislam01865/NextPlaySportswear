@@ -29,7 +29,7 @@
                 <tr>
                     <template x-for="(header, headerIndex) in (table().headers || [])" :key="`price-head-${headerIndex}`">
                         <th>
-                            <span x-text="header"></span>
+                            <span x-text="priceHeaderLabel(header, headerIndex, table())"></span>
                         </th>
                     </template>
                 </tr>

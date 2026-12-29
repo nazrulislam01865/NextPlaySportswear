@@ -7,6 +7,7 @@ use App\Models\Product;
 use App\Models\ProductWishlist;
 use App\Services\Storefront\ProductCatalogService;
 use App\Services\Wishlist\WishlistHeaderService;
+use App\Support\MarketContext;
 use Illuminate\Http\JsonResponse;
 use Illuminate\Http\Request;
 use Illuminate\Support\Collection;
@@ -52,7 +53,7 @@ class ProductWishlistController extends Controller
         return view('storefront.wishlist.index', [
             'items' => $items,
             'isAuthenticatedCustomer' => $isAuthenticatedCustomer,
-            'guestStorageKey' => 'nextplay:guest-wishlist:v1',
+            'guestStorageKey' => WishlistHeaderService::guestStorageKey(),
             'guestProductsEndpoint' => route('wishlist.guest-products'),
             'loginUrl' => route('login', ['redirect' => route('wishlist.index')]),
             'sort' => $sort,
@@ -72,8 +73,7 @@ class ProductWishlistController extends Controller
             'product_ids.*' => ['integer', 'distinct', 'min:1'],
         ]);
 
-        $products = Product::query()
-            ->published()
+        $products = Product::query()->published()
             ->with($catalog->listingRelations())
             ->whereIn('id', $validated['product_ids'])
             ->get()
@@ -82,6 +82,7 @@ class ProductWishlistController extends Controller
 
         return response()->json([
             'products' => $products,
+            'currency' => MarketContext::current(),
         ]);
     }
 
@@ -90,7 +91,7 @@ class ProductWishlistController extends Controller
         $user = $request->user('web');
         abort_unless($user && $user->isCustomer(), 403);
 
-        return response()->json($wishlistHeader->summary($user, 4));
+        return response()->json($wishlistHeader->summary($user, 4) + ['currency' => MarketContext::current()]);
     }
 
     public function status(Request $request): JsonResponse
@@ -129,7 +130,7 @@ class ProductWishlistController extends Controller
         $user = $request->user('web');
 
         abort_unless($user && $user->isCustomer(), 403);
-        abort_unless($product->is_active && $product->status === 'active', 404);
+        abort_unless(Product::query()->published()->whereKey($product->getKey())->exists(), 404);
 
         $wishlisted = (bool) $validated['wishlisted'];
 

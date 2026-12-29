@@ -7,6 +7,8 @@ use App\Models\Order;
 use App\Models\Product;
 use App\Models\User;
 use App\Services\Order\OrderProductSnapshotFactory;
+use App\Services\Catalog\ProductMarketPricing;
+use Illuminate\Database\Eloquent\ModelNotFoundException;
 use App\Services\Shipping\RuralAreaSurchargeService;
 use Illuminate\Http\JsonResponse;
 use Illuminate\Http\Request;
@@ -59,13 +61,18 @@ final class FlowTrackCreatedOrderController extends Controller
             throw ValidationException::withMessages(['customer_id' => 'Select a currently active, linked NextPlay customer.']);
         }
         $ids = collect($data['items'])->pluck('product_id')->unique();
-        $products = Product::query()->with(['optionGroups.values', 'sizeGroups.sizes', 'priceTiers', 'fabricPriceTables.tiers'])
+        $products = ProductMarketPricing::forMarket(Product::query(), 'USD')->with(['optionGroups.values', 'sizeGroups.sizes', 'priceTiers', 'fabricPriceTables.tiers', 'marketPrices'])
             ->whereIn('id', $ids)->get()->keyBy('id');
         $lines = [];
         foreach ($data['items'] as $i => $item) {
             $p = $products->get($item['product_id']);
             if (! $p || $p->status !== 'active' || ! $p->is_active || $p->deleted_at) {
                 throw ValidationException::withMessages(["items.$i.product_id" => 'Product is not currently available in NextPlay.']);
+            }
+            try {
+                $p = ProductMarketPricing::apply($p, 'USD', true);
+            } catch (ModelNotFoundException) {
+                throw ValidationException::withMessages(["items.$i.product_id" => 'Product does not have an enabled, complete USD price book. Create this regional order in NextPlay.']);
             }
             $qty = (int) $item['quantity'];
             if ($qty < (int) $p->minimum_quantity || ($p->maximum_quantity && $qty > (int) $p->maximum_quantity)) {
@@ -172,7 +179,7 @@ final class FlowTrackCreatedOrderController extends Controller
                         'notes' => $l['notes'],
                     ];
                     $snapshot = $snapshots->make($p, $customization, [
-                        'quantity' => $l['qty'], 'unit_price' => $l['price'], 'line_total' => round($l['price'] * $l['qty'], 2),
+                        'currency' => 'USD', 'quantity' => $l['qty'], 'unit_price' => $l['price'], 'line_total' => round($l['price'] * $l['qty'], 2),
                     ], 'flowtrack_admin_order');
                     $order->items()->create([
                         'product_id' => $p->id, 'product_slug' => $p->slug,

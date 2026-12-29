@@ -36,7 +36,11 @@ class SecurityHeaders
         $sessionHtml = $request->hasSession()
             && str_starts_with(strtolower((string) $headers->get('Content-Type')), 'text/html');
 
-        if ($private || $sessionHtml) {
+        // These public GET fragments contain session-selected prices, even when
+        // their content type is JSON rather than HTML.
+        $marketResponse = $request->routeIs('shopping-region.select', 'products.suggestions',
+            'home.latest-products', 'quote.products.search', 'quote.products.show', 'wishlist.*');
+        if ($private || $sessionHtml || $marketResponse) {
             $headers->set('Cache-Control', 'private, no-store, max-age=0');
         }
 

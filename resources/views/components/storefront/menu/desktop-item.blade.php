@@ -24,7 +24,7 @@
             <svg class="nph-nav__caret" width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="m6 9 6 6 6-6"/></svg>
         </summary>
         <div id="{{ $panelId }}" class="nph-menu__panel" role="region" aria-label="{{ $item->label }} submenu">
-            <div class="nph-menu__inner">
+            <div class="site-container nph-menu__inner">
                 <div class="nph-menu__head">
                     @if($isSportIndex && $url !== '#')
                         <a class="nph-menu__title" href="{{ $url }}" target="{{ $item->target }}" @if($item->target === '_blank') rel="noopener noreferrer" @endif

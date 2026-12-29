@@ -16,10 +16,12 @@ const runtime = {
     filteredSizeOptionGroups: actualFilter,
     selectedCategoryName() { return this.categoryName; }, closeCategoryDropdown() {}, handleProgressChange() {},
     goToStep(step) { scrolls.push(step); }, $nextTick(fn) { fn(); },
-    syncProductImageInput() { this.synced = true; }, $refs: {sizePricePayload: {value: ''}, adminConfirmationDialog: {open:false,showModal(){this.open=true},close(){this.open=false}}, adminConfirmationCancel:{focus(){}}},
+    syncProductImageInput() { this.synced = true; }, $refs: {marketBooksPayload:{value:''},marketActivePayload:{value:'USD'},sizePricePayload: {value: ''}, adminConfirmationDialog: {open:false,showModal(){this.open=true},close(){this.open=false}}, adminConfirmationCancel:{focus(){}}},
   })},
   document: {documentElement: {classList: {add(){},remove(){}}}, getElementById(id) { return {scrollIntoView(){scrolls.push(id);}}; }},
 };
+// Mirror the product form's shipped script order before evaluating the inline fabric extension.
+vm.runInNewContext(fs.readFileSync('public/js/admin-product-markets.js', 'utf8'), runtime);
 vm.runInNewContext(form.split('<script>')[1].split('</script>')[0], runtime);
 const opts = [{key:'gender:1', label:'Unisex'}, {key:'gender:2', label:'Youth'}, {key:'gender:3', label:'Women'}];
 const masters = [

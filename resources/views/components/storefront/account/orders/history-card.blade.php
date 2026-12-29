@@ -6,7 +6,7 @@
     $details = route('account.orders.show', $order);
     $shipped = in_array($order->status, ['shipped', 'partially_shipped'], true);
     $currency = strtoupper($order->currency ?: config('commerce.currency', 'USD'));
-    $symbol = ['USD' => '$', 'GBP' => '£', 'EUR' => '€', 'CAD' => 'CA$', 'AUD' => 'A$'][$currency] ?? '';
+    $symbol = \App\Support\MarketContext::symbol($currency);
 @endphp
 <article class="acct-order-row">
     <div class="acct-order-identity">

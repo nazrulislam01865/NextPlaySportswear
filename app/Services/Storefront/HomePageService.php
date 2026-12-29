@@ -136,7 +136,7 @@ class HomePageService
         return [
             'products' => $products,
             'section' => is_array($section) ? $section : [],
-            'signature' => hash('sha256', serialize([$products, $section])),
+            'signature' => hash('sha256', serialize([\App\Support\MarketContext::current(), $products, $section])),
         ];
     }
 

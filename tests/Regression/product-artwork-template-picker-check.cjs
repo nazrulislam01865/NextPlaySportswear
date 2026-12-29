@@ -14,6 +14,8 @@ const context = {window:{confirm:()=>true,adminProductForm: initial => ({
     isStepComplete(step){return step === 'artwork' && this.artworkUploadEnabled;},
 })},document:{documentElement:{classList:{add(){},remove(){}}}}};
 const start = form.indexOf('window.adminProductFormFabric =');
+// Mirror the product form's shipped script order before evaluating the inline fabric extension.
+vm.runInNewContext(fs.readFileSync('public/js/admin-product-markets.js', 'utf8'), context);
 vm.runInNewContext(form.slice(start,form.indexOf('</script>',start)),context);
 const fixtures = [
     {id:1,category_id:7,category_label:'Jerseys',name:'Individual',fields:['Player name'],available:true,artwork_available:false,artwork_status:'Needs fields',artwork_fields:[]},

@@ -220,8 +220,8 @@ class OrderCenterController extends Controller
             'order' => $order->load('items'),
             'installment' => $installment,
             'paymentOptions' => $installment
-                ? collect($this->paymentMethods->availableMethods(['total' => $dueAmount], $request->user()))->where('provider', 'stripe')->values()->all()
-                : $this->paymentMethods->availableMethods(['total' => $dueAmount], $request->user()),
+                ? collect($this->paymentMethods->availableMethods(['total' => $dueAmount, 'currency' => $order->currency], $request->user(), existingOrder: true))->where('provider', 'stripe')->values()->all()
+                : $this->paymentMethods->availableMethods(['total' => $dueAmount, 'currency' => $order->currency], $request->user(), existingOrder: true),
             'retryMode' => false,
         ], 'Pay for Order');
     }
@@ -246,8 +246,8 @@ class OrderCenterController extends Controller
             'order' => $order->load(['items','payments' => fn ($q) => $q->latest()]),
             'installment' => $installment,
             'paymentOptions' => $installment
-                ? collect($this->paymentMethods->availableMethods(['total' => $dueAmount], $request->user()))->where('provider', 'stripe')->values()->all()
-                : $this->paymentMethods->availableMethods(['total' => $dueAmount], $request->user()),
+                ? collect($this->paymentMethods->availableMethods(['total' => $dueAmount, 'currency' => $order->currency], $request->user(), existingOrder: true))->where('provider', 'stripe')->values()->all()
+                : $this->paymentMethods->availableMethods(['total' => $dueAmount, 'currency' => $order->currency], $request->user(), existingOrder: true),
             'retryMode' => true,
         ], 'Retry Failed Payment');
     }

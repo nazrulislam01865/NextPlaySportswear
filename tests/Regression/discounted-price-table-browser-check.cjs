@@ -12,6 +12,7 @@ const runtime = {window: {productBuilder: (config) => ({
 })}};
 vm.runInNewContext(script, runtime, {timeout: 500});
 const cfg = {
+  currency: 'USD',
   base_price: 5.05,
   quantity: 10,
   price_tiers: [{min: 1, max: 9, unit: 5.05}, {min: 10, max: null, unit: 4.05}],
@@ -23,6 +24,27 @@ const cfg = {
   sale_campaigns: [{discount_type: 'percentage', discount_value: 20, maximum_discount: null}],
 };
 const builder = runtime.window.productBuilderFabricPricing(cfg);
+for (const [currency, symbol] of [['GBP','£'], ['EUR','€'], ['AUD','A$'], ['CAD','CA$']]) {
+  const regional = runtime.window.productBuilderFabricPricing({...cfg, currency, price_table:{...cfg.price_table,rows:[['1-9','5.06'], ['10+','4.06']]}});
+  assert.equal(regional.startingPriceOffer().saleLabel, symbol+'3.25', 'Starting offer uses '+currency);
+  assert.equal(regional.startingPriceOffer().originalLabel, symbol+'4.06', 'Original price uses '+currency);
+}
+
+const nativeGBP = runtime.window.productBuilderFabricPricing({...cfg, currency:'GBP', currency_symbol:'£'});
+assert.equal(nativeGBP.offeredTableCell('$4.06', 1, 1), '£3.25');
+assert.equal(nativeGBP.priceHeaderLabel('Product price (USD)', 1, cfg.price_table), 'Product price (GBP)');
+const strictNative = runtime.window.productBuilderFabricPricing({...cfg, currency:'GBP', independent_market_book:true, quantity:15,
+  price_table:{...cfg.price_table,rows:[['1–9','5.06'],['10–12','4.06']],price_tiers:[{min:1,max:9,unit:5.06},{min:10,max:12,unit:4.06}]}});
+assert.equal(strictNative.regionalRateAvailable(),false, 'Native GBP quantity outside table must not present fallback');
+const strictGood = runtime.window.productBuilderFabricPricing({...cfg, currency:'GBP', independent_market_book:true, quantity:10,
+  price_table:{...cfg.price_table,rows:[['1–9','5.06'],['10–12','4.06']],price_tiers:[{min:1,max:9,unit:5.06},{min:10,max:12,unit:4.06}]}});
+assert.equal(strictGood.regionalRateAvailable(),true);
+assert.equal(strictGood.tierPrice(),3.25);
+const baseNative = runtime.window.productBuilderFabricPricing({...cfg, currency:'GBP', independent_market_book:true, price_table:{rows:[]}});
+assert.equal(baseNative.regionalRateAvailable(),true,'Base-only native product still has its ordinary base rate');
+const customCAD = runtime.window.productBuilderFabricPricing({...cfg, currency:'CAD', currency_symbol:'C$'});
+assert.equal(customCAD.parseUnitPriceCell('CA$4.06'), 4.06);
+assert.equal(customCAD.startingPriceOffer().saleLabel, 'C$3.25');
 assert.equal(builder.tierPrice(), 3.25, 'Discount uses $4.06 from the selected quantity table');
 assert.equal(builder.offeredTableCell('$4.06', 1, 1), '$3.25', 'Visible quantity table matches the cart');
 assert.equal(builder.offeredTableCell('$5.06', 1, 0), '$4.05', 'Each quantity tier gets its own discount');

@@ -1,0 +1,179 @@
+{
+  "checks": [
+    {
+      "check": "Unified muted secondary quantity/rate style with actual selected surcharge and right total",
+      "width": 1440,
+      "styles": {
+        "p": {
+          "text": "22 pcs \u00d7 $8.50",
+          "tag": "SMALL",
+          "display": "block",
+          "color": "rgb(82, 99, 122)",
+          "font": "12px",
+          "weight": "400",
+          "lineHeight": "17.4px",
+          "marginTop": "2px",
+          "left": 1046,
+          "parentLeft": 1046,
+          "top": 296.78125,
+          "amountTop": 274.484375,
+          "amountRight": 1350,
+          "rowRight": 1350,
+          "overlap": false
+        },
+        "s": {
+          "text": "22 pcs \u00d7 $0.61",
+          "tag": "SMALL",
+          "display": "block",
+          "color": "rgb(82, 99, 122)",
+          "font": "12px",
+          "weight": "400",
+          "lineHeight": "17.4px",
+          "marginTop": "2px",
+          "left": 1046,
+          "parentLeft": 1046,
+          "top": 421.546875,
+          "amountTop": 399.25,
+          "amountRight": 1350,
+          "rowRight": 1350,
+          "overlap": false
+        },
+        "e": {
+          "text": "1 pc \u00d7 $2.50",
+          "tag": "SMALL",
+          "display": "block",
+          "color": "rgb(82, 99, 122)",
+          "font": "12px",
+          "weight": "400",
+          "lineHeight": "17.4px",
+          "marginTop": "2px",
+          "left": 1046,
+          "parentLeft": 1046,
+          "top": 368.859375,
+          "amountTop": 346.5625,
+          "amountRight": 1350,
+          "rowRight": 1350,
+          "overlap": false
+        },
+        "overflow": false
+      }
+    },
+    {
+      "check": "Unified muted secondary quantity/rate style with actual selected surcharge and right total",
+      "width": 390,
+      "styles": {
+        "p": {
+          "text": "22 pcs \u00d7 $8.50",
+          "tag": "SMALL",
+          "display": "block",
+          "color": "rgb(82, 99, 122)",
+          "font": "12px",
+          "weight": "400",
+          "lineHeight": "17.4px",
+          "marginTop": "2px",
+          "left": 34,
+          "parentLeft": 34,
+          "top": 3028.6875,
+          "amountTop": 3006.390625,
+          "amountRight": 356,
+          "rowRight": 356,
+          "overlap": false
+        },
+        "s": {
+          "text": "22 pcs \u00d7 $0.61",
+          "tag": "SMALL",
+          "display": "block",
+          "color": "rgb(82, 99, 122)",
+          "font": "12px",
+          "weight": "400",
+          "lineHeight": "17.4px",
+          "marginTop": "2px",
+          "left": 34,
+          "parentLeft": 34,
+          "top": 3153.453125,
+          "amountTop": 3131.15625,
+          "amountRight": 356,
+          "rowRight": 356,
+          "overlap": false
+        },
+        "e": {
+          "text": "1 pc \u00d7 $2.50",
+          "tag": "SMALL",
+          "display": "block",
+          "color": "rgb(82, 99, 122)",
+          "font": "12px",
+          "weight": "400",
+          "lineHeight": "17.4px",
+          "marginTop": "2px",
+          "left": 34,
+          "parentLeft": 34,
+          "top": 3100.765625,
+          "amountTop": 3078.46875,
+          "amountRight": 356,
+          "rowRight": 356,
+          "overlap": false
+        },
+        "overflow": false
+      }
+    },
+    {
+      "check": "Unified muted secondary quantity/rate style with actual selected surcharge and right total",
+      "width": 320,
+      "styles": {
+        "p": {
+          "text": "22 pcs \u00d7 $8.50",
+          "tag": "SMALL",
+          "display": "block",
+          "color": "rgb(82, 99, 122)",
+          "font": "12px",
+          "weight": "400",
+          "lineHeight": "17.4px",
+          "marginTop": "2px",
+          "left": 34,
+          "parentLeft": 34,
+          "top": 3381.703125,
+          "amountTop": 3359.40625,
+          "amountRight": 286,
+          "rowRight": 286,
+          "overlap": false
+        },
+        "s": {
+          "text": "22 pcs \u00d7 $0.61",
+          "tag": "SMALL",
+          "display": "block",
+          "color": "rgb(82, 99, 122)",
+          "font": "12px",
+          "weight": "400",
+          "lineHeight": "17.4px",
+          "marginTop": "2px",
+          "left": 34,
+          "parentLeft": 34,
+          "top": 3506.46875,
+          "amountTop": 3484.171875,
+          "amountRight": 286,
+          "rowRight": 286,
+          "overlap": false
+        },
+        "e": {
+          "text": "1 pc \u00d7 $2.50",
+          "tag": "SMALL",
+          "display": "block",
+          "color": "rgb(82, 99, 122)",
+          "font": "12px",
+          "weight": "400",
+          "lineHeight": "17.4px",
+          "marginTop": "2px",
+          "left": 34,
+          "parentLeft": 34,
+          "top": 3453.78125,
+          "amountTop": 3431.484375,
+          "amountRight": 286,
+          "rowRight": 286,
+          "overlap": false
+        },
+        "overflow": false
+      }
+    }
+  ],
+  "errors": []
+}

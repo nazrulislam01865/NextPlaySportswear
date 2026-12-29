@@ -14,6 +14,8 @@ class HeaderTopbarSettingsTest extends TestCase
 {
     use RefreshDatabase;
 
+    protected function usesLegacyUsdStorefrontFixture(): bool { return false; }
+
     protected function setUp(): void
     {
         parent::setUp();
@@ -113,6 +115,7 @@ class HeaderTopbarSettingsTest extends TestCase
             ->assertSessionHasNoErrors();
 
         $this->assertStringNotContainsString('np-utility-bar', Blade::render('<x-storefront.topbar />'));
+        $this->get(route('faq'))->assertOk()->assertDontSee('id="np-drawer-region"', false);
     }
 
     public function test_utility_shows_configured_store_information_and_real_help_and_shipping_destinations(): void
@@ -122,17 +125,18 @@ class HeaderTopbarSettingsTest extends TestCase
         $this->assertStringContainsString('Custom Sportswear &amp; Teamwear', $html);
         $this->assertStringNotContainsString('Service area:', $html);
         $this->assertStringNotContainsString('Configured payment currency:', $html);
-        $this->assertStringContainsString('Language and shopping region preview.', $html);
-        $this->assertStringContainsString('US · USD', $html);
+        $this->assertStringContainsString('Your cart is saved separately for each region.', $html);
+        $this->assertStringContainsString('UK · GBP', $html);
         $this->assertStringContainsString('United States · USD', $html);
         $this->assertStringContainsString('United Kingdom · GBP', $html);
         $dom = new \DOMDocument;
         $dom->loadHTML('<meta charset="utf-8">'.$html, LIBXML_NOERROR | LIBXML_NOWARNING);
         $xpath = new \DOMXPath($dom);
-        $this->assertEquals(1, $xpath->evaluate('count(//li[@aria-disabled="true" and contains(., "United Kingdom") and contains(., "Unavailable")])'));
-        $this->assertEquals(1, $xpath->evaluate('count(//li[@aria-current="true" and contains(., "United States")])'));
-        $this->assertEquals(0, $xpath->evaluate('count(//details[@id="np-store-region"]//*[self::a or self::button or self::form or self::details])'));
-        $this->assertStringNotContainsString('UK · GBP', $html);
+        $this->assertEquals(1, $xpath->evaluate('count(//li[@aria-disabled="true" and contains(., "United States") and contains(., "Unavailable")])'));
+        $this->assertEquals(1, $xpath->evaluate('count(//li[@aria-current="true" and contains(., "United Kingdom")])'));
+        $this->assertEquals(1, $xpath->evaluate('count(//details[@id="np-store-region"]//form[@method="POST"])'));
+        $this->assertEquals(0, $xpath->evaluate('count(//details[@id="np-store-region"]//button[@value="USD"])'));
+        $this->assertStringNotContainsString('US · USD', $html);
         $this->assertStringContainsString('href="'.route('faq').'"', $html);
         $this->assertStringContainsString('href="'.route('shipping').'"', $html);
         $this->assertStringContainsString('id="np-store-region"', $html);
@@ -144,8 +148,10 @@ class HeaderTopbarSettingsTest extends TestCase
         config(['payments.gateways.stripe.currency' => 'GBP']);
         $html = Blade::render('<x-storefront.topbar />');
         $this->assertStringContainsString('United Kingdom · GBP', $html);
-        $this->assertStringNotContainsString('Current region', $html);
-        $this->assertStringNotContainsString('UK · GBP', $html);
+        // Changing the gateway does not change the shopper's selection or publish any prices.
+        $this->assertStringContainsString('UK · GBP', $html);
+        $this->assertStringNotContainsString('value="USD"', $html);
+        $this->assertStringNotContainsString('US · USD', $html);
     }
 
     public function test_managed_shipping_destination_and_visibility_are_preserved_in_the_utility_bar(): void

@@ -11,20 +11,20 @@
 
     <div class="mt-4 grid gap-3">
         @foreach ($summary['items'] as $item)
-            <x-storefront.order.mini-item :item="$item" />
+            <x-storefront.order.mini-item :item="$item" :currency="$summary['currency'] ?? 'USD'" />
         @endforeach
     </div>
 
     <div class="mt-5 grid gap-2 border-t border-slate-200 pt-4 text-sm font-bold text-slate-600">
-        <div class="flex justify-between gap-3"><span>Subtotal</span><strong class="text-brand-ink">${{ number_format($summary['totals']['subtotal'], 2) }}</strong></div>
+        <div class="flex justify-between gap-3"><span>Subtotal</span><strong class="text-brand-ink">{{ \App\Support\MarketContext::format($summary['totals']['subtotal'], $summary['currency'] ?? 'USD') }}</strong></div>
         @if (($summary['totals']['customization_total'] ?? 0) > 0)
-            <div class="flex justify-between gap-3"><span>Customization</span><strong class="text-brand-ink">${{ number_format($summary['totals']['customization_total'], 2) }}</strong></div>
+            <div class="flex justify-between gap-3"><span>Customization</span><strong class="text-brand-ink">{{ \App\Support\MarketContext::format($summary['totals']['customization_total'], $summary['currency'] ?? 'USD') }}</strong></div>
         @endif
-        <div class="flex justify-between gap-3"><span>Discount @if(!empty($summary['totals']['coupon_code']))<span class="text-xs font-black text-green-700">({{ $summary['totals']['coupon_code'] }})</span>@endif</span><strong class="text-brand-red">-${{ number_format($summary['totals']['discount'], 2) }}</strong></div>
-        <div class="flex justify-between gap-3"><span>Shipping</span><strong class="text-brand-ink">${{ number_format($summary['totals']['shipping'], 2) }}</strong></div>
-        <div class="flex justify-between gap-3"><span>Estimated tax</span><strong class="text-brand-ink">${{ number_format($summary['totals']['tax'], 2) }}</strong></div>
+        <div class="flex justify-between gap-3"><span>Discount @if(!empty($summary['totals']['coupon_code']))<span class="text-xs font-black text-green-700">({{ $summary['totals']['coupon_code'] }})</span>@endif</span><strong class="text-brand-red">-{{ \App\Support\MarketContext::format($summary['totals']['discount'], $summary['currency'] ?? 'USD') }}</strong></div>
+        <div class="flex justify-between gap-3"><span>Shipping</span><strong class="text-brand-ink">{{ \App\Support\MarketContext::format($summary['totals']['shipping'], $summary['currency'] ?? 'USD') }}</strong></div>
+        <div class="flex justify-between gap-3"><span>Estimated tax</span><strong class="text-brand-ink">{{ \App\Support\MarketContext::format($summary['totals']['tax'], $summary['currency'] ?? 'USD') }}</strong></div>
         <div class="mt-2 flex justify-between gap-3 border-t border-slate-200 pt-4 text-lg text-brand-ink">
-            <span>Total</span><strong>${{ number_format($summary['totals']['total'], 2) }}</strong>
+            <span>Total</span><strong>{{ \App\Support\MarketContext::format($summary['totals']['total'], $summary['currency'] ?? 'USD') }}</strong>
         </div>
     </div>
 

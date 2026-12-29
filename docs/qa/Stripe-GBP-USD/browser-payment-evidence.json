@@ -1,0 +1,87 @@
+{
+  "scenarios": [
+    {
+      "adminIssue": "GBP",
+      "totalMinor": 7273
+    },
+    {
+      "adminIssue": "USD",
+      "totalMinor": 11602
+    },
+    {
+      "adminUnsupportedDraft": "EUR",
+      "blocked": true
+    },
+    {
+      "checkout": "GBP",
+      "exactMinor": 14244,
+      "adaptivePricing": false
+    },
+    {
+      "checkoutReceipt": "GBP",
+      "signedWebhookReplay": true,
+      "returnConfirmed": true
+    },
+    {
+      "checkout": "USD",
+      "exactMinor": 37476,
+      "adaptivePricing": false
+    },
+    {
+      "checkoutReceipt": "USD",
+      "signedWebhookReplay": true,
+      "returnConfirmed": true
+    },
+    {
+      "invoice": "GBP",
+      "exactMinor": 7273,
+      "repeatSameSession": true,
+      "signedWebhookReplay": true,
+      "receipt": true,
+      "conversionDisabled": true
+    },
+    {
+      "invoice": "USD",
+      "exactMinor": 11602,
+      "repeatSameSession": true,
+      "signedWebhookReplay": true,
+      "receipt": true,
+      "conversionDisabled": true
+    }
+  ],
+  "syntheticSdkWire": [
+    {
+      "method": "post",
+      "path": "/v1/checkout/sessions",
+      "currency": "gbp",
+      "amountMinor": 14244,
+      "adaptiveDisabled": true,
+      "invoice": false
+    },
+    {
+      "method": "post",
+      "path": "/v1/checkout/sessions",
+      "currency": "usd",
+      "amountMinor": 37476,
+      "adaptiveDisabled": true,
+      "invoice": false
+    },
+    {
+      "method": "post",
+      "path": "/v1/checkout/sessions",
+      "currency": "gbp",
+      "amountMinor": 7273,
+      "adaptiveDisabled": true,
+      "invoice": true
+    },
+    {
+      "method": "post",
+      "path": "/v1/checkout/sessions",
+      "currency": "usd",
+      "amountMinor": 11602,
+      "adaptiveDisabled": true,
+      "invoice": true
+    }
+  ],
+  "errors": []
+}

@@ -20,6 +20,14 @@ final class FlowTrackInquirySyncManager
      */
     public function dispatch(BulkQuoteRequest $quote): void
     {
+        if (strtoupper((string) ($quote->quote_currency ?: 'USD')) !== 'USD') {
+            $this->saveSyncState($quote, [
+                'flowtrack_sync_status' => BulkQuoteRequest::FLOWTRACK_SYNC_FAILED,
+                'flowtrack_sync_error' => 'Regional quotation remains in NextPlay; FlowTrack currency support must be verified before synchronization.',
+            ]);
+            return;
+        }
+
         if (! (bool) config('flowtrack.enabled')) {
             $this->saveSyncState($quote, [
                 'flowtrack_sync_status' => BulkQuoteRequest::FLOWTRACK_SYNC_DISABLED,
@@ -72,6 +80,13 @@ final class FlowTrackInquirySyncManager
     public function syncNow(BulkQuoteRequest $quote, bool $markFailureImmediately = true): array
     {
         $quote = BulkQuoteRequest::query()->findOrFail($quote->id);
+        if (strtoupper((string) ($quote->quote_currency ?: 'USD')) !== 'USD') {
+            $this->saveSyncState($quote, [
+                'flowtrack_sync_status' => BulkQuoteRequest::FLOWTRACK_SYNC_FAILED,
+                'flowtrack_sync_error' => 'Regional quotation remains in NextPlay; FlowTrack currency support must be verified before synchronization.',
+            ]);
+            return ['ok' => false, 'currency_unsupported' => true];
+        }
         $this->incrementAttemptsWithoutTouchingSourceTimestamp($quote);
         $this->saveSyncState($quote, [
             'flowtrack_sync_status' => BulkQuoteRequest::FLOWTRACK_SYNC_SYNCING,

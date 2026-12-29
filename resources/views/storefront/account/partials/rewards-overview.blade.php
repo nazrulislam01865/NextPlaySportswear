@@ -1,7 +1,7 @@
 @php
-    // Account credit is redeemed against USD carts. Keep amounts in those units
-    // (not the illustrative UK region and figures shown in the design reference).
-    $money = static fn ($amount, bool $compact = false) => '$'.number_format((float) $amount, $compact && (float) $amount == floor((float) $amount) ? 0 : 2);
+    // Reward amounts are shown with the shopper's current region symbol (no conversion).
+    $symbol = \App\Support\MarketContext::symbol();
+    $money = static fn ($amount, bool $compact = false) => $symbol.number_format((float) $amount, $compact && (float) $amount == floor((float) $amount) ? 0 : 2);
     $checkoutOpen = (bool) config('storefront.checkout_enabled');
 @endphp
 

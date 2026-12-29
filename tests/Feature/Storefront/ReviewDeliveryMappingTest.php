@@ -15,6 +15,7 @@ class ReviewDeliveryMappingTest extends TestCase
     {
         $this->withoutVite();
         $product = Product::create([
+            'currency' => 'USD',
             'name' => 'Review uniform', 'slug' => 'review-uniform', 'sku' => 'TEST-REVIEW-DELIVERY',
             'status' => 'active', 'is_active' => true, 'is_customizable' => true, 'base_price' => 20,
             'production_methods_enabled' => true, 'shipping_methods_enabled' => true,

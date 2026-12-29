@@ -4,6 +4,17 @@
         <p class="mt-1 text-sm leading-6 text-slate-600">Administrators, including super administrators, can inspect the payment methods but cannot add, edit, delete, enable, or change their provider or amount rules.</p>
     </div>
 
+    <x-admin.section-card title="Stripe presentment currencies" description="One payment gateway, independent server-priced currencies, no application currency conversion.">
+        <div class="grid gap-4 sm:grid-cols-2 lg:grid-cols-4">
+            <div><span class="admin-label">Allowed charge currencies</span><p class="font-semibold" data-stripe-currencies>{{ implode(', ', $stripeCurrencies) ?: 'None configured' }}</p></div>
+            <div><span class="admin-label">Enabled master currencies</span><p class="font-semibold">{{ implode(', ', $enabledMasterCurrencies) ?: 'None enabled' }}</p></div>
+            <div><span class="admin-label">Stripe local setup</span><p class="font-semibold">{{ data_get($gatewayStatuses,'stripe.configured') ? 'Configured' : 'Needs setup' }} · {{ $stripeMode ? ucfirst($stripeMode).' mode' : 'No valid API key mode' }}</p></div>
+            <div><span class="admin-label">Application switches</span><p class="font-semibold">Checkout {{ $storefrontCheckoutEnabled ? 'enabled' : 'disabled' }}<br>Direct invoices {{ $directInvoiceEnabled && $storefrontCheckoutEnabled ? 'enabled' : 'disabled' }}</p></div>
+        </div>
+        <p class="mt-4 text-sm leading-6 text-slate-600">The charge currency is the actual saved cart or invoice currency. Publishing catalogue prices or enabling a currency in Master Data does not authorize Stripe payments. The allowed list comes from <code>STRIPE_PRESENTMENT_CURRENCIES</code> in deployment configuration; changes require the deployment administrator. Local checks do not confirm acceptance by the merchant's Stripe account. Verify both currencies in test mode before live use.</p>
+        <p class="mt-2 text-sm leading-6 text-slate-600">Bank settlement currency and any Stripe or card issuer exchange fees are separate from the charge currency. Existing records and legacy USD-denominated method amount rules are not converted or reinterpreted.</p>
+    </x-admin.section-card>
+
     <div class="overflow-hidden rounded-3xl border border-slate-200 bg-white shadow-card">
         <div class="admin-table-scroll" tabindex="0" aria-label="Payment methods table">
             <table class="admin-table min-w-[940px] w-full text-sm">
@@ -69,9 +80,19 @@
                                     <span class="text-xs font-semibold text-slate-400">No limits</span>
                                 @else
                                     <div class="text-xs font-semibold leading-tight text-slate-600 space-y-0.5">
-                                        <span class="block">Min: {{ $method->minimum_total ? '$'.number_format((float) $method->minimum_total, 2) : 'Any' }}</span>
-                                        <span class="block">Max: {{ $method->maximum_total ? '$'.number_format((float) $method->maximum_total, 2) : 'Any' }}</span>
+                                        <span class="block">Min: {{ $method->minimum_total !== null ? 'USD '.number_format((float) $method->minimum_total, 2) : 'Any' }}</span>
+                                        <span class="block">Max: {{ $method->maximum_total !== null ? 'USD '.number_format((float) $method->maximum_total, 2) : 'Any' }}</span>
+                                        <span class="block text-slate-500">Legacy USD limits only</span>
                                     </div>
+                                @endif
+                                @if($method->provider === 'stripe')
+                                    @php($methodCurrencies = array_values(array_filter($stripeCurrencies, fn ($code) => \App\Services\Payments\PaymentMethodService::currencyAllowed($method, $code, true))))
+                                    <p class="mt-1 text-xs text-slate-600">Allowed by currency rules: {{ implode(', ', $methodCurrencies) ?: 'None' }}</p>
+                                    @if($method->minimum_total !== null || $method->maximum_total !== null)
+                                        <p class="mt-1 text-xs text-amber-700">Other charge currencies require a Stripe method without ambiguous legacy limits.</p>
+                                    @endif
+                                @else
+                                    <p class="mt-1 text-xs text-slate-600">Existing offline instructions: USD only</p>
                                 @endif
                             </td>
                             <td class="px-4 py-4">

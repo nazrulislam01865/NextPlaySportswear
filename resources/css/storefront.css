@@ -1,6 +1,7 @@
 @import "./surface-tokens.css";
 @import "./storefront-surfaces.css";
 @import "./storefront-theme.css";
+@import "./category-explorer.css";
 @import "./pagination.css";
 @import "./customer-auth-prototype.css";
 @import "./nextplay-form-system.css";
@@ -11849,8 +11850,9 @@ body :where(.text-4xl, .text-5xl, .text-6xl, .text-7xl) {
 }
 
 .storefront-clean-ui .np-catalog-sort {
+    --np-catalog-sort-width: 11.75rem;
     display: grid;
-    grid-template-columns: auto 11.75rem;
+    grid-template-columns: auto var(--np-catalog-sort-width);
     flex: 0 0 auto;
     align-items: center;
     gap: .55rem;
@@ -12807,13 +12809,26 @@ img[src*="product-placeholder.svg"] {
     background: #fff;
     box-shadow: var(--np-surface-elevation, none);
     color: var(--np-color-primary);
+}
+
+.np-sport-card-interaction {
     transition: border-color .18s ease, box-shadow .18s ease, transform .18s ease;
 }
 
-.home-page .np-shop-sport-card:hover {
-    transform: translateY(-2px);
-    border-color: var(--np-color-border);
-    box-shadow: var(--np-surface-elevation, none);
+.np-sport-card-interaction__image {
+    transition: transform .24s ease;
+}
+
+@media (prefers-reduced-motion: no-preference) {
+    .np-sport-card-interaction:is(:hover, :focus-within) {
+        transform: translateY(-2px);
+        border-color: var(--np-color-border);
+        box-shadow: var(--np-surface-elevation, none);
+    }
+
+    .np-sport-card-interaction:is(:hover, :focus-within) .np-sport-card-interaction__image {
+        transform: scale(1.015);
+    }
 }
 
 .home-page .np-shop-sport-card__media {
@@ -12834,11 +12849,6 @@ img[src*="product-placeholder.svg"] {
     object-fit: cover !important;
     object-position: center;
     background: var(--np-color-soft) !important;
-    transition: transform .24s ease;
-}
-
-.home-page .np-shop-sport-card:hover .np-shop-sport-card__media img {
-    transform: scale(1.015);
 }
 
 .home-page .np-shop-sport-card__body {
@@ -26602,6 +26612,14 @@ html.np-product-preview-open body { overflow: hidden; }
     }
 }
 
+/* Absolute photo layer lets the shared loader remain below card title/overlay. */
+.storefront-clean-ui .np-category-image-fill {
+    display: block;
+    position: absolute;
+    inset: 0;
+    overflow: hidden;
+}
+
 /* NEXTPLAY_SHARED_CATEGORY_IMAGE_SHIMMER
    Reuse product-card soft shimmer and fade on category, sport and gear card
    image regions. Opt-in via data attributes; never changes media dimensions. */
@@ -26637,6 +26655,10 @@ html.np-product-preview-open body { overflow: hidden; }
     left: -75%;
     width: 60%;
     background: linear-gradient(90deg, transparent, rgba(255,255,255,.18) 20%, rgba(255,255,255,.85) 50%, rgba(255,255,255,.18) 80%, transparent);
+    animation: none;
+}
+
+.storefront-clean-ui [data-card-image-loader].is-loading::after {
     animation: np-category-card-shimmer 1.2s ease-in-out infinite;
 }
 
@@ -26656,7 +26678,7 @@ html.np-product-preview-open body { overflow: hidden; }
 }
 
 @media (prefers-reduced-motion: reduce) {
-    .storefront-clean-ui [data-card-image-loader]::after,
+    .storefront-clean-ui [data-card-image-loader].is-loading::after,
     .storefront-clean-ui [data-card-image-loader].is-loaded > img[data-card-image] {
         animation: none;
     }
@@ -27586,20 +27608,39 @@ html.np-product-preview-open body { overflow: hidden; }
     z-index: 2;
     border-radius: inherit;
 }
+/* Without JS, retain the photo rather than a permanent loading cover. */
+html:not([data-category-card-image-loader-ready]) .storefront-clean-ui [data-feature-image-loader] > .np-product-card-image-loader {
+    opacity: 0;
+    visibility: hidden;
+}
+html:not([data-category-card-image-loader-ready]) .storefront-clean-ui [data-feature-image-loader] > .np-product-card-image-loader::after {
+    animation: none;
+}
 
 .storefront-clean-ui [data-feature-image-loader] > img[data-feature-image],
 .storefront-clean-ui [data-feature-image-loader] > picture > img[data-feature-image] {
     transition: opacity .3s ease;
 }
 
-.storefront-clean-ui [data-feature-image-loader]:not(.is-loaded) > img[data-feature-image],
-.storefront-clean-ui [data-feature-image-loader]:not(.is-loaded) > picture > img[data-feature-image] {
+.storefront-clean-ui [data-feature-image-loader].is-loading > img[data-feature-image],
+.storefront-clean-ui [data-feature-image-loader].is-loading > picture > img[data-feature-image] {
     opacity: 0;
 }
 
 .storefront-clean-ui [data-feature-image-loader].is-loaded > img[data-feature-image],
 .storefront-clean-ui [data-feature-image-loader].is-loaded > picture > img[data-feature-image] {
     opacity: 1;
+}
+
+/* Sport/category overlays keep their original visual contrast after the load. */
+.storefront-clean-ui .np-sport-index-card .np-category-image-fill.is-loaded > img[data-feature-image] {
+    opacity: .58;
+}
+.storefront-clean-ui .np-sport-index-card:hover .np-category-image-fill.is-loaded > img[data-feature-image] {
+    opacity: .48;
+}
+.storefront-clean-ui .np-category-image-fill.-z-20.is-loaded > img[data-feature-image] {
+    opacity: .35;
 }
 
 @media (prefers-reduced-motion: reduce) {

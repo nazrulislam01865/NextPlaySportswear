@@ -24,6 +24,24 @@ class BulkQuoteQuotationPrototypeTest extends TestCase
         config()->set('transactional_email.recipients.sales', '');
     }
 
+    public function test_regional_quote_recommendations_use_the_requested_currency_and_local_shipping(): void
+    {
+        [$quote, $group, $option] = $this->quoteWithProduct();
+        $product = Product::query()->findOrFail($group->product_id);
+        $product->forceFill(['sample_available' => false])->save();
+        $charges = array_fill_keys(array_keys(\App\Services\Catalog\ProductMarketPricing::chargeFields($product)), '0.00');
+        \App\Services\Catalog\ProductMarketPricing::sync($product, ['USD','GBP'], 'USD', [
+            'GBP' => ['general' => ['headers' => ['Quantity','Product price','Normal shipping','Urgent shipping'], 'rows' => [['1+', '17.25', '0.70','1.15']], 'highlight_column' => 1], 'adjustments' => $charges],
+        ]);
+        $quote->forceFill(['quote_currency' => 'GBP'])->save();
+        $prepared = app(BulkQuoteQuotationEditor::class)->prepare($quote);
+        $this->assertSame('GBP', $prepared['currency']);
+        $this->assertSame('£', $prepared['currency_symbol']);
+        $this->assertSame(17.25, $prepared['lines'][0]['unit_price']);
+        $this->assertSame(2.8, $prepared['lines'][0]['shipping_rates']['regular']);
+        $this->assertSame('USD', $product->fresh()->currency);
+    }
+
     public function test_quotation_tab_renders_prototype_blocks_product_lines_options_and_draft_button(): void
     {
         [$quote, $group, $option] = $this->quoteWithProduct();
@@ -324,6 +342,7 @@ class BulkQuoteQuotationPrototypeTest extends TestCase
     private function quoteWithProduct(): array
     {
         $product = Product::query()->create([
+            'currency' => 'USD',
             'name' => 'Skull cap', 'slug' => 'quote-test-skull-cap', 'sku' => 'QUOTE-SK-01',
             'status' => 'active', 'is_active' => true, 'base_price' => 5.50,
         ]);

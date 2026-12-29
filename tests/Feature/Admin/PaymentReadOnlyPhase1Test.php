@@ -20,6 +20,31 @@ class PaymentReadOnlyPhase1Test extends TestCase
 {
     use RefreshDatabase;
 
+    public function test_read_only_payment_settings_distinguish_presentment_from_gateway_and_master_availability(): void
+    {
+        config([
+            'payments.gateways.stripe.presentment_currencies'=>'GBP,USD',
+            'payments.gateways.stripe.currency'=>'EUR',
+            'payments.gateways.stripe.enabled'=>true,
+            'payments.gateways.stripe.secret_key'=>'sk_test_SyntheticAdminReadiness',
+            'payments.gateways.stripe.webhook_secret'=>'whsec_SyntheticAdminReadiness',
+            'storefront.checkout_enabled'=>false,
+            'direct-invoices.enabled'=>true,
+        ]);
+        PaymentMethod::query()->where('provider','stripe')->update(['minimum_total'=>10.00,'maximum_total'=>null]);
+
+        $this->actingAs($this->admin(), 'admin')->get(route('admin.payment-methods.index'))->assertOk()
+            ->assertSee('Stripe presentment currencies')
+            ->assertSee('GBP, USD')
+            ->assertSee('Test mode')
+            ->assertSee('Checkout disabled')
+            ->assertSee('Direct invoices disabled')
+            ->assertSee('Min: USD 10.00')
+            ->assertSee('Other charge currencies require a Stripe method without ambiguous legacy limits.')
+            ->assertDontSee('sk_test_SyntheticAdminReadiness')
+            ->assertDontSee('whsec_SyntheticAdminReadiness');
+    }
+
     public function test_admin_and_super_admin_cannot_submit_payment_status_or_financial_fields(): void
     {
         foreach (['admin', 'super_admin'] as $role) {

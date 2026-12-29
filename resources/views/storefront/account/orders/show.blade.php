@@ -16,7 +16,8 @@
         default => $pendingProof ? 1 : 0,
     };
     $stages = ['Order placed', 'Artwork approval', 'Production', 'Shipped', 'Delivered'];
-    $symbol = match ($code = strtoupper($order->currency ?: 'USD')) {'USD' => '$', 'GBP' => '£', 'EUR' => '€', default => $code.' '};
+    $code = strtoupper((string) ($order->currency ?: 'USD'));
+    $symbol = \App\Support\MarketContext::symbol($code);
     $money = static fn ($value) => $symbol.number_format((float) $value, 2);
 @endphp
 <x-storefront.account.page :seo="$seo" :account="$account" :navigation="$navigation" :title="$order->order_number" :subtitle="$subtitle" :ancestors="['My Orders' => route('account.orders.index')]">

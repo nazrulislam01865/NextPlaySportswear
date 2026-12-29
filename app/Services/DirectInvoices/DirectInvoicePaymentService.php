@@ -4,6 +4,7 @@ namespace App\Services\DirectInvoices;
 
 use App\Models\DirectInvoice;
 use App\Models\DirectInvoicePayment;
+use App\Models\InvoiceCurrency;
 use App\Models\Order;
 use App\Models\OrderPayment;
 use App\Models\PaymentMethod;
@@ -12,11 +13,13 @@ use App\Models\Product;
 use App\Payments\Exceptions\PaymentGatewayException;
 use App\Payments\Money;
 use App\Payments\StripeIdentity;
+use App\Payments\StripePresentmentCurrencies;
 use App\Services\Artwork\ArtworkProofService;
 use App\Services\Email\TransactionalEmailManager;
 use App\Services\Integrations\FlowTrack\FlowTrackOrderSyncManager;
 use App\Services\Order\OrderProductSnapshotFactory;
 use App\Services\Payments\PaymentAuditRecorder;
+use App\Services\Payments\PaymentMethodService;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Log;
 use Illuminate\Support\Str;
@@ -52,8 +55,14 @@ final class DirectInvoicePaymentService
         if ($issue = $this->gateway->configurationIssue()) {
             return $issue;
         }
-        if (strtoupper((string) config('payments.gateways.stripe.currency')) !== $invoice->currency) {
-            return 'This invoice currency does not match the active Stripe currency. Save a draft or use the configured currency.';
+        if (! InvoiceCurrency::query()->active()->whereKey($invoice->currency)->exists()) {
+            return 'The selected invoice currency is not active in Master Data. Save a draft or choose an active currency.';
+        }
+        if (! StripePresentmentCurrencies::accepts($invoice->currency)) {
+            $allowed = StripePresentmentCurrencies::allowed();
+            return 'The selected invoice currency '.$invoice->currency.' is not enabled for Stripe presentment.'
+                .($allowed ? ' Allowed currencies: '.implode(', ', $allowed).'.' : ' No presentment currencies are configured.')
+                .' Save a draft or use a supported currency.';
         }
         if ($invoice->required_minor < 1 || $invoice->required_minor > $invoice->total_minor
             || ! $this->method($invoice->currency, $invoice->required_minor)) {
@@ -90,7 +99,9 @@ final class DirectInvoicePaymentService
         if (! $this->gateway->configured()) {
             return 'Secure online payment is temporarily unavailable. Please contact NextPlay Sales and try again later.';
         }
-        if (strtoupper((string) config('payments.gateways.stripe.currency')) !== $invoice->currency) {
+        // The active master is an issuance gate, not retroactive cancellation of
+        // the agreed denomination on an already issued invoice.
+        if (! StripePresentmentCurrencies::accepts($invoice->currency)) {
             return 'Online payment is currently unavailable in this invoice’s currency. Please contact NextPlay Sales to review the payment options.';
         }
         if ($this->requiresReview($invoice)) {
@@ -480,7 +491,7 @@ final class DirectInvoicePaymentService
             'discount_total' => Money::fromMinor($invoice->discount_minor, $currency),
             'shipping_total' => Money::fromMinor($invoice->shipping_minor, $currency),
             'rural_surcharge_total' => Money::fromMinor($invoice->remote_fee_minor, $currency),
-            'is_remote_area' => $invoice->remote_fee_minor > 0,
+            'is_remote_area' => $invoice->is_remote_area ?? ($invoice->remote_fee_minor > 0),
             'tax_total' => Money::fromMinor($invoice->tax_minor, $currency),
             'grand_total' => Money::fromMinor($invoice->total_minor, $currency),
             'total_quantity' => $invoice->totalQuantity(),
@@ -490,7 +501,8 @@ final class DirectInvoicePaymentService
                 'company' => $invoice->company, 'external_reference' => $invoice->reference,
                 'required_minor' => $invoice->required_minor, 'currency' => $currency,
             ],
-            'shipping_address' => ['address' => ['address_line_1' => $invoice->shipping_address, 'country' => $invoice->country]],
+            'shipping_address' => ['address' => ['address_line_1' => $invoice->shipping_address, 'country' => $invoice->country]
+                + array_filter(['postal_code'=>$invoice->postal_code,'state'=>$invoice->state,'city'=>$invoice->city],static fn($value)=>filled($value))],
             'billing_address' => ['address' => ['address_line_1' => $invoice->billing_address, 'country' => $invoice->country]],
             'shipping_method' => ['name' => 'Agreed invoice shipping', 'totals_separated' => true],
             'payment_method' => ['code' => $method->code, 'method' => $method->code, 'provider' => 'stripe', 'name' => $method->name],
@@ -643,7 +655,8 @@ final class DirectInvoicePaymentService
             ->where('is_online', true)->where('requires_provider_redirect', true)
             ->where('requires_manual_review', false)->orderBy('sort_order')->orderBy('id')->get()
             ->first(fn (PaymentMethod $method): bool =>
-                ($method->minimum_total === null || $amount >= Money::toMinor((string) $method->minimum_total, $currency))
+                PaymentMethodService::currencyAllowed($method,$currency,existingOrder:true)
+                && ($method->minimum_total === null || $amount >= Money::toMinor((string) $method->minimum_total, $currency))
                 && ($method->maximum_total === null || $amount <= Money::toMinor((string) $method->maximum_total, $currency)));
     }
 

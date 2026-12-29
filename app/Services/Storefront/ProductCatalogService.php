@@ -3,6 +3,8 @@
 namespace App\Services\Storefront;
 
 use App\Models\Category;
+use App\Services\Catalog\ProductMarketPricing;
+use App\Support\MarketContext;
 use App\Models\Gender;
 use App\Models\Product;
 use App\Models\ProductFabricPriceTable;
@@ -32,7 +34,7 @@ class ProductCatalogService
     }
 
     /** @var array<int, array<string, mixed>>|null */
-    private ?array $hydratedProducts = null;
+    private array $hydratedProducts = [];
 
     /** @var array<int, array<int, array<string, mixed>>> */
     private array $featuredProducts = [];
@@ -48,18 +50,31 @@ class ProductCatalogService
 
     private ?\Illuminate\Support\Collection $runtimeCategoryFilterParentRows = null;
 
+    /**
+     * Base query for the public catalogue. Every published product is shown in every
+     * market: a product with no usable price book for the selected market is NOT hidden,
+     * it is projected view-only (blank price table, add-to-cart disabled, wishlisting
+     * allowed) by ProductMarketPricing::apply(). Per-market pricing is resolved by that
+     * projection and by listingPriceExpression() (NULL when no price is configured), not
+     * by filtering products out here.
+     */
+    public function marketQuery(): Builder
+    {
+        return Product::query();
+    }
+
     public function all(): array
     {
-        if ($this->hydratedProducts !== null) {
-            return $this->hydratedProducts;
+        if (isset($this->hydratedProducts[MarketContext::current()])) {
+            return $this->hydratedProducts[MarketContext::current()];
         }
 
-        if (Schema::hasTable('products') && Product::query()->published()->exists()) {
+        if (Schema::hasTable('products') && $this->marketQuery()->published()->exists()) {
             $cacheVersion = $this->catalogCacheVersionSuffix();
             $cacheKey = 'catalog.product-summaries.'.$cacheVersion;
             $ttl = max(60, (int) config('catalog.category_cache_seconds', 1800));
 
-            $baseProducts = Cache::remember($cacheKey, $ttl, fn (): array => Product::query()
+            $baseProducts = Cache::remember($cacheKey, $ttl, fn (): array => $this->marketQuery()
                 ->published()
                 ->with($this->listingRelations())
                 ->orderBy('sort_order')
@@ -70,10 +85,10 @@ class ProductCatalogService
                 ->values()
                 ->all());
 
-            return $this->hydratedProducts = $this->applySaleCampaignPricingList($baseProducts);
+            return $this->hydratedProducts[MarketContext::current()] = $this->applySaleCampaignPricingList($baseProducts);
         }
 
-        return $this->hydratedProducts = collect($this->products())
+        return $this->hydratedProducts[MarketContext::current()] = collect($this->fallbackProducts())
             ->map(fn (array $product): array => $this->hydrateProduct($product))
             ->values()
             ->all();
@@ -93,8 +108,8 @@ class ProductCatalogService
         $filters['categories'] = $this->normalizeCategoryFilterIds($filters['categories'] ?? []);
         $filters['sports'] = $this->normalizeCategoryFilterIds($filters['sports'] ?? []);
 
-        if (Schema::hasTable('products') && Product::query()->published()->exists()) {
-            $products = Product::query()
+        if (Schema::hasTable('products') && $this->marketQuery()->published()->exists()) {
+            $products = $this->marketQuery()
                 ->published()
                 ->with($this->listingRelations());
 
@@ -129,8 +144,8 @@ class ProductCatalogService
             return [];
         }
 
-        if (Schema::hasTable('products') && Product::query()->published()->exists()) {
-            $products = Product::query()
+        if (Schema::hasTable('products') && $this->marketQuery()->published()->exists()) {
+            $products = $this->marketQuery()
                 ->published()
                 ->with($this->suggestionRelations());
 
@@ -334,7 +349,7 @@ class ProductCatalogService
         /** @var array<int, array<int, int>> $productsByCategory */
         $productsByCategory = [];
 
-        $legacyRows = Product::query()
+        $legacyRows = $this->marketQuery()
             ->published()
             ->when($scopeProductIds !== null, function (Builder $query) use ($scopeProductIds): void {
                 if ($scopeProductIds === []) {
@@ -360,7 +375,7 @@ class ProductCatalogService
         }
 
         if (Schema::hasTable('category_product')) {
-            $publishedProducts = Product::query()
+            $publishedProducts = $this->marketQuery()
                 ->published()
                 ->when($scopeProductIds !== null, function (Builder $query) use ($scopeProductIds): void {
                     if ($scopeProductIds === []) {
@@ -519,7 +534,7 @@ class ProductCatalogService
             return 0;
         }
 
-        $query = Product::query()->published();
+        $query = $this->marketQuery()->published();
         $this->whereProductsMatchAnyCategory($query, $categoryIds);
 
         return (int) $query
@@ -706,7 +721,7 @@ class ProductCatalogService
             'catalog.products.complete-filter-options.master-color-v1.'.$version.'.'.$scopeKey,
             $ttl,
             function () use ($categoryIds, $sportIds, $queryText, $tag, $normalizedScopeIds): array {
-                $categoryScoped = Product::query()->published();
+                $categoryScoped = $this->marketQuery()->published();
                 if ($normalizedScopeIds !== null) {
                     if ($normalizedScopeIds === []) {
                         $categoryScoped->whereRaw('1 = 0');
@@ -848,10 +863,10 @@ class ProductCatalogService
         if (($filters['min_price'] ?? null) !== null || ($filters['max_price'] ?? null) !== null) {
             $listingPriceExpression = $this->listingPriceExpression();
             if (($filters['min_price'] ?? null) !== null) {
-                $query->whereRaw($listingPriceExpression.' >= ?', [(float) $filters['min_price']]);
+                $query->whereRaw($listingPriceExpression.' >= CAST(? AS DECIMAL(16,2))', [(float) $filters['min_price']]);
             }
             if (($filters['max_price'] ?? null) !== null) {
-                $query->whereRaw($listingPriceExpression.' <= ?', [(float) $filters['max_price']]);
+                $query->whereRaw($listingPriceExpression.' <= CAST(? AS DECIMAL(16,2))', [(float) $filters['max_price']]);
             }
         }
 
@@ -878,6 +893,7 @@ class ProductCatalogService
         // PHP to interpret template field JSON; process those in bounded batches.
         $rows = (clone $baseQuery)->reorder()->toBase();
         $price = $this->listingPriceExpression();
+        $moq = $this->listingMoqExpression();
         $measures = [
             "MIN($price) AS floor_price", "MAX($price) AS ceiling_price",
             'SUM(CASE WHEN products.is_customizable THEN 1 ELSE 0 END) AS customizable',
@@ -890,7 +906,7 @@ class ProductCatalogService
             ['25-49', '25–49 pieces', 'BETWEEN 25 AND 49'], ['50-plus', '50+ pieces', '>= 50'],
         ];
         foreach ($ranges as $index => [, , $condition]) {
-            $measures[] = "SUM(CASE WHEN products.minimum_quantity $condition THEN 1 ELSE 0 END) AS moq_$index";
+            $measures[] = "SUM(CASE WHEN $moq $condition THEN 1 ELSE 0 END) AS moq_$index";
         }
         foreach ([4, 3, 2] as $rating) {
             $measures[] = "SUM(CASE WHEN products.reviews_count > 0 AND products.rating_average >= $rating THEN 1 ELSE 0 END) AS rating_$rating";
@@ -1362,17 +1378,18 @@ class ProductCatalogService
             return;
         }
 
-        $query->where(function (Builder $builder) use ($ranges): void {
+        $moq = DB::raw($this->listingMoqExpression());
+        $query->where(function (Builder $builder) use ($ranges, $moq): void {
             foreach ($ranges as $index => $range) {
                 $method = $index === 0 ? 'where' : 'orWhere';
-                $builder->{$method}(function (Builder $rangeQuery) use ($range): void {
+                $builder->{$method}(function (Builder $rangeQuery) use ($range, $moq): void {
                     match ($range) {
-                        'single' => $rangeQuery->where('products.minimum_quantity', '<=', 1),
-                        '2-5' => $rangeQuery->whereBetween('products.minimum_quantity', [2, 5]),
-                        '6-11' => $rangeQuery->whereBetween('products.minimum_quantity', [6, 11]),
-                        '12-24' => $rangeQuery->whereBetween('products.minimum_quantity', [12, 24]),
-                        '25-49' => $rangeQuery->whereBetween('products.minimum_quantity', [25, 49]),
-                        '50-plus' => $rangeQuery->where('products.minimum_quantity', '>=', 50),
+                        'single' => $rangeQuery->where($moq, '<=', 1),
+                        '2-5' => $rangeQuery->whereBetween($moq, [2, 5]),
+                        '6-11' => $rangeQuery->whereBetween($moq, [6, 11]),
+                        '12-24' => $rangeQuery->whereBetween($moq, [12, 24]),
+                        '25-49' => $rangeQuery->whereBetween($moq, [25, 49]),
+                        '50-plus' => $rangeQuery->where($moq, '>=', 50),
                         default => $rangeQuery->whereRaw('1 = 0'),
                     };
                 });
@@ -1490,6 +1507,14 @@ class ProductCatalogService
             ->orderBy('products.name');
     }
 
+    private function listingMoqExpression(): string
+    {
+        $quoted = DB::connection()->getPdo()->quote(MarketContext::current());
+        return "CASE WHEN products.currency = {$quoted} THEN products.minimum_quantity ELSE "
+            ."(SELECT pmp.minimum_quantity FROM product_market_prices AS pmp WHERE pmp.product_id = products.id "
+            ."AND pmp.currency = {$quoted} AND pmp.enabled AND pmp.ready LIMIT 1) END";
+    }
+
     private function listingPriceExpression(): string
     {
         $hasPriceTiers = Schema::hasTable('product_price_tiers');
@@ -1516,7 +1541,7 @@ class ProductCatalogService
             $productDiscount = 'CAST(products.compare_at_price AS REAL)';
         }
 
-        return 'CASE'
+        $legacyPrice = 'CASE'
             .' WHEN '.$tierDiscount.' IS NOT NULL'
             .' AND '.$tierDiscount.' > 0'
             .' AND '.$tierDiscount.' < '.$originalPrice
@@ -1527,6 +1552,14 @@ class ProductCatalogService
             .' THEN '.$productDiscount
             .' ELSE '.$originalPrice
             .' END';
+
+        // Never interpolate browser input or use a price from the wrong currency.
+        // MarketContext is allow-listed and database-quoting the literal here also keeps
+        // this reusable expression safe in aggregates, ranges and sort clauses.
+        $quoted = DB::connection()->getPdo()->quote(MarketContext::current());
+        return "CASE WHEN products.currency = {$quoted} THEN {$legacyPrice} ELSE "
+            ."(SELECT pmp.listing_price FROM product_market_prices AS pmp WHERE pmp.product_id = products.id "
+            ."AND pmp.currency = {$quoted} AND pmp.enabled AND pmp.ready LIMIT 1) END";
     }
 
     private function listingPageSize(?int $perPage = null): int
@@ -1554,7 +1587,7 @@ class ProductCatalogService
     public function findFullBySlug(string $slug): ?array
     {
         if (Schema::hasTable('products')) {
-            $query = Product::query()->with($this->fullProductRelations());
+            $query = $this->marketQuery()->with($this->fullProductRelations());
             $isAdminPreview = auth('admin')->check() || (auth()->user()?->isAdmin() ?? false);
 
             if (! $isAdminPreview) {
@@ -1566,6 +1599,7 @@ class ProductCatalogService
             }
         }
 
+        if (!$this->fallbackProducts()) return null;
         return collect($this->all())->firstWhere('slug', $slug);
     }
 
@@ -1576,7 +1610,7 @@ class ProductCatalogService
     public function findLightweightBySlug(string $slug): ?array
     {
         if (Schema::hasTable('products')) {
-            $query = Product::query()->with($this->listingRelations());
+            $query = $this->marketQuery()->with($this->listingRelations());
             $isAdminPreview = auth('admin')->check() || (auth()->user()?->isAdmin() ?? false);
 
             if (! $isAdminPreview) {
@@ -1588,6 +1622,7 @@ class ProductCatalogService
             }
         }
 
+        if (!$this->fallbackProducts()) return null;
         return collect($this->all())->firstWhere('slug', $slug);
     }
 
@@ -1614,7 +1649,7 @@ class ProductCatalogService
                 ->unique()
                 ->values();
 
-            $candidates = Product::query()
+            $candidates = $this->marketQuery()
                 ->published()
                 ->where('products.id', '!=', (int) $product['id'])
                 ->with($this->listingRelations())
@@ -1649,6 +1684,7 @@ class ProductCatalogService
     private function fullProductRelations(): array
     {
         return [
+            'marketPrices' => fn ($query) => $query->where('currency', MarketContext::current()),
             'personalizationTemplates',
             'personalizationTemplate',
             'artworkTemplates', 'artworkTemplate',
@@ -1675,6 +1711,7 @@ class ProductCatalogService
     private function suggestionRelations(): array
     {
         return [
+            'marketPrices' => fn ($query) => $query->where('currency', MarketContext::current()),
             'category',
             'subcategory',
             'categories',
@@ -1686,6 +1723,7 @@ class ProductCatalogService
     /** @return array<string, mixed> */
     private function fromSuggestionModel(Product $product): array
     {
+        $product = ProductMarketPricing::apply($product, MarketContext::current());
         $primaryCategory = $product->category
             ?: $product->subcategory
             ?: ($product->relationLoaded('categories')
@@ -1707,7 +1745,9 @@ class ProductCatalogService
             'category_ids' => collect([$product->category_id, $product->subcategory_id])
                 ->merge($product->relationLoaded('categories') ? $product->categories->pluck('id') : collect())
                 ->filter()->map(fn ($id): int => (int) $id)->unique()->values()->all(),
-            'price' => $this->formatDisplayPrice($cardPricing['unit_price']),
+            'price' => (($product->market_price_incomplete ?? false) && ! ((float) $cardPricing['unit_price'] > 0)) ? 'Price unavailable' : $this->formatDisplayPrice($cardPricing['unit_price']),
+            'market_price_incomplete' => (bool) ($product->market_price_incomplete ?? false),
+            'market_unpriced' => (bool) ($product->market_unpriced ?? false),
             'base_price' => (float) $product->base_price,
             'display_unit_price' => $cardPricing['unit_price'],
             'discount_price' => $cardPricing['discount_price'],
@@ -1766,7 +1806,7 @@ class ProductCatalogService
     public function featured(?int $limit = 8): array
     {
         $normalizedLimit = $limit === null ? null : max(1, min($limit, 24));
-        $cacheIndex = $normalizedLimit === null ? 'all' : (string) $normalizedLimit;
+        $cacheIndex = MarketContext::current().'.'.($normalizedLimit === null ? 'all' : (string) $normalizedLimit);
 
         if (array_key_exists($cacheIndex, $this->featuredProducts)) {
             return $this->featuredProducts[$cacheIndex];
@@ -1781,7 +1821,7 @@ class ProductCatalogService
                 $cacheKey,
                 $ttl,
                 function () use ($normalizedLimit): array {
-                    $featuredQuery = Product::query()
+                    $featuredQuery = $this->marketQuery()
                         ->published()
                         ->featured()
                         ->with($this->listingRelations())
@@ -1799,7 +1839,7 @@ class ProductCatalogService
                     // The homepage requests all featured products and therefore
                     // only receives products explicitly marked as featured.
                     if ($normalizedLimit !== null && $products->count() < $normalizedLimit) {
-                        $fallback = Product::query()
+                        $fallback = $this->marketQuery()
                             ->published()
                             ->whereNotIn('id', $products->modelKeys())
                             ->with($this->listingRelations())
@@ -1823,7 +1863,7 @@ class ProductCatalogService
             }
         }
 
-        $fallback = collect($this->products())
+        $fallback = collect($this->fallbackProducts())
             ->map(fn (array $product): array => $this->hydrateProduct($product));
         $featured = $fallback->where('is_featured', true)->values();
 
@@ -1848,8 +1888,8 @@ class ProductCatalogService
     {
         $limit = max(1, min($limit, 24));
 
-        if (array_key_exists($limit, $this->latestProducts)) {
-            return $this->latestProducts[$limit];
+        if (isset($this->latestProducts[MarketContext::current()][$limit])) {
+            return $this->latestProducts[MarketContext::current()][$limit];
         }
 
         if (Schema::hasTable('products')) {
@@ -1860,7 +1900,7 @@ class ProductCatalogService
             $databaseProducts = Cache::remember(
                 $cacheKey,
                 $ttl,
-                fn (): array => Product::query()
+                fn (): array => $this->marketQuery()
                     ->published()
                     ->with($this->listingRelations())
                     ->orderByDesc('updated_at')
@@ -1874,11 +1914,11 @@ class ProductCatalogService
             );
 
             if ($databaseProducts !== []) {
-                return $this->latestProducts[$limit] = $this->applySaleCampaignPricingList($databaseProducts);
+                return $this->latestProducts[MarketContext::current()][$limit] = $this->applySaleCampaignPricingList($databaseProducts);
             }
         }
 
-        return $this->latestProducts[$limit] = collect($this->products())
+        return $this->latestProducts[MarketContext::current()][$limit] = collect($this->fallbackProducts())
             ->reverse()
             ->take($limit)
             ->map(fn (array $product): array => $this->hydrateProduct($product))
@@ -1890,8 +1930,8 @@ class ProductCatalogService
     {
         $limit = max(1, min($limit, 24));
 
-        if (array_key_exists($limit, $this->bestSellingProducts)) {
-            return $this->bestSellingProducts[$limit];
+        if (isset($this->bestSellingProducts[MarketContext::current()][$limit])) {
+            return $this->bestSellingProducts[MarketContext::current()][$limit];
         }
 
         if (Schema::hasTable('products')) {
@@ -1906,7 +1946,7 @@ class ProductCatalogService
             );
 
             if ($databaseProducts !== []) {
-                return $this->bestSellingProducts[$limit] = $this->applySaleCampaignPricingList($databaseProducts);
+                return $this->bestSellingProducts[MarketContext::current()][$limit] = $this->applySaleCampaignPricingList($databaseProducts);
             }
         }
 
@@ -1916,7 +1956,7 @@ class ProductCatalogService
             ->values()
             ->all();
 
-        return $this->bestSellingProducts[$limit] = $fallback;
+        return $this->bestSellingProducts[MarketContext::current()][$limit] = $fallback;
     }
 
     private function catalogCacheVersionSuffix(): string
@@ -1924,7 +1964,7 @@ class ProductCatalogService
         $categoryVersion = (int) Cache::get('catalog.category-facets.version', 1);
         $productVersion = (int) Cache::get(ProductCatalogCacheService::PRODUCT_VERSION_KEY, 1);
 
-        return $categoryVersion.'.'.$productVersion;
+        return $categoryVersion.'.'.$productVersion.'.'.MarketContext::current();
     }
 
     /** @return array<int, array<string, mixed>> */
@@ -1938,6 +1978,7 @@ class ProductCatalogService
             $rankedIds = DB::table('order_items')
                 ->join('orders', 'orders.id', '=', 'order_items.order_id')
                 ->whereNotNull('order_items.product_id')
+                ->whereIn('order_items.product_id', $this->marketQuery()->published()->select('products.id'))
                 ->whereNull('orders.deleted_at')
                 ->whereIn('orders.payment_status', ['paid', 'partially_refunded'])
                 ->where('orders.status', '<>', 'cancelled')
@@ -1955,7 +1996,7 @@ class ProductCatalogService
 
         $productsById = $rankedIds->isEmpty()
             ? collect()
-            : Product::query()
+            : $this->marketQuery()
                 ->published()
                 ->whereIn('id', $rankedIds->all())
                 ->with($this->listingRelations())
@@ -1970,7 +2011,7 @@ class ProductCatalogService
 
         if ($products->count() < $limit) {
             $excludedIds = $products->pluck('id')->all();
-            $fallback = Product::query()
+            $fallback = $this->marketQuery()
                 ->published()
                 ->when($excludedIds !== [], fn ($query) => $query->whereNotIn('id', $excludedIds))
                 ->with($this->listingRelations())
@@ -2017,9 +2058,9 @@ class ProductCatalogService
         $product['display_unit_price'] = $salePrice;
         $product['discount_price'] = $salePrice;
         $product['original_price'] = $originalPrice;
-        $product['original_price_label'] = '$'.number_format($originalPrice, 2);
+        $product['original_price_label'] = MarketContext::format($originalPrice);
         $product['display_compare_at_price'] = $originalPrice;
-        $product['compare_at_price_label'] = '$'.number_format($originalPrice, 2);
+        $product['compare_at_price_label'] = MarketContext::format($originalPrice);
         $product['discount_percentage'] = (int) ($best['discount_percentage'] ?? 0);
         $product['price'] = $this->formatDisplayPrice($salePrice);
         $product['sale_badge_label'] = 'Sale';
@@ -2061,7 +2102,7 @@ class ProductCatalogService
         $filters['categories'] = $this->normalizeCategoryFilterIds($filters['categories'] ?? []);
         $filters['sports'] = $this->normalizeCategoryFilterIds($filters['sports'] ?? []);
 
-        $products = Product::query()
+        $products = $this->marketQuery()
             ->published()
             ->whereIn('products.id', $saleProductIds);
 
@@ -2094,7 +2135,7 @@ class ProductCatalogService
             return [];
         }
 
-        $products = Product::query()
+        $products = $this->marketQuery()
             ->published()
             ->whereIn('products.id', $orderedIds->unique()->all())
             ->with($this->listingRelations())
@@ -2136,7 +2177,7 @@ class ProductCatalogService
         $filters['categories'] = $this->normalizeCategoryFilterIds($filters['categories'] ?? []);
         $filters['sports'] = $this->normalizeCategoryFilterIds($filters['sports'] ?? []);
 
-        $products = Product::query()
+        $products = $this->marketQuery()
             ->published()
             ->whereIn('products.id', $saleProductIds)
             ->with($this->listingRelations());
@@ -2185,6 +2226,7 @@ class ProductCatalogService
 
     public function fromListingModel(Product $product): array
     {
+        $product = ProductMarketPricing::apply($product, MarketContext::current());
         $gallery = $product->images->map(fn ($image) => [
             'url' => $image->publicUrl(),
             'alt' => $image->alt_text ?: $product->name,
@@ -2220,7 +2262,9 @@ class ProductCatalogService
             'short_title' => $product->name,
             'summary' => $product->short_description ?: str(strip_tags((string) $product->description_html))->limit(130)->toString(),
             'description' => strip_tags((string) $product->description_html),
-            'price' => $this->formatDisplayPrice($cardPricing['unit_price']),
+            'price' => (($product->market_price_incomplete ?? false) && ! ((float) $cardPricing['unit_price'] > 0)) ? 'Price unavailable' : $this->formatDisplayPrice($cardPricing['unit_price']),
+            'market_price_incomplete' => (bool) ($product->market_price_incomplete ?? false),
+            'market_unpriced' => (bool) ($product->market_unpriced ?? false),
             'base_price' => (float) $product->base_price,
             'display_unit_price' => $cardPricing['unit_price'],
             'discount_price' => $cardPricing['discount_price'],
@@ -2281,6 +2325,7 @@ class ProductCatalogService
     public function listingRelations(): array
     {
         return [
+            'marketPrices' => fn ($query) => $query->where('currency', MarketContext::current()),
             'category',
             'subcategory',
             'categories',
@@ -2381,7 +2426,7 @@ class ProductCatalogService
 
     private function formatDisplayPrice(float $unitPrice): string
     {
-        return 'From $'.number_format($unitPrice, 2);
+        return 'From '.MarketContext::format($unitPrice);
     }
 
     /**
@@ -2447,10 +2492,10 @@ class ProductCatalogService
             'unit_price' => $discountPrice,
             'discount_price' => $discountPrice,
             'original_price' => $originalPrice,
-            'original_price_label' => '$'.number_format($originalPrice, 2),
+            'original_price_label' => MarketContext::format($originalPrice),
             // Backward-compatible aliases used by the existing card markup.
             'compare_at_price' => $originalPrice,
-            'compare_at_price_label' => '$'.number_format($originalPrice, 2),
+            'compare_at_price_label' => MarketContext::format($originalPrice),
             'discount_percentage' => max(1, min(99, (int) round((1 - ($discountPrice / $originalPrice)) * 100))),
         ];
     }
@@ -2759,6 +2804,7 @@ class ProductCatalogService
 
     public function fromModel(Product $product): array
     {
+        $product = ProductMarketPricing::apply($product, MarketContext::current(), true);
         $gallery = $product->images->map(fn ($image) => [
             'url' => $image->publicUrl(),
             'alt' => $image->alt_text ?: $product->name,
@@ -2820,7 +2866,7 @@ class ProductCatalogService
 
         $visiblePriceRows = collect($product->price_table_rows ?: collect($priceTiers)->map(fn ($tier) => [
             (string) ($tier['label'] ?? $tier['min']),
-            '$'.number_format($tier['unit'], 2),
+            MarketContext::format($tier['unit']),
             $tier['savings_label'] ?: '—',
         ])->all())->map(function ($row, int $index) use ($priceTiers): array {
             $row = array_values((array) $row);
@@ -2903,7 +2949,7 @@ class ProductCatalogService
             'detail_information_html' => $product->detail_information_html,
             'customization_artwork_html' => $product->customization_artwork_html,
             'fulfillment_html' => $product->fulfillment_html,
-            'price' => $this->formatDisplayPrice($cardPricing['unit_price']),
+            'price' => (($product->market_price_incomplete ?? false) && ! ((float) $cardPricing['unit_price'] > 0)) ? 'Price unavailable' : $this->formatDisplayPrice($cardPricing['unit_price']),
             'base_price' => (float) $product->base_price,
             'display_unit_price' => $cardPricing['unit_price'],
             'discount_price' => $cardPricing['discount_price'],
@@ -3095,7 +3141,12 @@ class ProductCatalogService
             'og_description' => $product->og_description,
             'og_image' => $product->og_image_url ?: $gallery[0]['url'],
             'robots' => ($product->robots_index ? 'index' : 'noindex').', '.($product->robots_follow ? 'follow' : 'nofollow'),
-            'custom_schema' => $product->schema_json,
+            // Custom JSON-LD may contain native-currency Offers; use the built-in regional offer instead.
+            'custom_schema' => $product->marketProjectionCurrency === null ? \App\Support\MarketPriceSchema::safe($product->schema_json, $product->currency) : null,
+            'independent_market_book' => $product->marketProjectionCurrency !== null,
+            'market_price_incomplete' => (bool) ($product->market_price_incomplete ?? false),
+            'market_unpriced' => (bool) ($product->market_unpriced ?? false),
+            'regional_price_book' => $product->marketProjectionCurrency !== null,
             'url' => route('products.show', $product->slug),
         ];
     }
@@ -3175,7 +3226,7 @@ class ProductCatalogService
         if ($rows->isEmpty()) {
             $rows = collect($priceTiers)->map(fn ($tier) => [
                 (string) ($tier['label'] ?? $tier['min']),
-                '$'.number_format((float) $tier['unit'], 2),
+                MarketContext::format((float) $tier['unit']),
                 $tier['savings_label'] ?: '—',
             ]);
         }
@@ -3468,7 +3519,7 @@ class ProductCatalogService
         $product['discount_price'] = $discountPrice;
         $product['original_price'] = $discountPrice !== null ? $originalUnitPrice : null;
         $product['original_price_label'] = $discountPrice !== null
-            ? '$'.number_format($originalUnitPrice, 2)
+            ? MarketContext::format($originalUnitPrice)
             : null;
         $product['display_compare_at_price'] = $product['original_price'];
         $product['compare_at_price_label'] = $product['original_price_label'];
@@ -3489,7 +3540,7 @@ class ProductCatalogService
         $supportsSizeOptions = array_key_exists('size_groups', $product) || ! in_array($product['product_profile'], ProductSizing::EXCLUDED_PRODUCT_PROFILES, true);
         $product['is_featured'] = $product['is_featured'] ?? false;
         $product['is_customizable'] = $product['is_customizable'] ?? true;
-        $product['currency'] = $product['currency'] ?? 'USD';
+        $product['currency'] = $product['currency'] ?? MarketContext::current();
         $product['minimum_quantity'] = $product['minimum_quantity'] ?? 1;
         $product['maximum_quantity'] = $product['maximum_quantity'] ?? null;
         $product['description_html'] = $product['description_html'] ?? '<p>'.e($product['description']).'</p>';
@@ -3545,6 +3596,15 @@ class ProductCatalogService
         $product['gallery'] = collect($product['gallery'])->map(fn ($image) => is_array($image) ? $image : ['url' => $image, 'alt' => $product['alt']])->all();
 
         return $product;
+    }
+
+    private function fallbackProducts(): array
+    {
+        if (MarketContext::current() !== MarketContext::defaultCurrency() || (Schema::hasTable('products') && Product::query()->exists())) {
+            return [];
+        }
+
+        return $this->products();
     }
 
     private function products(): array
@@ -3820,7 +3880,7 @@ class ProductCatalogService
                 [
                     'label' => 'Default Team Style',
                     'value' => 'default-team-style',
-                    'price_delta' => '$0',
+                    'price_delta' => MarketContext::format(0),
                     'badge' => 'Default',
                     'preview' => 'linear-gradient(135deg,#15345d 0%,#2467b7 50%,#e91d33 50%,#e91d33 100%)',
                     'description' => 'Clean team look using the product default template.',
@@ -3828,7 +3888,7 @@ class ProductCatalogService
                 [
                     'label' => 'Modern Graphic',
                     'value' => 'modern-graphic',
-                    'price_delta' => '+$3',
+                    'price_delta' => '+'.MarketContext::format(3),
                     'badge' => 'Popular',
                     'preview' => 'radial-gradient(circle at 30% 30%,#e91d33,#2467b7 45%,#0d2545 100%)',
                     'description' => 'Bolder modern design with high-impact color movement.',
@@ -3962,12 +4022,12 @@ class ProductCatalogService
 
             return [
                 'quantity' => $tier['qty'],
-                'product_price' => '$' . number_format($productPrice, 2),
-                'shipping' => '$' . number_format($tier['shipping'], 2),
-                'estimated_each' => '$' . number_format($productPrice + $tier['shipping'], 2),
+                'product_price' => MarketContext::format($productPrice),
+                'shipping' => MarketContext::format($tier['shipping']),
+                'estimated_each' => MarketContext::format($productPrice + $tier['shipping']),
                 'estimated_order_total' => $tier['qty'] === '100+'
                     ? 'Quote'
-                    : '$' . number_format(($productPrice + $tier['shipping']) * (int) explode('-', $tier['qty'])[0], 2) . '+',
+                    : MarketContext::format(($productPrice + $tier['shipping']) * (int) explode('-', $tier['qty'])[0]) . '+',
                 'note' => $tier['note'],
             ];
         }, $tiers);

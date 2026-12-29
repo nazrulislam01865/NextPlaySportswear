@@ -8,6 +8,8 @@ const runtime = {window: {adminProductForm: initial => ({
     isSizeGroupSelected(id) { return this.sizeGroups.some(group => group.size_option_group_id === id); },
     selectSizeGroup(master) { this.sizeGroups.push({size_option_group_id: master.id}); }
 })}};
+// Mirror the product form's shipped script order before evaluating the inline fabric extension.
+vm.runInNewContext(fs.readFileSync('public/js/admin-product-markets.js', 'utf8'), runtime);
 vm.runInNewContext(blade.split('<script>')[1].split('</script>')[0], runtime);
 const master = {id:'physical-beanie-size-option',slug:'physical-beanie-size-option',physical_type:'beanie_size_option',name:'Beanie Size Option',physical_options:[
     {id:1,label:'22*21.5CM',code:'22-21-5cm'}, {id:2,label:'22*21.5CM, Turn-up 6.5CM',code:'22-turn-up'}, {id:3,label:'27*28CM',code:'27-28cm'}

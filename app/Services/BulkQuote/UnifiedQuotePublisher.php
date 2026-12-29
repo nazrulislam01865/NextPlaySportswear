@@ -159,7 +159,7 @@ final class UnifiedQuotePublisher
         $oldStatus = (string) $quote->status;
         $quote->forceFill([
             'quotation_version' => $version, 'quotation_details' => $details,
-            'quoted_amount' => $amount, 'quote_currency' => 'USD',
+            'quoted_amount' => $amount, 'quote_currency' => strtoupper((string) ($quote->quote_currency ?: 'USD')),
             'quotation_valid_until' => $validUntil, 'quotation_sent_at' => now(),
             'guest_decision' => null, 'status' => BulkQuoteRequest::STATUS_QUOTATION_SENT,
             'last_contacted_at' => now(),

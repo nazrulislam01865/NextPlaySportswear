@@ -50,7 +50,10 @@ final class ConvertPhysicalProductSizes extends Command
                         if ($features->isEmpty()) {
                             if ($headers->isEmpty()) return 'UNCHANGED';
                             if (! $safeHeaders) return 'REVIEW: invalid chart headers with existing charges or scoped prices';
-                            if ($apply) DB::table('product_sizes')->whereIn('id', $headers->pluck('id'))->update(['is_active' => false, 'updated_at' => now()]);
+                            if ($apply) {
+                                DB::table('product_sizes')->whereIn('id', $headers->pluck('id'))->update(['is_active' => false, 'updated_at' => now()]);
+                                \App\Services\Catalog\ProductMarketPricing::refreshManaged($product);
+                            }
                             return 'CLEANUP: '.$headers->count().' invalid size labels (chart data retained)';
                         }
                         if ($features->count() !== 1 || $product->sizeGroups->where('is_active', true)->contains(fn ($g) => $g->sizes->where('is_active', true)->contains(fn ($s) => ProductSizing::isSizeLabel($s->label)))) {
@@ -94,6 +97,7 @@ final class ConvertPhysicalProductSizes extends Command
                             ])->all());
                             DB::table('product_option_groups')->where('id', $feature->id)->update(['is_active' => false, 'updated_at' => now()]);
                             if ($headers->isNotEmpty()) DB::table('product_sizes')->whereIn('id', $headers->pluck('id'))->update(['is_active' => false, 'updated_at' => now()]);
+                            \App\Services\Catalog\ProductMarketPricing::refreshManaged($product);
                         }
                         return 'ELIGIBLE: '.$feature->name.' ('.$values->count().' sizes)'.($headers->isNotEmpty() ? '; invalid size labels deactivated on apply (chart retained)' : '');
                     });

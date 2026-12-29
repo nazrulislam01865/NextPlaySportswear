@@ -19,12 +19,12 @@
                     </span>
                     <span class="min-w-0 flex-1">
                         <span class="block truncate text-sm font-black leading-5 text-brand-ink">{{ $previewTitle }}</span>
-                        <span class="mt-1 block text-xs font-bold text-slate-500">Qty {{ (int) ($item['quantity'] ?? 0) }} · ${{ number_format((float) ($item['display_unit_price'] ?? $item['unit_price'] ?? 0), 2) }} each</span>
-                        @if(array_key_exists('display_shipping', $item))<span class="block text-xs text-slate-500">Configured shipping: ${{ number_format((float) $item['display_shipping'], 2) }}</span>@endif
+                        <span class="mt-1 block text-xs font-bold text-slate-500">Qty {{ (int) ($item['quantity'] ?? 0) }} · {{ \App\Support\MarketContext::format((float) ($item['display_unit_price'] ?? $item['unit_price'] ?? 0)) }} each</span>
+                        @if(array_key_exists('display_shipping', $item))<span class="block text-xs text-slate-500">Configured shipping: {{ \App\Support\MarketContext::format((float) $item['display_shipping']) }}</span>@endif
                         @if (filled($previewProduct['offer_label'] ?? null))
                             <span class="text-xs font-bold text-green-700">Sale applied to product price</span>
                         @endif
-                        <span class="mt-1 block text-sm font-black text-brand-red">${{ number_format((float) ($item['line_total'] ?? 0), 2) }}</span>
+                        <span class="mt-1 block text-sm font-black text-brand-red">{{ \App\Support\MarketContext::format((float) ($item['line_total'] ?? 0)) }}</span>
                     </span>
                 </a>
             @endforeach
@@ -37,7 +37,7 @@
         <div class="border-t border-slate-100 p-4">
             <div class="mb-3 flex items-center justify-between gap-4">
                 <span class="text-sm font-bold text-slate-500">{{ request()->routeIs('checkout.*') ? 'Checkout total' : 'Cart subtotal' }}</span>
-                <span class="text-lg font-black text-brand-ink">${{ number_format((float) ($headerCart['total'] ?? 0), 2) }}</span>
+                <span class="text-lg font-black text-brand-ink">{{ \App\Support\MarketContext::format((float) ($headerCart['total'] ?? 0)) }}</span>
             </div>
             <div class="grid grid-cols-2 gap-2">
                 <a href="{{ route('cart.index') }}" class="btn btn-outline btn-sm w-full">View Cart</a>

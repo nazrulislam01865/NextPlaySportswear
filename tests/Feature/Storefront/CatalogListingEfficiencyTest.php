@@ -16,6 +16,9 @@ class CatalogListingEfficiencyTest extends TestCase
 {
     use RefreshDatabase;
 
+    // The current demo catalogue is authored in GBP, matching the actual master default.
+    protected function usesLegacyUsdStorefrontFixture(): bool { return false; }
+
     protected function setUp(): void
     {
         parent::setUp();

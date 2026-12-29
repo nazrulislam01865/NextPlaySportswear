@@ -248,15 +248,22 @@ final class FlowTrackOrderPayloadFactory
         }
 
         $context = [
+            'currency' => (string) ($item->order?->currency ?: 'USD'),
             'quantity' => (int) $item->quantity,
             'unit_price' => (float) $item->unit_price,
             'customization_unit_price' => (float) ($item->customization_unit_price ?? 0),
             'line_total' => (float) $item->line_total,
         ];
 
-        $snapshot = $product
-            ? $this->productSnapshots->make($product, $customization, $context, 'flowtrack_sync_backfill_current_catalog')
-            : $this->productSnapshots->makeFallback([
+        $snapshot = null;
+        if ($product && isset(\App\Support\MarketContext::markets()[$context['currency']])) {
+            try {
+                $snapshot = $this->productSnapshots->make($product, $customization, $context, 'flowtrack_sync_backfill_current_catalog');
+            } catch (\Illuminate\Database\Eloquent\ModelNotFoundException) {
+                // Market removed since purchase: preserve the recorded amounts, never borrow a current price.
+            }
+        }
+        $snapshot ??= $this->productSnapshots->makeFallback([
                 'id' => $item->product_id,
                 'slug' => $item->product_slug,
                 'title' => $item->product_name,

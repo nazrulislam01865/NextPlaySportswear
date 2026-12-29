@@ -1,6 +1,7 @@
 <x-layouts.storefront :seo="$seo">
     @php
         $offer = (array) ($summary['referral_offer'] ?? []);
+        $currencySymbol = \App\Support\MarketContext::symbol();
         $contact = (array) ($state['information'] ?? []);
         $shipping = (array) data_get($state, 'shipping_address.address', []);
         $billingSame = old('billing_same_as_shipping', true);
@@ -21,6 +22,7 @@
 
             <form method="POST" action="{{ route('checkout.referral.store') }}" class="nps-form np-referral-checkout-grid" novalidate data-single-submit>
                 @csrf
+        <input type="hidden" name="market_currency" value="{{ \App\Support\MarketContext::current() }}">
                 <div class="np-referral-checkout-main">
                     <section class="np-referral-checkout-panel">
                         <div class="np-referral-checkout-panel__heading"><h2>Contact</h2><p>We'll send your order confirmation to this email address.</p></div>
@@ -96,14 +98,14 @@
                         <div class="np-referral-checkout-summary__title"><strong>{{ $summary['quantity'] }} item{{ $summary['quantity'] === 1 ? '' : 's' }}</strong><a href="{{ route('cart.index') }}">Edit basket</a></div>
                         @foreach ($summary['items'] as $item)
                             @php($product = (array) ($item['product'] ?? []))
-                            <div class="np-referral-checkout-mini-item"><img src="{{ $product['image'] ?? asset('images/product-placeholder.svg') }}" alt="{{ $product['alt'] ?? $product['title'] ?? 'Product' }}" loading="lazy"><div><strong>{{ $product['title'] ?? 'NEXTPLAY product' }}</strong><p>Qty: {{ $item['quantity'] }}</p></div><b>${{ number_format((float) ($item['line_total'] ?? 0), 2) }}</b></div>
+                            <div class="np-referral-checkout-mini-item"><img src="{{ $product['image'] ?? asset('images/product-placeholder.svg') }}" alt="{{ $product['alt'] ?? $product['title'] ?? 'Product' }}" loading="lazy"><div><strong>{{ $product['title'] ?? 'NEXTPLAY product' }}</strong><p>Qty: {{ $item['quantity'] }}</p></div><b>{{ \App\Support\MarketContext::format((float) ($item['line_total'] ?? 0)) }}</b></div>
                         @endforeach
                         <div class="np-referral-summary-divider"></div>
-                        <div class="np-referral-summary-row"><span>Items subtotal ({{ $summary['quantity'] }} items)</span><strong>${{ number_format((float) ($summary['subtotal'] + $summary['customization_total']), 2) }}</strong></div>
-                        <div class="np-referral-summary-row np-referral-summary-row--reward np-referral-checkout-reward"><span><x-storefront.referral.icon name="gift" :size="24" /> <b>First order friend reward</b><small>Your friend's £{{ number_format((float) data_get($summary, 'referral_offer.reward_amount', 0), 0) }} offer is linked to this visit.<br><a href="{{ route('terms') }}">Offer terms</a></small></span><strong>{{ ($summary['referral_discount'] ?? 0) > 0 ? '−$'.number_format((float) $summary['referral_discount'], 2) : '$0.00' }}</strong></div>
+                        <div class="np-referral-summary-row"><span>Items subtotal ({{ $summary['quantity'] }} items)</span><strong>{{ \App\Support\MarketContext::format((float) ($summary['subtotal'] + $summary['customization_total'])) }}</strong></div>
+                        <div class="np-referral-summary-row np-referral-summary-row--reward np-referral-checkout-reward"><span><x-storefront.referral.icon name="gift" :size="24" /> <b>First order friend reward</b><small>Your friend's {{ $currencySymbol }}{{ number_format((float) data_get($summary, 'referral_offer.reward_amount', 0), 2) }} offer is linked to this visit.<br><a href="{{ route('terms') }}">Offer terms</a></small></span><strong>{{ ($summary['referral_discount'] ?? 0) > 0 ? '−'.$currencySymbol.number_format((float) $summary['referral_discount'], 2) : $currencySymbol.'0.00' }}</strong></div>
                         <div class="np-referral-summary-row"><span>Delivery</span><span>Confirmed at review</span></div>
                         <div class="np-referral-summary-divider"></div>
-                        <div class="np-referral-summary-total"><span>Estimated total<small>including configured charges</small></span><strong>${{ number_format((float) $summary['total'], 2) }}</strong></div>
+                        <div class="np-referral-summary-total"><span>Estimated total<small>including configured charges</small></span><strong>{{ \App\Support\MarketContext::format((float) $summary['total']) }}</strong></div>
                         <div class="np-referral-summary-info"><x-storefront.referral.icon name="info" :size="24" /><p>Your final total is validated server-side before the order is placed.</p></div>
                     </div>
                     <div class="np-referral-support-grid"><div><x-storefront.referral.icon name="truck" :size="30" /><span>Worldwide<br>shipping</span></div><div><x-storefront.referral.icon name="box" :size="30" /><span>Hassle-free<br>returns</span></div><div><x-storefront.referral.icon name="support" :size="30" /><span>Dedicated<br>support</span></div></div>

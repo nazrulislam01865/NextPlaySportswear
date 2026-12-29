@@ -4,6 +4,7 @@ namespace App\Services\Referrals;
 
 use App\Models\RewardProgramSetting;
 use App\Models\User;
+use App\Support\MarketContext;
 use Illuminate\Contracts\Encryption\DecryptException;
 use Illuminate\Support\Facades\Auth;
 use Illuminate\Support\Facades\Crypt;
@@ -46,6 +47,7 @@ final class ReferralOfferService
     /** @return array<string, mixed>|null */
     public function activate(string $token): ?array
     {
+        if (MarketContext::current() !== 'USD') return null;
         $program = $this->settings();
         if (! $program['enabled']) {
             $this->clear();
@@ -81,6 +83,7 @@ final class ReferralOfferService
     /** @return array<string, mixed>|null */
     public function current(?User $customer = null): ?array
     {
+        if (MarketContext::current() !== 'USD') return null;
         $program = $this->settings();
         if (! $program['enabled']) {
             $this->clear();
@@ -154,6 +157,7 @@ final class ReferralOfferService
 
     public function attachNewCustomer(User $user): void
     {
+        if (MarketContext::current() !== 'USD') return;
         $offer = session(self::SESSION_KEY);
         if (! is_array($offer) || empty($offer['referrer_id']) || ! $this->settings()['enabled']) {
             return;
@@ -225,7 +229,7 @@ final class ReferralOfferService
         $minimumOrder = round((float) ($offer['minimum_order'] ?? 0), 2);
         if (round($merchandiseTotal, 2) + 0.00001 < $minimumOrder) {
             throw ValidationException::withMessages([
-                'referral' => 'Your eligible items must total at least £'.number_format($minimumOrder, 2).' to use this referral offer.',
+                'referral' => 'Your eligible items must total at least USD '.number_format($minimumOrder, 2).' to use this referral offer.',
             ]);
         }
 

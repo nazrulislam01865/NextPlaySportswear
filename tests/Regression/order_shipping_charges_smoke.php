@@ -1,6 +1,7 @@
 <?php
 
 require dirname(__DIR__, 2).'/app/Support/PriceTableShipping.php';
+require dirname(__DIR__, 2).'/app/Support/MarketContext.php';
 require dirname(__DIR__, 2).'/app/Support/OrderShippingCharges.php';
 
 use App\Support\OrderShippingCharges;

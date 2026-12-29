@@ -7,6 +7,7 @@ use App\Models\CustomerPaymentMethod;
 use App\Models\Order;
 use App\Models\Product;
 use App\Models\User;
+use App\Support\MarketContext;
 use App\Services\Cart\CartService;
 use App\Services\Shipping\RuralAreaSurchargeService;
 use App\Services\Shipping\ShippingMethodService;
@@ -44,13 +45,29 @@ class CheckoutService
     ) {
     }
 
-    public function pageData(?User $user = null): array
+    public static function sessionKey(): string
+    {
+        $currency = MarketContext::current();
+        return $currency === 'USD' ? self::SESSION_KEY : 'nextplay_market_checkout.'.$currency;
+    }
+
+    public function pageData(?User $user = null, bool $reviewing = false): array
     {
         $cart = $this->cart->summary();
         $state = $this->state();
         $summary = $this->checkoutSummary($cart, $state);
         $paymentOptions = $this->paymentOptions($summary, $user);
         $savedCardGateway = $this->payments->savedCardGateway($paymentOptions);
+        $reviewKey = $this->orderIdempotencyKey();
+        if ($reviewing) {
+            $state = $this->state();
+            $fingerprint = $this->quoteFingerprint($summary);
+            if (isset($state['reviewed_prices']) && ! hash_equals($state['reviewed_prices'], $fingerprint)) {
+                $state['order_idempotency_key'] = $reviewKey = Str::random(40);
+            }
+            $state['reviewed_prices'] = $fingerprint;
+            session()->put(self::sessionKey(), $state);
+        }
 
         return [
             'cart' => $cart,
@@ -68,7 +85,7 @@ class CheckoutService
             'shippingMethods' => [],
             'paymentOptions' => $paymentOptions,
             'summary' => $summary,
-            'orderIdempotencyKey' => $this->orderIdempotencyKey(),
+            'orderIdempotencyKey' => $reviewKey,
         ];
     }
 
@@ -212,8 +229,8 @@ class CheckoutService
         $summary = $this->checkoutSummary($this->cart->summary(), $state);
 
         return [
-            'total' => '$'.number_format((float) $summary['total'], 2),
-            'rural' => '$'.number_format((float) $summary['rural_surcharge'], 2),
+            'total' => \App\Support\MarketContext::format((float) $summary['total']),
+            'rural' => \App\Support\MarketContext::format((float) $summary['rural_surcharge']),
             'remote_price_missing' => (bool) ($summary['remote_price_missing'] ?? false),
             'message' => ($summary['remote_price_missing'] ?? false)
                 ? 'The remote-area charge is not configured for this quantity. Please contact support.'
@@ -311,7 +328,7 @@ class CheckoutService
                 'saved_payment_method_id' => $savedPaymentMethodId,
                 'display' => $display,
                 'amount' => round((float) ($summary['total'] ?? 0), 2),
-                'display_amount' => '$'.number_format((float) ($summary['total'] ?? 0), 2),
+                'display_amount' => \App\Support\MarketContext::format((float) ($summary['total'] ?? 0)),
             ]);
         } else {
             $selected = $methodsByCode->get($method);
@@ -332,7 +349,7 @@ class CheckoutService
                         : 'Admin will review payment details for this method.'),
                 ],
                 'amount' => round((float) ($summary['total'] ?? 0), 2),
-                'display_amount' => '$'.number_format((float) ($summary['total'] ?? 0), 2),
+                'display_amount' => \App\Support\MarketContext::format((float) ($summary['total'] ?? 0)),
             ]);
         }
 
@@ -347,7 +364,7 @@ class CheckoutService
                 && ($option['requires_provider_redirect'] ?? false));
         if (! is_array($stripe)) {
             throw ValidationException::withMessages([
-                'payment_method' => 'Secure Stripe payment is currently unavailable. Please contact support.',
+                'payment_method' => 'Secure Stripe payment is currently unavailable for '.MarketContext::current().'. Please contact support.',
             ]);
         }
         $this->storePaymentMethod(['payment_method' => $stripe['code']], $user);
@@ -385,6 +402,11 @@ class CheckoutService
             throw ValidationException::withMessages([
                 'idempotency_key' => 'Shipping pricing has changed. Refresh the review page and confirm the updated amount before placing the order.',
             ]);
+        }
+        if ((isset($state['reviewed_prices']) || MarketContext::current() !== 'USD')
+            && ! hash_equals((string) ($state['reviewed_prices'] ?? ''), $this->quoteFingerprint($summary))
+            && ! Order::query()->where('user_id', $user->id)->where('idempotency_key', $idempotencyKey)->exists()) {
+            throw ValidationException::withMessages(['idempotency_key' => 'Prices have changed. Refresh the review page and confirm the new total before payment.']);
         }
         $customerEmail = (string) ($state['information']['email'] ?? $user?->email ?? '');
         $couponValidation = $this->cart->appliedCouponValidation($customerEmail, $user);
@@ -497,7 +519,7 @@ class CheckoutService
                     'status' => $isManualPaymentFlow ? 'quote_invoice_requested' : 'pending_payment',
                     'payment_status' => 'pending',
                     'fulfillment_status' => 'unfulfilled',
-                    'currency' => 'USD',
+                    'currency' => $cart['currency'],
                     'coupon_id' => $couponValidation['coupon_id'] ?? null,
                     'coupon_code' => $couponValidation['code'] ?? null,
                     'coupon_snapshot' => $couponValidation['snapshot'] ?? null,
@@ -573,6 +595,7 @@ class CheckoutService
                         $customization['shipping_recipient'] = $shipment;
                     }
                     $orderContext = [
+                        'currency' => $order->currency,
                         'quantity' => (int) ($cartItem['quantity'] ?? 1),
                         'unit_price' => (float) ($cartItem['unit_price'] ?? 0),
                         'customization_unit_price' => (float) ($cartItem['customization_unit_price'] ?? 0),
@@ -636,13 +659,16 @@ class CheckoutService
         $snapshot = $this->orderSnapshot($order);
         $this->mergeState('placed_order', $snapshot);
         $this->cart->clear(true);
-        $this->rewards->clearCartRedemption();
+        if ($order->currency === 'USD') {
+            $this->rewards->clearCartRedemption();
+        }
         if ((bool) data_get($snapshot, 'information.referral_offer.applied', false)) {
             $this->referrals->clear();
         }
 
         Log::info('Checkout order persisted', [
             'order_number' => $order->order_number,
+            'currency' => $order->currency,
             'status' => $order->status,
             'user_id' => $order->user_id,
         ]);
@@ -657,6 +683,7 @@ class CheckoutService
     private function orderSnapshot(Order $order): array
     {
         return [
+            'currency' => $order->currency,
             'id' => $order->id,
             'order_number' => $order->order_number,
             'status' => $order->status,
@@ -713,6 +740,16 @@ class CheckoutService
         return $number;
     }
 
+    /** Tie the reviewed amounts and line identities to their currency and quantities. */
+    private function quoteFingerprint(array $summary): string
+    {
+        $components = Arr::only($summary, ['currency', 'quantity', 'subtotal', 'customization_total', 'discount', 'shipping', 'rural_surcharge', 'tax', 'total']);
+        foreach ($summary['items'] ?? [] as $item) {
+            $components['lines'][] = Arr::only($item, ['key', 'product_slug', 'quantity', 'unit_price', 'line_subtotal', 'customization_total', 'product_shipping_total', 'line_total']);
+        }
+        return hash('sha256', json_encode($components, JSON_THROW_ON_ERROR));
+    }
+
     public function orderIdempotencyKey(): string
     {
         $state = $this->state();
@@ -730,7 +767,7 @@ class CheckoutService
             $key = Str::random(40);
             $state['order_idempotency_key'] = $key;
             $state['shipping_pricing_version'] = self::SHIPPING_PRICING_VERSION;
-            session()->put(self::SESSION_KEY, $state);
+            session()->put(self::sessionKey(), $state);
         }
 
         return $key;
@@ -738,19 +775,19 @@ class CheckoutService
 
     public function clear(): void
     {
-        session()->forget(self::SESSION_KEY);
+        session()->forget(self::sessionKey());
     }
 
     public function state(): array
     {
-        $state = session(self::SESSION_KEY, []);
+        $state = session(self::sessionKey(), []);
 
         // Product shipping is now sourced from each cart line. Remove any
         // legacy checkout-level selection left in an older session so it can
         // never override or duplicate the product configuration.
         if (isset($state['shipping_method'])) {
             unset($state['shipping_method']);
-            session()->put(self::SESSION_KEY, $state);
+            session()->put(self::sessionKey(), $state);
         }
 
         if (isset($state['information']) && is_array($state['information'])) {
@@ -766,7 +803,7 @@ class CheckoutService
 
             if ($information !== $state['information']) {
                 $state['information'] = $information;
-                session()->put(self::SESSION_KEY, $state);
+                session()->put(self::sessionKey(), $state);
             }
         }
 
@@ -788,7 +825,7 @@ class CheckoutService
         $state[$key] = $value;
         $state['updated_at'] = now()->toIso8601String();
 
-        session()->put(self::SESSION_KEY, $state);
+        session()->put(self::sessionKey(), $state);
     }
 
     private function forgetDependentSteps(array &$state, string $key): void
@@ -1072,10 +1109,11 @@ class CheckoutService
 
         if (is_array($paymentMethod) && filled($paymentMethod['method'] ?? null)) {
             $paymentMethod['amount'] = $total;
-            $paymentMethod['display_amount'] = '$'.number_format($total, 2);
+            $paymentMethod['display_amount'] = \App\Support\MarketContext::format($total);
         }
 
         return [
+            'currency' => $cart['currency'] ?? MarketContext::current(),
             'items' => $cart['items'],
             'quantity' => $cart['quantity'],
             'subtotal' => $cart['subtotal'],
@@ -1126,7 +1164,7 @@ class CheckoutService
                     'code' => (string) ($shipping['code'] ?? $shippingLine['code'] ?? ''),
                     'label' => (string) ($shipping['label'] ?? $shippingLine['method'] ?? 'Selected shipping'),
                     'amount' => round((float) ($shippingLine['amount'] ?? $shipping['amount'] ?? 0), 2),
-                    'display_amount' => (string) ($shippingLine['display_amount'] ?? $shipping['display_amount'] ?? '$'.number_format((float) ($shippingLine['amount'] ?? $shipping['amount'] ?? 0), 2)),
+                    'display_amount' => (string) ($shippingLine['display_amount'] ?? $shipping['display_amount'] ?? \App\Support\MarketContext::format((float) ($shippingLine['amount'] ?? $shipping['amount'] ?? 0))),
                     'price_status' => (string) ($shippingLine['price_status'] ?? $shipping['price_status'] ?? 'priced'),
                     'minimum_days' => max(0, (int) ($shipping['minimum_days'] ?? $shippingLine['minimum_days'] ?? 0)),
                     'maximum_days' => max(0, (int) ($shipping['maximum_days'] ?? $shippingLine['maximum_days'] ?? $shipping['minimum_days'] ?? 0)),
@@ -1140,7 +1178,7 @@ class CheckoutService
                     'label' => (string) ($production['label'] ?? $productionLine['production_option'] ?? 'Standard production'),
                     'amount' => round((float) ($production['amount'] ?? $productionLine['amount'] ?? 0), 2),
                     'display_amount' => (string) ($production['display_amount'] ?? $productionLine['display_amount'] ?? (((float) ($production['amount'] ?? $productionLine['amount'] ?? 0)) > 0
-                        ? '$'.number_format((float) ($production['amount'] ?? $productionLine['amount'] ?? 0), 2)
+                        ? \App\Support\MarketContext::format((float) ($production['amount'] ?? $productionLine['amount'] ?? 0))
                         : 'Included')),
                     'minimum_days' => max(0, (int) ($production['minimum_days'] ?? $productionLine['minimum_days'] ?? 0)),
                     'maximum_days' => max(0, (int) ($production['maximum_days'] ?? $productionLine['maximum_days'] ?? $production['minimum_days'] ?? 0)),
@@ -1211,9 +1249,9 @@ class CheckoutService
             'base_price' => round(max(0, $productShippingTotal + $automaticShippingBase), 2),
             'price' => $selectedShippingTotal,
             'display_price' => $selectedShippingTotal > 0
-                ? '$'.number_format($selectedShippingTotal, 2)
+                ? \App\Support\MarketContext::format($selectedShippingTotal)
                 : 'Included',
-            'additional_display_price' => '$'.number_format($additionalCharge, 2),
+            'additional_display_price' => \App\Support\MarketContext::format($additionalCharge),
             'product_shipping_total' => round(max(0, $productShippingTotal), 2),
             'rural_surcharge' => $ruralSurcharge,
             'source' => 'product_configuration',

@@ -1,6 +1,6 @@
 @push('admin-page-styles')
     <link rel="stylesheet" href="{{ asset('css/admin-bulk-quote-detail.css') }}?v=ed428259f7">
-    <link rel="stylesheet" href="{{ asset('css/admin-bulk-quote-pricing.css') }}?v=ec85a503d4">
+    <link rel="stylesheet" href="{{ asset('css/admin-bulk-quote-pricing.css') }}?v=20261229-market-pricing-v1">
 @endpush
 <x-layouts.admin title="Bulk Quotation Request" :bulk-quote-detail="true">
     @php
@@ -379,5 +379,5 @@
             </x-admin.bulk-quote-card>
         </div>
     </div>
-<script defer src="{{ asset('js/admin-bulk-quote-pricing.js') }}?v=20261229-per-piece-shipping-v2"></script>
+<script defer src="{{ asset('js/admin-bulk-quote-pricing.js') }}?v=20261229-market-pricing-v1"></script>
 </x-layouts.admin>

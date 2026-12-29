@@ -29,45 +29,45 @@
             <article class="np-checkout__summary-product" data-checkout-product="{{ $item['key'] ?? $index }}">
                 <div class="np-checkout__summary-item">
                     <img src="{{ $item['product']['image'] ?? asset('images/product-placeholder.svg') }}" alt="{{ $item['product']['alt'] ?? $item['product']['title'] ?? 'Custom product' }}" loading="lazy">
-                    <div><strong>{{ $item['product']['short_title'] ?? $item['product']['title'] ?? 'Custom product' }}</strong><p>{{ $item['customization']['fabric'] ?? $item['customization']['design_option'] ?? 'Custom design' }}</p><p>Qty {{ $qty }} × ${{ number_format((float) ($item['unit_price'] ?? 0), 2) }}</p></div>
-                    <strong>${{ number_format($lineMerchandise, 2) }}</strong>
+                    <div><strong>{{ $item['product']['short_title'] ?? $item['product']['title'] ?? 'Custom product' }}</strong><p>{{ $item['customization']['fabric'] ?? $item['customization']['design_option'] ?? 'Custom design' }}</p><p>Qty {{ $qty }} × {{ \App\Support\MarketContext::format((float) ($item['unit_price'] ?? 0)) }}</p></div>
+                    <strong>{{ \App\Support\MarketContext::format($lineMerchandise) }}</strong>
                 </div>
                 @unless($isFirst)
                     <dl class="np-checkout__product-breakdown">
-                        <div><dt>Product merchandise @if($lineSale > 0)(before sale)@endif</dt><dd>${{ number_format((float) ($item['line_subtotal'] ?? 0) + $lineSale, 2) }}</dd></div>
-                        @if($lineSale > 0)<div class="np-checkout__product-offer"><dt>Product discount</dt><dd>−${{ number_format($lineSale, 2) }}</dd></div>@endif
+                        <div><dt>Product merchandise @if($lineSale > 0)(before sale)@endif</dt><dd>{{ \App\Support\MarketContext::format((float) ($item['line_subtotal'] ?? 0) + $lineSale) }}</dd></div>
+                        @if($lineSale > 0)<div class="np-checkout__product-offer"><dt>Product discount</dt><dd>−{{ \App\Support\MarketContext::format($lineSale) }}</dd></div>@endif
                         @if((float) ($item['customization_total'] ?? 0) > 0)
-                            <div><dt>Customization</dt><dd>${{ number_format((float) $item['customization_total'], 2) }}</dd></div>
+                            <div><dt>Customization</dt><dd>{{ \App\Support\MarketContext::format((float) $item['customization_total']) }}</dd></div>
                         @endif
-                        <div><dt>{{ $method }} <span>(configured shipping)</span></dt><dd>${{ number_format($lineShipping, 2) }}</dd></div>
-                        <div class="np-checkout__product-line-total"><dt>Product total @if((float) ($summary['discount'] ?? 0) > 0)<small>(before order-wide discounts)</small>@endif</dt><dd>${{ number_format($lineTotal, 2) }}</dd></div>
+                        <div><dt>{{ $method }} <span>(configured shipping)</span></dt><dd>{{ \App\Support\MarketContext::format($lineShipping) }}</dd></div>
+                        <div class="np-checkout__product-line-total"><dt>Product total @if((float) ($summary['discount'] ?? 0) > 0)<small>(before order-wide discounts)</small>@endif</dt><dd>{{ \App\Support\MarketContext::format($lineTotal) }}</dd></div>
                     </dl>
                 @endunless
             </article>
         @endforeach
     </div>
     <dl class="np-checkout__prices">
-        <div><dt>Merchandise subtotal @if($saleSavings > 0)<small>(before offers)</small>@endif</dt><dd>${{ number_format((float) ($summary['subtotal'] ?? 0) + $saleSavings, 2) }}</dd></div>
-        @if((float) ($summary['customization_total'] ?? 0) > 0)<div><dt>Customization</dt><dd>${{ number_format((float) $summary['customization_total'], 2) }}</dd></div>@endif
-        @if($totalDiscount > 0)<div class="np-checkout__discount-total"><dt>Total discounts</dt><dd>−${{ number_format($totalDiscount, 2) }}</dd></div>@endif
+        <div><dt>Merchandise subtotal @if($saleSavings > 0)<small>(before offers)</small>@endif</dt><dd>{{ \App\Support\MarketContext::format((float) ($summary['subtotal'] ?? 0) + $saleSavings) }}</dd></div>
+        @if((float) ($summary['customization_total'] ?? 0) > 0)<div><dt>Customization</dt><dd>{{ \App\Support\MarketContext::format((float) $summary['customization_total']) }}</dd></div>@endif
+        @if($totalDiscount > 0)<div class="np-checkout__discount-total"><dt>Total discounts</dt><dd>−{{ \App\Support\MarketContext::format($totalDiscount) }}</dd></div>@endif
         @php
             $productShippingTotal = round((float) ($summary['product_shipping_total'] ?? 0), 2);
             $additionalShipping = round(max(0, $shipping - $productShippingTotal), 2);
         @endphp
         @if($isFirst)
-            <div><dt>Shipping</dt><dd>${{ number_format((float) ($summary['shipping'] ?? $shipping), 2) }}</dd></div>
+            <div><dt>Shipping</dt><dd>{{ \App\Support\MarketContext::format((float) ($summary['shipping'] ?? $shipping)) }}</dd></div>
         @else
             @if($productShippingTotal > 0 || $additionalShipping <= 0)
-                <div><dt>Product shipping <small>(itemized above)</small></dt><dd>${{ number_format($productShippingTotal, 2) }}</dd></div>
+                <div><dt>Product shipping <small>(itemized above)</small></dt><dd>{{ \App\Support\MarketContext::format($productShippingTotal) }}</dd></div>
             @endif
             @if($additionalShipping > 0)
-                <div><dt>Additional order shipping</dt><dd>${{ number_format($additionalShipping, 2) }}</dd></div>
+                <div><dt>Additional order shipping</dt><dd>{{ \App\Support\MarketContext::format($additionalShipping) }}</dd></div>
             @endif
-            @if($rural > 0)<div><dt>Remote-area charge</dt><dd>${{ number_format($rural, 2) }}</dd></div>@endif
+            @if($rural > 0)<div><dt>Remote-area charge</dt><dd>{{ \App\Support\MarketContext::format($rural) }}</dd></div>@endif
         @endif
-        <div><dt>Estimated tax</dt><dd>${{ number_format((float) ($summary['tax'] ?? 0), 2) }}</dd></div>
+        <div><dt>Estimated tax</dt><dd>{{ \App\Support\MarketContext::format((float) ($summary['tax'] ?? 0)) }}</dd></div>
     </dl>
-    <div class="np-checkout__summary-total"><strong>Total (USD)</strong><strong>${{ number_format($total, 2) }}</strong></div>
+    <div class="np-checkout__summary-total"><strong>Total ({{ $summary['currency'] ?? \App\Support\MarketContext::current() }})</strong><strong>{{ \App\Support\MarketContext::format($total) }}</strong></div>
     @if(($summary['remote_price_missing'] ?? false))
         <div class="np-checkout__form-alert" role="alert">The remote-area delivery charge is missing from the price table. <a href="{{ route('checkout.shipping-address') }}">Review your address</a> or contact support.</div>
     @endif

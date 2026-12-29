@@ -125,9 +125,11 @@
             'name' => $image->alt_text,
             'is_primary' => $image->is_primary,
         ])->all();
+    $nativeCurrency = $marketEditor['native'];
+    $nativeSymbol = \App\Support\MarketContext::symbol($nativeCurrency);
     $storedPriceHeaders = collect(old('price_table_headers', $product->price_table_headers ?? []))->values();
     if ($storedPriceHeaders->isEmpty()) {
-        $storedPriceHeaders = collect(['Quantity', 'Unit Price ($)', 'Setup Fee ($)']);
+        $storedPriceHeaders = collect(['Quantity', 'Unit Price ('.$nativeCurrency.')', 'Setup Fee ('.$nativeCurrency.')']);
     }
     $priceHeaderValues = $storedPriceHeaders->slice(1)->values()->all();
     $storedPriceRows = collect(old('price_table_rows', $product->price_table_rows ?? []))->values();
@@ -136,7 +138,7 @@
     if ($storedPriceRows->isEmpty() && $storedPriceTiers->isNotEmpty()) {
         $storedPriceRows = $storedPriceTiers->map(fn ($tier) => [
             (string) $tier->minimum_quantity,
-            '$'.number_format((float) $tier->unit_price, 2),
+            $nativeSymbol.number_format((float) $tier->unit_price, 2),
             $tier->savings_label ?: '—',
         ])->values();
     }
@@ -248,7 +250,7 @@
                 if ($storedRows->isEmpty() && $tiers->isNotEmpty()) {
                     $storedRows = $tiers->map(fn ($tier) => [
                         $tier->maximum_quantity ? $tier->minimum_quantity.'-'.$tier->maximum_quantity : $tier->minimum_quantity.'+',
-                        '$'.number_format((float) $tier->unit_price, 2),
+                        $nativeSymbol.number_format((float) $tier->unit_price, 2),
                         $tier->savings_label ?: '',
                     ])->values();
                 }
@@ -649,6 +651,7 @@
             })());
 
     $initial = [
+        'marketEditor' => $marketEditor,
         'productName' => old('name', $product->name),
         'productSku' => old('sku', $storedSpecificationRows->get('SKU') ?: $product->sku),
         'shortDescription' => old('short_description', $product->short_description),
@@ -782,11 +785,14 @@
 @endphp
 
 @once
+<link rel="stylesheet" href="{{ asset('css/admin-product-markets.css') }}?v=4">
+<script src="{{ asset('js/admin-product-markets.js') }}?v=4"></script>
 <script>
 window.adminProductFormFabric = function (initial = {}) {
     const baseFactory = window.adminProductForm;
     const form = baseFactory ? baseFactory(initial) : {};
     const baseInit = form.init || function () {};
+    const nativeCalculatedMaximum = form.calculatedMaximumForPriceRow;
     const baseIsStepComplete = form.isStepComplete || (() => false);
     const baseSelectMasterItem = form.selectMasterItem || null;
     const baseAddOptionValue = form.addOptionValue || null;
@@ -798,9 +804,15 @@ window.adminProductFormFabric = function (initial = {}) {
     const baseSelectSizeGroup = form.selectSizeGroup;
     const baseIsSizeGroupSelected = form.isSizeGroupSelected;
 
-    return Object.assign(form, {
+    return Object.assign(form, window.nextPlayProductMarkets(initial.marketEditor || {}), {
         // The product form also supports previously compiled admin.js assets.
         // Keep the Master Data picker state here so a Vite rebuild is not required.
+        calculatedMaximumForPriceRow(index) {
+            // A regional table supports an explicit 10+ final band. Importing
+            // that band must not silently turn it into exactly ten pieces.
+            if (this.marketActive !== this.marketNative && index === this.priceRows.length - 1) return '';
+            return nativeCalculatedMaximum.call(this,index);
+        },
         physicalSizeSelections: {},
         physicalFeatureTypes: initial.physicalFeatureTypes || [],
         isPhysicalFeature(group) {
@@ -967,6 +979,7 @@ window.adminProductFormFabric = function (initial = {}) {
                 });
                 return;
             }
+            if (!this.prepareMarketSubmit(event)) return;
             this.syncProductImageInput();
             this.$refs.sizePricePayload.value = this.sizePricePayload();
         },
@@ -1178,11 +1191,13 @@ window.adminProductFormFabric = function (initial = {}) {
         fabricPriceImportTargetGroupIndex: null,
         fabricPriceImportTargetValueIndex: null,
         init() {
+            if (this.marketMounted) return;
             baseInit.call(this);
             this.rosterEnabled = this.personalizationTemplateIds.length > 0;
             (this.optionGroups || []).forEach((group) => {
                 (group.values || []).forEach((value) => this.ensureFabricPricing(value, group));
             });
+            this.initializeMarketEditor();
         },
         isFabricGroup(group) {
             return this.fabricCustomizationTypes.includes(group?.jersey_customization_type || '');
@@ -1524,7 +1539,7 @@ window.adminProductFormFabric = function (initial = {}) {
             return {
                 fabric_key: key,
                 has_custom_pricing: Boolean(saved?.has_custom_pricing),
-                headers: headers.length ? headers : ['Unit Price ($)'],
+                headers: headers.length ? headers : ['Unit Price ('+this.marketActive+')'],
                 rows: rows.length ? rows : [{minimum_quantity: 1, maximum_quantity: '', maximum_quantity_auto: true, cells: Array(headers.length || 1).fill('')}],
                 highlight_column: Number(saved?.highlight_column || this.priceHighlightColumn || 1),
                 note: saved?.note || '',
@@ -1544,7 +1559,7 @@ window.adminProductFormFabric = function (initial = {}) {
             this.normalizeFabricPriceTable(value.fabric_price_table);
         },
         normalizeFabricPriceTable(table) {
-            table.headers = Array.isArray(table.headers) && table.headers.length ? table.headers : ['Unit Price ($)'];
+            table.headers = Array.isArray(table.headers) && table.headers.length ? table.headers : ['Unit Price ('+this.marketActive+')'];
             table.rows = Array.isArray(table.rows) && table.rows.length ? table.rows : [{minimum_quantity: 1, maximum_quantity: '', maximum_quantity_auto: true, cells: []}];
             table.import_status = table.import_status || '';
             table.import_error = table.import_error || '';
@@ -1559,7 +1574,7 @@ window.adminProductFormFabric = function (initial = {}) {
             this.recalculateFabricPriceMaximums(table);
         },
         addFabricPriceHeader(table) {
-            table.headers.push('Extra Fee ($)');
+            table.headers.push('Extra fee');
             table.rows.forEach((row) => row.cells.push(''));
         },
         removeFabricPriceHeader(table, index) {
@@ -1668,8 +1683,14 @@ window.productFaqSelector = function (initial = {}) {
     @if($isEdit) @method('PUT') @endif
 
 
+    <input type="hidden" name="market_editor_present" value="1">
+    <input type="hidden" name="market_books_revision" value="{{ $marketBooksRevision }}">
+    <input type="hidden" name="market_keep_native_matrix" x-ref="marketKeepNative" value="0">
+    <input type="hidden" name="market_books_json" x-ref="marketBooksPayload" value="">
+    <input type="hidden" name="market_last_tab" x-ref="marketActivePayload" value="">
+    <input type="hidden" name="market_form_currency" :value="marketActive">
     <input type="hidden" name="slug" x-model="slug">
-    <input type="hidden" name="currency" value="{{ old('currency', $product->currency ?: 'USD') }}">
+    <input type="hidden" name="currency" value="{{ $marketEditor['native'] }}">
     <input type="hidden" name="product_profile" :value="productProfile">
     <input type="hidden" name="is_active" value="1">
     <input type="hidden" name="is_customizable" value="1">
@@ -2027,10 +2048,12 @@ Lead Time:"></div>
                 </div>
             </section>
 
+            @include('admin.products.partials._market-availability')
             <section id="pricing" class="np-card">
                 <header class="np-card__header np-price-import-header">
                     <div>
                         <h2>2. Pricing &amp; Quantity Tiers</h2>
+                        <p>Manage prices independently for each enabled currency.</p>
                     </div>
                     <div class="np-price-import-actions" x-show="!hasCompleteFabricPricing()" x-cloak>
                         <input x-ref="priceTableImportInput" class="hidden" hidden type="file" accept=".xlsx,.csv" @change="importPriceTable($event)">
@@ -2038,6 +2061,29 @@ Lead Time:"></div>
                     </div>
                 </header>
 
+                @include('admin.products.partials._market-tabs')
+                <div x-show="marketActive !== marketNative" x-cloak class="mt-4">
+                    <template x-if="marketBooks[marketActive]?.incomplete_reasons?.length">
+                        <ul class="mb-3 text-sm text-amber-800" aria-label="Market pricing checks"><template x-for="reason in marketBooks[marketActive].incomplete_reasons" :key="reason"><li x-text="reason"></li></template></ul>
+                    </template>
+                    <label class="admin-label max-w-xs">Discount unit price (<span x-text="marketActive"></span>) · Optional
+                        <input class="admin-input" type="number" min="0" step=".01" x-model="marketDiscount" placeholder="No discount">
+                    </label>
+                    <template x-if="Object.keys(marketChargeFields).length">
+                        <fieldset class="np-nested-card mt-3">
+                            <legend class="admin-label">Additional charges in <span x-text="marketActive"></span></legend>
+                            <p class="mt-1 mb-3 text-sm text-slate-600">Enter this market’s rate for each configured charge. Enter 0 if included.</p>
+                            <div class="grid gap-3 sm:grid-cols-2">
+                                <template x-for="(label,key) in marketChargeFields" :key="key">
+                                    <label class="admin-label"><span x-text="label"></span>
+                                        <input class="admin-input" type="number" min="0" step=".01" x-model="marketAmounts[key]" placeholder="Enter rate">
+                                    </label>
+                                </template>
+                            </div>
+                        </fieldset>
+                    </template>
+                    <p class="mt-2 text-sm text-slate-600">When adding new paid options, save the product first. This market stays unavailable until its prices and additional charges are complete.</p>
+                </div>
                 <input type="hidden" name="price_table_headers[0]" value="Quantity">
                 <input type="hidden" name="pricing_mode" value="standard">
                 <div class="mt-4 max-w-xl">
@@ -2116,7 +2162,7 @@ Lead Time:"></div>
                     </label>
                 </div>
                 <label class="admin-label mt-4">Price table note
-                    <textarea class="admin-textarea np-textarea-sm" name="price_table_note" placeholder="Optional note shown under the price table.">{{ old('price_table_note',$product->price_table_note) }}</textarea>
+                    <textarea class="admin-textarea np-textarea-sm" name="price_table_note" x-model="marketNote" placeholder="Optional note shown under the price table.">{{ old('price_table_note',$product->price_table_note) }}</textarea>
                 </label>
                 </div>
                 @include('admin.products.partials._size-price-tables')

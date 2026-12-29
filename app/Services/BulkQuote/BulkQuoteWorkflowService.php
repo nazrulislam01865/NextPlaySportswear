@@ -29,6 +29,13 @@ final class BulkQuoteWorkflowService
             ]);
 
             $newStatus = (string) $data['status'];
+            $currency = strtoupper((string) ($data['quote_currency'] ?? $quote->quote_currency ?: 'USD'));
+            if ($currency !== strtoupper((string) ($quote->quote_currency ?: 'USD')) &&
+                ($quote->quotation_version > 0 || $quote->quoted_amount !== null || filled($quote->quotation_draft) || $quote->flowtrack_inquiry_id || $quote->converted_order_id)) {
+                throw ValidationException::withMessages([
+                    'quote_currency' => 'The currency of an existing priced quotation cannot be changed.',
+                ]);
+            }
             // Guest quote pricing and publication are controlled exclusively by
             // the versioned Publish Quotation action, never by the workflow form.
             if ($quote->user_id === null && $quote->quotation_version > 0 &&
@@ -55,7 +62,7 @@ final class BulkQuoteWorkflowService
                 'priority' => (string) $data['priority'],
                 'assigned_to' => $assigneeId,
                 'quoted_amount' => $quote->user_id === null && $quote->quotation_version > 0 ? $quote->quoted_amount : ($data['quoted_amount'] ?? null),
-                'quote_currency' => strtoupper((string) $data['quote_currency']),
+                'quote_currency' => $currency,
                 'admin_note' => $data['admin_note'] ?? null,
                 'last_contacted_at' => $data['last_contacted_at'] ?? null,
                 'closed_at' => $isClosed ? ($quote->closed_at ?: now()) : null,

@@ -4,6 +4,8 @@ const vm = require('node:vm');
 const form = fs.readFileSync('resources/views/admin/products/_form.blade.php','utf8');
 const partial = fs.readFileSync('resources/views/admin/products/partials/_size-price-tables.blade.php','utf8');
 const runtime = {window: {adminProductForm: initial => ({sizeGroups: initial.sizeGroups || []})}};
+// Mirror the product form's shipped script order before evaluating the inline fabric extension.
+vm.runInNewContext(fs.readFileSync('public/js/admin-product-markets.js', 'utf8'), runtime);
 vm.runInNewContext(form.split('<script>')[1].split('</script>')[0],runtime);
 const options = ['unisex','youth','men','women','s'].map((label,index)=>({label,key:'gender:'+(index+1)}));
 const editor = runtime.window.adminProductFormFabric({sizePriceOptions:options, sizeOptionGroups:[{id:9,price_scope_keys:['gender:3']}], sizeGroups:[{price_scope_keys:['gender:1']},{price_scope_keys:['gender:2']}]});

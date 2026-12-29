@@ -104,8 +104,8 @@ class AdminRbac
             self::permission('orders.manage', 'Commerce', 'Manage', 'Manage Orders', 'Update order status, payment status, fulfillment status, shipments, change requests and order downloads.', 'admin.orders.update', 101),
             self::permission('direct_invoices.view', 'Commerce', 'View', 'View Direct Invoices', 'Open direct proforma invoices, payment attempts, invoice PDFs and email outbox.', 'admin.direct-invoices.index', 102),
             self::permission('direct_invoices.manage', 'Commerce', 'Manage', 'Manage Direct Invoices', 'Create and update drafts, issue, resend and cancel eligible direct proforma invoices.', 'admin.direct-invoices.store', 103),
-            self::permission('invoice_currencies.view', 'Commerce', 'View', 'View Invoice Currencies', 'View supported direct invoice currency master data.', 'admin.invoice-currencies.index', 104),
-            self::permission('invoice_currencies.manage', 'Commerce', 'Manage', 'Manage Invoice Currencies', 'Activate or deactivate and sort invoice currency options; no payment gateway changes.', 'admin.invoice-currencies.update', 105),
+            self::permission('storefront_currencies.view', 'Commerce', 'View', 'View Currencies', 'View storefront regional currency master data.', 'admin.storefront-currencies.index', 106),
+            self::permission('storefront_currencies.manage', 'Commerce', 'Manage', 'Manage Currencies', 'Manage storefront currencies and default market independently of payment settings.', 'admin.storefront-currencies.update', 107),
             self::permission('returns.view', 'Commerce', 'View', 'View Returns & Exchanges', 'Open return and exchange requests and their attachments.', 'admin.returns.index', 110),
             self::permission('returns.manage', 'Commerce', 'Manage', 'Manage Returns & Exchanges', 'Update return and exchange status, refunds and review notes.', 'admin.returns.update', 111),
             self::permission('contact_requests.view', 'Commerce', 'View', 'View Contact Requests', 'Review Contact Us submissions, message details and private attachments.', 'admin.contact-requests.index', 115),
@@ -397,7 +397,7 @@ class AdminRbac
             'products.view' => 'admin.products.index',
             'orders.view' => 'admin.orders.index',
             'direct_invoices.view' => 'admin.direct-invoices.index',
-            'invoice_currencies.view' => 'admin.invoice-currencies.index',
+            'storefront_currencies.view' => 'admin.storefront-currencies.index',
             'contact_requests.view' => 'admin.contact-requests.index',
             'categories.view' => 'admin.categories.index',
             'attributes.view' => 'admin.attributes.index',
@@ -467,7 +467,7 @@ class AdminRbac
         if (in_array($name, ['direct-invoices.index', 'direct-invoices.show', 'direct-invoices.pdf', 'direct-invoices.attachment', 'direct-invoices.transactions', 'direct-invoice-emails.index', 'direct-invoice-emails.show'], true)) {
             return 'direct_invoices.view';
         }
-        if (in_array($name, ['direct-invoices.create', 'direct-invoices.store', 'direct-invoices.edit', 'direct-invoices.update', 'direct-invoices.issue', 'direct-invoices.resend', 'direct-invoices.cancel', 'direct-invoices.catalog', 'direct-invoices.customers', 'direct-invoices.countries', 'direct-invoices.currencies'], true)) {
+        if (in_array($name, ['direct-invoices.create', 'direct-invoices.store', 'direct-invoices.edit', 'direct-invoices.update', 'direct-invoices.issue', 'direct-invoices.resend', 'direct-invoices.cancel', 'direct-invoices.catalog', 'direct-invoices.customers', 'direct-invoices.countries', 'direct-invoices.currencies', 'direct-invoices.remote-area-status'], true)) {
             return 'direct_invoices.manage';
         }
 
@@ -647,7 +647,7 @@ class AdminRbac
             'time-zones' => 'coupons',
             'rural-area-surcharges' => 'rural_surcharges',
             'payment-methods' => 'payment_methods',
-            'invoice-currencies' => 'invoice_currencies',
+            'storefront-currencies' => 'storefront_currencies',
             'newsletter-subscribers' => 'newsletters',
             'users' => 'users',
             'customers' => 'customers',
@@ -738,8 +738,8 @@ class AdminRbac
             'admin.orders.note.update' => 'orders.view',
             'admin.direct-invoices.create', 'admin.direct-invoices.store', 'admin.direct-invoices.edit', 'admin.direct-invoices.update',
             'admin.direct-invoices.issue', 'admin.direct-invoices.resend', 'admin.direct-invoices.cancel',
-            'admin.direct-invoices.catalog', 'admin.direct-invoices.customers', 'admin.direct-invoices.countries', 'admin.direct-invoices.currencies' => 'direct_invoices.view',
-            'admin.invoice-currencies.update' => 'invoice_currencies.view',
+            'admin.direct-invoices.catalog', 'admin.direct-invoices.customers', 'admin.direct-invoices.countries', 'admin.direct-invoices.currencies', 'admin.direct-invoices.remote-area-status' => 'direct_invoices.view',
+            'admin.storefront-currencies.create', 'admin.storefront-currencies.store', 'admin.storefront-currencies.edit', 'admin.storefront-currencies.update' => 'storefront_currencies.view',
             default => null,
         };
     }

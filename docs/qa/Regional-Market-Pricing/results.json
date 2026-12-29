@@ -1,0 +1,98 @@
+{
+  "checked_at_utc": "2026-12-29T07:13:05.174609+00:00",
+  "final_extracted_impacted_php": {
+    "tests": 29,
+    "passed": 29,
+    "assertions": 305
+  },
+  "full_javascript": {
+    "baseline": {
+      "passed": 106,
+      "failure": 12
+    },
+    "candidate": {
+      "passed": 108,
+      "failure": 12
+    },
+    "new_passing_tests": 2,
+    "same_case_failures": 12,
+    "changed": {}
+  },
+  "standalone_javascript": {
+    "baseline": {
+      "0": 16,
+      "1": 1
+    },
+    "candidate_with_real_script_load_order": {
+      "0": 16,
+      "1": 1
+    },
+    "harnesses_updated": [
+      "product-template-category-size-picker-check.cjs",
+      "product-artwork-template-picker-check.cjs",
+      "size-price-admin-chart-scope-check.cjs",
+      "size-price-admin-import-check.cjs",
+      "physical-size-display-mode-check.cjs",
+      "physical-product-size-picker-check.cjs"
+    ],
+    "unchanged_assertions": true
+  },
+  "other_focused": {
+    "core migration recovery": {
+      "tests": 4,
+      "passed": 4,
+      "assertions": 31
+    },
+    "mock payment provider and refund checks": {
+      "tests": 43,
+      "passed": 43,
+      "assertions": 191
+    },
+    "pause/restore regional baskets and checkout": {
+      "tests": 6,
+      "passed": 6,
+      "assertions": 60
+    },
+    "managed product currency edit guard": {
+      "tests": 1,
+      "passed": 1,
+      "assertions": 25
+    },
+    "header/privacy/access": {
+      "tests": 22,
+      "passed": 22,
+      "assertions": 600
+    }
+  },
+  "full_php": {
+    "first_market_release_comparison": {
+      "baseline": {
+        "passed": 1468,
+        "failure": 32,
+        "error": 6
+      },
+      "first_market_release": {
+        "passed": 1502,
+        "failure": 32,
+        "error": 6
+      },
+      "new_tests_passed": 34,
+      "changed_test_outcomes": {
+        "Tests\\Feature\\Storefront\\GoogleCustomerAuthenticationTest::test_normal_web_login_event_fires_and_runs_the_cart_claim_listener": [
+          "passed",
+          "failure"
+        ],
+        "Tests\\Feature\\StorefrontCatalogFiltersTest::test_all_products_filters_work_together_without_shipping_or_production_facets": [
+          "failure",
+          "passed"
+        ]
+      }
+    },
+    "current_release": "pending_at_packaging"
+  },
+  "follow_up_qa": {
+    "tests": 51,
+    "passed": 51,
+    "assertions": 582
+  }
+}

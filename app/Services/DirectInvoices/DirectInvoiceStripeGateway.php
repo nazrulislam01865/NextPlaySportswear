@@ -8,6 +8,7 @@ use App\Payments\Exceptions\PaymentGatewayException;
 use App\Payments\Gateways\StripeGateway;
 use App\Payments\PaymentGatewayManager;
 use App\Payments\StripeIdentity;
+use App\Payments\StripePresentmentCurrencies;
 use Stripe\Checkout\Session;
 use Stripe\StripeClient;
 use Throwable;
@@ -53,6 +54,12 @@ final class DirectInvoiceStripeGateway
     public function create(DirectInvoice $invoice, DirectInvoicePayment $payment): array
     {
         $this->assertConfigured($payment);
+        // Recheck initiation policy before any provider request. This policy is deliberately
+        // absent from retrieve(), signed-session verification and historical financial events.
+        if ($payment->currency !== $invoice->currency
+            || ! StripePresentmentCurrencies::accepts($payment->currency)) {
+            throw new PaymentGatewayException('This invoice currency cannot start a new Stripe payment.');
+        }
         $metadata = [
             'direct_invoice_id' => (string) $invoice->id,
             'direct_invoice_number' => (string) $invoice->number,
@@ -62,6 +69,8 @@ final class DirectInvoiceStripeGateway
         try {
             $session = $this->client()->checkout->sessions->create([
                 'mode' => 'payment',
+                // Present exactly the agreed invoice currency; never use Stripe Adaptive Pricing.
+                'adaptive_pricing' => ['enabled' => false],
                 'client_reference_id' => $invoice->number,
                 'customer_email' => $invoice->customer_email,
                 'success_url' => route('direct-invoices.return').'?session_id={CHECKOUT_SESSION_ID}',
@@ -110,7 +119,8 @@ final class DirectInvoiceStripeGateway
     /** Validate signed Checkout session payloads and fetched sessions identically. */
     public function assertSession(DirectInvoice $invoice, DirectInvoicePayment $payment, array $facts): void
     {
-        if (! StripeIdentity::validSessionId($facts['id'] ?? null)
+        if ($payment->currency !== $invoice->currency
+            || ! StripeIdentity::validSessionId($facts['id'] ?? null)
             || $payment->provider_mode !== StripeIdentity::apiMode()
             || ($payment->provider_session_id && $payment->provider_session_id !== $facts['id'])
             || ($facts['mode'] ?? null) !== 'payment'

@@ -21,7 +21,7 @@
                 <div class="np-order-confirmation__left">
                     <div class="np-order-confirmation__order-overview np-order-confirmation__card">
                         <div><span>Order number</span><strong>{{ $orderNumber }}</strong><p>Placed on {{ $placed->format('j M Y') }}</p></div>
-                        <div><span>Payment status</span><span class="np-order-confirmation__paid {{ $paymentPaid ? 'is-paid' : '' }}">{{ $paymentPaid ? '✓ Paid' : '◷ Pending verification' }}</span><strong>USD {{ number_format((float) ($totals['total'] ?? 0), 2) }}</strong><p>{{ $paymentPaid ? 'Single payment received' : 'Status updates after secure verification' }}</p></div>
+                        <div><span>Payment status</span><span class="np-order-confirmation__paid {{ $paymentPaid ? 'is-paid' : '' }}">{{ $paymentPaid ? '✓ Paid' : '◷ Pending verification' }}</span><strong>{{ $order['currency'] ?? 'USD' }} {{ number_format((float) ($totals['total'] ?? 0), 2) }}</strong><p>{{ $paymentPaid ? 'Single payment received' : 'Status updates after secure verification' }}</p></div>
                         <div><span>Main contact</span><strong class="np-order-confirmation__email">{{ $order['customer_email'] ?? data_get($order, 'information.email', '') }}</strong></div>
                     </div>
                     <div class="np-order-confirmation__items-heading"><h2>Order items ({{ count($items) }})</h2><p>Each product has its own production, artwork and shipment tracking within this order.</p></div>
@@ -46,17 +46,17 @@
                 </div>
                 <aside class="np-order-confirmation__payment np-order-confirmation__card">
                     <div class="np-order-confirmation__payment-heading"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" aria-hidden="true"><rect x="5" y="3" width="14" height="19" rx="1"/><path d="M8 8h8m-8 4h8"/></svg><h2>Payment summary</h2></div>
-                    <dl class="np-order-confirmation__payment-prices"><div><dt>Merchandise subtotal</dt><dd>${{ number_format((float) ($totals['subtotal'] ?? 0), 2) }}</dd></div>
-                        @if((float) ($totals['customization_total'] ?? 0) > 0)<div><dt>Customization</dt><dd>${{ number_format((float) $totals['customization_total'], 2) }}</dd></div>@endif
-                        @if((float) ($totals['discount'] ?? 0) > 0)<div><dt>Discount</dt><dd>−${{ number_format((float) $totals['discount'], 2) }}</dd></div>@endif
+                    <dl class="np-order-confirmation__payment-prices"><div><dt>Merchandise subtotal</dt><dd>{{ \App\Support\MarketContext::format((float) ($totals['subtotal'] ?? 0), $order['currency'] ?? 'USD') }}</dd></div>
+                        @if((float) ($totals['customization_total'] ?? 0) > 0)<div><dt>Customization</dt><dd>{{ \App\Support\MarketContext::format((float) $totals['customization_total'], $order['currency'] ?? 'USD') }}</dd></div>@endif
+                        @if((float) ($totals['discount'] ?? 0) > 0)<div><dt>Discount</dt><dd>−{{ \App\Support\MarketContext::format((float) $totals['discount'], $order['currency'] ?? 'USD') }}</dd></div>@endif
                         @foreach($lines as $line)
-                            <div><dt>Shipping – {{ $line['product'] ?? 'Product' }}</dt><dd>${{ number_format((float) data_get($line, 'shipping.amount', 0), 2) }}</dd></div>
+                            <div><dt>Shipping – {{ $line['product'] ?? 'Product' }}</dt><dd>{{ \App\Support\MarketContext::format((float) data_get($line, 'shipping.amount', 0), $order['currency'] ?? 'USD') }}</dd></div>
                         @endforeach
                         @php($visibleShipping = collect($lines)->sum(fn ($line) => (float) data_get($line, 'shipping.amount', 0)))
-                        @if((float) ($totals['shipping'] ?? 0) - $visibleShipping > 0.009)<div><dt>Other shipping / remote-area charge</dt><dd>${{ number_format((float) ($totals['shipping'] ?? 0) - $visibleShipping, 2) }}</dd></div>@endif
-                        <div><dt>Estimated tax</dt><dd>${{ number_format((float) ($totals['tax'] ?? 0), 2) }}</dd></div></dl>
-                    <div class="np-order-confirmation__payment-total"><strong>Total (USD)</strong><strong>${{ number_format((float) ($totals['total'] ?? 0), 2) }}</strong></div>
-                    <div class="np-order-confirmation__payment-status {{ $paymentPaid ? 'is-paid' : '' }}"><span aria-hidden="true">{{ $paymentPaid ? '✓' : '◷' }}</span><div><strong>{{ $paymentPaid ? 'Paid' : 'Payment verification pending' }}</strong><p>{{ $paymentPaid ? 'Single payment of USD '.number_format((float) ($totals['total'] ?? 0), 2).' received.' : 'Order received. Paid status appears only after secure provider verification.' }}</p></div></div>
+                        @if((float) ($totals['shipping'] ?? 0) - $visibleShipping > 0.009)<div><dt>Other shipping / remote-area charge</dt><dd>{{ \App\Support\MarketContext::format((float) ($totals['shipping'] ?? 0) - $visibleShipping, $order['currency'] ?? 'USD') }}</dd></div>@endif
+                        <div><dt>Estimated tax</dt><dd>{{ \App\Support\MarketContext::format((float) ($totals['tax'] ?? 0), $order['currency'] ?? 'USD') }}</dd></div></dl>
+                    <div class="np-order-confirmation__payment-total"><strong>Total ({{ $order['currency'] ?? 'USD' }})</strong><strong>{{ \App\Support\MarketContext::format((float) ($totals['total'] ?? 0), $order['currency'] ?? 'USD') }}</strong></div>
+                    <div class="np-order-confirmation__payment-status {{ $paymentPaid ? 'is-paid' : '' }}"><span aria-hidden="true">{{ $paymentPaid ? '✓' : '◷' }}</span><div><strong>{{ $paymentPaid ? 'Paid' : 'Payment verification pending' }}</strong><p>{{ $paymentPaid ? 'Single payment of '.($order['currency'] ?? 'USD').' '.number_format((float) ($totals['total'] ?? 0), 2).' received.' : 'Order received. Paid status appears only after secure provider verification.' }}</p></div></div>
                     <a class="np-order-confirmation__primary np-order-confirmation__full" href="{{ ($orderId ? \Illuminate\Support\Facades\URL::temporarySignedRoute('account.orders.invoice.download', now()->addMinutes(10), ['order' => $orderNumber]) : route('orders.invoice.legacy')) }}"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" aria-hidden="true"><path d="M6 2h9l4 4v16H6zM15 2v5h4M9 13h7m-7 4h7"/></svg>Download Invoice</a>
                     <a class="np-order-confirmation__secondary np-order-confirmation__full" href="{{ $orderId ? route('account.orders.shipments', ['order' => $orderNumber]) : route('orders.track') }}"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" aria-hidden="true"><path d="M2 7h12v10H2zM14 10h4l4 4v3h-8z"/><circle cx="6" cy="19" r="2"/><circle cx="18" cy="19" r="2"/></svg>Track All Items</a>
                     @if(! $isDemo && !empty($order['holiday_adjustment_applied']))

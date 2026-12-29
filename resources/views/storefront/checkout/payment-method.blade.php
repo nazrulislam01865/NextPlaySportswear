@@ -1,8 +1,9 @@
 @php
+    $marketPaymentUnavailable = \App\Support\MarketContext::current() !== 'USD' && ! collect($paymentOptions ?? [])->contains(fn ($method) => ($method['provider'] ?? null) === 'stripe');
     $bill = ($state['billing_address']['same_as_shipping'] ?? true)
         ? ($state['shipping_address']['address'] ?? [])
         : ($state['billing_address']['address'] ?? []);
-    $amount = '$'.number_format((float) ($summary['total'] ?? 0), 2);
+    $amount = \App\Support\MarketContext::format((float) ($summary['total'] ?? 0));
 @endphp
 <x-storefront.checkout.shell :seo="$seo" :steps="$steps" :current-step="$currentStep" :summary="$summary">
     <x-storefront.checkout.panel title="Payment" description="Complete your order with a secure payment.">
@@ -15,11 +16,13 @@
         </div>
         <div class="np-checkout__notice np-checkout__info"><span>ⓘ</span><div><strong>Review before you pay</strong><p>You'll review your order on Stripe's secure payment page before confirming.</p></div></div>
         <form class="nps-form np-checkout__form" method="POST" action="{{ route('checkout.place-order.submit') }}" data-single-submit>
-            @csrf
+            @if($marketPaymentUnavailable)<p class="nps-error" role="alert">Payment is not currently available in {{ \App\Support\MarketContext::current() }}. No order or payment will be created.</p>@endif
+        @csrf
+        <input type="hidden" name="market_currency" value="{{ \App\Support\MarketContext::current() }}">
             <input type="hidden" name="idempotency_key" value="{{ $orderIdempotencyKey }}">
             <input type="hidden" name="confirm_details" value="1">
             <input type="hidden" name="terms" value="1">
-            <div class="np-checkout__actions"><a href="{{ route('checkout.review') }}" class="np-checkout__back">← &nbsp; Back to review</a><button class="np-checkout__button" type="submit" @disabled($summary['remote_price_missing'] ?? false)>Pay {{ $amount }} securely with Stripe &nbsp; →</button></div>
+            <div class="np-checkout__actions"><a href="{{ route('checkout.review') }}" class="np-checkout__back">← &nbsp; Back to review</a><button class="np-checkout__button" type="submit" @disabled($marketPaymentUnavailable || ($summary['remote_price_missing'] ?? false))>Pay {{ $amount }} securely with Stripe &nbsp; →</button></div>
         </form>
     </x-storefront.checkout.panel>
 </x-storefront.checkout.shell>

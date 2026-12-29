@@ -19,6 +19,24 @@ class OrderManagementTest extends TestCase
 {
     use RefreshDatabase;
 
+    public function test_historic_order_and_invoice_use_the_persisted_currency_not_the_shopping_region(): void
+    {
+        $owner = $this->customer();
+        $order = $this->orderFor($owner, ['currency' => 'GBP', 'status' => 'design_review', 'payment_status' => 'paid']);
+        $this->actingAsCurrentCustomer($owner)->withSession([
+            \App\Support\MarketContext::SESSION_KEY => 'USD',
+        ]);
+        $snapshot = app(\App\Services\Order\OrderExperienceService::class)->orderSnapshot($order);
+        $this->assertSame('GBP', $snapshot['currency']);
+        $this->assertSame('GBP', app(\App\Services\Order\OrderExperienceService::class)->summary($snapshot)['currency']);
+        $this->get(route('account.orders.show', $order))->assertOk()->assertSee('£115.00');
+        $this->get(route('order.confirmation', ['order' => $order->order_number]))->assertOk()
+            ->assertSee('Total (GBP)')->assertSee('£115.00');
+        $pdf = app(\App\Services\Order\OrderPdfService::class)->invoice($order);
+        $this->assertStringContainsString('GBP 100.00', $pdf);
+        $this->assertStringNotContainsString('$100.00', $pdf);
+    }
+
     public function test_customer_can_view_only_their_own_order(): void
     {
         $owner = $this->customer();

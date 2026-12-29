@@ -40,7 +40,7 @@
                     <x-storefront.order.info-box title="Invoice Details" class="bg-white">
                         Order: {{ $order['order_number'] }}<br>
                         Status: {{ \Illuminate\Support\Str::headline($order['payment_status']) }}<br>
-                        Currency: USD<br>
+                        Currency: {{ $order['currency'] ?? 'USD' }}<br>
                         Payment: {{ $order['payment_method']['label'] ?? 'Secure payment provider' }}
                     </x-storefront.order.info-box>
                 </div>
@@ -74,8 +74,8 @@
                                         @endif
                                     </td>
                                     <td class="px-4 py-4 font-bold text-slate-700">{{ $item['quantity'] }}</td>
-                                    <td class="px-4 py-4 font-bold text-slate-700">${{ number_format($item['unit_price'], 2) }}</td>
-                                    <td class="px-4 py-4 text-right font-black text-brand-ink">${{ number_format($item['line_total'], 2) }}</td>
+                                    <td class="px-4 py-4 font-bold text-slate-700">{{ \App\Support\MarketContext::format($item['unit_price'], $order['currency'] ?? 'USD') }}</td>
+                                    <td class="px-4 py-4 text-right font-black text-brand-ink">{{ \App\Support\MarketContext::format($item['line_total'], $order['currency'] ?? 'USD') }}</td>
                                 </tr>
                             @endforeach
                         </tbody>
@@ -84,12 +84,12 @@
 
                 <div class="mt-6 ml-auto max-w-sm rounded-2xl bg-slate-50 p-5">
                     <div class="grid gap-2 text-sm font-bold text-slate-600">
-                        <div class="flex justify-between"><span>Subtotal</span><strong class="text-brand-ink">${{ number_format($order['totals']['subtotal'], 2) }}</strong></div>
-                        @if(($order['totals']['customization_total'] ?? 0) > 0)<div class="flex justify-between"><span>Customization</span><strong class="text-brand-ink">${{ number_format($order['totals']['customization_total'], 2) }}</strong></div>@endif
-                        <div class="flex justify-between"><span>Discount @if(!empty($order['totals']['coupon_code']))<span class="text-xs font-black text-green-700">({{ $order['totals']['coupon_code'] }})</span>@endif</span><strong class="text-brand-red">-${{ number_format($order['totals']['discount'], 2) }}</strong></div>
-                        <div class="flex justify-between"><span>Shipping charges</span><strong class="text-brand-ink">${{ number_format($order['totals']['shipping'], 2) }}</strong></div>
-                        <div class="flex justify-between"><span>Tax</span><strong class="text-brand-ink">${{ number_format($order['totals']['tax'], 2) }}</strong></div>
-                        <div class="mt-2 flex justify-between border-t border-slate-200 pt-4 text-lg text-brand-ink"><span>Total</span><strong>${{ number_format($order['totals']['total'], 2) }}</strong></div>
+                        <div class="flex justify-between"><span>Subtotal</span><strong class="text-brand-ink">{{ \App\Support\MarketContext::format($order['totals']['subtotal'], $order['currency'] ?? 'USD') }}</strong></div>
+                        @if(($order['totals']['customization_total'] ?? 0) > 0)<div class="flex justify-between"><span>Customization</span><strong class="text-brand-ink">{{ \App\Support\MarketContext::format($order['totals']['customization_total'], $order['currency'] ?? 'USD') }}</strong></div>@endif
+                        <div class="flex justify-between"><span>Discount @if(!empty($order['totals']['coupon_code']))<span class="text-xs font-black text-green-700">({{ $order['totals']['coupon_code'] }})</span>@endif</span><strong class="text-brand-red">-{{ \App\Support\MarketContext::format($order['totals']['discount'], $order['currency'] ?? 'USD') }}</strong></div>
+                        <div class="flex justify-between"><span>Shipping charges</span><strong class="text-brand-ink">{{ \App\Support\MarketContext::format($order['totals']['shipping'], $order['currency'] ?? 'USD') }}</strong></div>
+                        <div class="flex justify-between"><span>Tax</span><strong class="text-brand-ink">{{ \App\Support\MarketContext::format($order['totals']['tax'], $order['currency'] ?? 'USD') }}</strong></div>
+                        <div class="mt-2 flex justify-between border-t border-slate-200 pt-4 text-lg text-brand-ink"><span>Total</span><strong>{{ \App\Support\MarketContext::format($order['totals']['total'], $order['currency'] ?? 'USD') }}</strong></div>
                     </div>
                 </div>
 

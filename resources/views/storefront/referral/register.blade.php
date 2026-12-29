@@ -3,6 +3,7 @@
     $minimum = (float) ($offer['minimum_order'] ?? 0);
     $rewardLabel = number_format($reward, $reward == floor($reward) ? 0 : 2);
     $minimumLabel = number_format($minimum, $minimum == floor($minimum) ? 0 : 2);
+    $currencySymbol = \App\Support\MarketContext::symbol();
 @endphp
 <x-layouts.storefront :seo="$seo">
     <section class="np-referral-register-page">
@@ -14,7 +15,7 @@
             <div class="np-referral-register-grid">
                 <section class="np-referral-register-card">
                     <h1 class="nps-form-page-title">CREATE YOUR ACCOUNT</h1>
-                    <h2>Your friend's £{{ $rewardLabel }} offer is saved for this visit.</h2>
+                    <h2>Your friend's {{ $currencySymbol }}{{ $rewardLabel }} offer is saved for this visit.</h2>
                     <p class="np-referral-register-card__intro">Verify your email and create an account to shop with your referral offer already linked to your order.</p>
 
                     @if ($errors->any() && $step === 3)
@@ -97,7 +98,7 @@
                 <aside class="np-referral-register-aside">
                     <div class="np-referral-register-aside__offer">
                         <span class="np-referral-register-aside__icon"><x-storefront.referral.icon name="gift" :size="48" /></span>
-                        <div><small>YOUR REFERRAL OFFER</small><strong>£{{ $rewardLabel }} <span>off</span></strong><p>your first eligible order of £{{ $minimumLabel }} or more.</p></div>
+                        <div><small>YOUR REFERRAL OFFER</small><strong>{{ $currencySymbol }}{{ $rewardLabel }} <span>off</span></strong><p>your first eligible order of {{ $currencySymbol }}{{ $minimumLabel }} or more.</p></div>
                     </div>
                     <div class="np-referral-register-aside__rules">
                         <p><x-storefront.referral.icon name="user" :size="26" /> New customers only</p>

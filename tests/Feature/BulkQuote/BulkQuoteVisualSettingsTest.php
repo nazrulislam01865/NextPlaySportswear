@@ -16,6 +16,7 @@ class BulkQuoteVisualSettingsTest extends TestCase
     public function test_preexisting_option_image_is_included_without_changing_option_ids(): void
     {
         $product = Product::query()->create([
+            'currency' => 'USD',
             'name' => 'Test training jersey', 'sku' => 'BQV-100', 'slug' => 'test-training-jersey',
             'status' => 'active', 'is_active' => true,
         ]);

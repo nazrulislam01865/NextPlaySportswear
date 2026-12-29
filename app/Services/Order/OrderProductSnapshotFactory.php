@@ -4,6 +4,8 @@ namespace App\Services\Order;
 
 use App\Models\Product;
 use App\Services\Storefront\ProductCatalogService;
+use App\Services\Catalog\ProductMarketPricing;
+use App\Support\MarketContext;
 use Illuminate\Database\Eloquent\Model;
 use Illuminate\Support\Arr;
 use Illuminate\Support\Str;
@@ -36,7 +38,9 @@ final class OrderProductSnapshotFactory
         string $captureReason = 'checkout',
     ): array {
         $product->loadMissing($this->snapshotRelations());
-        $storefront = $this->catalog->fromModel($product);
+        $currency = (string) ($orderContext['currency'] ?? MarketContext::current());
+        $product = ProductMarketPricing::apply($product, $currency, true);
+        $storefront = MarketContext::runWith($currency, fn () => $this->catalog->fromModel($product));
         $resolved = $this->resolveCustomization($storefront, $customization);
 
         return [

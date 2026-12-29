@@ -54,6 +54,7 @@
                 x-init="ensureFabricPricing(value, group)"
                 class="rounded-2xl border border-blue-100 bg-blue-50/60 p-4"
             >
+                @include('admin.products.partials._market-tabs')
                 <template x-if="value.fabric_price_table">
                     <div class="space-y-4">
                         <input type="hidden" :name="`fabric_price_tables[${gIndex}_${vIndex}][fabric_key]`" :value="fabricPriceKey(value)">
@@ -162,7 +163,7 @@
                                                             :class="Number(value.fabric_price_table.highlight_column || 1) === cellIndex + 1 ? 'border-brand-red/50 bg-red-50/40 font-black text-brand-red' : ''"
                                                             :name="`fabric_price_tables[${gIndex}_${vIndex}][price_table_rows][${rowIndex}][${cellIndex + 1}]`"
                                                             x-model="row.cells[cellIndex]"
-                                                            placeholder="$0.00"
+                                                            :placeholder="`${marketOptions[marketActive]?.symbol ?? ''}0.00`"
                                                         >
                                                     </td>
                                                 </template>

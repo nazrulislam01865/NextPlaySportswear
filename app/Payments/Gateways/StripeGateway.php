@@ -12,6 +12,7 @@ use App\Payments\DTO\GatewayWebhook;
 use App\Payments\Exceptions\PaymentGatewayException;
 use App\Payments\Money;
 use App\Payments\StripeIdentity;
+use App\Payments\StripePresentmentCurrencies;
 use Illuminate\Support\Facades\Log;
 use Stripe\Stripe;
 use Stripe\StripeClient;
@@ -42,10 +43,9 @@ final class StripeGateway implements PaymentGateway
 
         try {
             $stripe = $this->client();
-            $configuredCurrency = strtoupper((string) config('payments.gateways.stripe.currency', 'USD'));
             $paymentCurrency = strtoupper((string) $payment->currency);
 
-            if ($configuredCurrency !== $paymentCurrency) {
+            if (strtoupper((string) $order->currency) !== $paymentCurrency || ! StripePresentmentCurrencies::accepts($paymentCurrency)) {
                 throw new PaymentGatewayException('Stripe currency configuration does not match the server-side order currency.');
             }
 
@@ -66,6 +66,8 @@ final class StripeGateway implements PaymentGateway
 
             $session = $stripe->checkout->sessions->create([
                 'mode' => 'payment',
+                // Present the customer's explicitly chosen catalogue currency, never a converted estimate.
+                'adaptive_pricing' => ['enabled' => false],
                 'client_reference_id' => (string) $order->order_number,
                 'customer_email' => (string) $order->customer_email,
                 'success_url' => route('payments.return', ['provider' => 'stripe']).'?session_id={CHECKOUT_SESSION_ID}',

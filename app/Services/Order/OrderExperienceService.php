@@ -9,7 +9,6 @@ use Illuminate\Support\Str;
 
 class OrderExperienceService
 {
-    private const CHECKOUT_SESSION_KEY = 'nextplay_checkout';
     private const TRACKED_ORDER_KEY = 'nextplay_tracked_order';
 
     public function pageData(?array $order = null, bool $allowDemo = true): array
@@ -42,7 +41,7 @@ class OrderExperienceService
 
     public function currentOrder(): ?array
     {
-        $state = session(self::CHECKOUT_SESSION_KEY, []);
+        $state = session(\App\Services\Checkout\CheckoutService::sessionKey(), []);
         $id = (int) data_get($state, 'placed_order.id', 0);
 
         return $id > 0 ? $this->ownedOrder(id: $id) : null;
@@ -367,6 +366,7 @@ class OrderExperienceService
         $status = $status !== '' ? $status : 'design_review';
 
         return array_merge($order, [
+            'currency' => strtoupper((string) ($order['currency'] ?? 'USD')),
             'order_number' => (string) ($order['order_number'] ?? 'NP-' . now()->format('ymd') . '-PENDING'),
             'status' => $status,
             'status_label' => $this->orderStatusLabel($status),
@@ -590,6 +590,7 @@ class OrderExperienceService
     {
         return [
             'order_number' => $order['order_number'],
+            'currency' => $order['currency'] ?? 'USD',
             'items' => $order['items'],
             'totals' => $order['totals'],
         ];
@@ -626,6 +627,7 @@ class OrderExperienceService
         return $this->normalizeOrder([
             'id' => $order->id,
             'order_number' => $order->order_number,
+            'currency' => strtoupper((string) ($order->currency ?: 'USD')),
             'status' => $order->status,
             'payment_status' => $order->payment_status,
             'fulfillment_status' => $order->fulfillment_status,

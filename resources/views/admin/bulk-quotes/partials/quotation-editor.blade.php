@@ -8,11 +8,11 @@
     $sampleEnabled = (bool) old('sample_enabled', $draft['sample_enabled'] ?? false);
     $remoteAmount = old('remote_charge', $draft['remote_charge'] ?? $quoteEditor['remote_charge']);
 @endphp
-<div class="np-quote-ui" id="np-quote-editor">
+<div class="np-quote-ui" id="np-quote-editor" data-currency="{{ $quoteEditor['currency'] }}">
     <div class="np-quote-head">
         <div>
             <p class="np-quote-overline"><a href="{{ route('admin.bulk-quotes.index') }}">Bulk quote requests</a> <span>/</span> <a href="{{ route('admin.bulk-quotes.show', $bulkQuote) }}?tab=details">{{ $bulkQuote->reference }}</a></p>
-            <h2>Prepare bulk quotation</h2>
+            <h2>Prepare bulk quotation · {{ $quoteEditor['currency'] }}</h2>
             <p>{{ $bulkQuote->full_name }} @if($bulkQuote->organization) · {{ $bulkQuote->organization }} @endif</p>
             <div class="np-quote-info" role="note"><span aria-hidden="true">ⓘ</span> Client selections and saved prices loaded automatically. Edit any value before sending.</div>
         </div>
@@ -61,25 +61,25 @@
                             <tr class="np-quote-product-row" data-line="{{ $i }}">
                                 <td class="np-quote-product-cell">
                                     <strong data-product-title="{{ $i }}">{{ $line['sku'] ? $line['sku'].' ' : '' }}{{ $line['name'] }}@if($line['selected_options']) · {{ collect($line['selected_options'])->map(fn ($selected) => $selected['value'] ?? implode(', ', (array) ($selected['values'] ?? [])))->filter()->implode(' · ') }}@endif</strong>
-                                    @unless($line['product_id']) <small class="np-quote-manual-note">Not a catalogue product — enter the negotiated unit price.</small> @endunless
+                                    @unless($line['product_id']) <small class="np-quote-manual-note">{{ $line['regional_pricing_unavailable'] ? 'Regional catalogue price unavailable — enter the negotiated unit price and shipping.' : 'Not a catalogue product — enter the negotiated unit price.' }}</small> @endunless
                                 </td>
                                 <td><input class="admin-input np-quote-number" aria-label="{{ $line['name'] }} quantity" type="number" name="lines[{{ $i }}][quantity]" min="1" max="10000000" step="1" value="{{ $qty }}" data-field="quantity" data-i="{{ $i }}" required></td>
-                                <td><span class="np-quote-money-field"><input class="admin-input np-quote-number" aria-label="{{ $line['name'] }} unit price" type="number" name="lines[{{ $i }}][unit_price]" min="0" max="99999999" step="0.01" value="{{ $unit }}" data-field="unit_price" data-i="{{ $i }}" required></span><small class="np-quote-tier-hint" data-tier-label="{{ $i }}"></small></td>
-                                <td><span class="np-quote-money-field"><input class="admin-input np-quote-number" aria-label="{{ $line['name'] }} regular shipping" type="number" name="lines[{{ $i }}][regular_shipping]" min="0" step="0.01" value="{{ $reg }}" data-field="regular_shipping" data-i="{{ $i }}" required></span></td>
-                                <td><span class="np-quote-money-field"><input class="admin-input np-quote-number" aria-label="{{ $line['name'] }} express shipping" type="number" name="lines[{{ $i }}][express_shipping]" min="0" step="0.01" value="{{ $exp }}" data-field="express_shipping" data-i="{{ $i }}" required></span></td>
+                                <td><span class="np-quote-money-field" data-currency-symbol="{{ $quoteEditor['currency_symbol'] }}"><input class="admin-input np-quote-number" aria-label="{{ $line['name'] }} unit price" type="number" name="lines[{{ $i }}][unit_price]" min="0" max="99999999" step="0.01" value="{{ $unit }}" data-field="unit_price" data-i="{{ $i }}" required></span><small class="np-quote-tier-hint" data-tier-label="{{ $i }}"></small></td>
+                                <td><span class="np-quote-money-field" data-currency-symbol="{{ $quoteEditor['currency_symbol'] }}"><input class="admin-input np-quote-number" aria-label="{{ $line['name'] }} regular shipping" type="number" name="lines[{{ $i }}][regular_shipping]" min="0" step="0.01" value="{{ $reg }}" data-field="regular_shipping" data-i="{{ $i }}" required></span></td>
+                                <td><span class="np-quote-money-field" data-currency-symbol="{{ $quoteEditor['currency_symbol'] }}"><input class="admin-input np-quote-number" aria-label="{{ $line['name'] }} express shipping" type="number" name="lines[{{ $i }}][express_shipping]" min="0" step="0.01" value="{{ $exp }}" data-field="express_shipping" data-i="{{ $i }}" required></span></td>
                                 <td>
                                     @if($loop->first && $quoteEditor['remote'])
-                                        <span class="np-quote-money-field"><input class="admin-input np-quote-number" aria-label="Remote area surcharge once per bulk shipment" type="number" name="remote_charge" min="0" step="0.01" value="{{ $remoteAmount }}" id="np-quote-remote"></span>
+                                        <span class="np-quote-money-field" data-currency-symbol="{{ $quoteEditor['currency_symbol'] }}"><input class="admin-input np-quote-number" aria-label="Remote area surcharge once per bulk shipment" type="number" name="remote_charge" min="0" step="0.01" value="{{ $remoteAmount }}" id="np-quote-remote"></span>
                                     @else
                                         <span class="np-quote-not-applicable">{{ $quoteEditor['remote'] ? 'Applied once above' : 'Not applicable' }}</span>
                                     @endif
                                 </td>
                                 <td>
                                     @if($loop->first)
-                                        <span class="np-quote-money-field"><input class="admin-input np-quote-number" aria-label="Private address charge per bulk order" type="number" name="private_address_charge" min="0" step="0.01" value="{{ old('private_address_charge', $draft['private_address_charge'] ?? 0) }}" id="np-quote-private"></span>
+                                        <span class="np-quote-money-field" data-currency-symbol="{{ $quoteEditor['currency_symbol'] }}"><input class="admin-input np-quote-number" aria-label="Private address charge per bulk order" type="number" name="private_address_charge" min="0" step="0.01" value="{{ old('private_address_charge', $draft['private_address_charge'] ?? 0) }}" id="np-quote-private"></span>
                                     @else <span class="np-quote-not-applicable">Shared charge</span> @endif
                                 </td>
-                                <td class="np-quote-bold-money" data-line-total="{{ $i }}">$0.00</td>
+                                <td class="np-quote-bold-money" data-line-total="{{ $i }}">{{ \App\Support\MarketContext::format(0, $quoteEditor['currency']) }}</td>
                             </tr>
                         @endforeach
                     </tbody>
@@ -96,25 +96,25 @@
                                 <tr data-option-group-row="options" data-option-line="{{ $i }}" data-group-id="{{ $group['id'] }}">
                                     <td>@if($loop->first)<span data-bulk-order-label="{{ $i }}">{{ $line['quantity'] }} × {{ $line['name'] }}</span>@endif</td>
                                     <td>@include('admin.bulk-quotes.partials.quotation-options', ['optionKind' => 'options', 'group' => $group, 'i' => $i, 'stored' => $stored])</td>
-                                    <td data-option-unit-amount>$0.00</td>
-                                    <td data-option-fixed-amount>$0.00</td>
-                                    <td data-option-row-total class="np-quote-bold-money">$0.00</td>
+                                    <td data-option-unit-amount>{{ \App\Support\MarketContext::format(0, $quoteEditor['currency']) }}</td>
+                                    <td data-option-fixed-amount>{{ \App\Support\MarketContext::format(0, $quoteEditor['currency']) }}</td>
+                                    <td data-option-row-total class="np-quote-bold-money">{{ \App\Support\MarketContext::format(0, $quoteEditor['currency']) }}</td>
                                     <td></td>
                                 </tr>
                             @endforeach
                             <tr data-option-adjustment="options" data-option-line="{{ $i }}">
                                 <td>@if(!count($line['groups']))<span data-bulk-order-label="{{ $i }}">{{ $line['quantity'] }} × {{ $line['name'] }}</span>@endif</td>
                                 <td><span class="np-quote-adjustment-label">Additional customization</span></td>
-                                <td><span class="np-quote-money-field"><input class="admin-input np-quote-number" type="number" name="lines[{{ $i }}][imprint_unit]" min="0" step="0.01" aria-label="{{ $line['name'] }} additional customization per unit" value="{{ old("lines.$i.imprint_unit", $stored['imprint_unit'] ?? 0) }}" data-field="imprint_unit" data-i="{{ $i }}"></span></td>
-                                <td><span class="np-quote-money-field"><input class="admin-input np-quote-number" type="number" name="lines[{{ $i }}][imprint_setup]" min="0" step="0.01" aria-label="{{ $line['name'] }} additional customization setup per order" value="{{ old("lines.$i.imprint_setup", $stored['imprint_setup'] ?? 0) }}" data-field="imprint_setup" data-i="{{ $i }}"></span></td>
-                                <td class="np-quote-bold-money" data-option-total="{{ $i }}">$0.00</td>
-                                <td class="np-quote-bold-money" data-bulk-breakdown-total="{{ $i }}">$0.00</td>
+                                <td><span class="np-quote-money-field" data-currency-symbol="{{ $quoteEditor['currency_symbol'] }}"><input class="admin-input np-quote-number" type="number" name="lines[{{ $i }}][imprint_unit]" min="0" step="0.01" aria-label="{{ $line['name'] }} additional customization per unit" value="{{ old("lines.$i.imprint_unit", $stored['imprint_unit'] ?? 0) }}" data-field="imprint_unit" data-i="{{ $i }}"></span></td>
+                                <td><span class="np-quote-money-field" data-currency-symbol="{{ $quoteEditor['currency_symbol'] }}"><input class="admin-input np-quote-number" type="number" name="lines[{{ $i }}][imprint_setup]" min="0" step="0.01" aria-label="{{ $line['name'] }} additional customization setup per order" value="{{ old("lines.$i.imprint_setup", $stored['imprint_setup'] ?? 0) }}" data-field="imprint_setup" data-i="{{ $i }}"></span></td>
+                                <td class="np-quote-bold-money" data-option-total="{{ $i }}">{{ \App\Support\MarketContext::format(0, $quoteEditor['currency']) }}</td>
+                                <td class="np-quote-bold-money" data-bulk-breakdown-total="{{ $i }}">{{ \App\Support\MarketContext::format(0, $quoteEditor['currency']) }}</td>
                             </tr>
                         @endforeach
                     </tbody>
                 </table>
             </div>
-            <footer class="np-quote-panel-footer"><span class="np-quote-example-note">Example editable rates</span><strong>Bulk total <span id="np-quote-bulk-total">$0.00</span></strong></footer>
+            <footer class="np-quote-panel-footer"><span class="np-quote-example-note">Example editable rates</span><strong>Bulk total <span id="np-quote-bulk-total">{{ \App\Support\MarketContext::format(0, $quoteEditor['currency']) }}</span></strong></footer>
         </section>
 
         <section class="np-quote-panel" aria-labelledby="np-quote-sample-title">
@@ -133,17 +133,17 @@
                                     </td>
                                     <td><input class="admin-input np-quote-number" type="number" name="lines[{{ $i }}][sample_quantity]" min="0" max="1000" step="1" value="{{ old("lines.$i.sample_quantity", $stored['sample_quantity'] ?? 1) }}" data-field="sample_quantity" data-i="{{ $i }}" aria-label="{{ $line['name'] }} sample quantity"></td>
                                     <td><select class="admin-input" name="lines[{{ $i }}][sample_type]" data-field="sample_type" data-i="{{ $i }}" aria-label="{{ $line['name'] }} sample type"><option value="printed" @selected(old("lines.$i.sample_type", $stored['sample_type'] ?? 'printed') === 'printed')>Printed</option><option value="blank" @selected(old("lines.$i.sample_type", $stored['sample_type'] ?? 'printed') === 'blank')>Blank</option></select></td>
-                                    <td><span class="np-quote-money-field"><input class="admin-input np-quote-number" type="number" name="lines[{{ $i }}][sample_unit]" min="0" step="0.01" value="{{ old("lines.$i.sample_unit", $stored['sample_unit'] ?? $line['sample_default']) }}" data-field="sample_unit" data-i="{{ $i }}" aria-label="{{ $line['name'] }} sample unit price"></span></td>
-                                    <td><span class="np-quote-money-field"><input class="admin-input np-quote-number" type="number" name="lines[{{ $i }}][sample_regular_shipping]" min="0" step="0.01" value="{{ old("lines.$i.sample_regular_shipping", $stored['sample_regular_shipping'] ?? 0) }}" data-field="sample_regular_shipping" data-i="{{ $i }}" aria-label="{{ $line['name'] }} sample regular shipping"></span></td>
-                                    <td><span class="np-quote-money-field"><input class="admin-input np-quote-number" type="number" name="lines[{{ $i }}][sample_express_shipping]" min="0" step="0.01" value="{{ old("lines.$i.sample_express_shipping", $stored['sample_express_shipping'] ?? 0) }}" data-field="sample_express_shipping" data-i="{{ $i }}" aria-label="{{ $line['name'] }} sample express shipping"></span></td>
+                                    <td><span class="np-quote-money-field" data-currency-symbol="{{ $quoteEditor['currency_symbol'] }}"><input class="admin-input np-quote-number" type="number" name="lines[{{ $i }}][sample_unit]" min="0" step="0.01" value="{{ old("lines.$i.sample_unit", $stored['sample_unit'] ?? $line['sample_default']) }}" data-field="sample_unit" data-i="{{ $i }}" aria-label="{{ $line['name'] }} sample unit price"></span></td>
+                                    <td><span class="np-quote-money-field" data-currency-symbol="{{ $quoteEditor['currency_symbol'] }}"><input class="admin-input np-quote-number" type="number" name="lines[{{ $i }}][sample_regular_shipping]" min="0" step="0.01" value="{{ old("lines.$i.sample_regular_shipping", $stored['sample_regular_shipping'] ?? 0) }}" data-field="sample_regular_shipping" data-i="{{ $i }}" aria-label="{{ $line['name'] }} sample regular shipping"></span></td>
+                                    <td><span class="np-quote-money-field" data-currency-symbol="{{ $quoteEditor['currency_symbol'] }}"><input class="admin-input np-quote-number" type="number" name="lines[{{ $i }}][sample_express_shipping]" min="0" step="0.01" value="{{ old("lines.$i.sample_express_shipping", $stored['sample_express_shipping'] ?? 0) }}" data-field="sample_express_shipping" data-i="{{ $i }}" aria-label="{{ $line['name'] }} sample express shipping"></span></td>
                                     <td>
                                         @if($loop->first && $quoteEditor['remote'])
-                                            <span class="np-quote-money-field"><input class="admin-input np-quote-number" id="np-quote-sample-remote" type="number" min="0" step="0.01" name="sample_remote_charge" value="{{ old('sample_remote_charge', $draft['sample_remote_charge'] ?? $quoteEditor['remote_charge']) }}" aria-label="Sample remote-area charge per shipment"></span>
+                                            <span class="np-quote-money-field" data-currency-symbol="{{ $quoteEditor['currency_symbol'] }}"><input class="admin-input np-quote-number" id="np-quote-sample-remote" type="number" min="0" step="0.01" name="sample_remote_charge" value="{{ old('sample_remote_charge', $draft['sample_remote_charge'] ?? $quoteEditor['remote_charge']) }}" aria-label="Sample remote-area charge per shipment"></span>
                                         @else <span class="np-quote-not-applicable">{{ $quoteEditor['remote'] ? 'Shared charge' : 'Not applicable' }}</span> @endif
                                     </td>
                                     <td>
                                         @if($loop->first)
-                                            <span class="np-quote-money-field"><input class="admin-input np-quote-number" id="np-quote-sample-private" type="number" min="0" step="0.01" name="sample_private_charge" value="{{ old('sample_private_charge', $draft['sample_private_charge'] ?? 0) }}" aria-label="Sample private-address charge per shipment"></span>
+                                            <span class="np-quote-money-field" data-currency-symbol="{{ $quoteEditor['currency_symbol'] }}"><input class="admin-input np-quote-number" id="np-quote-sample-private" type="number" min="0" step="0.01" name="sample_private_charge" value="{{ old('sample_private_charge', $draft['sample_private_charge'] ?? 0) }}" aria-label="Sample private-address charge per shipment"></span>
                                         @else <span class="np-quote-not-applicable">Shared charge</span> @endif
                                     </td>
                                 </tr>
@@ -163,17 +163,17 @@
                                     <tr data-option-group-row="sample_options" data-option-line="{{ $i }}" data-group-id="{{ $group['id'] }}">
                                         <td>@if($loop->first)<span data-sample-order-label="{{ $i }}">{{ $line['name'] }}</span>@endif</td>
                                         <td>@include('admin.bulk-quotes.partials.quotation-options', ['optionKind' => 'sample_options', 'group' => $group, 'i' => $i, 'stored' => $stored])</td>
-                                        <td data-option-unit-amount>$0.00</td>
-                                        <td data-option-fixed-amount>$0.00</td>
-                                        <td class="np-quote-bold-money" data-option-row-total>$0.00</td>
+                                        <td data-option-unit-amount>{{ \App\Support\MarketContext::format(0, $quoteEditor['currency']) }}</td>
+                                        <td data-option-fixed-amount>{{ \App\Support\MarketContext::format(0, $quoteEditor['currency']) }}</td>
+                                        <td class="np-quote-bold-money" data-option-row-total>{{ \App\Support\MarketContext::format(0, $quoteEditor['currency']) }}</td>
                                     </tr>
                                 @endforeach
                                 <tr data-option-adjustment="sample_options" data-option-line="{{ $i }}">
                                     <td>@if(!count($line['groups']))<span data-sample-order-label="{{ $i }}">{{ $line['name'] }}</span>@endif</td>
                                     <td><span class="np-quote-adjustment-label">Additional customization</span></td>
-                                    <td><span class="np-quote-money-field"><input class="admin-input np-quote-number" type="number" name="lines[{{ $i }}][sample_imprint_unit]" min="0" step="0.01" value="{{ old("lines.$i.sample_imprint_unit", $stored['sample_imprint_unit'] ?? 0) }}" data-field="sample_imprint_unit" data-i="{{ $i }}" aria-label="{{ $line['name'] }} sample customization per unit"></span></td>
-                                    <td><span class="np-quote-money-field"><input class="admin-input np-quote-number" type="number" name="lines[{{ $i }}][sample_setup]" min="0" step="0.01" value="{{ old("lines.$i.sample_setup", $stored['sample_setup'] ?? 0) }}" data-field="sample_setup" data-i="{{ $i }}" aria-label="{{ $line['name'] }} sample setup per order"></span></td>
-                                    <td data-sample-total="{{ $i }}" class="np-quote-bold-money">$0.00</td>
+                                    <td><span class="np-quote-money-field" data-currency-symbol="{{ $quoteEditor['currency_symbol'] }}"><input class="admin-input np-quote-number" type="number" name="lines[{{ $i }}][sample_imprint_unit]" min="0" step="0.01" value="{{ old("lines.$i.sample_imprint_unit", $stored['sample_imprint_unit'] ?? 0) }}" data-field="sample_imprint_unit" data-i="{{ $i }}" aria-label="{{ $line['name'] }} sample customization per unit"></span></td>
+                                    <td><span class="np-quote-money-field" data-currency-symbol="{{ $quoteEditor['currency_symbol'] }}"><input class="admin-input np-quote-number" type="number" name="lines[{{ $i }}][sample_setup]" min="0" step="0.01" value="{{ old("lines.$i.sample_setup", $stored['sample_setup'] ?? 0) }}" data-field="sample_setup" data-i="{{ $i }}" aria-label="{{ $line['name'] }} sample setup per order"></span></td>
+                                    <td data-sample-total="{{ $i }}" class="np-quote-bold-money">{{ \App\Support\MarketContext::format(0, $quoteEditor['currency']) }}</td>
                                 </tr>
                             @endforeach
                         </tbody>
@@ -181,7 +181,7 @@
                 </div>
             </div>
             <p id="np-quote-sample-empty" class="np-quote-empty" @if($sampleEnabled) hidden @endif>Sample not requested. Turn on the switch to configure sample pricing.</p>
-            <footer class="np-quote-panel-footer"><span>Blank samples have no option or customization charges. Turn samples off to exclude this section.</span><strong>Sample total <span id="np-quote-sample-total">$0.00</span></strong></footer>
+            <footer class="np-quote-panel-footer"><span>Blank samples have no option or customization charges. Turn samples off to exclude this section.</span><strong>Sample total <span id="np-quote-sample-total">{{ \App\Support\MarketContext::format(0, $quoteEditor['currency']) }}</span></strong></footer>
         </section>
 
         <section class="np-quote-panel np-quote-documents" aria-labelledby="np-quote-document-title">
@@ -238,7 +238,7 @@
             <label class="np-quote-forward-choice"><input type="checkbox" name="confirm_notify" id="np-quote-confirm-notify" value="1" checked required><span>Email client a link to download, comment and approve the quotation</span></label>
         </section>
         <div class="np-quote-bottom-bar">
-            <div><span>Bulk total <strong id="np-quote-footer-bulk">$0.00</strong></span><span class="np-quote-divider"></span><span>Sample total <strong id="np-quote-footer-sample">$0.00</strong></span><span class="np-quote-grand-visually-hidden">Grand total <strong id="np-quote-footer-grand">$0.00</strong></span></div>
+            <div><span>Bulk total <strong id="np-quote-footer-bulk">{{ \App\Support\MarketContext::format(0, $quoteEditor['currency']) }}</strong></span><span class="np-quote-divider"></span><span>Sample total <strong id="np-quote-footer-sample">{{ \App\Support\MarketContext::format(0, $quoteEditor['currency']) }}</strong></span><span class="np-quote-grand-visually-hidden">Grand total <strong id="np-quote-footer-grand">{{ \App\Support\MarketContext::format(0, $quoteEditor['currency']) }}</strong></span></div>
             <div class="np-quote-bottom-actions"><button type="submit" formnovalidate formaction="{{ route('admin.bulk-quotes.draft', $bulkQuote) }}" class="btn btn-white" id="np-quote-save">Save draft</button><button class="btn btn-white" type="button" id="np-quote-preview-btn">Preview quotation</button><button class="btn btn-red" type="submit" id="np-quote-send">Submit &amp; send quotation</button></div>
         </div>
     </form>

@@ -18,6 +18,7 @@ final class DesignArtworkCopyIsolationTest extends TestCase
     {
         $design = MediaLibraryImage::create(['name' => 'Custom game jersey', 'path' => 'media-library/test/jersey.png', 'is_design' => true, 'design_published' => true]);
         return Product::create([
+            'currency' => 'USD',
             'name' => 'Game jersey', 'slug' => 'artwork-copy-jersey', 'sku' => 'QA-ART-COPY',
             'status' => 'active', 'is_active' => true, 'is_customizable' => true, 'base_price' => 20,
             'artwork_upload_enabled' => true, 'artwork_upload_required' => false,

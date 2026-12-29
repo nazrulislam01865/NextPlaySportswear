@@ -131,7 +131,20 @@
         },
     });
 
-    window.directInvoiceEditor = (initial = {}, config = {}) => ({
+    window.directInvoiceEditor = (initial = {}, config = {}) => {
+        // Keep timers and native AbortController outside the Alpine reactive object.
+        let remoteAreaTimer = null;
+        let remoteAreaRequest = null;
+        let remoteAreaKey = '';
+        const cancelRemoteArea = () => {
+            if (remoteAreaTimer !== null) clearTimeout(remoteAreaTimer);
+            remoteAreaTimer = null;
+            remoteAreaRequest?.abort();
+            remoteAreaRequest = null;
+            remoteAreaKey = '';
+        };
+        return ({
+
         customerId: String(initial.user_id ?? ''),
         customerLabel: [initial.customer_name, initial.customer_email].filter(Boolean).join(' · '),
         customerName: String(initial.customer_name ?? ''),
@@ -142,6 +155,10 @@
         countryLabel: config.selectedCountry && config.selectedCountry.id === initial.country ? String(config.selectedCountry.label ?? '') : '',
         billingAddress: stringAddress(initial.billing_address),
         shippingAddress: stringAddress(initial.shipping_address),
+        postalCode: String(initial.postal_code ?? ''),
+        deliveryState: String(initial.state ?? ''),
+        deliveryCity: String(initial.city ?? ''),
+        remoteAreaStatus: 'idle',
         currency: config.selectedCurrency && config.selectedCurrency.id === initial.currency ? String(initial.currency) : '',
         currencyLabel: config.selectedCurrency && config.selectedCurrency.id === initial.currency ? String(config.selectedCurrency.label ?? '') : '',
         issueDate: String(initial.issue_date ?? ''),
@@ -157,6 +174,54 @@
             const values = Object.values(initial.items ?? {}).filter(row => row && typeof row === 'object');
             if (values.length) values.forEach((row, index) => this.addRow(row.source_type || 'catalogue', {...row, errorIndex: String(row.validation_index ?? index)}));
             else this.addRow('catalogue');
+            if (config.remoteAreaStatusUrl) this.queueRemoteAreaCheck();
+        },
+        destroy() { cancelRemoteArea(); },
+        queueRemoteAreaCheck(force = false) {
+            if (!config.remoteAreaStatusUrl) return;
+            const payload = {
+                country: String(this.country || '').trim().toUpperCase(),
+                postal_code: String(this.postalCode || '').trim(),
+                state: String(this.deliveryState || '').trim(),
+                city: String(this.deliveryCity || '').trim(),
+            };
+            if (!/^[A-Z]{2}$/.test(payload.country) || payload.postal_code.replace(/[^A-Za-z0-9]/g,'').length < 3 ||
+                payload.postal_code.length > 30 || !/^[A-Za-z0-9 -]+$/.test(payload.postal_code)) {
+                cancelRemoteArea();
+                this.remoteAreaStatus = 'idle';
+                return;
+            }
+            const key = JSON.stringify(payload);
+            if (key === remoteAreaKey && !force) return;
+            cancelRemoteArea();
+            remoteAreaKey = key;
+            this.remoteAreaStatus = 'pending';
+            remoteAreaTimer = setTimeout(async () => {
+                remoteAreaTimer = null;
+                const controller = new AbortController();
+                remoteAreaRequest = controller;
+                try {
+                    const url = new URL(config.remoteAreaStatusUrl, window.location.href);
+                    if (url.origin !== window.location.origin) throw new Error('Invalid check endpoint');
+                    const response = await fetch(url.href, {
+                        method:'POST', credentials:'same-origin', signal:controller.signal,
+                        headers:{'Content-Type':'application/json','Accept':'application/json','X-CSRF-TOKEN':config.csrfToken || ''},
+                        body:JSON.stringify(payload)
+                    });
+                    if (!response.ok) throw new Error('Remote-area check failed');
+                    const result = await response.json();
+                    if (remoteAreaRequest !== controller || controller.signal.aborted || remoteAreaKey !== key) return;
+                    if (typeof result.remote !== 'boolean') throw new Error('Invalid check result');
+                    this.remoteAreaStatus = result.remote ? 'remote' : 'standard';
+                } catch (e) {
+                    if (remoteAreaRequest === controller && !controller.signal.aborted && remoteAreaKey === key) {
+                        this.remoteAreaStatus = 'error';
+                        remoteAreaKey = '';
+                    }
+                } finally {
+                    if (remoteAreaRequest === controller) remoteAreaRequest = null;
+                }
+            },350);
         },
         addRow(type = 'catalogue', row = {}) {
             if (this.rows.length >= (config.maxItems || 30)) return;
@@ -227,16 +292,22 @@
             this.countryLabel = String(result.country_label ?? '');
             this.billingAddress = stringAddress(result.billing_address);
             this.shippingAddress = stringAddress(result.shipping_address);
+            // Only structured delivery fields supplied by the linked customer lookup.
+            this.postalCode = String(result.postal_code ?? '');
+            this.deliveryCity = String(result.city ?? '');
+            this.deliveryState = String(result.state ?? '');
+            this.queueRemoteAreaCheck();
         },
         clearCustomer() {
             this.customerId = '';
             this.customerLabel = '';
-            // Preserve current contact text so it can be edited as a guest invoice.
+            // Preserve manually edited contact/address fields when unlinking a customer.
+            this.queueRemoteAreaCheck();
         },
         chooseCountry(result) {
-            if (!result?.id && !result?.value) return;
-            this.country = String(result.id ?? result.value);
-            this.countryLabel = String(result.label ?? '');
+            this.country = String(result?.id ?? result?.value ?? '');
+            this.countryLabel = this.country ? String(result?.label ?? '') : '';
+            this.queueRemoteAreaCheck();
         },
         chooseProduct(row, result) {
             if (!result?.id || String(result.id) === row.product_id) return;
@@ -358,7 +429,8 @@
             const entry = config.errors?.[parts.join('.')];
             return Array.isArray(entry) ? entry[0] : (entry || '');
         },
-    });
+        });
+    };
 
     // Native clipboard can be unavailable on an isolated HTTP installation.
     // In that case leave the selected text visible for copy by keyboard.

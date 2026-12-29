@@ -20,7 +20,7 @@
 
             <div class="np-referral-confirmation-grid">
                 <div class="np-referral-confirmation-main">
-                    <div class="np-referral-linked-banner"><span><x-storefront.referral.icon name="gift" :size="28" /></span><strong>Your £{{ number_format($referralDiscount, 2) }} first-order reward was applied.</strong></div>
+                    <div class="np-referral-linked-banner"><span><x-storefront.referral.icon name="gift" :size="28" /></span><strong>Your {{ \App\Support\MarketContext::format($referralDiscount, $order['currency'] ?? 'USD') }} first-order reward was applied.</strong></div>
 
                     <section class="np-referral-confirmation-panel">
                         <h2>ITEMS IN YOUR ORDER</h2>
@@ -28,7 +28,7 @@
                             <div class="np-referral-confirmation-item">
                                 <img src="{{ $item['image'] ?? asset('images/product-placeholder.svg') }}" alt="{{ $item['alt'] ?? $item['title'] }}" loading="lazy">
                                 <div><strong>{{ $item['title'] }}</strong><p>{{ data_get($item, 'customization.size_summary') }}</p><p>{{ data_get($item, 'customization.notes') }}</p></div>
-                                <div><b>${{ number_format((float) $item['line_total'], 2) }}</b><span>Qty: {{ $item['quantity'] }}</span></div>
+                                <div><b>{{ \App\Support\MarketContext::format((float) $item['line_total'], $order['currency'] ?? 'USD') }}</b><span>Qty: {{ $item['quantity'] }}</span></div>
                             </div>
                         @endforeach
                     </section>
@@ -46,7 +46,7 @@
                 <aside class="np-referral-confirmation-side">
                     <section class="np-referral-confirmation-summary">
                         <h2>ORDER SUMMARY</h2>
-                        <div><p><span>Items subtotal ({{ $order['totals']['quantity'] }} items)</span><strong>${{ number_format((float) $order['totals']['subtotal'] + (float) $order['totals']['customization_total'], 2) }}</strong></p><p class="is-reward"><span>Referral reward</span><strong>−${{ number_format($referralDiscount, 2) }}</strong></p><p><span>Delivery</span><strong>${{ number_format((float) $order['totals']['shipping'], 2) }}</strong></p><hr><p class="is-total"><span>Order total</span><strong>${{ number_format((float) $order['totals']['total'], 2) }}</strong></p></div>
+                        <div><p><span>Items subtotal ({{ $order['totals']['quantity'] }} items)</span><strong>{{ \App\Support\MarketContext::format((float) $order['totals']['subtotal'] + (float) $order['totals']['customization_total'], $order['currency'] ?? 'USD') }}</strong></p><p class="is-reward"><span>Referral reward</span><strong>−{{ \App\Support\MarketContext::format($referralDiscount, $order['currency'] ?? 'USD') }}</strong></p><p><span>Delivery</span><strong>{{ \App\Support\MarketContext::format((float) $order['totals']['shipping'], $order['currency'] ?? 'USD') }}</strong></p><hr><p class="is-total"><span>Order total</span><strong>{{ \App\Support\MarketContext::format((float) $order['totals']['total'], $order['currency'] ?? 'USD') }}</strong></p></div>
                         <div class="np-referral-summary-info"><x-storefront.referral.icon name="info" :size="24" /><p><b>This is a confirmation of your order.</b><br>You'll receive email updates as your order progresses.</p></div>
                     </section>
 

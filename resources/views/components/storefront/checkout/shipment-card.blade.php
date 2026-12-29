@@ -80,11 +80,11 @@
                 <div class="np-checkout__configured-methods" aria-label="Shipping configured for each product">
                     @foreach($shippingLines as $shippingLine)
                         @php $itemShipping = (array) ($shippingLine['shipping'] ?? []); @endphp
-                        <div class="np-checkout__shipping-selected"><span class="np-checkout__radio-dot" aria-hidden="true"></span><span><strong>{{ $itemShipping['label'] ?? 'Configured shipping' }}</strong><small>{{ $shippingLine['product'] ?? 'Product' }}</small></span><b>${{ number_format((float) ($itemShipping['amount'] ?? 0), 2) }}</b></div>
+                        <div class="np-checkout__shipping-selected"><span class="np-checkout__radio-dot" aria-hidden="true"></span><span><strong>{{ $itemShipping['label'] ?? 'Configured shipping' }}</strong><small>{{ $shippingLine['product'] ?? 'Product' }}</small></span><b>{{ \App\Support\MarketContext::format((float) ($itemShipping['amount'] ?? 0)) }}</b></div>
                     @endforeach
                 </div>
             @else
-                <div class="np-checkout__shipping-selected"><span class="np-checkout__radio-dot" aria-hidden="true"></span><strong>{{ $shipping['label'] ?? 'Configured shipping' }}</strong><b>{{ $shipping['display_amount'] ?? '$'.number_format((float) ($shipping['amount'] ?? 0), 2) }}</b></div>
+                <div class="np-checkout__shipping-selected"><span class="np-checkout__radio-dot" aria-hidden="true"></span><strong>{{ $shipping['label'] ?? 'Configured shipping' }}</strong><b>{{ $shipping['display_amount'] ?? \App\Support\MarketContext::format((float) ($shipping['amount'] ?? 0)) }}</b></div>
             @endif
             <div class="np-checkout__shipment-date"><small>Estimated dispatch</small><strong>{{ now()->addWeekdays($readyDays)->format('j M Y') }}</strong><small>Estimated arrival</small><strong>{{ now()->addWeekdays($minimumDays)->format('j') }}–{{ now()->addWeekdays($maximumDays)->format('j M Y') }}</strong></div>
             <div class="nps-field"><label class="nps-label" for="shipment-{{ $index }}-notes">Delivery notes <span class="nps-optional">(optional)</span></label><textarea id="shipment-{{ $index }}-notes" name="{{ $field('delivery_instruction') }}" rows="2" aria-describedby="shipment-{{ $index }}-notes-hint" placeholder="E.g. gate code, preferred delivery time...">{{ old($errorField('delivery_instruction'), $address['shipping_notes'] ?? '') }}</textarea><small id="shipment-{{ $index }}-notes-hint">Up to {{ number_format(\App\Models\CustomerAddress::MAX_DELIVERY_NOTE_CHARACTERS) }} characters.</small>@error($errorField('delivery_instruction'))<p class="nps-error" role="alert">{{ $message }}</p>@enderror</div>

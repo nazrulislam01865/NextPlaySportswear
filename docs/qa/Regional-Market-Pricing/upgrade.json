@@ -1,0 +1,13 @@
+{
+  "legacy_migrations": 160,
+  "unchanged_tables": [
+    "shopping_carts",
+    "shopping_cart_items",
+    "orders",
+    "order_items",
+    "order_payments",
+    "direct_invoices"
+  ],
+  "product_id": 1,
+  "migration_idempotent": true
+}

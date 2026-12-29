@@ -27,6 +27,12 @@
                 <div class="storefront-search-suggestions np-search-suggestions hidden" data-storefront-search-suggestions role="listbox" aria-label="Product suggestions"></div>
             </form>
             @include('storefront.partials.navigation-drawer-rows', ['nodes' => $drawerRows, 'path' => 'root', 'level' => 0])
+            @if($drawerSettings['bar_enabled'])
+                <details class="nph-drawer__region" id="np-drawer-region">
+                    <summary>Shopping region <span>{{ \App\Support\MarketContext::current() }}</span></summary>
+                    @include('storefront.partials.shopping-region-options')
+                </details>
+            @endif
             <div class="nph-drawer__utilities">
                 @unless($drawerRouteNames->contains('account.dashboard'))
                     <a href="{{ $accountHref }}" data-header-analytics="header_cta_click" data-header-analytics-label="mobile_account">My Account</a>

@@ -87,11 +87,11 @@
     <div class="np-catalog-price-grid">
         <label>
             <span>Minimum</span>
-            <div class="np-catalog-money-input"><span>$</span><input type="number" name="min_price" value="{{ $filters['min_price'] ?? '' }}" min="0" step="0.01" placeholder="{{ $options['price_floor'] ?? 0 }}"></div>
+            <div class="np-catalog-money-input"><span>{{ \App\Support\MarketContext::symbol() }}</span><input type="number" name="min_price" value="{{ $filters['min_price'] ?? '' }}" min="0" step="0.01" placeholder="{{ $options['price_floor'] ?? 0 }}"></div>
         </label>
         <label>
             <span>Maximum</span>
-            <div class="np-catalog-money-input"><span>$</span><input type="number" name="max_price" value="{{ $filters['max_price'] ?? '' }}" min="0" step="0.01" placeholder="{{ $options['price_ceiling'] ?? 100 }}"></div>
+            <div class="np-catalog-money-input"><span>{{ \App\Support\MarketContext::symbol() }}</span><input type="number" name="max_price" value="{{ $filters['max_price'] ?? '' }}" min="0" step="0.01" placeholder="{{ $options['price_ceiling'] ?? 100 }}"></div>
         </label>
     </div>
     <p class="np-catalog-filter-help">Filters the displayed starting price before quantity and customization choices.</p>

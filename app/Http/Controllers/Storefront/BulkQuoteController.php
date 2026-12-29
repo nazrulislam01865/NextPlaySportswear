@@ -10,6 +10,7 @@ use App\Models\CountryCallingCode;
 use App\Models\User;
 use App\Models\Product;
 use App\Models\ShippingMethod;
+use App\Support\MarketContext;
 use App\Services\BulkQuote\QuoteProductInformation;
 use Illuminate\Http\JsonResponse;
 use Illuminate\Http\Request;
@@ -103,7 +104,7 @@ class BulkQuoteController extends Controller
             return response()->json(['products' => []]);
         }
 
-        $products = Product::query()->published()
+        $products = \App\Services\Catalog\ProductMarketPricing::forMarket(Product::query(), \App\Support\MarketContext::current())->published()
             ->where(function ($builder) use ($query): void {
                 $builder->where('name', 'like', '%'.addcslashes($query, '%_\\').'%')
                     ->orWhere('sku', 'like', '%'.addcslashes($query, '%_\\').'%');
@@ -240,6 +241,7 @@ class BulkQuoteController extends Controller
             'guest_access_hash' => $accessToken !== null ? hash('sha256', $accessToken) : null,
             ...$validated,
             'reference' => $this->makeReference(),
+            'quote_currency' => MarketContext::current(),
             'is_remote_area' => filled($validated['postal_code'] ?? null)
                 ? $remoteAreas->resolve(
                     $validated['postal_code'], $validated['country'] ?? 'United States',

@@ -8,11 +8,11 @@
 >
     <a
         href="{{ $category['url'] }}"
-        class="np-all-category-card__media"
+        class="np-all-category-card__media" data-card-image-loader
         aria-label="{{ $category['link_label'] }}"
     >
         <img
-            loading="lazy"
+            loading="lazy" decoding="async" data-card-image
             src="{{ $category['image'] }}"
             alt="{{ $category['alt'] }}"
             class="np-all-category-card__image"

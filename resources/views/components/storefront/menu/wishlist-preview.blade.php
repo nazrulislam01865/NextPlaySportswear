@@ -20,9 +20,9 @@
                     <span class="min-w-0 flex-1">
                         <span class="block truncate text-sm font-black leading-5 text-brand-ink" data-wishlist-preview-title>{{ $item['title'] ?? 'Saved product' }}</span>
                         <span class="mt-1 block text-xs font-bold text-slate-500">Saved for later</span>
-                        <span class="mt-1 block text-sm font-black text-brand-red" data-wishlist-preview-price>${{ number_format((float) ($item['price'] ?? 0), 2) }}</span>
+                        <span class="mt-1 block text-sm font-black text-brand-red" data-wishlist-preview-price>{{ \App\Support\MarketContext::format((float) ($item['price'] ?? 0), $item['currency']) }}</span>
                         @if ((float) ($item['original_price'] ?? 0) > (float) ($item['price'] ?? 0))
-                            <del class="text-xs text-slate-500">${{ number_format((float) $item['original_price'], 2) }}</del>
+                            <del class="text-xs text-slate-500">{{ \App\Support\MarketContext::format((float) $item['original_price'], $item['currency']) }}</del>
                         @endif
                     </span>
                 </a>
@@ -50,7 +50,7 @@
             <span class="min-w-0 flex-1">
                 <span class="block truncate text-sm font-black leading-5 text-brand-ink" data-wishlist-preview-title>Saved product</span>
                 <span class="mt-1 block text-xs font-bold text-slate-500">Saved for later</span>
-                <span class="mt-1 block text-sm font-black text-brand-red" data-wishlist-preview-price>$0.00</span>
+                <span class="mt-1 block text-sm font-black text-brand-red" data-wishlist-preview-price></span>
                 <del class="hidden text-xs text-slate-500" data-wishlist-preview-original-price></del>
             </span>
         </a>

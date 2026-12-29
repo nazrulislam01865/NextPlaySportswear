@@ -1,0 +1,7 @@
+{
+  "previousInvoiceRecordUnchanged": true,
+  "existingOrderPaymentUnchanged": true,
+  "partialColumnRecovered": true,
+  "twoMigrationReplays": true,
+  "historicalClassificationNullable": true
+}

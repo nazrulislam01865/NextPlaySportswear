@@ -149,7 +149,7 @@ class ProductProductionMethodBulkService
                 ProductProductionSpeed::query()->insert($chunk);
             }
 
-            return Product::query()
+            $count = Product::query()
                 ->whereIn('id', $lockedProductIds->all())
                 ->update([
                     'production_methods_enabled' => true,
@@ -157,6 +157,9 @@ class ProductProductionMethodBulkService
                     'updated_by' => $actorId,
                     'updated_at' => $now,
                 ]);
+            Product::query()->whereIntegerInRaw('id', $lockedProductIds->all())->whereNotNull('market_default_currency')
+                ->eachById(static fn (Product $product) => ProductMarketPricing::refreshManaged($product));
+            return $count;
         });
 
         return ['updated' => $updated, 'methods' => $methods];
@@ -192,7 +195,7 @@ class ProductProductionMethodBulkService
                 return 0;
             }
 
-            return Product::query()
+            $count = Product::query()
                 ->whereIn('id', $lockedProductIds->all())
                 ->update([
                     'production_methods_enabled' => false,
@@ -200,6 +203,9 @@ class ProductProductionMethodBulkService
                     'updated_by' => $actorId,
                     'updated_at' => now(),
                 ]);
+            Product::query()->whereIntegerInRaw('id', $lockedProductIds->all())->whereNotNull('market_default_currency')
+                ->eachById(static fn (Product $product) => ProductMarketPricing::refreshManaged($product));
+            return $count;
         });
     }
 }

@@ -37,10 +37,10 @@
 
     <div class="np-cart-item-details">
         <h2><a href="{{ $product['url'] }}">{{ $product['title'] }}</a></h2>
-        <p class="np-cart-item-unit">${{ number_format($unitDisplayPrice, 2) }} per piece @if($customizationTotal > 0) · plus customisation @endif @if($shippingTotal > 0) · shipping shown in item total @endif</p>
+        <p class="np-cart-item-unit">{{ \App\Support\MarketContext::format($unitDisplayPrice) }} per piece @if($customizationTotal > 0) · plus customisation @endif @if($shippingTotal > 0) · shipping shown in item total @endif</p>
         @if ((float) ($item['offer_savings'] ?? 0) > 0)
-            <p class="text-xs font-bold text-green-700">Sale applied: save ${{ number_format((float) $item['offer_savings'], 2) }} on the product price
-                <span class="text-slate-500">(${{ number_format((float) $item['original_unit_price'], 2) }} before offer / ${{ number_format((float) $item['unit_price'], 2) }} after offer)</span>
+            <p class="text-xs font-bold text-green-700">Sale applied: save {{ \App\Support\MarketContext::format((float) $item['offer_savings']) }} on the product price
+                <span class="text-slate-500">({{ \App\Support\MarketContext::format((float) $item['original_unit_price']) }} before offer / {{ \App\Support\MarketContext::format((float) $item['unit_price']) }} after offer)</span>
             </p>
         @endif
         @if(filled($item['configuration_error'] ?? null))
@@ -68,7 +68,7 @@
                 aria-label="Edit {{ $product['title'] }} in your cart"
             >Edit</a>
             <form method="POST" action="{{ route('cart.items.destroy', $item['key']) }}" data-cart-remove-form>
-                @csrf
+                @csrf <input type="hidden" name="market_currency" value="{{ \App\Support\MarketContext::current() }}">
                 @method('DELETE')
                 <button type="submit" class="np-cart-remove-button">Remove</button>
             </form>
@@ -79,7 +79,7 @@
         <p>Quantity</p>
         <div class="np-cart-quantity-stepper cart-quantity-stepper">
             <form method="POST" action="{{ route('cart.items.update', $item['key']) }}" data-cart-quantity-form>
-                @csrf
+                @csrf <input type="hidden" name="market_currency" value="{{ \App\Support\MarketContext::current() }}">
                 @method('PATCH')
                 <input type="hidden" name="quantity" value="{{ $decreaseQuantity }}">
                 <button
@@ -94,7 +94,7 @@
             <span class="np-cart-quantity-value cart-quantity-stepper-value" aria-live="polite" data-cart-item-quantity>{{ $quantity }}</span>
 
             <form method="POST" action="{{ route('cart.items.update', $item['key']) }}" data-cart-quantity-form>
-                @csrf
+                @csrf <input type="hidden" name="market_currency" value="{{ \App\Support\MarketContext::current() }}">
                 @method('PATCH')
                 <input type="hidden" name="quantity" value="{{ $increaseQuantity }}">
                 <button
@@ -110,7 +110,7 @@
 
     <div class="np-cart-item-total">
         <p>Item total</p>
-        <strong data-cart-item-money="line_total">${{ number_format($displayLineTotal, 2) }}</strong>
-        <span>Includes ${{ number_format($shippingTotal, 2) }} shipping</span>
+        <strong data-cart-item-money="line_total">{{ \App\Support\MarketContext::format($displayLineTotal) }}</strong>
+        <span>Includes {{ \App\Support\MarketContext::format($shippingTotal) }} shipping</span>
     </div>
 </article>

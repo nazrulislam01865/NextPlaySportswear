@@ -6,12 +6,12 @@
         <div class="mt-4 flex justify-between gap-4 border-t border-slate-200 pt-4 text-sm"><span class="font-black">Order total</span><strong>Pending invoice</strong></div>
     @else
     <div class="mt-5 space-y-3 text-sm">
-        <div class="flex justify-between gap-4"><span class="text-slate-500">Subtotal</span><strong>${{ number_format((float)$order->subtotal,2) }}</strong></div>
-        <div class="flex justify-between gap-4"><span class="text-slate-500">Customization</span><strong>${{ number_format($order->displayCustomizationTotal(),2) }}</strong></div>
-        <div class="flex justify-between gap-4"><span class="text-slate-500">Discount @if($order->coupon_code)<span class="text-xs font-black text-green-700">({{ $order->coupon_code }})</span>@endif</span><strong>−${{ number_format((float)$order->discount_total,2) }}</strong></div>
-        <div class="flex justify-between gap-4"><span class="text-slate-500">Shipping charges</span><strong>${{ number_format($order->displayShippingTotal(),2) }}</strong></div>
-        <div class="flex justify-between gap-4"><span class="text-slate-500">Tax</span><strong>${{ number_format((float)$order->tax_total,2) }}</strong></div>
-        <div class="flex justify-between gap-4 border-t border-slate-200 pt-4 text-lg"><span class="font-black">Total</span><strong>${{ number_format((float)$order->grand_total,2) }}</strong></div>
+        <div class="flex justify-between gap-4"><span class="text-slate-500">Subtotal</span><strong>{{ \App\Support\MarketContext::format((float)$order->subtotal, $order->currency ?: 'USD') }}</strong></div>
+        <div class="flex justify-between gap-4"><span class="text-slate-500">Customization</span><strong>{{ \App\Support\MarketContext::format($order->displayCustomizationTotal(), $order->currency ?: 'USD') }}</strong></div>
+        <div class="flex justify-between gap-4"><span class="text-slate-500">Discount @if($order->coupon_code)<span class="text-xs font-black text-green-700">({{ $order->coupon_code }})</span>@endif</span><strong>−{{ \App\Support\MarketContext::format((float)$order->discount_total, $order->currency ?: 'USD') }}</strong></div>
+        <div class="flex justify-between gap-4"><span class="text-slate-500">Shipping charges</span><strong>{{ \App\Support\MarketContext::format($order->displayShippingTotal(), $order->currency ?: 'USD') }}</strong></div>
+        <div class="flex justify-between gap-4"><span class="text-slate-500">Tax</span><strong>{{ \App\Support\MarketContext::format((float)$order->tax_total, $order->currency ?: 'USD') }}</strong></div>
+        <div class="flex justify-between gap-4 border-t border-slate-200 pt-4 text-lg"><span class="font-black">Total</span><strong>{{ \App\Support\MarketContext::format((float)$order->grand_total, $order->currency ?: 'USD') }}</strong></div>
     </div>
     @endif
     <div class="mt-5 grid gap-3 rounded-2xl bg-slate-50 p-4 text-sm">

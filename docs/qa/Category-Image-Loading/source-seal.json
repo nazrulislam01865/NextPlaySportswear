@@ -1,0 +1,33 @@
+{
+  "original_files": 5228,
+  "candidate_files": 2435,
+  "excluded_mac_metadata": 2695,
+  "excluded_generated_storage": 97,
+  "other_excluded": 7,
+  "compiled_manifest_entries": 6,
+  "assets": 7,
+  "changed": [
+    "app/Http/Controllers/Storefront/CategoryController.php",
+    "app/Services/Storefront/CategoryCatalogService.php",
+    "app/Services/Storefront/ShopBySportService.php",
+    "public/build/assets/admin-DmTtJ7lp.js",
+    "public/build/assets/browser-2XjofH4A.js",
+    "public/build/assets/module.esm-Bl0yTPem.js",
+    "public/build/assets/storefront-BZc8dR-a.css",
+    "public/build/assets/storefront-Ds6c-iW5.js",
+    "public/build/manifest.json",
+    "resources/css/category-explorer.css",
+    "resources/css/storefront.css",
+    "resources/js/storefront.js",
+    "resources/views/components/storefront/category-index-card.blade.php",
+    "resources/views/components/storefront/category/content-block.blade.php",
+    "resources/views/components/storefront/category/hero.blade.php",
+    "resources/views/components/storefront/sport-index-card.blade.php",
+    "resources/views/storefront/categories/directory.blade.php",
+    "resources/views/storefront/categories/index.blade.php",
+    "resources/views/storefront/categories/show.blade.php",
+    "tests/Feature/CategoryLoadingBudgetTest.php",
+    "tests/Regression/CategoryDetailShopBySportReuseTest.php"
+  ],
+  "sha256": "e245b35470c010f46f4025474285d0242cbf04da7133001099be57376899b134"
+}

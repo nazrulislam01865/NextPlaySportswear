@@ -5,6 +5,9 @@ namespace App\Services\Payments;
 use App\Models\PaymentMethod;
 use App\Models\User;
 use App\Payments\PaymentGatewayManager;
+use App\Payments\StorefrontPaymentCurrencies;
+use App\Payments\StripePresentmentCurrencies;
+use App\Support\MarketContext;
 use Illuminate\Support\Collection;
 use Illuminate\Support\Facades\Schema;
 
@@ -14,13 +17,19 @@ class PaymentMethodService
     {
     }
 
-    public function availableMethods(array $summary, ?User $user = null): array
+    public function availableMethods(array $summary, ?User $user = null, bool $existingOrder = false): array
     {
         $total = max(0, (float) ($summary['total'] ?? 0));
 
+        $currency = strtoupper((string) ($summary['currency'] ?? 'USD'));
+
         return $this->methodRecords()
-            ->filter(function (PaymentMethod $method) use ($total): bool {
+            ->filter(function (PaymentMethod $method) use ($total, $currency, $existingOrder): bool {
                 if (! $this->gateways->isAvailable((string) $method->provider)) {
+                    return false;
+                }
+
+                if (!self::currencyAllowed($method, $currency, $existingOrder)) {
                     return false;
                 }
 
@@ -34,9 +43,26 @@ class PaymentMethodService
 
                 return true;
             })
-            ->map(fn (PaymentMethod $method): array => $this->toCheckoutOption($method, $total))
+            ->map(fn (PaymentMethod $method): array => $this->toCheckoutOption($method, $total, $currency))
             ->values()
             ->all();
+    }
+
+    /** One eligibility rule for checkout, immutable orders and direct invoices. */
+    public static function currencyAllowed(PaymentMethod $method, string $currency, bool $existingOrder = false): bool
+    {
+        $currency = strtoupper(trim($currency));
+        $provider = (string) $method->provider;
+        if ($provider === 'stripe' && !($existingOrder
+            ? StripePresentmentCurrencies::accepts($currency)
+            : StorefrontPaymentCurrencies::stripeAccepts($currency))) {
+            return false;
+        }
+
+        // Existing offline instructions and untyped amount bounds were authored in USD.
+        // No conversion, arbitrary limit, or reinterpretation is allowed for a different denomination.
+        return $currency === 'USD' || ($provider === 'stripe'
+            && $method->minimum_total === null && $method->maximum_total === null);
     }
 
     public function defaultMethod(array $methods): ?array
@@ -73,7 +99,7 @@ class PaymentMethodService
         return $records->isNotEmpty() ? $records : collect($this->fallbackMethods());
     }
 
-    private function toCheckoutOption(PaymentMethod $method, float $total): array
+    private function toCheckoutOption(PaymentMethod $method, float $total, string $currency): array
     {
         $capabilities = $this->gateways->capabilities((string) $method->provider);
 
@@ -89,7 +115,7 @@ class PaymentMethodService
             'instructions' => (string) ($method->instructions ?: ''),
             'badge' => (string) ($method->badge ?: ucfirst((string) $method->payment_type)),
             'amount' => round($total, 2),
-            'display_amount' => '$'.number_format($total, 2),
+            'display_amount' => MarketContext::format($total, $currency),
             'minimum_total' => $method->minimum_total === null ? null : (float) $method->minimum_total,
             'maximum_total' => $method->maximum_total === null ? null : (float) $method->maximum_total,
             'is_online' => (bool) $capabilities['is_online'],

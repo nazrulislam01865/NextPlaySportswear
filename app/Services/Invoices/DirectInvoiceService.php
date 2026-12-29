@@ -42,12 +42,22 @@ final class DirectInvoiceService
                 }
                 // Recheck the selected Master Data rows in the write transaction
                 // so a just-retired option cannot be saved as a new draft.
-                if (!CountryCallingCode::query()->active()->where('iso_code',$input['country'])->lockForUpdate()->first(['id'])) {
+                if (!($country = CountryCallingCode::query()->active()->where('iso_code',$input['country'])->lockForUpdate()->first(['id','iso_code','country_name']))) {
                     throw ValidationException::withMessages(['country'=>'Choose an active country from Master Data.']);
                 }
                 if (!InvoiceCurrency::query()->active()->whereKey($input['currency'])->lockForUpdate()->first(['code'])) {
                     throw ValidationException::withMessages(['currency'=>'Choose an active invoice currency from Master Data.']);
                 }
+                // Legacy edit callers may omit the new fields. Do not erase a valid postcode
+                // on an unrelated edit, and never reuse it after the delivery address changes.
+                $address = $input['shipping_address'] ?? null;
+                $addressChanged = $invoice->exists && ($invoice->country !== $input['country'] || $invoice->shipping_address !== $address);
+                $postal = array_key_exists('postal_code',$input) ? $this->optionalLocation($input['postal_code'])
+                    : ($addressChanged ? null : $invoice->postal_code);
+                $postcodeChanged = $addressChanged || $postal !== $invoice->postal_code;
+                $state = array_key_exists('state',$input) ? $this->optionalLocation($input['state']) : ($postcodeChanged ? null : $invoice->state);
+                $city = array_key_exists('city',$input) ? $this->optionalLocation($input['city']) : ($postcodeChanged ? null : $invoice->city);
+                $remote=app(InvoiceDeliveryAreaService::class)->classify($postal,$country,$state,$city);
                 $customer = $this->customer($input);
                 $currency = $input['currency'];
                 $itemData = [];
@@ -104,7 +114,7 @@ final class DirectInvoiceService
                     'number' => $invoice->exists ? $invoice->number : 'NPS-PI-'.strtoupper(bin2hex(random_bytes(8))),
                     'currency' => $currency, 'reference' => $input['reference'] ?? null,
                     'country' => $input['country'], 'billing_address' => $input['billing_address'] ?? null,
-                    'shipping_address' => $input['shipping_address'] ?? null,
+                    'shipping_address' => $address, 'postal_code'=>$postal, 'state'=>$state, 'city'=>$city, 'is_remote_area'=>$remote,
                     'issue_date' => $input['issue_date'], 'due_date' => $input['due_date'] ?? null,
                     'terms' => $input['terms'] ?? null, 'status' => 'draft',
                     'revision' => $invoice->exists ? $invoice->revision + 1 : 1,
@@ -134,6 +144,12 @@ final class DirectInvoiceService
             $this->cleanup($newFiles);
             throw $error;
         }
+    }
+
+    private function optionalLocation(mixed $value): ?string
+    {
+        $value=trim((string)$value);
+        return $value==='' ? null : $value;
     }
 
     /** Freeze the agreed lines, date, totals and PDF before sending a link. */
@@ -169,6 +185,12 @@ final class DirectInvoiceService
                 $locked->setRelation('items', $locked->items()->get());
                 if ($message = $this->issuanceMessage($locked, lockMasterData: true)) {
                     throw ValidationException::withMessages(['invoice' => $message]);
+                }
+                // Re-evaluate the structured destination just before freezing the invoice.
+                // The agreed fee is intentionally not recalculated from today's remote-area list.
+                if (filled($locked->postal_code)) {
+                    $country=CountryCallingCode::query()->active()->where('iso_code',$locked->country)->lockForUpdate()->firstOrFail(['id','iso_code','country_name']);
+                    $locked->is_remote_area=app(InvoiceDeliveryAreaService::class)->classify($locked->postal_code,$country,$locked->state,$locked->city);
                 }
                 app(DirectInvoiceCustomerProvisioner::class)->linkForIssuance($locked);
                 $bytes = $this->pdf->render($locked);

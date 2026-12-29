@@ -15,6 +15,9 @@ class StorefrontCategoryTest extends TestCase
 {
     use RefreshDatabase;
 
+    // The current demo catalogue is authored in GBP, matching the actual master default.
+    protected function usesLegacyUsdStorefrontFixture(): bool { return false; }
+
     protected function setUp(): void
     {
         parent::setUp();
@@ -29,17 +32,21 @@ class StorefrontCategoryTest extends TestCase
     {
         $this->get(route('categories.index'))
             ->assertOk()
-            ->assertSee('Browse Categories')
-            ->assertSee('All Product Categories')
+            ->assertSee('Browse categories')
+            ->assertSee('Shop by product')
             ->assertSee('Custom Team Uniforms')
-            ->assertSee('Shop by Sport')
             ->assertDontSee('Quick navigation')
             ->assertDontSee('Choose a main category to browse its subcategories and product categories.')
             ->assertDontSee('All product groups')
             ->assertDontSee('Select a main category above to see its subcategories and product categories, or view every group below.')
             ->assertDontSee('Category Shopping Questions')
-            ->assertSee('Ready to Find Your Gear?')
-            ->assertSee(route('categories.show', 'team-uniforms'), false);
+            ->assertSee('Need help finding the right kit?')
+            ->assertSee('action="'.route('products.index').'"', false)
+            ->assertSee('name="q"', false)
+            ->assertSee('href="'.route('categories.index',['view'=>'directory']).'"', false)
+            ->assertSee('id="category-directory"', false)
+            ->assertSee(route('quote.request'), false)
+            ->assertSee(route('categories.directory', 'team-uniforms'), false);
     }
 
     public function test_category_index_hides_zero_product_branches(): void
@@ -50,6 +57,8 @@ class StorefrontCategoryTest extends TestCase
             'parent_id' => $parent->id,
             'name' => 'Empty Storefront Category',
             'slug' => 'empty-storefront-category',
+            'image_url' => '/images/category-placeholder.svg',
+            'image_alt' => 'Category placeholder',
             'display_type' => 'collection',
             'category_type' => 'standard',
             'page_template' => 'product_grid',
@@ -64,6 +73,8 @@ class StorefrontCategoryTest extends TestCase
         Category::query()->create([
             'name' => 'Empty Root Category',
             'slug' => 'empty-root-category',
+            'image_url' => '/images/category-placeholder.svg',
+            'image_alt' => 'Category placeholder',
             'display_type' => 'collection',
             'category_type' => 'standard',
             'page_template' => 'product_grid',
@@ -79,20 +90,161 @@ class StorefrontCategoryTest extends TestCase
 
         $this->get(route('categories.index'))
             ->assertOk()
-            ->assertDontSee('Empty Storefront Category')
-            ->assertDontSee('Empty Root Category');
+            ->assertViewHas('explorer', function (array $explorer): bool {
+                $products = collect($explorer['products']);
+
+                return ! $products->contains('title', 'Empty Root Category')
+                    && ! $products->pluck('terms')->flatten(1)->contains('title', 'Empty Storefront Category');
+            });
     }
 
-    public function test_category_index_groups_descendants_under_real_parent_categories(): void
+    public function test_category_index_summarizes_real_product_branches_in_catalog_order(): void
     {
+        $overview = $this->get(route('categories.index'))
+            ->assertOk()
+            ->assertViewHas('explorer', fn (array $explorer): bool =>
+                array_column($explorer['products'], 'title') === [
+                    'Custom Team Uniforms', 'Custom Jerseys', 'Apparel', 'Accessories',
+                ]
+                && $explorer['products'][0]['terms'] === [
+                    ['title' => 'Baseball Uniforms', 'url' => route('categories.show', 'baseball-uniforms')],
+                    ['title' => 'Soccer Kits', 'url' => route('categories.show', 'soccer-kits')],
+                ]
+                && $explorer['products'][0]['category_count'] === 2
+                && $explorer['products'][1]['category_count'] === 2
+            )
+            ->assertSee('Football Jerseys')
+            ->assertSee('Basketball Jerseys')
+            ->assertSee('<a href="'.route('categories.show', 'baseball-uniforms').'">Baseball Uniforms</a>', false);
+        $directory=$this->get(route('categories.index',['view'=>'directory']))->assertOk()->assertViewIs('storefront.categories.az-directory')->viewData('explorer');
+        self::assertSame($overview->viewData('explorer')['directory_count'],$directory['selected_count']);
+        self::assertSame($directory['selected_count'],collect($directory['groups'])->sum(fn ($group)=>count($group['entries'])));
+    }
+
+    public function test_category_index_uses_visible_stocked_sport_children_and_category_counts(): void
+    {
+        $sport = Category::query()->where('slug', 'basketball')->firstOrFail();
+        $product = Product::query()->where('sku', 'NPS-JER-PRO-001')->firstOrFail();
+        $child = $sport->children()->create([
+            'name' => 'Basketball Match Jerseys',
+            'short_title' => 'Match Jerseys',
+            'slug' => 'basketball-match-jerseys',
+            'description' => 'Test basketball category.',
+            'image_url' => '/images/category-placeholder.svg',
+            'image_alt' => 'Category placeholder',
+            'status' => 'active',
+            'is_active' => true,
+            'is_visible_in_catalog' => true,
+        ]);
+        $hidden = $sport->children()->create([
+            'name' => 'Hidden Basketball Branch',
+            'slug' => 'hidden-basketball-branch',
+            'description' => 'Test basketball category.',
+            'image_url' => '/images/category-placeholder.svg',
+            'image_alt' => 'Category placeholder',
+            'status' => 'active',
+            'is_active' => true,
+            'is_visible_in_catalog' => false,
+        ]);
+        $product->categories()->attach([$child->id, $hidden->id]);
+        Product::query()->where('slug', 'custom-embroidered-cap')->firstOrFail()
+            ->categories()->attach($child->id);
+        app(CategoryTreeService::class)->flushCache();
+
         $this->get(route('categories.index'))
             ->assertOk()
-            ->assertSee('data-parent-category="team-uniforms"', false)
-            ->assertSee('data-parent-category="custom-jerseys"', false)
-            ->assertSee('Baseball Uniforms')
-            ->assertSee('Soccer Kits')
-            ->assertSee('Football Jerseys')
-            ->assertSee('Basketball Jerseys');
+            ->assertViewHas('explorer', fn (array $explorer): bool =>
+                array_column($explorer['sports'], 'title') === ['Basketball']
+                && $explorer['sports'][0]['category_count'] === 1
+                && $explorer['sports'][0]['children'] === [[
+                    'title' => 'Match Jerseys',
+                    'url' => route('categories.show', $child->slug),
+                ]]
+            )
+            ->assertSee('Shop by sport')
+            ->assertSee(route('categories.show', $child->slug), false)
+            ->assertDontSee('Hidden Basketball Branch');
+    }
+
+    public function test_sport_directory_and_index_include_all_visible_stocked_descendants(): void
+    {
+        $sport = Category::query()->where('slug', 'basketball')->firstOrFail();
+        $product = Product::query()->where('sku', 'NPS-JER-PRO-001')->firstOrFail();
+        $group = $sport->children()->create([
+            'name' => 'Match uniforms',
+            'slug' => 'basketball-match-uniforms',
+            'description' => 'Match uniforms for basketball.',
+            'image_url' => '/images/category-placeholder.svg',
+            'image_alt' => 'Match uniforms',
+            'status' => 'active',
+            'is_active' => true,
+            'is_visible_in_catalog' => true,
+        ]);
+        $names = ['Shorts', 'Jerseys', 'Full Kits', 'Reversible Shorts', 'Warmups', 'Reversible Jerseys'];
+        foreach ($names as $sort => $name) {
+            $child = $group->children()->create([
+                'name' => 'Basketball '.$name,
+                'slug' => 'basketball-directory-'.str($name)->slug(),
+                'description' => 'Basketball '.$name,
+                'image_url' => '/images/category-placeholder.svg',
+                'image_alt' => $name,
+                'status' => 'active',
+                'is_active' => true,
+                'is_visible_in_catalog' => true,
+                'sort_order' => $sort,
+            ]);
+            $product->categories()->attach($child->id);
+        }
+        app(CategoryTreeService::class)->flushCache();
+
+        $url = route('categories.directory', $sport->slug);
+        $last = route('categories.show', 'basketball-directory-reversible-jerseys');
+
+        $this->get(route('categories.index'))
+            ->assertOk()
+            ->assertSee($url, false)
+            ->assertSee($last, false)
+            ->assertViewHas('explorer', fn (array $explorer): bool => count($explorer['sports'][0]['children']) === 6);
+
+        $this->get($url)
+            ->assertOk()
+            ->assertViewIs('storefront.categories.directory')
+            ->assertViewHas('explorer', fn (array $explorer): bool =>
+                $explorer['selected_count'] === 6
+                && $explorer['groups'][0]['title'] === 'Match uniforms'
+                && $explorer['groups'][0]['url'] === route('categories.directory', $group->slug)
+                && $explorer['groups'][0]['entries'][5]['url'] === $last
+                && $explorer['groups'][0]['entries'][5]['product_count'] === 1
+            )
+            ->assertSee('6 categories')
+            ->assertSee('View products')
+            ->assertSee('class="np-catalog-sort" data-storefront-selects', false)
+            ->assertSee('css/nextplay-select-ui.css', false)
+            ->assertSee('js/bulk-quote-selects.js', false)
+            ->assertSee('Recommended order')
+            ->assertSee($last, false);
+
+        $this->get(route('categories.directory', ['slug' => $sport->slug, 'order' => 'name-asc']))
+            ->assertOk()
+            ->assertViewHas('explorer', fn (array $explorer): bool =>
+                $explorer['groups'][0]['entries'][0]['title'] === 'Basketball Full Kits'
+            );
+
+        $this->get($last)
+            ->assertOk()
+            ->assertViewIs('storefront.categories.show')
+            ->assertSee($product->name);
+    }
+
+    public function test_product_directory_keeps_the_existing_product_listing_available(): void
+    {
+        $this->get(route('categories.directory', 'team-uniforms'))
+            ->assertOk()
+            ->assertViewIs('storefront.categories.directory')
+            ->assertSee('2 categories')
+            ->assertSee(route('categories.show', 'team-uniforms'), false)
+            ->assertSee(route('categories.show', 'baseball-uniforms'), false)
+            ->assertSee(route('categories.show', 'soccer-kits'), false);
     }
 
     public function test_parent_category_aggregates_products_from_reachable_descendants(): void

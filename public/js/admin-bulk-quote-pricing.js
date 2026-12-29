@@ -8,7 +8,7 @@
   let model;
   try { model = JSON.parse(dataTag.textContent); } catch (_) { return; }
   const byId = id => document.getElementById(id);
-  const fmt = value => '$' + Math.max(0, Number(value) || 0).toLocaleString('en-US', { minimumFractionDigits: 2, maximumFractionDigits: 2 });
+  const fmt = value => (model.currency_symbol || '$') + Math.max(0, Number(value) || 0).toLocaleString('en-US', { minimumFractionDigits: 2, maximumFractionDigits: 2 });
   const num = value => Math.max(0, Number.isFinite(Number(value)) ? Number(value) : 0);
   const read = (i, key) => {
     const node = form.querySelector(`[data-i="${i}"][data-field="${key}"]`);

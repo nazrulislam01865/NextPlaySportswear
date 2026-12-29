@@ -5,6 +5,7 @@ namespace App\Services\Cart;
 use App\Support\ArtworkFieldSettings;
 use App\Models\Coupon;
 use App\Models\Order;
+use App\Models\Product;
 use App\Models\ShoppingCart;
 use App\Models\ShoppingCartItem;
 use App\Models\User;
@@ -17,6 +18,7 @@ use App\Support\DerivedFabricPriceTable;
 use App\Support\PriceTableShipping;
 use App\Support\OrderShippingCharges;
 use App\Support\PriceTableUnitPrice;
+use App\Support\MarketContext;
 use App\Support\ProductRoster;
 use App\Support\ProductOrderQuantity;
 use Illuminate\Support\Arr;
@@ -57,10 +59,19 @@ class CartService
 
     public function summary(bool $preview = false): array
     {
+        $preview = $preview && MarketContext::current() === 'USD';
         $items = $preview ? $this->previewItems() : $this->items();
-        $shippingQuote = OrderShippingCharges::forCart($items);
+        // Resolve configured currency symbols at the application boundary, once
+        // per denomination. The pricing calculator stays a pure calculation.
+        $currencySymbols = [];
+        foreach ($items as $item) {
+            $currency = (string) ($item['product']['currency'] ?? 'USD');
+            $currencySymbols[$currency] ??= MarketContext::symbol($currency);
+        }
+        $shippingQuote = OrderShippingCharges::forCart($items, $currencySymbols);
         $items = $shippingQuote['items'];
-        $couponCode = $preview ? 'TEAM10' : $this->couponCode();
+        $legacyBenefits = MarketContext::current() === 'USD';
+        $couponCode = $preview ? 'TEAM10' : ($legacyBenefits ? $this->couponCode() : null);
 
         $subtotal = (float) collect($items)->sum('line_subtotal');
         // Customization contains only genuine product customization and production
@@ -72,13 +83,13 @@ class CartService
             ? $this->coupons->validateForCart($couponCode, (float) $merchandiseTotal, $quantity, $this->currentUser())
             : null;
         $couponDiscount = $couponValidation['valid'] ?? false ? (float) $couponValidation['discount'] : 0.00;
-        $referralOffer = $this->referrals->cartAdjustment(
+        $referralOffer = ! $legacyBenefits ? [] : $this->referrals->cartAdjustment(
             $merchandiseTotal,
             (bool) ($couponValidation['valid'] ?? false),
             $this->currentUser()
         );
         $referralDiscount = (float) ($referralOffer['amount'] ?? 0.00);
-        $reward = $this->rewards->cartAdjustment(
+        $reward = ! $legacyBenefits ? [] : $this->rewards->cartAdjustment(
             max(0, $merchandiseTotal - $couponDiscount - $referralDiscount),
             $this->currentUser()
         );
@@ -95,7 +106,8 @@ class CartService
         $totalSavings = round($saleSavings + $discount, 2);
         // One shipment: only use the generic fallback when no product has a
         // configured shipping method. Never add two separate shipment bases.
-        $additionalShipping = $shippingQuote['has_configured_shipping'] ? 0.0
+        $additionalShipping = ! $legacyBenefits || $shippingQuote['has_configured_shipping']
+            || collect($items)->contains(fn (array $item): bool => (bool) data_get($item, 'product.independent_market_book', false)) ? 0.0
             : $this->calculateShipping($merchandiseTotal, $quantity);
         $productShippingTotal = (float) collect($items)->sum('product_shipping_total');
         // Product-level shipping is chosen inside the product configurator and is
@@ -108,6 +120,7 @@ class CartService
         $total = max(0, $merchandiseTotal - $discount + $shipping + $tax);
 
         return [
+            'currency' => MarketContext::current(),
             'items' => array_values($items),
             'coupon_code' => ($couponValidation['valid'] ?? false) ? $couponCode : null,
             'coupon_error' => ($couponCode && ! ($couponValidation['valid'] ?? false)) ? ($couponValidation['message'] ?? 'This promo code is not valid for the current cart.') : null,
@@ -159,11 +172,11 @@ class CartService
     {
         $limit = max(1, min($limit, 8));
 
-        if (array_key_exists($limit, $this->headerSummaryCache)) {
-            return $this->headerSummaryCache[$limit];
+        if (array_key_exists($cacheKey = MarketContext::current().':'.$limit, $this->headerSummaryCache)) {
+            return $this->headerSummaryCache[$cacheKey];
         }
 
-        $legacyItems = collect((array) session(self::SESSION_ITEMS_KEY, []))
+        $legacyItems = collect((array) session($this->itemsKey(), []))
             ->map(fn (mixed $item): array => $this->headerItemFromArray((array) $item))
             ->filter()
             ->values();
@@ -220,7 +233,8 @@ class CartService
         $quantity = $databaseQuantity + $legacyQuantity;
         $total = round($databaseTotal + $legacyTotal, 2);
 
-        return $this->headerSummaryCache[$limit] = [
+        return $this->headerSummaryCache[$cacheKey] = [
+            'currency' => MarketContext::current(),
             'items' => $items->all(),
             'total_items' => $totalItems,
             'remaining_items' => max(0, $totalItems - $items->count()),
@@ -277,7 +291,7 @@ class CartService
 
     public function count(): int
     {
-        $legacyQuantity = (int) collect((array) session(self::SESSION_ITEMS_KEY, []))
+        $legacyQuantity = (int) collect((array) session($this->itemsKey(), []))
             ->sum(fn (mixed $item): int => max(0, (int) data_get($item, 'quantity', 0)));
 
         if (! $this->databaseCartAvailable()) {
@@ -378,7 +392,9 @@ class CartService
 
         $product = $this->products->findBySlug((string) $payload['product_slug']);
 
-        abort_if($product === null, 404);
+        abort_if($product === null
+            || strtoupper((string) ($product['currency'] ?? 'USD')) !== MarketContext::current()
+            || ! empty($product['market_unpriced']), 404);
 
         $customization = $this->sanitizeCustomization($payload, $product, (int) ($payload['quantity'] ?? 1));
         $configuredQuantity = (int) collect($customization['configuration']['quantities'] ?? [])->sum();
@@ -411,7 +427,7 @@ class CartService
             abort_if($duplicateExists, 422, 'Another cart item already uses these exact options. Choose a different configuration or remove the duplicate item first.');
 
             $items[$existingIndex] = $item;
-            session()->put(self::SESSION_ITEMS_KEY, array_values($items));
+            session()->put($this->itemsKey(), array_values($items));
 
             return $this->summary();
         }
@@ -485,6 +501,9 @@ class CartService
 
     public function applyCoupon(?string $code): array
     {
+        if (MarketContext::current() !== 'USD') {
+            return array_replace($this->summary(), ['coupon_error' => 'Promo codes are not available for this shopping region.']);
+        }
         $code = $this->coupons->normalizeCode($code);
         $items = $this->items();
         $subtotal = (float) collect($items)->sum('line_subtotal');
@@ -500,7 +519,7 @@ class CartService
         }
 
         if (! $this->databaseCartAvailable()) {
-            session()->put(self::SESSION_COUPON_KEY, $code);
+            session()->put($this->couponKey(), $code);
             $summary = $this->summary();
             $summary['coupon_message'] = $validation['message'] ?? 'Promo code applied successfully.';
             $summary['coupon_error'] = null;
@@ -527,7 +546,7 @@ class CartService
     public function removeCoupon(): array
     {
         if (! $this->databaseCartAvailable()) {
-            session()->forget(self::SESSION_COUPON_KEY);
+            session()->forget($this->couponKey());
 
             return $this->summary();
         }
@@ -547,7 +566,7 @@ class CartService
 
     public function appliedCouponValidation(?string $customerEmail = null, ?User $user = null): ?array
     {
-        $code = $this->couponCode();
+        $code = MarketContext::current() === 'USD' ? $this->couponCode() : null;
 
         if (! $code) {
             return null;
@@ -597,7 +616,7 @@ class CartService
     public function clear(bool $converted = false): void
     {
         if (! $this->databaseCartAvailable()) {
-            session()->forget([self::SESSION_ITEMS_KEY, self::SESSION_COUPON_KEY]);
+            session()->forget([$this->itemsKey(), $this->couponKey()]);
 
             return;
         }
@@ -631,38 +650,59 @@ class CartService
         DB::transaction(function () use ($user, $guestSessionId, $sessionId): void {
             // Serialize simultaneous sign-ins to this account, even if it does not have a cart yet.
             User::query()->whereKey($user->getKey())->lockForUpdate()->firstOrFail(['id']);
-            $guestCart = ShoppingCart::query()->whereNull('user_id')
-                ->where('session_id', $guestSessionId)->where('status', 'active')
-                ->latest('updated_at')->lockForUpdate()->first();
-            $userCart = ShoppingCart::query()->where('user_id', $user->getKey())
-                ->where('status', 'active')->latest('updated_at')->lockForUpdate()->first();
-
-            if (! $guestCart) {
-                $userCart?->update(['session_id' => $sessionId, 'last_activity_at' => now()]);
-                return;
+            // Claim every basket belonging to the pre-login session, and associate
+            // existing account-owned baskets with the new authenticated session as before.
+            // Price or merge lines only within the market in which they were added.
+            $currencies = ShoppingCart::query()->where('status', 'active')
+                ->where(function ($query) use ($guestSessionId, $user): void {
+                    $query->where('user_id', $user->getKey())
+                        ->orWhere(function ($guest) use ($guestSessionId): void {
+                            $guest->whereNull('user_id')->where('session_id', $guestSessionId);
+                        });
+                })
+                ->distinct()->pluck('currency')->push(MarketContext::current())
+                ->unique()->sort()->values();
+            foreach ($currencies as $currency) {
+                if (MarketContext::isKnown($currency)) {
+                    MarketContext::runWith($currency, fn () => $this->claimMarketCart($user, $guestSessionId, $sessionId));
+                }
             }
-
-            if (! $userCart) {
-                $guestCart->update([
-                    'user_id' => $user->getKey(), 'session_id' => $sessionId, 'last_activity_at' => now(),
-                ]);
-                return;
-            }
-
-            foreach ($guestCart->items as $item) {
-                $this->mergeGuestLine($userCart, $item);
-            }
-
-            if (blank($userCart->coupon_code) && filled($guestCart->coupon_code)) {
-                $userCart->coupon_code = $guestCart->coupon_code;
-                $userCart->coupon_id = $guestCart->coupon_id;
-            }
-
-            $userCart->session_id = $sessionId;
-            $userCart->last_activity_at = now();
-            $userCart->save();
-            $guestCart->update(['status' => 'merged', 'last_activity_at' => now()]);
         }, 3);
+    }
+
+    private function claimMarketCart(User $user, string $guestSessionId, string $sessionId): void
+    {
+        $guestCart = ShoppingCart::query()->whereNull('user_id')
+            ->where('session_id', $guestSessionId)->where('currency', MarketContext::current())->where('status', 'active')
+            ->latest('updated_at')->lockForUpdate()->first();
+        $userCart = ShoppingCart::query()->where('user_id', $user->getKey())
+            ->where('currency', MarketContext::current())->where('status', 'active')->latest('updated_at')->lockForUpdate()->first();
+
+        if (! $guestCart) {
+            $userCart?->update(['session_id' => $sessionId, 'last_activity_at' => now()]);
+            return;
+        }
+
+        if (! $userCart) {
+            $guestCart->update([
+                'user_id' => $user->getKey(), 'session_id' => $sessionId, 'last_activity_at' => now(),
+            ]);
+            return;
+        }
+
+        foreach ($guestCart->items as $item) {
+            $this->mergeGuestLine($userCart, $item);
+        }
+
+        if (blank($userCart->coupon_code) && filled($guestCart->coupon_code)) {
+            $userCart->coupon_code = $guestCart->coupon_code;
+            $userCart->coupon_id = $guestCart->coupon_id;
+        }
+
+        $userCart->session_id = $sessionId;
+        $userCart->last_activity_at = now();
+        $userCart->save();
+        $guestCart->update(['status' => 'merged', 'last_activity_at' => now()]);
     }
 
     private function mergeGuestLine(ShoppingCart $target, ShoppingCartItem $guest): void
@@ -679,6 +719,11 @@ class CartService
             return; // This SKU is no longer published; the normal cart reader skips it.
         }
 
+        if (! empty($line['unavailable_in_market'])) {
+            // Preserve the two separate private customizations until they can be repriced.
+            $guest->update(['shopping_cart_id' => $target->getKey(), 'item_key' => Str::uuid()->toString()]);
+            return;
+        }
         $customization = $line['customization'];
         if ($this->hasIndividualPieces($customization)) {
             // Row-specific names and files belong to a particular ordered piece.
@@ -701,7 +746,7 @@ class CartService
         if ($user instanceof User) {
             return ShoppingCart::query()
                 ->where('user_id', $user->id)
-                ->where('status', 'active')
+                ->where('currency', MarketContext::current())->where('status', 'active')
                 ->latest('updated_at')
                 ->first();
         }
@@ -713,7 +758,7 @@ class CartService
         return ShoppingCart::query()
             ->whereNull('user_id')
             ->where('session_id', $sessionId)
-            ->where('status', 'active')
+            ->where('currency', MarketContext::current())->where('status', 'active')
             ->latest('updated_at')
             ->first();
     }
@@ -814,7 +859,7 @@ class CartService
         if ($user instanceof User) {
             $cart = ShoppingCart::query()
                 ->where('user_id', $user->id)
-                ->where('status', 'active')
+                ->where('currency', MarketContext::current())->where('status', 'active')
                 ->latest('updated_at')
                 ->first();
 
@@ -822,7 +867,7 @@ class CartService
                 $guestCart = ShoppingCart::query()
                     ->whereNull('user_id')
                     ->where('session_id', $sessionId)
-                    ->where('status', 'active')
+                    ->where('currency', MarketContext::current())->where('status', 'active')
                     ->latest('updated_at')
                     ->first();
 
@@ -840,7 +885,7 @@ class CartService
                     'user_id' => $user->id,
                     'session_id' => $sessionId ?: null,
                     'status' => 'active',
-                    'currency' => 'USD',
+                    'currency' => MarketContext::current(),
                     'last_activity_at' => now(),
                 ]);
             }
@@ -862,7 +907,7 @@ class CartService
         $cart = ShoppingCart::query()
             ->whereNull('user_id')
             ->where('session_id', $sessionId)
-            ->where('status', 'active')
+            ->where('currency', MarketContext::current())->where('status', 'active')
             ->latest('updated_at')
             ->first();
 
@@ -870,7 +915,7 @@ class CartService
             $cart = ShoppingCart::create([
                 'session_id' => $sessionId,
                 'status' => 'active',
-                'currency' => 'USD',
+                'currency' => MarketContext::current(),
                 'last_activity_at' => now(),
             ]);
         }
@@ -892,6 +937,23 @@ class CartService
         $priced = $this->repriceItem($item, allowMissingProductionRule: true);
 
         if ($priced === []) {
+            // Keep the original USD snapshot if a published SKU now belongs to the GBP catalogue
+            // or loses its regional price book; never reinterpret that stored USD amount as GBP.
+            // Preserve legacy behavior for actually unpublished/deleted USD products.
+            $pausedPublishedProduct = MarketContext::current() === 'USD' && Product::query()->published()
+                ->where('slug', $record->product_slug)->exists();
+            if (MarketContext::current() !== 'USD' || $pausedPublishedProduct) {
+                // Keep the shopper's original regional selection if the merchant pauses a
+                // book. Do not quietly remove a line and let the rest be purchased as if unchanged.
+                return $item + [
+                    'product' => ($record->product_snapshot ?? []) + ['currency' => MarketContext::current()],
+                    'unit_price' => (float) $record->unit_price, 'line_subtotal' => (float) $record->line_subtotal,
+                    'customization_unit_price' => (float) $record->customization_unit_price,
+                    'customization_total' => (float) $record->customization_total, 'line_total' => (float) $record->line_total,
+                    'configuration_error' => 'This item is no longer available in this shopping region. Remove it before checkout.',
+                    'unavailable_in_market' => true,
+                ];
+            }
             $record->delete();
 
             return [];
@@ -911,7 +973,9 @@ class CartService
     {
         $product = $this->products->findBySlug((string) ($payload['product_slug'] ?? ''));
 
-        abort_if($product === null, 404);
+        abort_if($product === null
+            || strtoupper((string) ($product['currency'] ?? 'USD')) !== MarketContext::current()
+            || ! empty($product['market_unpriced']), 404);
 
         $customization = $this->sanitizeCustomization($payload, $product, (int) ($payload['quantity'] ?? 1));
         $configuredQuantity = (int) collect($customization['configuration']['quantities'] ?? [])->sum();
@@ -1002,7 +1066,7 @@ class CartService
             'line_total' => (float) ($item['line_total'] ?? 0),
             'customization' => $item['customization'] ?? [],
             'product_snapshot' => array_merge(
-                Arr::only($product, ['id', 'slug', 'title', 'short_title', 'summary', 'sku', 'category', 'sport', 'image', 'alt', 'url', 'base_price', 'price', 'sale_campaign', 'sale_campaigns', 'sale_campaign_original_price', 'sale_badge_label']),
+                Arr::only($product, ['id', 'slug', 'currency', 'independent_market_book', 'title', 'short_title', 'summary', 'sku', 'category', 'sport', 'image', 'alt', 'url', 'base_price', 'price', 'sale_campaign', 'sale_campaigns', 'sale_campaign_original_price', 'sale_badge_label']),
                 ['original_unit_price' => (float) ($item['original_unit_price'] ?? $item['unit_price'] ?? 0),
                  'offer_label' => $item['offer_label'] ?? null]
             ),
@@ -1021,7 +1085,7 @@ class CartService
     private function couponCode(): ?string
     {
         if (! $this->databaseCartAvailable()) {
-            return session(self::SESSION_COUPON_KEY) ?: null;
+            return session($this->couponKey()) ?: null;
         }
 
         $cart = $this->currentCart($this->hasLegacySessionCart());
@@ -1041,16 +1105,19 @@ class CartService
             return;
         }
 
-        foreach (session(self::SESSION_ITEMS_KEY, []) as $item) {
+        foreach (session($this->itemsKey(), []) as $item) {
             $priced = $this->repriceItem((array) $item, allowMissingProductionRule: true);
+            if ($priced === [] && Product::query()->published()->where('slug', $item['product_slug'] ?? '')->exists()) {
+                $priced = $this->unavailableSessionItem((array) $item);
+            }
 
             if ($priced !== []) {
                 $this->persistCartItem($cart, $priced, true);
             }
         }
 
-        $coupon = Str::upper(trim((string) session(self::SESSION_COUPON_KEY, '')));
-        if ($coupon !== '') {
+        $coupon = Str::upper(trim((string) session($this->couponKey(), '')));
+        if ($coupon !== '' && MarketContext::current() === 'USD') {
             $items = $cart->items()->get()->map(fn (ShoppingCartItem $item): array => $this->cartItemArray($item))->filter()->values();
             $merchandiseTotal = (float) $items->sum(fn (array $item) => ($item['line_subtotal'] ?? 0) + ($item['customization_total'] ?? 0));
             $quantity = (int) $items->sum('quantity');
@@ -1063,12 +1130,24 @@ class CartService
             }
         }
 
-        session()->forget([self::SESSION_ITEMS_KEY, self::SESSION_COUPON_KEY]);
+        session()->forget([$this->itemsKey(), $this->couponKey()]);
     }
 
     private function hasLegacySessionCart(): bool
     {
-        return count((array) session(self::SESSION_ITEMS_KEY, [])) > 0 || filled(session(self::SESSION_COUPON_KEY));
+        return count((array) session($this->itemsKey(), [])) > 0 || filled(session($this->couponKey()));
+    }
+
+    private function itemsKey(): string
+    {
+        return MarketContext::current() === 'USD' ? self::SESSION_ITEMS_KEY
+            : 'nextplay_market_carts.'.MarketContext::current().'.items';
+    }
+
+    private function couponKey(): string
+    {
+        return MarketContext::current() === 'USD' ? self::SESSION_COUPON_KEY
+            : 'nextplay_market_carts.'.MarketContext::current().'.coupon_code';
     }
 
     private function sessionId(): string
@@ -1078,11 +1157,28 @@ class CartService
 
     private function sessionItems(): array
     {
-        return collect(session(self::SESSION_ITEMS_KEY, []))
-            ->map(fn (array $item): array => $this->repriceItem($item, allowMissingProductionRule: true))
+        return collect(session($this->itemsKey(), []))
+            ->map(function (array $item): array {
+                $priced = $this->repriceItem($item, allowMissingProductionRule: true);
+                return $priced !== [] ? $priced : $this->unavailableSessionItem($item);
+            })
             ->filter()
             ->values()
             ->all();
+    }
+
+    private function unavailableSessionItem(array $item): array
+    {
+        $product = (array) ($item['product'] ?? []);
+        // A pre-market session may contain only a SKU and configuration. Preserve its
+        // identity, quantity, and any cached prices, but expressly block checkout.
+        $product['currency'] = MarketContext::current();
+        $product['title'] ??= (string) ($item['product_slug'] ?? 'Unavailable item');
+        return array_replace($item, [
+            'product' => $product,
+            'configuration_error' => 'This item is no longer available in this shopping region. Remove it before checkout.',
+            'unavailable_in_market' => true,
+        ]);
     }
 
     private function storeSessionItem(array $item, bool $merge): array
@@ -1107,7 +1203,7 @@ class CartService
             $items[] = $item;
         }
 
-        session()->put(self::SESSION_ITEMS_KEY, array_values($items));
+        session()->put($this->itemsKey(), array_values($items));
 
         return $this->summary();
     }
@@ -1131,7 +1227,7 @@ class CartService
             ->values()
             ->all();
 
-        session()->put(self::SESSION_ITEMS_KEY, $items);
+        session()->put($this->itemsKey(), $items);
 
         return $this->summary();
     }
@@ -1143,7 +1239,7 @@ class CartService
             ->values()
             ->all();
 
-        session()->put(self::SESSION_ITEMS_KEY, $items);
+        session()->put($this->itemsKey(), $items);
 
         return $this->summary();
     }
@@ -1152,7 +1248,12 @@ class CartService
     {
         $product = $this->products->findBySlug((string) ($item['product_slug'] ?? ''));
 
-        if ($product === null) {
+        // A product with no usable price book in this market is shown view-only in the
+        // catalogue, but it cannot be priced as a cart line: treat it as unavailable-in-market
+        // so the stored snapshot is preserved and checkout is blocked (never repriced to zero).
+        if ($product === null
+            || strtoupper((string) ($product['currency'] ?? 'USD')) !== MarketContext::current()
+            || ! empty($product['market_unpriced'])) {
             return [];
         }
 
@@ -1176,6 +1277,25 @@ class CartService
             || ! empty($customization['configuration']['size_price_mixed'])
         );
         $originalUnitPrice = $scopeBlocked ? 0.0 : $this->unitPriceForQuantity($product, $quantity, $customization);
+        $regionalIssue = null;
+        if (MarketContext::current() !== 'USD' || ! empty($product['independent_market_book'])) {
+            $table = $this->selectedPriceTable($product, $customization) ?? ($product['price_table'] ?? []);
+            // A blank/gap in an authored table is not a free line or a
+            // license to charge the lowest displayed unit from a different band.
+            if (! empty($table['rows']) && PriceTableUnitPrice::forQuantity($table, $quantity, exactBand: true) === null) {
+                $originalUnitPrice = 0.0;
+                $regionalIssue = 'No price is available in this region for that quantity. Update the quantity or remove the item.';
+            }
+            // View-only region book: the product is visible but not yet fully priced. Never let an
+            // unconfigured (or out-of-band) regional line be added or checked out at a zero/partial price.
+            if (! empty($product['market_price_incomplete']) && PriceTableUnitPrice::forQuantity($table, $quantity, exactBand: true) === null) {
+                $originalUnitPrice = 0.0;
+                $regionalIssue ??= 'This item is not fully priced in this shopping region yet. Choose another quantity or region, or remove it.';
+            }
+            if (! filled($customization['configuration']['shipping_method'] ?? null)) {
+                $regionalIssue ??= 'No shipping method is configured for this shopping region. Contact the shop before checkout.';
+            }
+        }
         $unitPrice = $originalUnitPrice;
         $tiers = $this->selectedPriceTiers($product, $customization) ?: ($product['price_tiers'] ?? []);
         $selectedTier = collect($tiers)->first(fn (array $tier): bool =>
@@ -1191,7 +1311,7 @@ class CartService
         if (is_numeric($nativeOffer) && (float) $nativeOffer > 0 && (float) $nativeOffer < $unitPrice) {
             $unitPrice = round((float) $nativeOffer, 2);
         }
-        $campaignPricing = $this->saleCampaigns->pricingForProduct($product, $originalUnitPrice);
+        $campaignPricing = MarketContext::current() === 'USD' ? $this->saleCampaigns->pricingForProduct($product, $originalUnitPrice) : null;
         if (is_array($campaignPricing) && (float) ($campaignPricing['sale_price'] ?? $originalUnitPrice) < $unitPrice) {
             $unitPrice = max(0, (float) $campaignPricing['sale_price']);
         }
@@ -1211,11 +1331,11 @@ class CartService
 
         return array_merge($item, [
             'key' => $item['key'] ?? $this->makeItemKey($product['slug'], $customization),
-            'product' => Arr::only($product, ['id', 'slug', 'title', 'short_title', 'summary', 'sku', 'category', 'sport', 'image', 'alt', 'url', 'base_price', 'price', 'sale_campaign', 'sale_campaigns', 'sale_badge_label']),
+            'product' => Arr::only($product, ['id', 'slug', 'currency', 'independent_market_book', 'title', 'short_title', 'summary', 'sku', 'category', 'sport', 'image', 'alt', 'url', 'base_price', 'price', 'sale_campaign', 'sale_campaigns', 'sale_badge_label']),
             'quantity' => $quantity,
             'quantity_min' => ProductOrderQuantity::minimum($product),
             'quantity_max' => ProductOrderQuantity::maximum($product),
-            'configuration_error' => $quantityIssue ?? (! empty($customization['configuration']['size_price_unavailable'])
+            'configuration_error' => $quantityIssue ?? $regionalIssue ?? (! empty($customization['configuration']['size_price_unavailable'])
                 ? 'No price table is available for this size or category. Edit this item to continue.'
                 : (! empty($customization['configuration']['size_price_mixed'])
                 ? 'Sizes with different price tables must be added as separate cart items. Edit this item to continue.'
@@ -2278,7 +2398,7 @@ class CartService
         if ($production !== null) {
             $production['amount'] = round(max(0, (float) ($production['price_delta'] ?? 0)) * max(1, $quantity), 2);
             $production['display_amount'] = $production['amount'] > 0
-                ? '$'.number_format((float) $production['amount'], 2)
+                ? \App\Support\MarketContext::format((float) $production['amount'])
                 : 'Included';
         }
 
@@ -2286,7 +2406,7 @@ class CartService
             $shipping['amount'] = round((float) ($shippingCharge['total'] ?? 0), 2);
             $shipping['display_amount'] = ($shippingCharge['price_status'] ?? 'priced') === 'contact_us'
                 ? 'Contact us for price'
-                : '$'.number_format((float) $shipping['amount'], 2);
+                : \App\Support\MarketContext::format((float) $shipping['amount']);
             $shipping['price_status'] = (string) ($shippingCharge['price_status'] ?? 'priced');
         }
 

@@ -4,7 +4,10 @@ namespace App\Http\Controllers\Admin;
 
 use App\Http\Controllers\Controller;
 use App\Models\PaymentMethod;
+use App\Models\InvoiceCurrency;
 use App\Payments\PaymentGatewayManager;
+use App\Payments\StripeIdentity;
+use App\Payments\StripePresentmentCurrencies;
 use Illuminate\View\View;
 
 class PaymentMethodController extends Controller
@@ -18,6 +21,11 @@ class PaymentMethodController extends Controller
         return view('admin.payment-methods.index', [
             'methods' => PaymentMethod::query()->orderBy('sort_order')->latest()->paginate($this->adminPerPage(20))->withQueryString(),
             'gatewayStatuses' => $this->gateways->statuses(),
+            'stripeCurrencies' => StripePresentmentCurrencies::allowed(),
+            'enabledMasterCurrencies' => InvoiceCurrency::query()->active()->orderBy('storefront_sort_order')->pluck('code')->all(),
+            'stripeMode' => StripeIdentity::apiMode(),
+            'storefrontCheckoutEnabled' => (bool) config('storefront.checkout_enabled', false),
+            'directInvoiceEnabled' => (bool) config('direct-invoices.enabled', false),
         ]);
     }
 

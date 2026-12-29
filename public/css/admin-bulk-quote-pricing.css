@@ -199,7 +199,7 @@ body.admin-ui-compact #admin-main-content .np-bq .np-bq-tab-content .np-quote-ui
   position:relative;display:block;width:100%;min-width:0;height:var(--nps-control);
 }
 .np-quote-ui .np-quote-money-field::before {
-  content:'$';position:absolute;top:50%;left:14px;transform:translateY(-50%);
+  content:attr(data-currency-symbol);position:absolute;top:50%;left:14px;transform:translateY(-50%);
   z-index:1;pointer-events:none;color:var(--nps-muted);
   font:400 var(--nps-body)/1 var(--nps-font);
 }

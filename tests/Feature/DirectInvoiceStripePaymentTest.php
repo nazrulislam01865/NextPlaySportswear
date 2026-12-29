@@ -42,6 +42,8 @@ final class DirectInvoiceStripePaymentTest extends TestCase
             'storefront.checkout_enabled' => true,
             'payments.gateways.stripe.enabled' => true,
             'payments.gateways.stripe.currency' => 'GBP',
+            'payments.gateways.stripe.presentment_currencies' => '',
+            'payments.gateways.stripe.storefront_currencies' => '',
             'payments.gateways.stripe.secret_key' => 'sk_test_synthetic',
             'payments.gateways.stripe.webhook_secret' => 'whsec_synthetic',
             'flowtrack.enabled' => false,
@@ -197,6 +199,59 @@ final class DirectInvoiceStripePaymentTest extends TestCase
             'items' => [['source_type' => 'custom', 'item_type' => 'regular', 'name' => 'Synthetic kit', 'quantity' => 5,
                 'unit_price' => '10.00', 'specifications' => []]],
         ];
+    }
+
+    public function test_issued_remote_postcode_snapshot_survives_rule_change_and_zero_negotiated_fee(): void
+    {
+        $owner=User::factory()->create(['role'=>'customer','is_active'=>true,'email_verified_at'=>now()]);
+        $admin=User::factory()->create(['role'=>'super_admin','is_active'=>true]);
+        $invoices=app(\App\Services\Invoices\DirectInvoiceService::class);
+        $input=array_replace($this->manualDraft($owner->email),['user_id'=>$owner->id,'customer_name'=>$owner->name,'country'=>'US',
+            'shipping_address'=>'Fixture Street, Anchorage AK 99601','postal_code'=>'99601','city'=>'Anchorage','state'=>'AK']);
+        $draft=$invoices->saveDraft($input,$admin);
+        $this->assertFalse($draft->is_remote_area);
+        $this->assertSame(1,substr_count($draft->deliveryAddressText(),'99601'));
+        $rule=\App\Models\RuralAreaSurcharge::query()->create(app(\App\Services\Shipping\RemoteAreaSurchargeNormalizer::class)->toModelPayload([
+            'carrier'=>'UPS','country'=>'United States','iata_code'=>'US','postal_code_low'=>'99500','postal_code_high'=>'99999',
+            'origin_surcharge'=>'No','destination_surcharge'=>'Remote Area Surcharge','extra_charge'=>20,'is_active'=>true,
+        ]));
+        $invoice=$invoices->issue($draft,$draft->revision,$admin)->fresh();
+        $this->assertTrue($invoice->is_remote_area); // rule was added after save, evaluated immediately before issuance
+        $this->assertSame(0,$invoice->remote_fee_minor);
+        $this->assertSame($draft->total_minor,$invoice->total_minor);
+        $this->assertStringContainsString('99601',$invoices->document($invoice));
+        $rule->update(['is_active'=>false]); // payment time must use the issued snapshot, not mutable master data
+        $this->fakeCheckout(fn($params)=>$this->sessionFromParams($params,'remotepostcode'));
+        app(DirectInvoicePaymentService::class)->checkout($invoice);
+        $attempt=$invoice->payments()->firstOrFail();
+        $this->runEvent($this->verifiedEvent($attempt,'checkout.session.completed'));
+        $order=$invoice->order()->firstOrFail();
+        $this->assertTrue($order->is_remote_area);
+        $this->assertSame('99601',data_get($order->shipping_address,'address.postal_code'));
+        $this->assertSame('Anchorage',data_get($order->shipping_address,'address.city'));
+        $this->assertSame(0.0,(float)$order->rural_surcharge_total);
+        $this->expectException(\LogicException::class);
+        $invoice->update(['postal_code'=>'10001','is_remote_area'=>false]);
+    }
+
+    public function test_remote_order_classification_is_independent_of_manual_fee_and_preserves_legacy_fallback(): void
+    {
+        $owner=User::factory()->create(['role'=>'customer','is_active'=>true,'email_verified_at'=>now()]);
+        $admin=User::factory()->create(['role'=>'super_admin','is_active'=>true]);
+        $invoices=app(\App\Services\Invoices\DirectInvoiceService::class);
+        $calls=0;
+        $this->fakeCheckout(function($params) use (&$calls) {return $this->sessionFromParams($params,'remotefee'.(++$calls));},2);
+        foreach ([['postal_code'=>'10001','expected'=>false],['postal_code'=>null,'expected'=>true]] as $scenario) {
+            $input=array_replace($this->manualDraft($owner->email),['user_id'=>$owner->id,'customer_name'=>$owner->name,'country'=>'US',
+                'postal_code'=>$scenario['postal_code'],'remote_fee'=>'3.50']);
+            $invoice=$invoices->issue($invoices->saveDraft($input,$admin),1,$admin)->fresh();
+            $this->assertSame($scenario['postal_code']===null?null:false,$invoice->is_remote_area);
+            app(DirectInvoicePaymentService::class)->checkout($invoice);
+            $this->runEvent($this->verifiedEvent($invoice->payments()->firstOrFail(),'checkout.session.completed'));
+            $order=$invoice->order()->firstOrFail();
+            $this->assertSame($scenario['expected'],$order->is_remote_area);
+            $this->assertSame(3.5,(float)$order->rural_surcharge_total);
+        }
     }
 
     public function test_verified_advance_creates_one_order_balance_receipt_updates_it_and_preserves_artwork(): void
@@ -735,11 +790,110 @@ final class DirectInvoiceStripePaymentTest extends TestCase
             config(['payments.gateways.stripe.secret_key' => 'sk_test_synthetic', 'app.url' => 'http://localhost']);
         }
         config(['payments.gateways.stripe.currency' => 'USD']);
-        $this->assertStringContainsString('invoice currency does not match', $service->issuanceIssue($invoice));
+        $this->assertStringContainsString('is not enabled for Stripe presentment', $service->issuanceIssue($invoice));
         config(['payments.gateways.stripe.currency' => 'GBP']);
         PaymentMethod::query()->where('provider', 'stripe')->update(['maximum_total' => 1]);
         $this->assertStringContainsString('outside the active Stripe payment method limits', $service->issuanceIssue($invoice));
         $this->assertDatabaseCount('direct_invoice_payments', 0);
+    }
+
+    public function test_gbp_and_usd_invoices_issue_and_settle_independently_without_conversion(): void
+    {
+        config(['payments.gateways.stripe.presentment_currencies'=>'GBP,USD']);
+        $owner = User::factory()->create(['role'=>'customer','is_active'=>true,'email_verified_at'=>now()]);
+        $admin = User::factory()->create(['role'=>'super_admin','is_active'=>true]);
+        $invoices=app(\App\Services\Invoices\DirectInvoiceService::class);
+        $service=app(DirectInvoicePaymentService::class);
+        $issued=[];
+        foreach (['GBP','USD'] as $currency) {
+            $draft=$invoices->saveDraft(array_replace($this->manualDraft($owner->email),['currency'=>$currency,'user_id'=>$owner->id,
+                'customer_name'=>$owner->name,'deposit_percent'=>50]),$admin);
+            $this->assertNull($service->issuanceIssue($draft));
+            $issued[$currency]=$invoices->issue($draft,$draft->revision,$admin)->fresh();
+            $this->assertSame($currency,$issued[$currency]->currency);
+            $this->assertSame(2500,$issued[$currency]->required_minor);
+            $this->assertSame(5000,$issued[$currency]->total_minor);
+            $this->assertTrue($service->canPay($issued[$currency]));
+        }
+        $seen=[];$counter=0;
+        $this->fakeCheckout(function ($params) use (&$seen,&$counter) {
+            $line=$params['line_items'][0]['price_data'];
+            $seen[]=[$line['currency'],$line['unit_amount']];
+            $this->assertContains($params['adaptive_pricing']['enabled'],[false,'false',0,'0']);
+            return $this->sessionFromParams($params,'multi'.(++$counter));
+        },4);
+        foreach ($issued as $invoice) {
+            $service->checkout($invoice);
+            $attempt=$invoice->payments()->firstOrFail();
+            $this->assertSame($invoice->currency,$attempt->currency);
+            $this->assertSame(2500,$attempt->amount_minor);
+            $this->runEvent($this->verifiedEvent($attempt,'checkout.session.completed'));
+            $this->assertSame('partial',$invoice->fresh()->status);
+            $this->assertSame($invoice->currency,$invoice->order()->firstOrFail()->currency);
+        }
+        foreach ($issued as $currency=>$invoice) {
+            $service->checkout($invoice->fresh());
+            $balance=$invoice->payments()->latest('id')->firstOrFail();
+            $this->assertSame($currency,$balance->currency);
+            $this->assertSame(2500,$balance->amount_minor);
+            if ($currency==='USD') {
+                // A verified pending USD receipt remains valid after USD is removed from allowed presentment.
+                config(['payments.gateways.stripe.presentment_currencies'=>'GBP']);
+                $this->assertFalse($service->canPay($invoice->fresh()));
+                $event=$this->verifiedEvent($balance,'checkout.session.completed',['currency'=>'gbp']);
+                try { $this->runEvent($event); $this->fail('Wrong denomination cannot settle a USD receipt.'); }
+                catch (PaymentGatewayException) { $this->assertSame('processing',$balance->fresh()->status); }
+            }
+            $event=$this->verifiedEvent($balance,'checkout.session.completed');
+            $this->runEvent($event);$this->runEvent($event);
+            $this->assertSame('paid',$invoice->fresh()->status);
+            $this->assertSame(5000,$invoice->fresh()->paidMinor());
+            $order=$invoice->order()->firstOrFail();
+            $this->assertSame($currency,$order->currency);
+            $this->assertSame(2,$order->payments()->count());
+            $this->assertSame(1,Order::query()->where('direct_invoice_id',$invoice->id)->count());
+        }
+        $this->assertSame([['gbp',2500],['usd',2500],['gbp',2500],['usd',2500]],$seen);
+        $new=$invoices->saveDraft(array_replace($this->manualDraft($owner->email),['currency'=>'USD']),$admin);
+        $this->assertStringContainsString('not enabled for Stripe presentment',$service->issuanceIssue($new));
+    }
+
+    public function test_disabled_currency_existing_invoice_checkout_can_still_reconcile_on_authorized_return(): void
+    {
+        config(['payments.gateways.stripe.presentment_currencies'=>'GBP,USD']);
+        $owner=User::factory()->create(['role'=>'customer','is_active'=>true,'email_verified_at'=>now()]);
+        $admin=User::factory()->create(['role'=>'super_admin','is_active'=>true]);
+        $invoices=app(\App\Services\Invoices\DirectInvoiceService::class);
+        $draft=$invoices->saveDraft(array_replace($this->manualDraft($owner->email),['currency'=>'USD','user_id'=>$owner->id,
+            'customer_name'=>$owner->name]),$admin);
+        $invoice=$invoices->issue($draft,$draft->revision,$admin)->fresh();
+        $service=app(DirectInvoicePaymentService::class);
+        // Once issued, disabling an invoice currency in Master Data is not a change
+        // to the agreed denomination. Provider presentment policy still applies.
+        \App\Models\InvoiceCurrency::query()->whereKey('USD')->update(['storefront_enabled'=>false]);
+        $this->assertTrue($service->canPay($invoice));
+        $this->fakeCheckout(fn($params)=>$this->sessionFromParams($params,'historicalUSD'));
+        $service->checkout($invoice);
+        $attempt=$invoice->payments()->firstOrFail();
+
+        config(['payments.gateways.stripe.presentment_currencies'=>'GBP']);
+        // Presentment opt-out stops NEW attempts, but cannot invalidate an already-created provider session.
+        $this->assertFalse($service->canPay($invoice->fresh()));
+        $facts=$this->eventPayload($attempt,'checkout.session.completed')['data']['object']+['livemode'=>false,'url'=>null];
+        $client=$this->createMock(ClientInterface::class);
+        $client->expects($this->once())->method('request')->willReturnCallback(function ($method,$url) use ($attempt,$facts) {
+            $this->assertSame('get',$method);
+            $this->assertSame('/v1/checkout/sessions/'.$attempt->provider_session_id,parse_url($url,PHP_URL_PATH));
+            return [json_encode($facts,JSON_THROW_ON_ERROR),200,[]];
+        });
+        ApiRequestor::setHttpClient($client);
+        $reviewUrl=route('direct-invoices.show',['number'=>$invoice->number]);
+        $this->actingAsCustomer($owner)->get(route('direct-invoices.return').'?session_id='.$attempt->provider_session_id)->assertRedirect($reviewUrl);
+        $this->get($reviewUrl)->assertOk()->assertViewHas('confirmed',true);
+        $this->assertSame('USD',$attempt->fresh()->currency);
+        $this->assertSame(5000,$invoice->fresh()->paidMinor());
+        $this->assertSame('USD',$invoice->order()->firstOrFail()->currency);
+        $this->assertSame(1,$invoice->order()->first()->payments()->count());
     }
 
     public function test_checkout_disabled_and_wrong_currency_cannot_start_provider_attempt(): void
@@ -855,6 +1009,7 @@ final class DirectInvoiceStripePaymentTest extends TestCase
 
         // Existing scheduled read-only refund reconciliation can match the now
         // mirrored receipt. It never creates a new payment or new order.
+        config(['payments.gateways.stripe.presentment_currencies'=>'USD']);
         app(\App\Services\Payments\StripeRefundSynchronizer::class)->syncRefund('re_earlyrefund');
         $this->assertSame(1000, $invoice->refundMinor());
         $this->assertSame(34500, $invoice->balanceMinor());

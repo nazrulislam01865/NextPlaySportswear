@@ -100,7 +100,7 @@
                                 src="{{ $child->thumbnailUrl() }}"
                                 alt="{{ $child->thumbnail_alt ?: $child->name }}"
                                 class="np-category-square-image transition duration-300 group-hover:scale-105" data-card-image
-                                loading="lazy"
+                                loading="lazy" decoding="async"
                                 width="800"
                                 height="800"
                             >

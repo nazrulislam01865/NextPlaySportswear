@@ -9,7 +9,7 @@ namespace App\Support;
 final class PriceTableUnitPrice
 {
     /** @param array<string, mixed> $table */
-    public static function forQuantity(array $table, int $quantity): ?float
+    public static function forQuantity(array $table, int $quantity, bool $exactBand = false): ?float
     {
         $rows = array_values(array_filter((array) ($table['rows'] ?? []), 'is_array'));
         if ($rows === []) {
@@ -41,6 +41,9 @@ final class PriceTableUnitPrice
             }
         }
 
+        if ($exactBand && $selectedIndex === null) {
+            return null; // Never borrow another authored regional quantity bracket.
+        }
         return self::priceInRow($table, $rows[$selectedIndex ?? $fallbackIndex ?? $firstIndex ?? -1] ?? []);
     }
 
@@ -66,7 +69,7 @@ final class PriceTableUnitPrice
         $value = trim((string) $row[$column]);
         // Do not accidentally interpret percentages, shipping descriptions or
         // other arbitrary text as unit prices.
-        if (! preg_match('/^(?:USD\s*|US\$\s*|[$£€]\s*)?(-?\d[\d,]*(?:\.\d+)?)(?:\s*(?:\/|per)\s*(?:pc|pcs|piece|pieces|unit|item))?$/iu', $value, $matches)) {
+        if (! preg_match('/^(?:(?:[A-Z]{3}|[A-Z]{0,3}\p{Sc})\s*)?(-?\d[\d,]*(?:\.\d+)?)(?:\s*(?:\/|per)\s*(?:pc|pcs|piece|pieces|unit|item))?$/iu', $value, $matches)) {
             return null;
         }
 

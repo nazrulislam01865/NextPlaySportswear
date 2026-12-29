@@ -3,6 +3,7 @@
 namespace App\Http\Controllers\Storefront;
 
 use App\Support\ArtworkFieldSettings;
+use App\Support\MarketContext;
 use App\Http\Controllers\Controller;
 use App\Http\Requests\Storefront\AddCartItemRequest;
 use App\Http\Requests\Storefront\ApplyCouponRequest;
@@ -27,6 +28,8 @@ use Throwable;
 
 class CartController extends Controller
 {
+    use \App\Http\Controllers\Storefront\Concerns\ChecksShoppingRegion;
+
     public function __construct(
         private readonly CartService $cart,
         private readonly ProductCatalogService $products,
@@ -127,6 +130,7 @@ class CartController extends Controller
 
     public function store(AddCartItemRequest $request): RedirectResponse
     {
+        $this->assertMarket($request);
         $payload = $request->validated();
         $product = $this->products->findFullBySlug((string) $payload['product_slug']);
 
@@ -169,6 +173,7 @@ class CartController extends Controller
 
     public function updateOptions(UpdateCartItemOptionsRequest $request, string $cartItem): RedirectResponse
     {
+        $this->assertMarket($request);
         $existingItem = $this->cart->findItem($cartItem);
 
         abort_if($existingItem === null, 404, 'The cart item you are trying to edit no longer exists.');
@@ -222,6 +227,7 @@ class CartController extends Controller
 
     public function update(UpdateCartItemRequest $request, string $cartItem): RedirectResponse|JsonResponse
     {
+        $this->assertMarket($request);
         $summary = $this->cart->update($cartItem, (int) $request->validated('quantity'));
 
         if ($request->expectsJson()) {
@@ -245,6 +251,7 @@ class CartController extends Controller
 
     public function destroy(Request $request, string $cartItem): RedirectResponse|JsonResponse
     {
+        $this->assertMarket($request);
         $summary = $this->cart->remove($cartItem);
 
         if ($request->expectsJson()) {
@@ -263,6 +270,7 @@ class CartController extends Controller
 
     public function applyCoupon(ApplyCouponRequest $request): RedirectResponse|JsonResponse
     {
+        $this->assertMarket($request);
         $summary = $this->cart->applyCoupon($request->validated('coupon_code'));
         $applied = filled($summary['coupon_code'] ?? null) && blank($summary['coupon_error'] ?? null);
 
@@ -285,6 +293,7 @@ class CartController extends Controller
 
     public function removeCoupon(Request $request): RedirectResponse|JsonResponse
     {
+        $this->assertMarket($request);
         $summary = $this->cart->removeCoupon();
 
         if ($request->expectsJson()) {
@@ -302,6 +311,8 @@ class CartController extends Controller
 
     public function applyRewards(Request $request): RedirectResponse|JsonResponse
     {
+        $this->assertMarket($request);
+        abort_unless(MarketContext::current() === 'USD', 422, 'Rewards are not available for this shopping region.');
         $this->rewards->requestCartRedemption($request->user());
         $summary = $this->cart->summary();
 
@@ -318,6 +329,8 @@ class CartController extends Controller
 
     public function removeRewards(Request $request): RedirectResponse|JsonResponse
     {
+        $this->assertMarket($request);
+        abort_unless(MarketContext::current() === 'USD', 422, 'Rewards are not available for this shopping region.');
         $this->rewards->clearCartRedemption();
         $summary = $this->cart->summary();
 

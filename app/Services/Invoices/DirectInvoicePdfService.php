@@ -24,7 +24,7 @@ final class DirectInvoicePdfService
             'Reference: '.($invoice->reference ?: '-'),
             '', 'BILL TO:', $invoice->customer_name, $invoice->company, $invoice->customer_email,
             $invoice->customer_phone, $invoice->country, ...preg_split('/\R/', (string) $invoice->billing_address),
-            '', 'DELIVERY ADDRESS:', ...preg_split('/\R/', (string) $invoice->shipping_address),
+            '', 'DELIVERY ADDRESS:', ...preg_split('/\R/', $invoice->deliveryAddressText()),
             '', 'ITEMS',
         ];
         foreach ($invoice->items as $item) {

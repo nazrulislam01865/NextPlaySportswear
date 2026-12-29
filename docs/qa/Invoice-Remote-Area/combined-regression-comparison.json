@@ -1,0 +1,173 @@
+{
+  "php_vs_original": {
+    "baseline": {
+      "passed": 1511,
+      "failure": 39,
+      "error": 5
+    },
+    "candidate": {
+      "passed": 1517,
+      "failure": 39,
+      "error": 5
+    },
+    "added": {
+      "Tests\\Feature\\CategoryLoadingBudgetTest::test_directory_only_hydrates_navigation_metadata_without_changing_branch_counts_or_card_order": "passed",
+      "Tests\\Feature\\CategoryLoadingBudgetTest::test_category_and_subcategory_fetch_only_the_requested_sql_product_page": "passed",
+      "Tests\\Feature\\DirectInvoiceRemoteAreaStatusTest::test_admin_postcode_endpoint_is_country_scoped_private_and_validated": "passed",
+      "Tests\\Feature\\DirectInvoiceRemoteAreaStatusTest::test_draft_classification_ignores_client_flag_and_clears_stale_address_without_changing_fee": "passed",
+      "Tests\\Feature\\DirectInvoiceStripePaymentTest::test_issued_remote_postcode_snapshot_survives_rule_change_and_zero_negotiated_fee": "passed",
+      "Tests\\Feature\\DirectInvoiceStripePaymentTest::test_remote_order_classification_is_independent_of_manual_fee_and_preserves_legacy_fallback": "passed"
+    },
+    "removed": {},
+    "changed": {},
+    "newly_nonpassing": {},
+    "inherited_nonpassing": {
+      "Tests\\Unit\\ProductCustomizationMenuRegistryTest::test_following_master_data_numbers_stay_after_the_reserved_customization_menus": "failure",
+      "Tests\\Feature\\AboutPageManagedContentTest::test_storefront_renders_every_saved_about_text_section_and_seo_value": "failure",
+      "Tests\\Feature\\AboutPageManagedContentTest::test_storefront_uses_builtin_icons_and_shipped_images_when_custom_media_is_removed": "failure",
+      "Tests\\Feature\\AboutPageManagedContentTest::test_storefront_keeps_exact_fixed_section_sequence_and_card_step_gallery_counts": "failure",
+      "Tests\\Feature\\Admin\\AboutPageEditorTest::test_view_only_admin_sees_current_content_but_update_controls_are_disabled_or_absent": "failure",
+      "Tests\\Feature\\Admin\\EmailCustomizationAccessTest::test_email_templates_renders_global_branding_button_with_proper_styling": "failure",
+      "Tests\\Feature\\Admin\\ShippingDeliveryPageManagementTest::test_admin_can_save_managed_content_and_all_seven_icon_slots": "error",
+      "Tests\\Feature\\Admin\\ShippingDeliveryPageValidationTest::test_valid_fixed_payload_and_safe_destinations_are_accepted": "failure",
+      "Tests\\Feature\\Admin\\ShippingDeliveryPageValidationTest::test_reordered_duplicate_or_missing_fixed_slots_are_rejected": "failure",
+      "Tests\\Feature\\Admin\\ShippingDeliveryPageValidationTest::test_unsafe_destinations_are_rejected": "failure",
+      "Tests\\Feature\\Admin\\ShippingDeliveryPageValidationTest::test_icon_upload_validation_accepts_images_and_rejects_non_images_and_oversized_files": "failure",
+      "Tests\\Feature\\AdminMediaUploadPrototypeTest::test_upload_rejects_more_than_twenty_files": "failure",
+      "Tests\\Feature\\AdminMediaUploadPrototypeTest::test_product_picker_remains_image_only": "failure",
+      "Tests\\Feature\\AuthenticationSeparationTest::test_customer_session_cannot_open_admin_panel": "failure",
+      "Tests\\Feature\\AuthenticationSeparationTest::test_customer_registration_persists_a_hashed_database_account_used_by_login": "failure",
+      "Tests\\Feature\\CustomerEmailVerificationTest::test_unverified_customer_is_blocked_from_account_and_checkout": "failure",
+      "Tests\\Feature\\DirectInvoiceStripePaymentTest::test_fully_paid_historical_pending_direct_order_reuses_unambiguous_saved_artwork_without_reupload": "failure",
+      "Tests\\Feature\\Integrations\\FlowTrackQuotationOfferSyncTest::test_task_reopening_queues_removal_of_unpublished_staging": "failure",
+      "Tests\\Feature\\Integrations\\FlowTrackSelectedBulkQuoteProductsTest::test_flowtracker_items_sync_without_destroying_original_picker_selection": "failure",
+      "Tests\\Feature\\Integrations\\FlowTrackSelectedBulkQuoteProductsTest::test_wrong_original_reference_cannot_update_linked_quote": "failure",
+      "Tests\\Feature\\LaunchOptimizationTest::test_header_cart_uses_the_saved_snapshot_without_loading_a_full_product": "failure",
+      "Tests\\Feature\\LaunchOptimizationTest::test_every_homepage_overview_payload_contains_optional_text_keys": "failure",
+      "Tests\\Feature\\ProductCardTemplateUpdateTest::test_legacy_single_letter_customizable_badge_uses_the_customizable_style_until_cleanup_runs": "error",
+      "Tests\\Feature\\ProductMarketPriceBooksTest::test_an_unmanaged_product_retains_only_its_native_catalog_price": "failure",
+      "Tests\\Feature\\ProductMarketPriceBooksTest::test_missing_market_prices_and_unpriced_addons_are_drafts_not_an_amount_in_another_currency": "failure",
+      "Tests\\Feature\\ProductMarketPriceBooksTest::test_fabrics_require_their_own_regional_table_and_are_not_mutated_by_projection": "failure",
+      "Tests\\Feature\\ProductMarketPriceBooksTest::test_empty_legacy_base_default_is_not_published_as_free_after_enabling_native_market": "failure",
+      "Tests\\Feature\\ProductMarketPriceBooksTest::test_fabric_only_book_uses_its_real_local_fabric_without_a_duplicate_general_table": "failure",
+      "Tests\\Feature\\ProductMarketPriceBooksTest::test_legacy_writer_refreshes_index_and_draft_state_without_filling_missing_local_prices": "failure",
+      "Tests\\Feature\\ProductMarketPriceBooksTest::test_a_new_native_fabric_added_after_publication_does_not_silently_receive_a_generic_market_rate": "failure",
+      "Tests\\Feature\\SizeAndArtworkGuidesManagedContentTest::test_artwork_guidelines_still_uses_managed_six_section_design": "failure",
+      "Tests\\Feature\\Storefront\\BulkQuoteFileOnlyOrderConversionTest::test_customer_can_convert_file_only_quote_once_and_order_sync_is_queued": "error",
+      "Tests\\Feature\\Storefront\\BulkQuoteFileOnlyOrderConversionTest::test_guest_link_can_convert_after_matching_customer_login_and_exact_quantity_entry": "error",
+      "Tests\\Feature\\Storefront\\BulkQuoteFileOnlyOrderConversionTest::test_incomplete_or_expired_file_quote_cannot_create_an_order": "error",
+      "Tests\\Feature\\Storefront\\BulkQuoteMultiProductTest::test_multiple_requested_products_use_existing_quote_record_without_extra_tables": "failure",
+      "Tests\\Feature\\Storefront\\BulkQuoteMultiProductTest::test_builder_requires_material_colours_size_and_quantity": "failure",
+      "Tests\\Feature\\Storefront\\BulkQuoteMultiProductTest::test_builder_rejects_empty_product_request": "failure",
+      "Tests\\Feature\\Storefront\\BulkQuoteProductInformationTest::test_selected_product_is_persisted_with_the_existing_quote_flow": "failure",
+      "Tests\\Feature\\Storefront\\CartProductCountDisplayTest::test_cart_and_promo_refresh_show_cart_product_count": "failure",
+      "Tests\\Feature\\Storefront\\RegionalHeaderSelectionTest::test_draft_or_unknown_region_cannot_switch_and_get_cannot_mutate": "failure",
+      "Tests\\Feature\\StorefrontButtonCascadeTest::test_broad_page_link_rules_do_not_override_centralized_button_text_colors": "failure",
+      "Tests\\Feature\\StorefrontCatalogFiltersTest::test_color_filter_requires_master_data_color_and_ignores_option_and_pantone_colors": "failure",
+      "Tests\\Feature\\SustainabilityPageManagedContentTest::test_storefront_renders_managed_content_with_fixed_three_plus_three_structure": "failure",
+      "Tests\\Feature\\WishlistPrototypeTest::test_wishlist_card_is_reusable_and_matches_the_approved_card_structure": "failure"
+    }
+  },
+  "php_vs_category": {
+    "baseline": {
+      "passed": 1513,
+      "failure": 39,
+      "error": 5
+    },
+    "candidate": {
+      "passed": 1517,
+      "failure": 39,
+      "error": 5
+    },
+    "added": {
+      "Tests\\Feature\\DirectInvoiceRemoteAreaStatusTest::test_admin_postcode_endpoint_is_country_scoped_private_and_validated": "passed",
+      "Tests\\Feature\\DirectInvoiceRemoteAreaStatusTest::test_draft_classification_ignores_client_flag_and_clears_stale_address_without_changing_fee": "passed",
+      "Tests\\Feature\\DirectInvoiceStripePaymentTest::test_issued_remote_postcode_snapshot_survives_rule_change_and_zero_negotiated_fee": "passed",
+      "Tests\\Feature\\DirectInvoiceStripePaymentTest::test_remote_order_classification_is_independent_of_manual_fee_and_preserves_legacy_fallback": "passed"
+    },
+    "removed": {},
+    "changed": {},
+    "newly_nonpassing": {},
+    "inherited_nonpassing": {
+      "Tests\\Unit\\ProductCustomizationMenuRegistryTest::test_following_master_data_numbers_stay_after_the_reserved_customization_menus": "failure",
+      "Tests\\Feature\\AboutPageManagedContentTest::test_storefront_renders_every_saved_about_text_section_and_seo_value": "failure",
+      "Tests\\Feature\\AboutPageManagedContentTest::test_storefront_uses_builtin_icons_and_shipped_images_when_custom_media_is_removed": "failure",
+      "Tests\\Feature\\AboutPageManagedContentTest::test_storefront_keeps_exact_fixed_section_sequence_and_card_step_gallery_counts": "failure",
+      "Tests\\Feature\\Admin\\AboutPageEditorTest::test_view_only_admin_sees_current_content_but_update_controls_are_disabled_or_absent": "failure",
+      "Tests\\Feature\\Admin\\EmailCustomizationAccessTest::test_email_templates_renders_global_branding_button_with_proper_styling": "failure",
+      "Tests\\Feature\\Admin\\ShippingDeliveryPageManagementTest::test_admin_can_save_managed_content_and_all_seven_icon_slots": "error",
+      "Tests\\Feature\\Admin\\ShippingDeliveryPageValidationTest::test_valid_fixed_payload_and_safe_destinations_are_accepted": "failure",
+      "Tests\\Feature\\Admin\\ShippingDeliveryPageValidationTest::test_reordered_duplicate_or_missing_fixed_slots_are_rejected": "failure",
+      "Tests\\Feature\\Admin\\ShippingDeliveryPageValidationTest::test_unsafe_destinations_are_rejected": "failure",
+      "Tests\\Feature\\Admin\\ShippingDeliveryPageValidationTest::test_icon_upload_validation_accepts_images_and_rejects_non_images_and_oversized_files": "failure",
+      "Tests\\Feature\\AdminMediaUploadPrototypeTest::test_upload_rejects_more_than_twenty_files": "failure",
+      "Tests\\Feature\\AdminMediaUploadPrototypeTest::test_product_picker_remains_image_only": "failure",
+      "Tests\\Feature\\AuthenticationSeparationTest::test_customer_session_cannot_open_admin_panel": "failure",
+      "Tests\\Feature\\AuthenticationSeparationTest::test_customer_registration_persists_a_hashed_database_account_used_by_login": "failure",
+      "Tests\\Feature\\CustomerEmailVerificationTest::test_unverified_customer_is_blocked_from_account_and_checkout": "failure",
+      "Tests\\Feature\\DirectInvoiceStripePaymentTest::test_fully_paid_historical_pending_direct_order_reuses_unambiguous_saved_artwork_without_reupload": "failure",
+      "Tests\\Feature\\Integrations\\FlowTrackQuotationOfferSyncTest::test_task_reopening_queues_removal_of_unpublished_staging": "failure",
+      "Tests\\Feature\\Integrations\\FlowTrackSelectedBulkQuoteProductsTest::test_flowtracker_items_sync_without_destroying_original_picker_selection": "failure",
+      "Tests\\Feature\\Integrations\\FlowTrackSelectedBulkQuoteProductsTest::test_wrong_original_reference_cannot_update_linked_quote": "failure",
+      "Tests\\Feature\\LaunchOptimizationTest::test_header_cart_uses_the_saved_snapshot_without_loading_a_full_product": "failure",
+      "Tests\\Feature\\LaunchOptimizationTest::test_every_homepage_overview_payload_contains_optional_text_keys": "failure",
+      "Tests\\Feature\\ProductCardTemplateUpdateTest::test_legacy_single_letter_customizable_badge_uses_the_customizable_style_until_cleanup_runs": "error",
+      "Tests\\Feature\\ProductMarketPriceBooksTest::test_an_unmanaged_product_retains_only_its_native_catalog_price": "failure",
+      "Tests\\Feature\\ProductMarketPriceBooksTest::test_missing_market_prices_and_unpriced_addons_are_drafts_not_an_amount_in_another_currency": "failure",
+      "Tests\\Feature\\ProductMarketPriceBooksTest::test_fabrics_require_their_own_regional_table_and_are_not_mutated_by_projection": "failure",
+      "Tests\\Feature\\ProductMarketPriceBooksTest::test_empty_legacy_base_default_is_not_published_as_free_after_enabling_native_market": "failure",
+      "Tests\\Feature\\ProductMarketPriceBooksTest::test_fabric_only_book_uses_its_real_local_fabric_without_a_duplicate_general_table": "failure",
+      "Tests\\Feature\\ProductMarketPriceBooksTest::test_legacy_writer_refreshes_index_and_draft_state_without_filling_missing_local_prices": "failure",
+      "Tests\\Feature\\ProductMarketPriceBooksTest::test_a_new_native_fabric_added_after_publication_does_not_silently_receive_a_generic_market_rate": "failure",
+      "Tests\\Feature\\SizeAndArtworkGuidesManagedContentTest::test_artwork_guidelines_still_uses_managed_six_section_design": "failure",
+      "Tests\\Feature\\Storefront\\BulkQuoteFileOnlyOrderConversionTest::test_customer_can_convert_file_only_quote_once_and_order_sync_is_queued": "error",
+      "Tests\\Feature\\Storefront\\BulkQuoteFileOnlyOrderConversionTest::test_guest_link_can_convert_after_matching_customer_login_and_exact_quantity_entry": "error",
+      "Tests\\Feature\\Storefront\\BulkQuoteFileOnlyOrderConversionTest::test_incomplete_or_expired_file_quote_cannot_create_an_order": "error",
+      "Tests\\Feature\\Storefront\\BulkQuoteMultiProductTest::test_multiple_requested_products_use_existing_quote_record_without_extra_tables": "failure",
+      "Tests\\Feature\\Storefront\\BulkQuoteMultiProductTest::test_builder_requires_material_colours_size_and_quantity": "failure",
+      "Tests\\Feature\\Storefront\\BulkQuoteMultiProductTest::test_builder_rejects_empty_product_request": "failure",
+      "Tests\\Feature\\Storefront\\BulkQuoteProductInformationTest::test_selected_product_is_persisted_with_the_existing_quote_flow": "failure",
+      "Tests\\Feature\\Storefront\\CartProductCountDisplayTest::test_cart_and_promo_refresh_show_cart_product_count": "failure",
+      "Tests\\Feature\\Storefront\\RegionalHeaderSelectionTest::test_draft_or_unknown_region_cannot_switch_and_get_cannot_mutate": "failure",
+      "Tests\\Feature\\StorefrontButtonCascadeTest::test_broad_page_link_rules_do_not_override_centralized_button_text_colors": "failure",
+      "Tests\\Feature\\StorefrontCatalogFiltersTest::test_color_filter_requires_master_data_color_and_ignores_option_and_pantone_colors": "failure",
+      "Tests\\Feature\\SustainabilityPageManagedContentTest::test_storefront_renders_managed_content_with_fixed_three_plus_three_structure": "failure",
+      "Tests\\Feature\\WishlistPrototypeTest::test_wishlist_card_is_reusable_and_matches_the_approved_card_structure": "failure"
+    }
+  },
+  "js_vs_original": {
+    "baseline": {
+      "passed": 100,
+      "failure": 16
+    },
+    "candidate": {
+      "passed": 102,
+      "failure": 16
+    },
+    "added": {
+      "postcode lookup waits for meaningful input and debounces, carries CSRF, preserves manual fee": "passed",
+      "stale matches never replace latest country, postcode, customer or failure state": "passed"
+    },
+    "removed": {},
+    "changed": {},
+    "newly_nonpassing": {},
+    "inherited_nonpassing": {
+      "bulk quote exclusively uses the scoped production form system": "failure",
+      "all existing bulk quote payload fields and sections are kept": "failure",
+      "original server submission rules retain their required and optional constraints": "failure",
+      "assistance sidebar uses centralized Expose typography": "failure",
+      "all bulk quote optional labels display lowercase parenthetical text": "failure",
+      "existing form data, sections and submission action are preserved": "failure",
+      "shipping method options have icons but preserve the original select": "failure",
+      "attachments first, notes full width, no privacy icon or request summary": "failure",
+      "WhatsApp number is admin editable with old permissions and no DB migration": "failure",
+      "source and shipped assets use one scroll-intent handler, no scroll-driven offset": "failure",
+      "tests/frontend/header-action-anchor.test.mjs": "failure",
+      "tests/frontend/navigation-menu-entrance.test.mjs": "failure",
+      "visible topbar labels share one central type role across responsive variants": "failure",
+      "the desktop item list centers its links without dropping long category lists": "failure",
+      "all primary customer-facing form families use the shared class": "failure",
+      "tests/js/viewer-time-input.test.mjs": "failure"
+    }
+  }
+}

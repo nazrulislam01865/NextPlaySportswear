@@ -1,7 +1,9 @@
-/* Bulk quote selects: accessible, searchable menus. Existing native selects remain the form values. */
+/* Storefront selects: accessible, searchable menus. Existing native selects remain the form values. */
 (() => {
     'use strict';
-    const form = document.getElementById('bulk-quote-request-form') || document.querySelector('[data-account-controls]');
+    const form = document.getElementById('bulk-quote-request-form')
+        || document.querySelector('[data-account-controls]')
+        || document.querySelector('[data-storefront-selects]');
     if (!form) return;
     const account = form.hasAttribute('data-account-controls');
     let active = null;
@@ -200,6 +202,9 @@
             }
         });
         select.addEventListener('change', sync);
+        if (select.hasAttribute('data-select-submit')) {
+            select.addEventListener('change', () => select.form?.requestSubmit());
+        }
         if (account) {
             // If constraint validation stops submission, focus the visible control.
             select.addEventListener('invalid', event => { event.preventDefault(); trigger.setAttribute('aria-invalid','true'); trigger.focus(); });

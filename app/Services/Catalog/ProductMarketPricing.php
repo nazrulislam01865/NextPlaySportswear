@@ -1,0 +1,424 @@
+<?php
+
+namespace App\Services\Catalog;
+
+use App\Enums\JerseyCustomizationType;
+use App\Models\Product;
+use App\Models\ProductFabricPriceTable;
+use App\Models\ProductFabricPriceTier;
+use App\Models\ProductMarketPrice;
+use App\Models\ProductPriceTier;
+use App\Support\MarketContext;
+use App\Support\PriceTableUnitPrice;
+use App\Support\SizePriceMaster;
+use Illuminate\Database\Eloquent\Builder;
+use Illuminate\Database\Eloquent\Collection;
+use Illuminate\Database\Eloquent\ModelNotFoundException;
+use Illuminate\Support\Facades\DB;
+use Illuminate\Validation\ValidationException;
+use Illuminate\Support\Str;
+
+/** Independent price books; a product retains one SKU, stock pool and media set. */
+final class ProductMarketPricing
+{
+    private const CHARGE_RELATIONS = ['optionGroups.values','sizeGroups.sizes','productionSpeeds','shippingMethods'];
+
+    /**
+     * Restrict a query to products with a usable (enabled) price book in the market.
+     * This is the "genuinely priced here" predicate — used by pricing-dependent views
+     * (sale listings, quotes, order integrations), NOT by the public catalogue, which
+     * shows every product and renders unpriced ones view-only (see self::apply()).
+     */
+    public static function forMarket(Builder $products, string $currency): Builder
+    {
+        if (!isset(MarketContext::markets()[$currency])) return $products->whereRaw('1 = 0');
+
+        // On managed products, absence of a complete enabled book NEVER falls back to another currency.
+        return $products->where(static function (Builder $query) use ($currency) {
+            $query->where(static fn (Builder $q) => $q->whereNull('products.market_default_currency')->where('products.currency', $currency))
+                ->orWhereExists(static fn ($q) => $q->selectRaw('1')->from('product_market_prices as available_price')
+                    ->whereColumn('available_price.product_id','products.id')->where('available_price.currency',$currency)
+                    ->where('available_price.enabled',true));
+        });
+    }
+
+    public static function book(Product $product, string $currency): ?ProductMarketPrice
+    {
+        if (!$product->exists || !MarketContext::isKnown($currency)) return null;
+        if ($product->relationLoaded('marketPrices')) return $product->marketPrices->firstWhere('currency',$currency);
+        // No price-book rows exist for unmanaged native products. Avoid extra queries on the legacy path.
+        if (array_key_exists('market_default_currency',$product->getAttributes()) && $product->market_default_currency === null) return null;
+        return $product->marketPrices()->where('currency',$currency)->first();
+    }
+
+    /** Recheck independently authored books when older import tools change native assignments or charges. */
+    public static function refreshManaged(Product $product): void
+    {
+        if (!$product->exists) return;
+        DB::transaction(static function () use ($product) {
+            $source = Product::query()->whereKey($product->getKey())->whereNotNull('market_default_currency')->lockForUpdate()->first();
+            if (!$source) return;
+            $active = $source->marketPrices()->where('enabled', true)->pluck('currency')->all();
+            self::sync($source, $active, $source->market_default_currency, [], true);
+        });
+    }
+
+    public static function sync(Product $product, array $enabledCurrencies, string $defaultCurrency, array $books, bool $refresh = false): void
+    {
+        $configured=MarketContext::configuredMarkets();
+        $active=MarketContext::markets();
+        $codes=array_keys($configured);
+        foreach ($enabledCurrencies as $c) if (!is_string($c) || !isset(($refresh ? $configured : $active)[$c])) self::error('market_availability','Unknown or inactive market selection.');
+        if (array_diff(array_keys($books),$codes)) self::error('market_books','Unknown price-book currency.');
+        if (!in_array($defaultCurrency,$enabledCurrencies,true)) self::error('market_default_currency','Choose a default from the enabled markets.');
+        DB::transaction(static function () use ($product,$enabledCurrencies,$defaultCurrency,$books,$codes,$active) {
+            $source = Product::query()->whereKey($product->getKey())->lockForUpdate()->firstOrFail();
+            $native = strtoupper((string)$source->currency);
+            $existing = $source->marketPrices()->get()->keyBy('currency');
+            $fields = $requiredFabric = $validFabric = $validScopes = null;
+            foreach ($codes as $currency) {
+                $enabled = in_array($currency,$enabledCurrencies,true);
+                $record = $existing->get($currency);
+                // Global disable is reversible, independent of the product's own market selection.
+                if (!isset($active[$currency])) {
+                    if (!$record) continue;
+                    $enabled=(bool)$record->enabled;
+                    unset($books[$currency]); // globally disabled prices cannot be overwritten from a stale editor
+                }
+                if ($currency !== $native && !$record && !$enabled && !array_key_exists($currency,$books)) continue;
+                if (!$enabled && $record && $currency !== $native && !array_key_exists($currency,$books)) {
+                    // Turning a market off must be lossless, including unfinished or orphaned drafts.
+                    if ($record->enabled) $record->update(['enabled'=>false]);
+                    continue;
+                }
+                if ($currency === $native) {
+                    // Existing relations remain the editable source for the native market.
+                    $source->loadMissing('priceTiers');
+                    $explicit = PriceTableUnitPrice::startingPrice(['rows'=>$source->price_table_rows ?? [],'highlight_column'=>$source->price_table_highlight_column ?: 1])
+                        ?? $source->priceTiers->last()?->unit_price;
+                    $display = $explicit ?? $source->base_price;
+                    $hasNativePrice = is_numeric($explicit) || (float)$source->base_price > 0;
+                    $compare = $source->compare_at_price;
+                    $lastDiscount = $source->priceTiers->last()?->compare_at_price;
+                    $off = $lastDiscount > 0 && $lastDiscount < $display ? $lastDiscount : $compare;
+                    $values = ['data'=>null,'ready'=>$hasNativePrice, 'base_price'=>$source->base_price, 'minimum_quantity'=>$source->minimum_quantity, 'compare_at_price'=>$compare,
+                        'listing_price'=>($off > 0 && $off < $display) ? $off : $display];
+                } else {
+                    $recordData = $books[$currency] ?? ($record?->data ?? []);
+                    if (!is_array($recordData)) self::error("market_books.$currency", 'Invalid market price book.');
+                    $validator = new MarketPriceBookValidator($currency);
+                    $fabricSource = self::deriveFabricGeneral($source,$recordData);
+                    $data = $validator->normalize($recordData);
+                    if ($fabricSource !== null) $data['general_source_fabric']=$fabricSource;
+                    $fields ??= self::chargeFields($source);
+                    $requiredFabric ??= $source->fabricPriceTables()->where('is_active',true)->pluck('fabric_key')->all();
+                    $staleFabric = false;
+                    if ($data['fabrics']) {
+                        $validFabric ??= self::fabricIdentities($source);
+                        foreach ($data['fabrics'] as &$f) {
+                            if (!isset($validFabric[$f['key']])) { $staleFabric=true; continue; }
+                            $f = array_replace($f,$validFabric[$f['key']]);
+                        }
+                        unset($f);
+                    }
+                    $staleScope=false;
+                    if ($data['main_price_scope'] || $data['size_price_tables']) {
+                        $validScopes ??= self::sizeScopes($source);
+                        if ($data['main_price_scope']) {
+                            $k=$data['main_price_scope']['key'];
+                            if (!isset($validScopes[$k])) $staleScope=true;
+                            else $data['main_price_scope']=$validScopes[$k];
+                        }
+                        foreach ($data['size_price_tables'] as &$st) {
+                            if (!isset($validScopes[$st['key']])) { $staleScope=true; continue; }
+                            $st = array_replace($st,$validScopes[$st['key']]);
+                        }
+                        unset($st);
+                    }
+                    $missingCharges = array_diff(array_keys($fields),array_keys($data['adjustments']));
+                    $missingFabric = array_diff($requiredFabric,array_column($data['fabrics'],'key'));
+                    $issues = [];
+                    if (!$validator->complete()) $issues[] = 'Complete the unit prices, shipping cells and tier ranges.';
+                    if ($missingCharges) $issues[] = 'Enter local amounts for: '.implode(', ',array_intersect_key($fields,array_flip($missingCharges))).'.';
+                    if ($missingFabric) $issues[] = 'Add a local table for each fabric with independent pricing.';
+                    if ($staleFabric) $issues[] = 'A fabric table no longer matches an assigned fabric. Choose an available fabric.';
+                    if ($staleScope) $issues[] = 'A size table no longer matches an assigned size chart. Choose an available scope.';
+                    $data['incomplete_reasons'] = $issues;
+                    $base = PriceTableUnitPrice::startingPrice($data['general']);
+                    $compare = $data['compare_at_price'];
+                    $values = ['data'=>$data,'ready'=>$base !== null && !$issues,'base_price'=>$base,'minimum_quantity'=>self::quantityBounds($data)[0],'compare_at_price'=>$compare,
+                        'listing_price'=>($compare > 0 && $compare < $base) ? $compare : $base];
+                }
+                $source->marketPrices()->updateOrCreate(['currency'=>$currency], ['enabled'=>$enabled]+$values);
+            }
+            $source->forceFill(['market_default_currency'=>$defaultCurrency])->save();
+            $product->market_default_currency=$defaultCurrency;
+            $product->unsetRelation('marketPrices');
+            request()->attributes->remove('nextplay.available_markets');
+        });
+    }
+
+    /** Stable option codes, not auto-increment IDs (existing product editing can recreate child rows). */
+    public static function chargeFields(Product $p): array
+    {
+        if ($p->exists) $p->loadMissing(self::CHARGE_RELATIONS);
+        $fields = [];
+        if ($p->sample_available && (float)$p->sample_charge != 0) $fields['sample']='Sample charge';
+        foreach (($p->getRelations()['optionGroups'] ?? []) as $group) {
+            if (!$group->is_active) continue;
+            foreach ($group->values as $v) {
+                if ($v->is_active && (float)$v->price_adjustment != 0) $fields['option:'.$group->code.':'.$v->code]=$group->name.' · '.$v->label;
+            }
+        }
+        foreach (($p->getRelations()['sizeGroups'] ?? []) as $group) {
+            if (!$group->is_active) continue;
+            foreach ($group->sizes as $size) {
+                if ($size->is_active && (float)$size->price_adjustment != 0) $fields['size:'.$group->code.':'.$size->code]=$group->name.' · '.$size->label;
+            }
+        }
+        foreach (($p->getRelations()['productionSpeeds'] ?? []) as $speed) {
+            if ($p->production_methods_enabled && $speed->is_active && (float)$speed->price_adjustment != 0) {
+                $fields[self::speedKey($speed)]=$speed->name.' · production ('.($speed->minimum_quantity ?: 1).'–'.($speed->maximum_quantity ?? '∞').')';
+            }
+        }
+        foreach (($p->getRelations()['shippingMethods'] ?? []) as $method) {
+            if (!$p->shipping_methods_enabled || !$method->is_active) continue;
+            foreach (self::shippingFields($method) as $field) {
+                if ((float)$method->{$field} != 0) $fields['shipping:'.$method->code.':'.$field]=$method->name.' · '.str_replace('_',' ',$field);
+            }
+        }
+        return $fields;
+    }
+
+    /** With a complete fabric-only book, the actual default fabric supplies the summary; no new price is invented. */
+    private static function deriveFabricGeneral(Product $p, array &$book): ?string
+    {
+        if (!empty($book['general']['rows']) && empty($book['general_source_fabric'])) return null;
+        if (empty($book['fabrics']) || !is_array($book['fabrics'])) return null;
+        // A previously derived summary must be recalculated if the merchant changes the default or removes a table.
+        if (!empty($book['general_source_fabric'])) unset($book['general']);
+        $known=self::fabricIdentities($p);
+        if (!$known) return null;
+        $byKey=[];
+        foreach ($book['fabrics'] as $f) {
+            if (is_array($f) && is_string($f['key'] ?? null) && !empty($f['rows'])) $byKey[$f['key']]=$f;
+        }
+        if (array_diff_key($known,$byKey)) return null;
+        $defaultKey=null;
+        foreach ($p->optionGroups->where('is_active',true) as $g) {
+            if (!in_array((string)$g->jersey_customization_type,JerseyCustomizationType::fabricTypeValues(),true)
+                && !preg_match('/fabric|material/i',$g->name.' '.$g->code)) continue;
+            $active=$g->values->where('is_active',true);
+            $v=($g->fixed_value_code ? $active->firstWhere('code',$g->fixed_value_code) : null)
+                ?? $active->firstWhere('is_default',true) ?? $active->first();
+            if ($v) {
+                $defaultKey=$v->jersey_customization_option_id ? 'master:'.$v->jersey_customization_option_id : 'code:'.Str::slug($v->code ?: $v->label);
+                break;
+            }
+        }
+        $defaultKey ??= array_key_first($known);
+        if (!isset($byKey[$defaultKey])) return null;
+        $book['general']=$byKey[$defaultKey];
+        return $defaultKey;
+    }
+
+    /** Same bounds used by the indexed catalogue facets and by the storefront/cart projection. */
+    private static function quantityBounds(array $data): array
+    {
+        $tiers=$data['general']['price_tiers'] ?? [];
+        foreach (array_merge($data['fabrics'] ?? [],$data['size_price_tables'] ?? []) as $scoped) $tiers=array_merge($tiers,$scoped['price_tiers'] ?? []);
+        if (!$tiers) return [null,null];
+        $caps=array_column($tiers,'max');
+        return [min(array_column($tiers,'min')), in_array(null,$caps,true) ? null : max($caps)];
+    }
+
+    private static function fabricIdentities(Product $p): array
+    {
+        $p->loadMissing(['fabricPriceTables','optionGroups.values']);
+        $identities=[];
+        foreach ($p->fabricPriceTables->where('is_active',true) as $table) {
+            $identities[$table->fabric_key]=['label'=>$table->fabric_label,'fabric_code'=>$table->fabric_code,'fabric_id'=>$table->jersey_customization_option_id];
+        }
+        foreach ($p->optionGroups->where('is_active',true) as $group) {
+            if (!in_array((string)$group->jersey_customization_type,JerseyCustomizationType::fabricTypeValues(),true)
+                && !preg_match('/fabric|material/i',$group->name.' '.$group->code)) continue;
+            foreach ($group->values->where('is_active',true) as $value) {
+                $id=$value->jersey_customization_option_id;
+                $key=$id ? 'master:'.$id : 'code:'.Str::slug($value->code ?: $value->label);
+                $identities[$key]=['label'=>$value->label,'fabric_code'=>$value->code,'fabric_id'=>$id];
+            }
+        }
+        return $identities;
+    }
+
+    private static function sizeScopes(Product $p): array
+    {
+        $p->loadMissing(['sizeGroups.sizes','sizeGroups.masterGroup']);
+        $options=SizePriceMaster::activeOptions();
+        $byKey=array_column($options,null,'key');
+        $assigned=[];
+        foreach ($p->sizeGroups->where('is_active',true) as $group) {
+            $master=$group->masterGroup;
+            if ($master && !$master->is_active) continue;
+            $chart=['id'=>$master?->slug ?? $group->code,'label'=>$master?->name ?? $group->name,
+                'audience'=>$master?->audience?->value,'sizes'=>$group->sizes->where('is_active',true)->values()->all()];
+            foreach (SizePriceMaster::chartKeys($options,$chart) as $key) $assigned[$key]=$byKey[$key];
+        }
+        return $assigned;
+    }
+
+    private static function speedKey($speed): string
+    {
+        return 'production:'.$speed->code.':'.($speed->minimum_quantity ?: 1).':'.($speed->maximum_quantity ?? 'open');
+    }
+
+    private static function shippingFields($method): array
+    {
+        return ['price_adjustment','base_price','per_item_price','free_shipping_minimum'];
+    }
+
+    /**
+     * Build a detached representation for existing mappers; never write substituted fields to the product.
+     * Detail callers must request full pricing relations; listing callers can project their existing eager loads.
+     */
+    public static function apply(Product $p, string $currency, bool $detail = false): Product
+    {
+        if (isset($p->marketProjectionCurrency)) {
+            if ($p->marketProjectionCurrency !== $currency) throw new \LogicException('Cannot reuse a product projection across markets.');
+            if ($detail && !$p->marketProjectionHasDetails) {
+                // Do not lazily add native-priced relations to an abbreviated regional card.
+                $source=$p->fresh(['marketPrices']);
+                if (!$source) self::unavailable($p);
+                return self::apply($source,$currency,true);
+            }
+            return $p;
+        }
+        if (!isset(MarketContext::markets()[$currency])) self::unavailable($p);
+        $native = strtoupper((string)($p->currency ?? 'USD'));
+        $book = self::book($p,$currency);
+        $managed = $p->market_default_currency !== null;
+        $usableBook = $book !== null && $book->enabled;
+        // Native market keeps the product's own authored pricing.
+        if ($native === $currency && (! $managed || $usableBook)) return $p;
+        // No usable regional book for this market: never hide the product. Project it
+        // view-only with a blank price table so the storefront disables add-to-cart
+        // (while still allowing wishlisting) and the cart refuses to price the line.
+        $incomplete = ! $usableBook || ! $book->ready;
+        $data = $usableBook ? ($book->data ?? []) : [];
+        $table = $data['general'] ?? [];
+        if (!is_array($table) || $table === []) {
+            $table = ['headers'=>['Quantity','Product price'],'rows'=>[],'ranges'=>[],'price_tiers'=>[],'highlight_column'=>1,'note'=>''];
+        }
+        if (empty($table['price_tiers'])) $incomplete = true;
+        $copy = clone $p;
+        $copy->marketProjectionCurrency = $currency;
+        $copy->marketProjectionHasDetails = $detail;
+        if ($detail) {
+            $copy->loadMissing(array_merge(self::CHARGE_RELATIONS, ['fabricPriceTables']));
+            // A later legacy import may have added fabric choices or price overrides after publication.
+            // Never dispense a generic regional price for a newly distinct, independently priced fabric.
+            $needed = $copy->fabricPriceTables->where('is_active',true)->pluck('fabric_key')->all();
+            $localKeys = array_column($data['fabrics'] ?? [], 'key');
+            // A book that no longer covers an assigned fabric must never dispense a generic
+            // regional price: keep the product view-only (never hidden) so the cart refuses it.
+            if (array_diff($needed, $localKeys)) { $incomplete = true; }
+        }
+        $copy->market_price_incomplete = $incomplete;
+        // No enabled book at all for this market (the product used to be hidden here). The
+        // storefront still shows it view-only, but the cart treats it as unavailable-in-market
+        // rather than repricing a stored line against a blank table.
+        $copy->market_unpriced = ! $usableBook;
+        $nativeFabricTables = $copy->relationLoaded('fabricPriceTables')
+            ? $copy->fabricPriceTables->keyBy('fabric_key') : collect();
+        $tiers = $table['price_tiers'];
+        [$minimum,$maximum] = self::quantityBounds($data);
+        $copy->forceFill([
+            'currency'=>$currency,'base_price'=>$usableBook ? $book->base_price : null,'compare_at_price'=>$usableBook ? $book->compare_at_price : null,'cost_price'=>null,
+            'minimum_quantity'=>$minimum,
+            'maximum_quantity'=>$maximum,
+            'price_table_headers'=>$table['headers'],'price_table_rows'=>$table['rows'],'price_table_note'=>$table['note'],
+            'price_table_highlight_column'=>$table['highlight_column'],'main_price_scope'=>$data['main_price_scope'] ?? null,
+            'size_price_tables'=>$data['size_price_tables'] ?? [],
+            'sample_charge'=>self::adjustment($p,'sample',$p->sample_available ? $p->sample_charge : 0,$data,!$incomplete),
+        ]);
+        $copy->setRelation('priceTiers',self::tiers($tiers,ProductPriceTier::class));
+        $fabricTables = [];
+        foreach ($data['fabrics'] ?? [] as $i=>$f) {
+            $ft = new ProductFabricPriceTable(['product_id'=>$p->getKey(),'fabric_key'=>$f['key'],'fabric_code'=>$f['fabric_code'],
+                'jersey_customization_option_id'=>$f['fabric_id'],'fabric_label'=>$f['label'],'is_active'=>true,'sort_order'=>$i,
+                'price_table_rows'=>$f['rows'],'price_table_headers'=>$f['headers'],'price_table_ranges'=>$f['ranges'],
+                'price_table_highlight_column'=>$f['highlight_column'],'price_table_note'=>$f['note']]);
+            if (($existing = $nativeFabricTables->get($f['key'])) !== null) {
+                // Preserve the original row's identity for matching real saved options and carts.
+                $ft->setAttribute($ft->getKeyName(), $existing->getKey());
+            }
+            $ft->setRelation('tiers',self::tiers($f['price_tiers'],ProductFabricPriceTier::class)); $fabricTables[]=$ft;
+        }
+        $copy->setRelation('fabricPriceTables',new Collection($fabricTables));
+        foreach (['optionGroups'=>['values','option'],'sizeGroups'=>['sizes','size']] as $relation=>[$children,$type]) {
+            if (!$copy->relationLoaded($relation)) continue;
+            $groups=[];
+            foreach ($copy->{$relation} as $group) {
+                $g=clone $group;
+                if ($g->relationLoaded($children)) {
+                    $values=[];
+                    foreach ($g->{$children} as $value) {
+                        $v=clone $value; $key=$type.':'.$g->code.':'.$v->code;
+                        $v->price_adjustment=self::adjustment($p,$key,$g->is_active && $v->is_active ? $v->price_adjustment : 0,$data,!$incomplete);
+                        $values[]=$v;
+                    }
+                    $g->setRelation($children,new Collection($values));
+                }
+                $groups[]=$g;
+            }
+            $copy->setRelation($relation,new Collection($groups));
+        }
+        if ($copy->relationLoaded('productionSpeeds')) {
+            $items=[];
+            foreach ($copy->productionSpeeds as $speed) {
+                $s=clone $speed;
+                $s->price_adjustment=self::adjustment($p,self::speedKey($s),$p->production_methods_enabled && $s->is_active ? $s->price_adjustment : 0,$data,!$incomplete);
+                $items[]=$s;
+            }
+            $copy->setRelation('productionSpeeds',new Collection($items));
+        }
+        if ($copy->relationLoaded('shippingMethods')) {
+            $items=[];
+            foreach ($copy->shippingMethods as $method) {
+                $m=clone $method;
+                foreach (self::shippingFields($m) as $field) {
+                    if ($m->{$field} !== null || isset($data['adjustments']['shipping:'.$m->code.':'.$field])) {
+                        $m->{$field}=self::adjustment($p,'shipping:'.$m->code.':'.$field,$p->shipping_methods_enabled && $m->is_active ? $m->{$field} : 0,$data,!$incomplete);
+                    }
+                }
+                $items[]=$m;
+            }
+            $copy->setRelation('shippingMethods',new Collection($items));
+        }
+        return $copy;
+    }
+
+    private static function tiers(array $tiers, string $class): Collection
+    {
+        return new Collection(array_map(static fn ($t)=>new $class(['label'=>$t['label'],'minimum_quantity'=>$t['min'],
+            'maximum_quantity'=>$t['max'],'unit_price'=>$t['unit'],'compare_at_price'=>$t['compare_at'] ?? null,'savings_label'=>$t['savings_label'] ?? null]),$tiers));
+    }
+
+    private static function adjustment(Product $p, string $key, mixed $nativeValue,array $data, bool $strict = true): string
+    {
+        if (isset($data['adjustments'][$key])) return (string)$data['adjustments'][$key];
+        // On a ready book a native extra with no regional amount is a mispricing risk, so stay unavailable.
+        // An incomplete (view-only) book is already blocked from checkout, so fall back to 0.00 for display.
+        if ($strict && (float)$nativeValue != 0) self::unavailable($p);
+        return '0.00';
+    }
+
+    private static function unavailable(Product $p): never
+    {
+        throw (new ModelNotFoundException)->setModel(Product::class,[$p->getKey()]);
+    }
+    private static function error(string $field,string $message): never
+    {
+        throw ValidationException::withMessages([$field=>$message]);
+    }
+}

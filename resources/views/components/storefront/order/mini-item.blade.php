@@ -1,4 +1,4 @@
-@props(['item'])
+@props(['item', 'currency' => 'USD'])
 
 <article class="grid grid-cols-[64px_minmax(0,1fr)] gap-3 rounded-2xl border border-slate-200 bg-white p-3 sm:grid-cols-[80px_minmax(0,1fr)_auto]">
     <img
@@ -23,5 +23,5 @@
             {{ $item['customization']['design_option'] }}
         </p>
     </div>
-    <strong class="col-span-2 text-right text-sm text-brand-ink sm:col-span-1 sm:whitespace-nowrap">${{ number_format($item['line_total'], 2) }}</strong>
+    <strong class="col-span-2 text-right text-sm text-brand-ink sm:col-span-1 sm:whitespace-nowrap">{{ \App\Support\MarketContext::format($item['line_total'], $currency) }}</strong>
 </article>

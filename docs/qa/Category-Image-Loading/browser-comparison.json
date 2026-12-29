@@ -1,0 +1,151 @@
+{
+  "routes": [
+    {
+      "route": "/categories",
+      "viewport": 1440,
+      "category_images": 66,
+      "initial_image_requests": 37,
+      "total_requests": 76,
+      "baseline_pending_loader_count": 0,
+      "candidate_pending_loader_count": 66,
+      "maximum_image_geometry_change_px": 0.0,
+      "no_horizontal_overflow": true,
+      "document_height_unchanged": true,
+      "uncaught_js_errors": []
+    },
+    {
+      "route": "/categories/qa-accessories",
+      "viewport": 1440,
+      "category_images": 1,
+      "initial_image_requests": 1,
+      "total_requests": 13,
+      "baseline_pending_loader_count": 0,
+      "candidate_pending_loader_count": 1,
+      "maximum_image_geometry_change_px": 0.0,
+      "no_horizontal_overflow": true,
+      "document_height_unchanged": true,
+      "uncaught_js_errors": []
+    },
+    {
+      "route": "/category/qa-accessories",
+      "viewport": 1440,
+      "category_images": 5,
+      "initial_image_requests": 6,
+      "total_requests": 27,
+      "baseline_pending_loader_count": 5,
+      "candidate_pending_loader_count": 5,
+      "maximum_image_geometry_change_px": 0,
+      "no_horizontal_overflow": true,
+      "document_height_unchanged": true,
+      "uncaught_js_errors": []
+    },
+    {
+      "route": "/categories",
+      "viewport": 390,
+      "category_images": 66,
+      "initial_image_requests": 23,
+      "total_requests": 60,
+      "baseline_pending_loader_count": 0,
+      "candidate_pending_loader_count": 66,
+      "maximum_image_geometry_change_px": 0,
+      "no_horizontal_overflow": true,
+      "document_height_unchanged": true,
+      "uncaught_js_errors": []
+    },
+    {
+      "route": "/categories/qa-accessories",
+      "viewport": 390,
+      "category_images": 1,
+      "initial_image_requests": 1,
+      "total_requests": 13,
+      "baseline_pending_loader_count": 0,
+      "candidate_pending_loader_count": 1,
+      "maximum_image_geometry_change_px": 0,
+      "no_horizontal_overflow": true,
+      "document_height_unchanged": true,
+      "uncaught_js_errors": []
+    },
+    {
+      "route": "/category/qa-accessories",
+      "viewport": 390,
+      "category_images": 5,
+      "initial_image_requests": 5,
+      "total_requests": 18,
+      "baseline_pending_loader_count": 5,
+      "candidate_pending_loader_count": 5,
+      "maximum_image_geometry_change_px": 0,
+      "no_horizontal_overflow": true,
+      "document_height_unchanged": true,
+      "uncaught_js_errors": []
+    },
+    {
+      "route": "/categories",
+      "viewport": 320,
+      "category_images": 66,
+      "initial_image_requests": 27,
+      "total_requests": 68,
+      "baseline_pending_loader_count": 0,
+      "candidate_pending_loader_count": 66,
+      "maximum_image_geometry_change_px": 0,
+      "no_horizontal_overflow": true,
+      "document_height_unchanged": true,
+      "uncaught_js_errors": []
+    },
+    {
+      "route": "/categories/qa-accessories",
+      "viewport": 320,
+      "category_images": 1,
+      "initial_image_requests": 1,
+      "total_requests": 13,
+      "baseline_pending_loader_count": 0,
+      "candidate_pending_loader_count": 1,
+      "maximum_image_geometry_change_px": 0,
+      "no_horizontal_overflow": true,
+      "document_height_unchanged": true,
+      "uncaught_js_errors": []
+    },
+    {
+      "route": "/category/qa-accessories",
+      "viewport": 320,
+      "category_images": 5,
+      "initial_image_requests": 5,
+      "total_requests": 19,
+      "baseline_pending_loader_count": 5,
+      "candidate_pending_loader_count": 5,
+      "maximum_image_geometry_change_px": 0,
+      "no_horizontal_overflow": true,
+      "document_height_unchanged": true,
+      "uncaught_js_errors": []
+    }
+  ],
+  "extra_candidate_scenarios": [
+    {
+      "fallbackFail": false,
+      "initialAttempts": 1,
+      "fallbackRequests": 1,
+      "state": {
+        "src": "http://127.0.0.1:18769/images/product-placeholder.svg",
+        "complete": true,
+        "naturalWidth": 640
+      },
+      "terminalLoaded": true
+    },
+    {
+      "fallbackFail": true,
+      "initialAttempts": 1,
+      "fallbackRequests": 1,
+      "state": {
+        "src": "http://127.0.0.1:18769/images/product-placeholder.svg",
+        "complete": true,
+        "naturalWidth": 0
+      },
+      "terminalLoaded": true
+    },
+    {
+      "alreadyCompleteAtInitialization": true
+    },
+    {
+      "noJavaScriptImageVisible": true
+    }
+  ]
+}

@@ -27,6 +27,7 @@ class BulkQuoteMultiProductTest extends TestCase
                 ['country_name' => 'United Kingdom', 'dial_code' => '+44', 'is_active' => true]
             );
             $catalogue = Product::query()->create([
+                'currency' => 'USD',
                 'name' => 'Custom Team Jersey', 'sku' => 'NPQ-001',
                 'slug' => 'custom-team-jersey-quote-test', 'status' => 'active', 'is_active' => true,
             ]);

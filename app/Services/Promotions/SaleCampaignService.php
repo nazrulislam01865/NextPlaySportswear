@@ -3,6 +3,8 @@
 namespace App\Services\Promotions;
 
 use App\Models\Product;
+use App\Services\Catalog\ProductMarketPricing;
+use App\Support\MarketContext;
 use App\Models\SaleCampaign;
 use App\Support\PromotionBannerPlacement;
 use App\Support\PublicMedia;
@@ -18,13 +20,13 @@ class SaleCampaignService
     }
 
     /** @var Collection<int, array<string, mixed>>|null */
-    private ?Collection $activeCampaigns = null;
+    private array $activeCampaigns = [];
 
     /** @var array<int, int>|null */
-    private ?array $salePageProductIds = null;
+    private array $salePageProductIds = [];
 
     /** @var array<int, array{campaign: array<string, mixed>, product_ids: array<int, int>}>|null */
-    private ?array $salePageCampaignGroups = null;
+    private array $salePageCampaignGroups = [];
 
     /**
      * Apply the currently eligible sale campaign to an arbitrary product price.
@@ -127,14 +129,14 @@ class SaleCampaignService
     /** @return array<int, int> */
     public function salePageProductIds(): array
     {
-        if ($this->salePageProductIds !== null) {
-            return $this->salePageProductIds;
+        if (isset($this->salePageProductIds[MarketContext::current()])) {
+            return $this->salePageProductIds[MarketContext::current()];
         }
 
         $ids = collect($this->salePageCampaignGroups())
             ->flatMap(fn (array $group): array => $group['product_ids']);
 
-        return $this->salePageProductIds = $ids
+        return $this->salePageProductIds[MarketContext::current()] = $ids
             ->map(fn ($id): int => (int) $id)
             ->filter(fn (int $id): bool => $id > 0)
             ->unique()
@@ -151,15 +153,15 @@ class SaleCampaignService
      */
     public function salePageCampaignGroups(): array
     {
-        if ($this->salePageCampaignGroups !== null) {
-            return $this->salePageCampaignGroups;
+        if (isset($this->salePageCampaignGroups[MarketContext::current()])) {
+            return $this->salePageCampaignGroups[MarketContext::current()];
         }
 
         if (! Schema::hasTable('products')) {
-            return $this->salePageCampaignGroups = [];
+            return $this->salePageCampaignGroups[MarketContext::current()] = [];
         }
 
-        return $this->salePageCampaignGroups = $this->activeCampaigns()
+        return $this->salePageCampaignGroups[MarketContext::current()] = $this->activeCampaigns()
             ->filter(fn (array $campaign): bool => (bool) $campaign['show_sale_page'])
             ->map(function (array $campaign): array {
                 return [
@@ -178,7 +180,7 @@ class SaleCampaignService
      */
     private function productIdsForCampaign(array $campaign): array
     {
-        $query = Product::query()->published()->select('products.id');
+        $query = ProductMarketPricing::forMarket(Product::query()->published(), MarketContext::current())->select('products.id');
 
         if ($campaign['applies_to'] === 'products') {
             $productIds = array_values(array_filter((array) $campaign['product_ids']));
@@ -261,16 +263,19 @@ class SaleCampaignService
      */
     private function activeCampaigns(): Collection
     {
-        if ($this->activeCampaigns instanceof Collection) {
-            return $this->activeCampaigns;
+        if (isset($this->activeCampaigns[MarketContext::current()])) {
+            return $this->activeCampaigns[MarketContext::current()];
         }
 
         if (! Schema::hasTable('sale_campaigns')) {
-            return $this->activeCampaigns = collect();
+            return $this->activeCampaigns[MarketContext::current()] = collect();
         }
 
         $campaigns = SaleCampaign::query()
             ->where('status', 'live')
+            ->when(MarketContext::current() !== 'USD', fn ($query) => $query
+                ->where('discount_type', '!=', 'fixed')
+                ->where(fn ($limits) => $limits->whereNull('maximum_discount')->orWhere('maximum_discount', '<=', 0)))
             ->with([
                 'categories:id',
                 'products:id',
@@ -302,7 +307,7 @@ class SaleCampaignService
                     ->all());
         }
 
-        return $this->activeCampaigns = $campaigns->map(function (SaleCampaign $campaign) use ($descendantsByAncestor): array {
+        return $this->activeCampaigns[MarketContext::current()] = $campaigns->map(function (SaleCampaign $campaign) use ($descendantsByAncestor): array {
             $categoryIds = $campaign->categories->pluck('id')->map(fn ($id): int => (int) $id)->values();
             $expandedCategoryIds = $categoryIds
                 ->flatMap(function (int $categoryId) use ($descendantsByAncestor): array {
@@ -384,7 +389,7 @@ class SaleCampaignService
                 ->all();
         }
 
-        return Product::query()
+        return ProductMarketPricing::forMarket(Product::query()->published(), MarketContext::current())
             ->whereIn('products.id', $productIds)
             ->where(function ($query) use ($categoryIds): void {
                 $query->whereIn('products.category_id', $categoryIds)

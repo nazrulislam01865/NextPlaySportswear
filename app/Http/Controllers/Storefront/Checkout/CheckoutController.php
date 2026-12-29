@@ -4,6 +4,7 @@ namespace App\Http\Controllers\Storefront\Checkout;
 
 use App\Http\Controllers\Controller;
 use App\Models\Order;
+use App\Support\MarketContext;
 use App\Payments\Exceptions\PaymentGatewayException;
 use App\Http\Requests\Storefront\Checkout\BillingAddressRequest;
 use App\Http\Requests\Storefront\Checkout\CheckoutInformationRequest;
@@ -22,6 +23,8 @@ use Illuminate\Validation\ValidationException;
 
 class CheckoutController extends Controller
 {
+    use \App\Http\Controllers\Storefront\Concerns\ChecksShoppingRegion;
+
     public function __construct(
         private readonly CheckoutService $checkout,
         private readonly PaymentOrchestrator $payments,
@@ -36,7 +39,7 @@ class CheckoutController extends Controller
             return $redirect;
         }
 
-        $offer = $this->referrals->current($request->user());
+        $offer = MarketContext::current() === 'USD' ? $this->referrals->current($request->user()) : null;
         if (! is_array($offer)) {
             return redirect()->route('checkout.information');
         }
@@ -50,7 +53,7 @@ class CheckoutController extends Controller
             return $redirect;
         }
 
-        if (! is_array($this->referrals->current($request->user()))) {
+        if (MarketContext::current() !== 'USD' || ! is_array($this->referrals->current($request->user()))) {
             return redirect()->route('checkout.information');
         }
 
@@ -117,7 +120,7 @@ class CheckoutController extends Controller
             return $redirect;
         }
 
-        if (is_array($this->referrals->current($request->user()))) {
+        if (MarketContext::current() === 'USD' && is_array($this->referrals->current($request->user()))) {
             return redirect()->route('checkout.referral');
         }
 
@@ -386,7 +389,7 @@ class CheckoutController extends Controller
 
     private function view(string $view, string $title, string $description, Request $request, string $currentStep): View
     {
-        $pageData = $this->checkout->pageData($request->user());
+        $pageData = $this->checkout->pageData($request->user(), in_array($view, ['storefront.checkout.review', 'storefront.checkout.payment-method'], true));
         \Illuminate\Support\Facades\View::share('npCheckoutCartSummary', $pageData['summary'] ?? []);
 
         return view($view, array_merge($pageData, [
@@ -406,6 +409,9 @@ class CheckoutController extends Controller
 
     private function guardCart(): ?RedirectResponse
     {
+        if (! request()->isMethodSafe()) {
+            $this->assertMarket(request());
+        }
         if (! $this->checkout->hasCheckoutItems()) {
             return redirect()->route('cart.index')->with('status', 'Review your cart and resolve any product configuration issues before checkout.');
         }

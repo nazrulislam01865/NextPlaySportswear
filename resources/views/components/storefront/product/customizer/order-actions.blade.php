@@ -1,5 +1,11 @@
 @props(['product', 'isEditing' => false, 'mobileReview' => false, 'reviewPrice' => false])
 
+@php
+    // View-only product: no usable price book for the selected region. Add-to-cart is
+    // disabled (the cart also refuses it server-side), but wishlisting stays available.
+    $priceUnavailable = (bool) ($product['market_price_incomplete'] ?? false);
+@endphp
+
 <div class="np-custom-order-actions{{ $mobileReview ? ' np-product-review-mobile-actions' : '' }}">
         @if($reviewPrice)
             <div class="np-review-price__submit-wrap">
@@ -11,9 +17,10 @@
         <button
             type="submit"
             form="np-product-config-form"
-            class="btn btn-secondary btn-xl np-custom-order-add-to-cart"
-            title="Check required selections and add this product to cart"
+            @class(['btn', 'btn-secondary', 'btn-xl', 'np-custom-order-add-to-cart', 'is-disabled' => $priceUnavailable])
+            title="{{ $priceUnavailable ? 'Not available in your selected region yet' : 'Check required selections and add this product to cart' }}"
             aria-label="{{ $isEditing ? 'Update cart item' : 'Add to cart' }}"
+            @disabled($priceUnavailable)
         >
             <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M3 4h2l2 11h10l3-7H7"/><circle cx="10" cy="19" r="1.5"/><circle cx="18" cy="19" r="1.5"/></svg>
             {{ $isEditing ? 'Update Cart Item' : 'Add to Cart' }}

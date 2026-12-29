@@ -10,6 +10,8 @@ const runtime = {window: {adminProductForm: initial => ({
     selectSizeGroup(master) { this.sizeGroups.push(master); },
     init() { this.optionGroups.forEach(group => group.display_mode = 'customer'); }
 })}};
+// Mirror the product form's shipped script order before evaluating the inline fabric extension.
+vm.runInNewContext(fs.readFileSync('public/js/admin-product-markets.js', 'utf8'), runtime);
 vm.runInNewContext(blade.split('<script>')[1].split('</script>')[0], runtime);
 const type = 'beanie_size_option';
 const feature = {jersey_customization_type: type, size_usage:'feature', values:[{label:'22*21.5CM',code:'small'}]};

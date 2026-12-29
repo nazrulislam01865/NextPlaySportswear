@@ -15,6 +15,10 @@ class Product extends Model
 {
     use HasFactory, SoftDeletes;
 
+    /** Transient read model marker; never persisted. */
+    public ?string $marketProjectionCurrency = null;
+    public bool $marketProjectionHasDetails = false;
+
     protected $fillable = [
         'category_id', 'subcategory_id', 'name', 'slug', 'sku', 'status', 'product_type', 'gender_id', 'product_profile', 'brand',
         'badge_label', 'badge_color', 'short_description', 'description_html', 'detail_information_html',
@@ -35,6 +39,17 @@ class Product extends Model
         'robots_index', 'robots_follow', 'schema_json', 'sort_order', 'published_at',
         'created_by', 'updated_by', 'last_update_summary',
     ];
+
+    protected static function booted(): void
+    {
+        static::saved(static function (Product $product): void {
+            if ($product->wasRecentlyCreated || $product->wasChanged(['currency','market_default_currency','status','is_active','published_at','deleted_at'])) {
+                \App\Support\MarketContext::invalidateAvailability();
+            }
+        });
+        static::deleted(static fn () => \App\Support\MarketContext::invalidateAvailability());
+        static::restored(static fn () => \App\Support\MarketContext::invalidateAvailability());
+    }
 
     protected function casts(): array
     {
@@ -204,6 +219,11 @@ class Product extends Model
     public function sizeGroups(): HasMany
     {
         return $this->hasMany(ProductSizeGroup::class)->orderBy('sort_order');
+    }
+
+    public function marketPrices(): HasMany
+    {
+        return $this->hasMany(ProductMarketPrice::class);
     }
 
     public function priceTiers(): HasMany

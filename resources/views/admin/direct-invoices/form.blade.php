@@ -7,7 +7,7 @@
         $formInitial = $initial;
         $oldInput = session()->getOldInput();
         if (array_key_exists('customer_name', $oldInput)) {
-            $formInitial = array_replace($formInitial, array_intersect_key($oldInput, array_flip(['user_id','customer_name','customer_email','company','customer_phone','country','reference','billing_address','shipping_address','currency','issue_date','due_date','terms','shipping','remote_fee','discount','tax_rate','deposit_percent','revision'])));
+            $formInitial = array_replace($formInitial, array_intersect_key($oldInput, array_flip(['user_id','customer_name','customer_email','company','customer_phone','country','reference','billing_address','shipping_address','postal_code','city','state','currency','issue_date','due_date','terms','shipping','remote_fee','discount','tax_rate','deposit_percent','revision'])));
             $savedItems = collect($initial['items'] ?? [])->keyBy('id');
             $formInitial['items'] = [];
             foreach (array_slice(is_array($oldInput['items'] ?? null) ? $oldInput['items'] : [], 0, 30, true) as $submittedIndex => $oldItem) {
@@ -41,7 +41,7 @@
                 $formInitial['items'][] = $oldItem;
             }
         }
-        $inlineErrorKeys = ['user_id','customer_name','customer_email','company','customer_phone','country','reference','billing_address','shipping_address','currency','issue_date','due_date','terms','shipping','remote_fee','discount','tax_rate','deposit_percent','revision','invoice','items'];
+        $inlineErrorKeys = ['user_id','customer_name','customer_email','company','customer_phone','country','reference','billing_address','shipping_address','postal_code','city','state','currency','issue_date','due_date','terms','shipping','remote_fee','discount','tax_rate','deposit_percent','revision','invoice','items'];
         foreach ($formInitial['items'] ?? [] as $lineIndex => $line) {
             $lineKey = 'items.'.($line['validation_index'] ?? $lineIndex);
             $inlineErrorKeys[] = $lineKey;
@@ -55,6 +55,8 @@
         $editorConfig = [
             'selectedCountry' => $selectedCountry ?? null,
             'selectedCurrency' => $selectedCurrency ?? null,
+            'remoteAreaStatusUrl' => route('admin.direct-invoices.remote-area-status'),
+            'csrfToken' => csrf_token(),
             'errors' => $errors->toArray(),
             'maxItems' => 30,
             'maxSpecs' => 35,
@@ -139,6 +141,34 @@
                                 @error('shipping_address')<p id="invoice-shipping-address-error" class="np-di-error mt-1 text-sm text-red-700" role="alert">{{ $message }}</p>@enderror
                             </div>
                             </div>
+                        <div class="np-di-fieldset np-di-cols3">
+                            <div class="np-di-field">
+                                <label for="invoice-delivery-postal" class="admin-label">Delivery postcode</label>
+                                <input class="admin-input" id="invoice-delivery-postal" name="postal_code" maxlength="30"
+                                    x-model="postalCode" autocomplete="shipping postal-code" placeholder="Postcode"
+                                    @input="postalCode=$event.target.value;queueRemoteAreaCheck()"
+                                    @error('postal_code') aria-invalid="true" aria-describedby="invoice-delivery-postal-error" @enderror>
+                                @error('postal_code')<p id="invoice-delivery-postal-error" class="np-di-error mt-1 text-sm text-red-700" role="alert">{{ $message }}</p>@enderror
+                                <div class="mt-1" role="status" aria-live="polite" data-invoice-remote-area-status>
+                                    <span class="np-di-pill" x-cloak x-show="remoteAreaStatus === 'pending'">Checking postcode…</span>
+                                    <span class="np-di-pill np-di-pill--awaiting" x-cloak x-show="remoteAreaStatus === 'remote'">Remote area</span>
+                                    <span class="np-di-muted" x-cloak x-show="remoteAreaStatus === 'standard'">Checked · Not a remote area</span>
+                                    <span class="np-di-muted text-red-700" x-cloak x-show="remoteAreaStatus === 'error'">Could not check this postcode. <button type="button" class="underline" @click="queueRemoteAreaCheck(true)">Retry</button></span>
+                                    <span class="np-di-muted" x-cloak x-show="remoteAreaStatus === 'idle'">Select the country and enter the delivery postcode to check.</span>
+                                </div>
+                            </div>
+                            <div class="np-di-field">
+                                <label for="invoice-delivery-city" class="admin-label">Delivery city (optional)</label>
+                                <input class="admin-input" id="invoice-delivery-city" name="city" maxlength="120" x-model="deliveryCity" autocomplete="shipping address-level2" @input="deliveryCity=$event.target.value;queueRemoteAreaCheck()" @error('city') aria-invalid="true" aria-describedby="invoice-delivery-city-error" @enderror>
+                                @error('city')<p id="invoice-delivery-city-error" class="np-di-error mt-1 text-sm text-red-700" role="alert">{{ $message }}</p>@enderror
+                            </div>
+                            <div class="np-di-field">
+                                <label for="invoice-delivery-state" class="admin-label">State / province (optional)</label>
+                                <input class="admin-input" id="invoice-delivery-state" name="state" maxlength="120" x-model="deliveryState" autocomplete="shipping address-level1" @input="deliveryState=$event.target.value;queueRemoteAreaCheck()" @error('state') aria-invalid="true" aria-describedby="invoice-delivery-state-error" @enderror>
+                                @error('state')<p id="invoice-delivery-state-error" class="np-di-error mt-1 text-sm text-red-700" role="alert">{{ $message }}</p>@enderror
+                            </div>
+                        </div>
+                        <p class="np-di-muted mt-2">Remote-area classification uses the delivery postcode and country. Review the remote-area fee separately in the pricing summary.</p>
                         <div class="np-di-fieldset np-di-cols3 np-di-dates">
                             <div class="np-di-field">
                                 <label for="invoice-currency" class="admin-label">Invoice currency *</label>
@@ -149,7 +179,7 @@
                                     x-on:np-admin-select-picked="changeCurrency($event.detail)" :aria-invalid="$errors->has('currency') ? 'true' : 'false'" :aria-describedby="$errors->has('currency') ? 'invoice-currency-error' : null">
                                     <option value="">Select a currency</option>
                                 </x-admin.searchable-select>
-                                <p class="np-di-muted mt-1">Changing currency resets amounts for review; no currency conversion is assumed.</p>
+                                <p class="np-di-muted mt-1">Changing currency resets amounts for review. The invoice is paid in the selected currency without conversion.</p>
                                 @error('currency')<p id="invoice-currency-error" class="np-di-error mt-1 text-sm text-red-700" role="alert">{{ $message }}</p>@enderror
                             </div>
                             <div class="np-di-field">

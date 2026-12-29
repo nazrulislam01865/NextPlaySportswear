@@ -4,6 +4,9 @@ namespace Tests;
 
 use Illuminate\Contracts\Foundation\Application;
 use Illuminate\Foundation\Testing\TestCase as BaseTestCase;
+use Illuminate\Support\Facades\DB;
+use Illuminate\Support\Facades\Schema;
+use App\Support\MarketContext;
 use RuntimeException;
 
 abstract class TestCase extends BaseTestCase
@@ -22,6 +25,34 @@ abstract class TestCase extends BaseTestCase
     ];
 
     private static ?string $isolatedCachePrefix = null;
+
+    protected function setUp(): void
+    {
+        parent::setUp();
+
+        // The pre-master regression suite deliberately uses US-authored catalogue
+        // fixtures. Preserve that market as an explicit fixture, not as the
+        // production default. GBP/master tests opt out and exercise migrated data.
+        if ($this->usesLegacyUsdStorefrontFixture() && Schema::hasColumn('invoice_currencies', 'storefront_default')) {
+            $this->configureStorefrontDefaultFixture();
+        }
+    }
+
+    protected function usesLegacyUsdStorefrontFixture(): bool
+    {
+        return true;
+    }
+
+    protected function configureStorefrontDefaultFixture(string $currency = 'USD'): void
+    {
+        DB::table('invoice_currencies')->where('storefront_default', true)->update(['storefront_default' => false]);
+        DB::table('invoice_currencies')->where('code', $currency)->update(['storefront_default' => true, 'storefront_enabled' => true]);
+
+        // Match the selected market's conventional position in those original fixtures.
+        DB::table('invoice_currencies')->where('code', 'USD')->update(['storefront_sort_order' => $currency === 'USD' ? 10 : 20]);
+        DB::table('invoice_currencies')->where('code', 'GBP')->update(['storefront_sort_order' => $currency === 'GBP' ? 10 : 20]);
+        MarketContext::invalidateAvailability();
+    }
 
     public function createApplication()
     {

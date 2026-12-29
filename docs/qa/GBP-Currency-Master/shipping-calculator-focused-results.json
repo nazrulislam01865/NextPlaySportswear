@@ -1,0 +1,19 @@
+{
+  "unit": {
+    "tool": "phpunit",
+    "result": "passed",
+    "tests": 11,
+    "passed": 11,
+    "assertions": 44,
+    "duration_ms": 113
+  },
+  "affected": {
+    "tool": "phpunit",
+    "result": "passed",
+    "tests": 64,
+    "passed": 64,
+    "assertions": 677,
+    "duration_ms": 69292
+  },
+  "pure_standalone_smoke_passed": true
+}

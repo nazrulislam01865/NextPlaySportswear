@@ -211,8 +211,29 @@ final class DirectInvoiceController extends Controller
             $match = $countryCodes->get(strtoupper($country)) ?? $countryNames->get(mb_strtolower($country));
             return ['id'=>$user->id,'name'=>$user->name,'label'=>$user->name.' · '.$user->email,'email'=>$user->email,'company'=>$user->company_name,'phone'=>$user->phone,
                 'country'=>$match?->iso_code ?? '', 'country_label'=>$match?->country_name ?? '',
-                'billing_address'=>$addressText($billing),'shipping_address'=>$addressText($shipping)];
+                'billing_address'=>$addressText($billing),'shipping_address'=>$addressText($shipping),
+                'postal_code'=>$shipping?->postal_code ?? '', 'state'=>$shipping?->state ?? '', 'city'=>$shipping?->city ?? ''];
         })->all()])->header('Cache-Control','private, no-store');
+    }
+
+    public function remoteAreaStatus(Request $request): JsonResponse
+    {
+        $this->managePermission();
+        // Explicit JSON avoids the admin form redirect policy on invalid lookup input.
+        $validation=\Illuminate\Support\Facades\Validator::make($request->only(['country','postal_code','state','city']),[
+            'country'=>['required','string','size:2','regex:/^[A-Z]{2}$/D'],
+            'postal_code'=>['required','string','min:3','max:30','regex:/^(?=(?:[^A-Za-z0-9]*[A-Za-z0-9]){3})[A-Za-z0-9\-\s]+$/D'],
+            'state'=>['nullable','string','max:120'],
+            'city'=>['nullable','string','max:120'],
+        ]);
+        if ($validation->fails()) return response()->json(['message'=>'Check the delivery address fields.','errors'=>$validation->errors()],422)
+            ->header('Cache-Control','private, no-store');
+        $data=$validation->validated();
+        $country=CountryCallingCode::query()->active()->where('iso_code',$data['country'])->first(['id','iso_code','country_name']);
+        if (!$country) return response()->json(['message'=>'Choose an active country from Master Data.','errors'=>['country'=>['Choose an active country from Master Data.']]],422)
+            ->header('Cache-Control','private, no-store');
+        $remote=app(\App\Services\Invoices\InvoiceDeliveryAreaService::class)->classify($data['postal_code'],$country,$data['state'] ?? null,$data['city'] ?? null);
+        return response()->json(['remote'=>$remote===true])->header('Cache-Control','private, no-store');
     }
 
     public function countries(Request $request): JsonResponse
@@ -326,14 +347,19 @@ final class DirectInvoiceController extends Controller
     private function form(?DirectInvoice $invoice): View
     {
         $decimal=fn($minor)=>number_format((int)$minor/100,2,'.','');
-        $configured = strtoupper((string) config('payments.gateways.stripe.currency'));
-        $initialCurrency = $invoice?->currency ?? $configured;
+        // Choose a helpful default for a new draft, not a denomination restriction.
+        $configured = \App\Payments\StripePresentmentCurrencies::allowed();
+        $default = \App\Support\MarketContext::defaultCurrency();
+        $preferred = array_values(array_unique(array_merge(in_array($default,$configured,true) ? [$default] : [], $configured)));
+        $eligible = InvoiceCurrency::query()->active()->whereIn('code',$preferred)->pluck('code')->all();
+        $defaultInvoiceCurrency = collect($preferred)->first(fn ($code) => in_array($code,$eligible,true)) ?? $default;
+        $initialCurrency = $invoice?->currency ?? $defaultInvoiceCurrency;
         $chosenCurrency = old('currency', $initialCurrency);
         $currencyRecord = is_string($chosenCurrency) && preg_match('/^[A-Z]{3}$/D',$chosenCurrency)
             ? InvoiceCurrency::query()->active()->whereKey($chosenCurrency)->first(['code','name']) : null;
         $defaultCurrency = $currencyRecord?->code ?? '';
         $initial = $invoice ? [
-            ...$invoice->only(['user_id','customer_name','customer_email','company','customer_phone','country','reference','billing_address','shipping_address','currency','terms','deposit_percent','revision']),
+            ...$invoice->only(['user_id','customer_name','customer_email','company','customer_phone','country','reference','billing_address','shipping_address','postal_code','state','city','is_remote_area','currency','terms','deposit_percent','revision']),
             'issue_date'=>$invoice->issue_date->format('Y-m-d'),'due_date'=>$invoice->due_date?->format('Y-m-d'),
             'shipping'=>$decimal($invoice->shipping_minor),'remote_fee'=>$decimal($invoice->remote_fee_minor),'discount'=>$decimal($invoice->discount_minor),'tax_rate'=>$decimal($invoice->tax_basis_points),
             'items'=>$invoice->items()->get()->map(fn($item)=>[
@@ -346,7 +372,7 @@ final class DirectInvoiceController extends Controller
             ])->all(),
         ] : [
             'user_id'=>null,'customer_name'=>'','customer_email'=>'','company'=>'','customer_phone'=>'','country'=>'',
-            'reference'=>'','billing_address'=>'','shipping_address'=>'','currency'=>$defaultCurrency,'issue_date'=>now()->format('Y-m-d'),'due_date'=>'',
+            'reference'=>'','billing_address'=>'','shipping_address'=>'','postal_code'=>'','state'=>'','city'=>'','is_remote_area'=>null,'currency'=>$defaultCurrency,'issue_date'=>now()->format('Y-m-d'),'due_date'=>'',
             'terms'=>'Production begins after the required payment and artwork approval, where applicable.',
             'shipping'=>'0.00','remote_fee'=>'0.00','discount'=>'0.00','tax_rate'=>'0.00','deposit_percent'=>100,'revision'=>1,'items'=>[],
         ];

@@ -35,6 +35,12 @@ class ShopBySportService
         return $this->runtimeCategories = $this->catalog->sports();
     }
 
+    /** Only the explorer's index renders sport cards; its directory renders text navigation. */
+    public function explorerCategories(bool $withCardMedia): array
+    {
+        return $this->catalog->explorerSports($this->configuredCategoryIds(), $withCardMedia);
+    }
+
     /** @return array<int, int> */
     private function configuredCategoryIds(): array
     {

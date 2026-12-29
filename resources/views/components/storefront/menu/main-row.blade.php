@@ -1,5 +1,5 @@
 <div class="np-head-row" data-header-main-row>
-    <div class="np-head-shell">
+    <div class="site-container np-head-shell">
         <button type="button" class="np-mobile-menu-toggle np-head-drawer-trigger" data-np-drawer-toggle aria-label="Open navigation" aria-expanded="false" aria-controls="storefront-mobile-menu"><x-storefront.menu.action-icon name="menu" /></button>
         <a href="{{ route('home') }}" class="np-head-brand" aria-label="{{ config('storefront.name') }} home" data-header-analytics="header_navigation_click" data-header-analytics-label="logo_home">
             <x-storefront.brand-logo variant="navigation" />
@@ -35,7 +35,7 @@
                 </div>
             </div>
             <div class="np-head-action-wrap np-head-wishlist storefront-wishlist-hover">
-                <a class="np-head-action" href="{{ route('wishlist.index') }}" aria-label="Wishlist, {{ $wishlistItemCount }} item{{ $wishlistItemCount === 1 ? '' : 's' }}" aria-expanded="false" aria-controls="nav-wishlist-popover" data-header-action="wishlist" data-wishlist-header-link data-wishlist-authenticated="{{ $wishlistAuthenticated ? '1' : '0' }}" data-wishlist-initial-count="{{ $wishlistItemCount }}" data-wishlist-storage-key="nextplay:guest-wishlist:v1" data-wishlist-status-endpoint="{{ route('wishlist.status') }}" data-wishlist-preview-endpoint="{{ route('wishlist.preview') }}" data-header-analytics="header_cta_click" data-header-analytics-label="wishlist">
+                <a class="np-head-action" href="{{ route('wishlist.index') }}" aria-label="Wishlist, {{ $wishlistItemCount }} item{{ $wishlistItemCount === 1 ? '' : 's' }}" aria-expanded="false" aria-controls="nav-wishlist-popover" data-header-action="wishlist" data-wishlist-header-link data-wishlist-authenticated="{{ $wishlistAuthenticated ? '1' : '0' }}" data-wishlist-initial-count="{{ $wishlistItemCount }}" data-wishlist-storage-key="{{ \App\Services\Wishlist\WishlistHeaderService::guestStorageKey() }}" data-wishlist-currency="{{ \App\Support\MarketContext::current() }}" data-wishlist-symbol="{{ \App\Support\MarketContext::symbol() }}" data-wishlist-guest-products="{{ route('wishlist.guest-products') }}" data-wishlist-status-endpoint="{{ route('wishlist.status') }}" data-wishlist-preview-endpoint="{{ route('wishlist.preview') }}" data-header-analytics="header_cta_click" data-header-analytics-label="wishlist">
                     <x-storefront.menu.action-icon name="heart" /><span class="np-head-count" data-wishlist-count aria-hidden="true">{{ $wishlistItemCount > 99 ? '99+' : $wishlistItemCount }}</span>
                 </a>
                 @include('components.storefront.menu.wishlist-preview')

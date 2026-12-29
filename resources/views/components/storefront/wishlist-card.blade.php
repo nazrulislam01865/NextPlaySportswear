@@ -16,9 +16,7 @@
     $originalPrice = $isGuestTemplate ? 0.0 : max(0, (float) ($item['original_price'] ?? 0));
     $priceAvailable = ! $isGuestTemplate && (bool) ($item['price_available'] ?? ($price > 0));
     $currency = $isGuestTemplate ? 'USD' : strtoupper((string) ($item['currency'] ?? 'USD'));
-    $priceLabel = $currency === 'USD'
-        ? '$'.number_format($price, 2)
-        : $currency.' '.number_format($price, 2);
+    $priceLabel = \App\Support\MarketContext::format($price, $currency);
 @endphp
 
 <article
@@ -65,7 +63,7 @@
             <span data-wishlist-price-known class="{{ $priceAvailable ? '' : 'hidden' }}">
                 <span class="np-wishlist-card-price-prefix">From</span>
                 <strong data-wishlist-product-price>{{ $priceAvailable ? $priceLabel : '' }}</strong>
-                <del data-wishlist-original-price class="text-xs text-slate-500 {{ $originalPrice > $price ? '' : 'hidden' }}">{{ $originalPrice > $price ? ($currency === 'USD' ? '$' : $currency.' ').number_format($originalPrice, 2) : '' }}</del>
+                <del data-wishlist-original-price class="text-xs text-slate-500 {{ $originalPrice > $price ? '' : 'hidden' }}">{{ $originalPrice > $price ? \App\Support\MarketContext::format($originalPrice, $currency) : '' }}</del>
                 <span class="np-wishlist-card-price-suffix">each</span>
             </span>
             <span data-wishlist-price-unknown class="{{ $priceAvailable ? 'hidden' : '' }}">

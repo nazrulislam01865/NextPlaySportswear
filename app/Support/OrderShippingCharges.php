@@ -10,13 +10,17 @@ namespace App\Support;
  */
 final class OrderShippingCharges
 {
-    /** @return array{items:array, shipping:float, remote_rate:?float, has_configured_shipping:bool} */
-    public static function forCart(array $items): array
+    /**
+     * @param array<string, string> $currencySymbols Resolved, trusted master-data symbols supplied by the caller.
+     * @return array{items:array, shipping:float, remote_rate:?float, has_configured_shipping:bool}
+     */
+    public static function forCart(array $items, array $currencySymbols = []): array
     {
         $quantity = array_sum(array_map(static fn (array $item): int => max(0, (int) ($item['quantity'] ?? 0)), $items));
         $baseRate = 0.0;
         $baseIndex = null;
         $remoteRate = null;
+        $missingRegionalRemoteRate = false;
         $hasConfiguredShipping = false;
         $extras = [];
         $unpricedShipping = false;
@@ -27,13 +31,18 @@ final class OrderShippingCharges
             $headers = (array) ($table['headers'] ?? []);
             $rows = (array) ($table['rows'] ?? []);
             $tiers = (array) ($table['price_tiers'] ?? []);
+            $isRegional = ($item['product']['currency'] ?? 'USD') !== 'USD' || ! empty($item['product']['independent_market_book']);
+            $remote = null;
             if ($quantity > 0 && $headers !== [] && $rows !== []) {
-                $remote = PriceTableShipping::remoteSurcharge($headers, $rows, $tiers, $quantity);
+                $remote = PriceTableShipping::remoteSurcharge($headers, $rows, $tiers, $quantity, exactBand: $isRegional);
                 if ($remote !== null) {
                     $remoteRate = max($remoteRate ?? 0.0, $remote);
                 }
             }
 
+            if ($isRegional && $remote === null) {
+                $missingRegionalRemoteRate = true;
+            }
             $method = (array) ($pricing['method'] ?? []);
             $extras[$index] = 0.0;
             if ($method === []) {
@@ -49,7 +58,7 @@ final class OrderShippingCharges
             // cart line must not change this product's applicable shipping tier.
             $rate = PriceTableShipping::perUnitRate(
                 $headers, $rows, $tiers, $lineQuantity,
-                (string) ($method['label'] ?? ''), (string) ($method['id'] ?? '')
+                (string) ($method['label'] ?? ''), (string) ($method['id'] ?? ''), exactBand: $isRegional
             );
             if ($rate !== null || ($method['price_source'] ?? null) === 'price_table'
                 || ($method['requires_price_table'] ?? false) || ($method['charge_type'] ?? null) === 'price_table') {
@@ -101,10 +110,16 @@ final class OrderShippingCharges
                 + (float) ($item['customization_total'] ?? 0) + $shipping, 2);
             if (is_array($item['customization']['fulfillment']['shipping'] ?? null)) {
                 $item['customization']['fulfillment']['shipping']['amount'] = $shipping;
+                $currency = (string) ($item['product']['currency'] ?? 'USD');
+                // The calculator remains independent of Laravel's request and
+                // database. Preserve the legacy USD display when no context is
+                // provided; use the explicit ISO label for another denomination
+                // rather than falsely calling a standalone amount dollars.
+                $symbol = $currencySymbols[$currency] ?? ($currency === 'USD' ? '$' : $currency.' ');
                 $item['customization']['fulfillment']['shipping']['display_amount'] =
                     ($item['customization']['fulfillment']['shipping']['price_status'] ?? 'priced') === 'contact_us'
                         ? 'Contact us for price'
-                        : '$'.number_format($shipping, 2);
+                        : $symbol.number_format($shipping, 2, '.', ',');
             }
         }
         unset($item);
@@ -112,7 +127,7 @@ final class OrderShippingCharges
         return [
             'items' => $items,
             'shipping' => round($total, 2),
-            'remote_rate' => $remoteRate,
+            'remote_rate' => $missingRegionalRemoteRate ? null : $remoteRate,
             'has_configured_shipping' => $hasConfiguredShipping,
             'unpriced_shipping' => $unpricedShipping,
         ];

@@ -12,11 +12,11 @@
     $get = number_format((float) $referrerReward, ((float) $referrerReward == floor((float) $referrerReward)) ? 0 : 2);
     $minimum = number_format((float) $minimumOrder, ((float) $minimumOrder == floor((float) $minimumOrder)) ? 0 : 2);
     $firstLine = $isReferralPage
-        ? "Your friend gets £{$give} off their first eligible order of £{$minimum} or more."
-        : "Your friend gets £{$give} off their first eligible £{$minimum} order.";
+        ? "Your friend gets USD {$give} off their first eligible order of USD {$minimum} or more."
+        : "Your friend gets USD {$give} off their first eligible USD {$minimum} order.";
     $secondLine = $isReferralPage
-        ? "You get £{$get} off a future eligible order after theirs is complete."
-        : "You get £{$get} when their order is complete.";
+        ? "You get USD {$get} off a future eligible order after theirs is complete."
+        : "You get USD {$get} when their order is complete.";
 @endphp
 
 <section class="np-rewards-referral-banner">
@@ -27,9 +27,9 @@
         </div>
         <div>
             @if ($isReferralPage)
-                <h2>Give £{{ $give }}. Get £{{ $get }}.</h2>
+                <h2>Give USD {{ $give }}. Get USD {{ $get }}.</h2>
             @else
-                <h2>GIVE £{{ $give }}. GET £{{ $get }}.</h2>
+                <h2>GIVE USD {{ $give }}. GET USD {{ $get }}.</h2>
             @endif
             <p>{{ $firstLine }}</p>
             <p>{{ $secondLine }}</p>

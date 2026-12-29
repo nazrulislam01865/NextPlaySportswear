@@ -6,7 +6,7 @@
     badge-tone="success"
     title="Payment Completed Successfully"
     description="Your payment return was received. For production security, the final paid status should only be confirmed after the verified Stripe, PayPal, or payment-provider webhook."
-    status-title="${{ number_format($order['totals']['total'], 2) }}"
+    status-title="{{ \App\Support\MarketContext::format($order['totals']['total'], $order['currency'] ?? 'USD') }}"
     status-subtitle="Payment method: {{ $order['payment_method']['label'] ?? 'Secure provider' }}"
 >
     <x-slot:actions>
@@ -26,7 +26,7 @@
         <div class="mt-6 grid gap-4 md:grid-cols-2">
             <x-storefront.order.info-box title="Order Number">{{ $order['order_number'] }}</x-storefront.order.info-box>
             <x-storefront.order.info-box title="Payment Method">{{ $order['payment_method']['label'] ?? 'Secure payment provider' }}</x-storefront.order.info-box>
-            <x-storefront.order.info-box title="Amount">${{ number_format($order['totals']['total'], 2) }}</x-storefront.order.info-box>
+            <x-storefront.order.info-box title="Amount">{{ \App\Support\MarketContext::format($order['totals']['total'], $order['currency'] ?? 'USD') }}</x-storefront.order.info-box>
             <x-storefront.order.info-box title="Payment Protection">Final paid status must be set by verified webhook, not by frontend redirect.</x-storefront.order.info-box>
         </div>
 

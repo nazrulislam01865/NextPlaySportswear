@@ -4,7 +4,7 @@
         <section class="rounded-[28px] border border-slate-200 bg-white p-5 md:p-7">
             <h3 class="text-xl font-black">What would you like to cancel?</h3>
             <div class="mt-4 grid gap-4 md:grid-cols-2">
-                <label class="order-choice"><input type="radio" name="scope" value="entire_order" class="peer sr-only" @checked(old('scope','entire_order')==='entire_order')><span class="block h-full rounded-2xl border border-slate-200 p-5 peer-checked:border-brand-blue peer-checked:bg-blue-50"><b class="block text-xl">Cancel entire order</b><span class="mt-2 block font-bold text-slate-500">All {{ $order->total_quantity }} items · ${{ number_format((float)$order->grand_total,2) }}</span></span></label>
+                <label class="order-choice"><input type="radio" name="scope" value="entire_order" class="peer sr-only" @checked(old('scope','entire_order')==='entire_order')><span class="block h-full rounded-2xl border border-slate-200 p-5 peer-checked:border-brand-blue peer-checked:bg-blue-50"><b class="block text-xl">Cancel entire order</b><span class="mt-2 block font-bold text-slate-500">All {{ $order->total_quantity }} items · {{ \App\Support\MarketContext::format((float)$order->grand_total, $order->currency ?: 'USD') }}</span></span></label>
                 <label class="order-choice"><input type="radio" name="scope" value="selected_items" class="peer sr-only" @checked(old('scope')==='selected_items')><span class="block h-full rounded-2xl border border-slate-200 p-5 peer-checked:border-brand-blue peer-checked:bg-blue-50"><b class="block text-xl">Cancel selected items</b><span class="mt-2 block font-bold text-slate-500">Choose specific products and quantities below</span></span></label>
             </div>
         </section>

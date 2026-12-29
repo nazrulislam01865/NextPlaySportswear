@@ -329,7 +329,7 @@ class ProductController extends Controller
                 : null,
             'wishlist_url' => route('wishlist.index'),
             'login_url' => route('login', ['redirect' => $request->fullUrl()]),
-            'guest_storage_key' => 'nextplay:guest-wishlist:v1',
+            'guest_storage_key' => \App\Services\Wishlist\WishlistHeaderService::guestStorageKey(),
         ];
 
         return view('storefront.products.show', [

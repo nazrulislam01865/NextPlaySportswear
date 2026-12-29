@@ -33,6 +33,8 @@ Route::get('/payments/{provider}/return', PaymentReturnController::class)
     ->name('payments.return');
 
 Route::get('/', HomeController::class)->name('home');
+Route::post('/shopping-region', \App\Http\Controllers\Storefront\ShoppingRegionController::class)
+    ->middleware('throttle:30,1')->name('shopping-region.select');
 Route::get('/referral/{token}', [ReferralOfferController::class, 'show'])
     ->where('token', '[A-Za-z0-9_-]+')
     ->middleware('throttle:60,1')
@@ -392,8 +394,8 @@ Route::prefix('admin')->name('admin.')->middleware('admin.hidden')->group(functi
         Route::delete('country-calling-codes/{countryCallingCode}/regions/{region}', [\App\Http\Controllers\Admin\CountryRegionController::class, 'destroy'])->name('country-regions.destroy');
         Route::post('country-calling-codes/quick-store', [\App\Http\Controllers\Admin\CountryCallingCodeController::class, 'quickStore'])
             ->name('country-calling-codes.quick-store');
-        Route::get('invoice-currencies', [\App\Http\Controllers\Admin\InvoiceCurrencyController::class, 'index'])->name('invoice-currencies.index');
-        Route::patch('invoice-currencies/{invoiceCurrency}', [\App\Http\Controllers\Admin\InvoiceCurrencyController::class, 'update'])->where('invoiceCurrency', '[A-Z]{3}')->middleware('throttle:20,1,invoice-currency-master-update')->name('invoice-currencies.update');
+        Route::resource('storefront-currencies', \App\Http\Controllers\Admin\StorefrontCurrencyController::class)
+            ->parameters(['storefront-currencies'=>'invoiceCurrency'])->where(['invoiceCurrency'=>'[A-Z]{3}'])->except(['show']);
         Route::resource('country-calling-codes', \App\Http\Controllers\Admin\CountryCallingCodeController::class)
             ->parameters(['country-calling-codes' => 'countryCallingCode'])
             ->except('show');
@@ -450,6 +452,7 @@ Route::prefix('admin')->name('admin.')->middleware('admin.hidden')->group(functi
             Route::post('/', 'store')->middleware('throttle:20,1,direct-invoice-admin-store')->name('store');
             Route::get('/catalog', 'catalog')->middleware([\App\Http\Middleware\PreserveAdminFormFlash::class, 'throttle:60,1,direct-invoice-admin-catalog'])->name('catalog');
             Route::get('/customers', 'customers')->middleware([\App\Http\Middleware\PreserveAdminFormFlash::class, 'throttle:30,1,direct-invoice-admin-customers'])->name('customers');
+            Route::post('/remote-area-status', 'remoteAreaStatus')->middleware('throttle:60,1,direct-invoice-admin-remote-area')->name('remote-area-status');
             Route::get('/countries', 'countries')->middleware([\App\Http\Middleware\PreserveAdminFormFlash::class, 'throttle:60,1,direct-invoice-admin-countries'])->name('countries');
             Route::get('/currencies', 'currencies')->middleware([\App\Http\Middleware\PreserveAdminFormFlash::class, 'throttle:60,1,direct-invoice-admin-currencies'])->name('currencies');
             Route::get('/transactions', 'transactions')->name('transactions');
@@ -684,6 +687,9 @@ Route::middleware(['not.admin', 'auth:web', 'customer', 'verified'])->prefix('ac
 });
 
 Route::get('/categories', [CategoryController::class, 'index'])->name('categories.index');
+Route::get('/categories/{slug}', [CategoryController::class, 'directory'])
+    ->where('slug', '[a-z0-9-]+')
+    ->name('categories.directory');
 Route::get('/category/{slug}', [CategoryController::class, 'show'])
     ->where('slug', '[a-z0-9-]+')
     ->name('categories.show');

@@ -13,6 +13,7 @@
     <x-storefront.checkout.panel title="Billing address" description="Choose the address to appear on your invoice.">
         <form class="nps-form np-checkout__form" method="POST" novalidate data-single-submit action="{{ route('checkout.billing-address.store') }}" x-data="{ same: @js($billingSame), addressChoice: @js($addressChoice) }">
             @csrf
+        <input type="hidden" name="market_currency" value="{{ \App\Support\MarketContext::current() }}">
             <input type="hidden" name="same_as_shipping" :value="same ? '1' : '0'">
             <label class="np-checkout__choice" :class="same ? 'is-selected' : ''"><input type="radio" name="billing_mode" value="same" :checked="same" @change="same=true"><span><strong>Same as shipping address</strong><span x-show="same" class="np-checkout__address-preview">{{ trim(($ship['first_name'] ?? '').' '.($ship['last_name'] ?? '')) }}<br>{{ $ship['address_line_1'] ?? '' }}<br>{{ trim(($ship['city'] ?? '').', '.($ship['postal_code'] ?? ''), ', ') }}<br>{{ $ship['country'] ?? '' }}</span></span></label>
             <label class="np-checkout__choice" :class="!same ? 'is-selected' : ''"><input type="radio" name="billing_mode" value="different" :checked="!same" @change="same=false"><strong>Use a different billing address</strong></label>

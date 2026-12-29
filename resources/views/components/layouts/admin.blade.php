@@ -18,7 +18,7 @@
         'admin.orders.index',
         'admin.direct-invoices.*',
         'admin.direct-invoice-emails.*',
-        'admin.invoice-currencies.*',
+        'admin.storefront-currencies.*',
         'admin.bulk-quotes.index',
         'admin.contact-requests.index',
         'admin.returns.index',
@@ -150,7 +150,7 @@
                     @endif
                 @endif
 
-                @if($canAdmin('products.view') || $canAdmin('customization.view') || $canAdmin('shipping.view') || $canAdmin('coupons.view') || $canAdmin('coupons.manage') || $canAdmin('orders.view'))
+                @if($canAdmin('products.view') || $canAdmin('customization.view') || $canAdmin('shipping.view') || $canAdmin('coupons.view') || $canAdmin('coupons.manage') || $canAdmin('orders.view') || $canAdmin('storefront_currencies.view'))
                     <p class="mt-6 px-3 pb-2 text-[length:var(--np-type-micro)] font-black uppercase tracking-[.2em] text-slate-500">Master Data</p>
                     @php
                         $customizationMenuGroups = \App\Enums\JerseyCustomizationType::menuGroups();
@@ -221,7 +221,7 @@
                     <x-admin.sidebar-group
                         label="Master Data"
                         icon="◈"
-                        :active="$isCustomizationActive || request()->routeIs('admin.personalization-templates.*') || $isSizeOptionActive || $isTrainingVestCustomizationActive || $isWorldCupCustomizationActive || request()->routeIs('admin.production-methods.*') || request()->routeIs('admin.shipping-methods.*') || request()->routeIs('admin.faqs.*') || request()->routeIs('admin.genders.*') || request()->routeIs('admin.time-zones.*') || request()->routeIs('admin.country-calling-codes.*') || request()->routeIs('admin.country-regions.*') || request()->routeIs('admin.country-geography.*') || request()->routeIs('admin.bulk-quote-budget-ranges.*') || request()->routeIs('admin.bulk-quote-payment-terms.*') || request()->routeIs('admin.artwork-preferences.*') || request()->routeIs('admin.invoice-currencies.*')"
+                        :active="$isCustomizationActive || request()->routeIs('admin.personalization-templates.*') || $isSizeOptionActive || $isTrainingVestCustomizationActive || $isWorldCupCustomizationActive || request()->routeIs('admin.production-methods.*') || request()->routeIs('admin.shipping-methods.*') || request()->routeIs('admin.faqs.*') || request()->routeIs('admin.genders.*') || request()->routeIs('admin.time-zones.*') || request()->routeIs('admin.country-calling-codes.*') || request()->routeIs('admin.country-regions.*') || request()->routeIs('admin.country-geography.*') || request()->routeIs('admin.bulk-quote-budget-ranges.*') || request()->routeIs('admin.bulk-quote-payment-terms.*') || request()->routeIs('admin.artwork-preferences.*') || request()->routeIs('admin.storefront-currencies.*')"
                     >
                         @if($canAdmin('customization.view'))
                         @foreach($primaryCustomizationMenuGroups as $groupKey => $customizationGroup)
@@ -338,8 +338,8 @@
                             >{{ $trailingMasterDataNumbers['time_zones'] }} Time Zones</x-admin.sidebar-sub-link>
                         @endif
 
-                        @if($canAdmin('invoice_currencies.view'))
-                            <x-admin.sidebar-sub-link :href="route('admin.invoice-currencies.index')" :active="request()->routeIs('admin.invoice-currencies.*')">Invoice Currencies</x-admin.sidebar-sub-link>
+                        @if($canAdmin('storefront_currencies.view'))
+                            <x-admin.sidebar-sub-link :href="route('admin.storefront-currencies.index')" :active="request()->routeIs('admin.storefront-currencies.*')">Currencies</x-admin.sidebar-sub-link>
                         @endif
 
                         @if($canAdmin('orders.view'))
@@ -635,7 +635,7 @@
                 @if (session('status') && ! request()->routeIs('admin.email-customization.*', 'admin.holiday-calendars.*', 'admin.coupons.index', 'admin.promotions.sales.index', 'admin.storefront-branding.edit', 'admin.header-topbar-settings.edit', 'admin.about-page.edit', 'admin.shipping-delivery-page.edit', 'admin.size-guide-page.edit', 'admin.artwork-guidelines-page.edit', 'admin.how-to-order-page.edit', 'admin.returns-policy-page.edit', 'admin.contact-page.edit', 'admin.terms-page.edit', 'admin.privacy-page.edit', 'admin.payment-page.edit', 'admin.sustainability-page.edit'))
                     <div data-admin-flash role="status" class="mb-6 rounded-2xl border border-emerald-200 bg-emerald-50 px-4 py-3 text-sm font-bold text-emerald-800">{{ session('status') }}</div>
                 @endif
-                @if ($errors->any() && ! request()->routeIs('admin.products.create', 'admin.products.edit', 'admin.homepage.sections.edit', 'admin.menus.create', 'admin.menus.edit', 'admin.email-customization.*', 'admin.holiday-calendars.*', 'admin.categories.create', 'admin.coupons.create', 'admin.coupons.edit', 'admin.storefront-branding.edit', 'admin.header-topbar-settings.edit', 'admin.about-page.edit', 'admin.shipping-delivery-page.edit', 'admin.size-guide-page.edit', 'admin.artwork-guidelines-page.edit', 'admin.how-to-order-page.edit', 'admin.returns-policy-page.edit', 'admin.contact-page.edit', 'admin.terms-page.edit', 'admin.privacy-page.edit', 'admin.payment-page.edit', 'admin.sustainability-page.edit', 'admin.users.index', 'admin.role-matrix.index', 'admin.bulk-quotes.show', 'admin.personalization-templates.*', 'admin.direct-invoices.create', 'admin.direct-invoices.edit', 'admin.direct-invoices.show', 'admin.direct-invoices.index', 'admin.invoice-currencies.index'))
+                @if ($errors->any() && ! request()->routeIs('admin.products.create', 'admin.products.edit', 'admin.homepage.sections.edit', 'admin.menus.create', 'admin.menus.edit', 'admin.email-customization.*', 'admin.holiday-calendars.*', 'admin.categories.create', 'admin.coupons.create', 'admin.coupons.edit', 'admin.storefront-branding.edit', 'admin.header-topbar-settings.edit', 'admin.about-page.edit', 'admin.shipping-delivery-page.edit', 'admin.size-guide-page.edit', 'admin.artwork-guidelines-page.edit', 'admin.how-to-order-page.edit', 'admin.returns-policy-page.edit', 'admin.contact-page.edit', 'admin.terms-page.edit', 'admin.privacy-page.edit', 'admin.payment-page.edit', 'admin.sustainability-page.edit', 'admin.users.index', 'admin.role-matrix.index', 'admin.bulk-quotes.show', 'admin.personalization-templates.*', 'admin.direct-invoices.create', 'admin.direct-invoices.edit', 'admin.direct-invoices.show', 'admin.direct-invoices.index', 'admin.storefront-currencies.*'))
                     <div class="mb-6 rounded-2xl border border-red-200 bg-red-50 p-4 text-sm text-red-800">
                         <p class="font-black">Please correct the highlighted information.</p>
                         <ul class="mt-2 list-disc space-y-1 pl-5">

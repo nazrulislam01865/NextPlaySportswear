@@ -12,7 +12,7 @@
                     <div class="np-checkout-success__order-details mt-6 rounded-2xl bg-slate-50 p-5 text-left">
                         <div class="flex items-center justify-between gap-4"><span class="font-black text-slate-500">Order number</span><strong class="text-brand-ink">{{ $order['order_number'] }}</strong></div>
                         <div class="mt-3 flex items-center justify-between gap-4"><span class="font-black text-slate-500">Status</span><strong class="text-brand-ink">{{ \Illuminate\Support\Str::headline($order['status']) }}</strong></div>
-                        <div class="mt-3 flex items-center justify-between gap-4"><span class="font-black text-slate-500">Total</span><strong class="text-brand-ink">${{ number_format($order['totals']['total'] ?? 0, 2) }}</strong></div>
+                        <div class="mt-3 flex items-center justify-between gap-4"><span class="font-black text-slate-500">Total</span><strong class="text-brand-ink">{{ \App\Support\MarketContext::format($order['totals']['total'] ?? 0, $order['currency'] ?? 'USD') }}</strong></div>
                     </div>
                 @else
                     <p class="mt-4 text-base font-semibold leading-7 text-slate-600">No order confirmation is available in this session.</p>

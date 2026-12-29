@@ -18,7 +18,7 @@
         ? (int) ($product['discount_percentage'] ?? round((1 - ($displayUnitPrice / $originalPrice)) * 100))
         : null;
     $originalPriceLabel = $hasDiscount
-        ? (string) ($product['original_price_label'] ?? $product['compare_at_price_label'] ?? '$'.number_format($originalPrice, 2))
+        ? (string) ($product['original_price_label'] ?? $product['compare_at_price_label'] ?? \App\Support\MarketContext::format($originalPrice, $product['currency'] ?? null))
         : null;
     $rating = $product['rating'] ?? null;
     $reviewsCount = $product['reviews_count'] ?? null;

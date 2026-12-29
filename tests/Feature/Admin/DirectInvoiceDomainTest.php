@@ -359,16 +359,16 @@ class DirectInvoiceDomainTest extends TestCase
         $this->post(route('admin.direct-invoices.store'),$this->payload())->assertSessionHasErrors('country');
         CountryCallingCode::query()->where('iso_code','GB')->update(['is_active'=>true]);
         $this->post(route('admin.direct-invoices.store'),array_replace($this->payload(),['country'=>'ZA']))->assertSessionHasErrors('country');
-        $this->get(route('admin.invoice-currencies.index'))->assertOk()->assertSee('British Pound');
         $this->getJson(route('admin.direct-invoices.currencies',['q'=>'']))->assertOk()->assertExactJson(['results'=>[]]);
         $this->getJson(route('admin.direct-invoices.currencies',['q'=>'G']))->assertOk()->assertExactJson(['results'=>[]]);
         $this->getJson(route('admin.direct-invoices.currencies',['q'=>'GB']))->assertOk()->assertExactJson(['results'=>[['id'=>'GBP','label'=>'GBP — British Pound']]]);
 
-        $this->patch(route('admin.invoice-currencies.update','GBP'),['is_active'=>'0','sort_order'=>20])->assertRedirect(route('admin.invoice-currencies.index'))->assertSessionHasNoErrors();
-        $this->assertFalse(InvoiceCurrency::query()->findOrFail('GBP')->is_active);
+        // Invoice currency availability now follows storefront enablement (the Currencies master).
+        InvoiceCurrency::query()->whereKey('GBP')->update(['storefront_enabled'=>false]);
+        $this->assertFalse(InvoiceCurrency::query()->findOrFail('GBP')->storefront_enabled);
         $this->getJson(route('admin.direct-invoices.currencies',['q'=>'GB']))->assertOk()->assertExactJson(['results'=>[]]);
         $this->post(route('admin.direct-invoices.store'),$this->payload())->assertSessionHasErrors('currency');
-        $this->patch(route('admin.invoice-currencies.update','GBP'),['is_active'=>'1','sort_order'=>20])->assertRedirect(route('admin.invoice-currencies.index'))->assertSessionHasNoErrors();
+        InvoiceCurrency::query()->whereKey('GBP')->update(['storefront_enabled'=>true]);
         $this->post(route('admin.direct-invoices.store'),array_replace($this->payload(),['currency'=>'JPY']))->assertSessionHasErrors('currency');
         $this->post(route('admin.direct-invoices.store'),array_replace($this->payload(),['due_date'=>null]))->assertSessionHasErrors('due_date');
         $this->post(route('admin.direct-invoices.store'),array_replace($this->payload(),['due_date'=>now()->subDay()->toDateString()]))->assertSessionHasErrors('due_date');
@@ -378,15 +378,15 @@ class DirectInvoiceDomainTest extends TestCase
         $invoice->update(['due_date'=>null]);
         $this->post(route('admin.direct-invoices.issue',$invoice),['revision'=>$invoice->revision,'confirmed'=>1])->assertSessionHasErrors('invoice');
         $invoice->update(['due_date'=>now()->addWeek()]);
-        InvoiceCurrency::query()->whereKey('GBP')->update(['is_active'=>false]);
+        InvoiceCurrency::query()->whereKey('GBP')->update(['storefront_enabled'=>false]);
         $this->post(route('admin.direct-invoices.issue',$invoice),['revision'=>$invoice->revision,'confirmed'=>1])->assertSessionHasErrors('invoice');
-        InvoiceCurrency::query()->whereKey('GBP')->update(['is_active'=>true]);
+        InvoiceCurrency::query()->whereKey('GBP')->update(['storefront_enabled'=>true]);
         CountryCallingCode::query()->where('iso_code','GB')->update(['is_active'=>false]);
         $this->post(route('admin.direct-invoices.issue',$invoice),['revision'=>$invoice->revision,'confirmed'=>1])->assertSessionHasErrors('invoice');
         CountryCallingCode::query()->where('iso_code','GB')->update(['is_active'=>true]);
         $this->assertDatabaseCount('direct_invoice_emails',0);
         $this->post(route('admin.direct-invoices.issue',$invoice),['revision'=>$invoice->revision,'confirmed'=>1])->assertSessionHasNoErrors();
-        InvoiceCurrency::query()->whereKey('GBP')->update(['is_active'=>false]);
+        InvoiceCurrency::query()->whereKey('GBP')->update(['storefront_enabled'=>false]);
         CountryCallingCode::query()->where('iso_code','GB')->update(['is_active'=>false]);
         $this->assertEquals('GBP',$invoice->fresh()->currency);
         $this->assertEquals('GB',$invoice->fresh()->country);
@@ -394,20 +394,15 @@ class DirectInvoiceDomainTest extends TestCase
         $this->assertTrue(app(DirectInvoicePaymentService::class)->canPay($invoice->fresh()), 'Retiring master data must not revoke historical payment.');
     }
 
-    public function test_currency_migration_resumes_partial_seed_without_resetting_master_or_role_decisions(): void
+    public function test_currency_migration_resumes_partial_seed_without_resetting_master(): void
     {
-        $db = \Illuminate\Support\Facades\DB::class;
         InvoiceCurrency::query()->whereKey('GBP')->update(['is_active'=>false,'sort_order'=>123]);
         InvoiceCurrency::query()->whereKey('AUD')->delete();
-        $role = $db::table('admin_roles')->where('slug','admin')->value('id');
-        $permission = $db::table('admin_permissions')->where('key','invoice_currencies.manage')->value('id');
-        $db::table('admin_role_permissions')->where('role_id',$role)->where('permission_id',$permission)->update(['allowed'=>false]);
         $migration = require database_path('migrations/2026_12_28_180200_create_invoice_currency_master_data.php');
         $migration->up();
         $this->assertDatabaseHas('invoice_currencies',['code'=>'GBP','is_active'=>false,'sort_order'=>123]);
         $this->assertDatabaseHas('invoice_currencies',['code'=>'AUD','is_active'=>true,'sort_order'=>30]);
         $this->assertDatabaseCount('invoice_currencies',4);
-        $this->assertDatabaseHas('admin_role_permissions',['role_id'=>$role,'permission_id'=>$permission,'allowed'=>false]);
     }
 
     public function test_linked_unverified_customer_cannot_issue_even_without_artwork(): void

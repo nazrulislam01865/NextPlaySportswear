@@ -1,0 +1,35 @@
+{
+  "first_market_release_full_comparison": {
+    "baseline": {
+      "passed": 1468,
+      "failure": 32,
+      "error": 6
+    },
+    "first_market_release": {
+      "passed": 1502,
+      "failure": 32,
+      "error": 6
+    },
+    "new_tests_passed": 34,
+    "changed_test_outcomes": {
+      "Tests\\Feature\\Storefront\\GoogleCustomerAuthenticationTest::test_normal_web_login_event_fires_and_runs_the_cart_claim_listener": [
+        "passed",
+        "failure"
+      ],
+      "Tests\\Feature\\StorefrontCatalogFiltersTest::test_all_products_filters_work_together_without_shipping_or_production_facets": [
+        "failure",
+        "passed"
+      ]
+    }
+  },
+  "revised_exact_cohort": {
+    "tests": 51,
+    "passed": 51,
+    "assertions": 582
+  },
+  "reproduced_before_fix_in_isolation": true,
+  "original_login_regression_now_passes": true,
+  "changed_production_file": "app/Services/Cart/CartService.php",
+  "changed_regression_file": "tests/Feature/Storefront/StorefrontMarketCartCheckoutTest.php",
+  "full_revised_php": "pending_at_packaging"
+}

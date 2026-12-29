@@ -1,0 +1,41 @@
+{
+  "scenarios": [
+    {
+      "initialBlankNoLookup": true,
+      "actualUKRemote": true,
+      "feeUnchanged": "0.00"
+    },
+    {
+      "shortAndSeparatorNoLookup": true,
+      "debouncedRequestCount": 1,
+      "actualNonRemote": true
+    },
+    {
+      "staleRemoteResponseCannotOverrideNewerNonRemote": true
+    },
+    {
+      "countryRefreshUsesRealMatcher": true
+    },
+    {
+      "networkFailureRetry": true
+    },
+    {
+      "savedCustomerStructuredPostcode": true,
+      "manualFeePreserved": "2.35"
+    },
+    {
+      "savedAndReopenedActualDraft": true,
+      "mobile": [
+        390,
+        390
+      ],
+      "invoiceEditPath": "/admin/direct-invoices/1/edit"
+    },
+    {
+      "realPreview": true,
+      "noLiveEmailOrPayment": true
+    }
+  ],
+  "lookupCalls": 10,
+  "errors": []
+}

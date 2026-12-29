@@ -177,13 +177,113 @@ class StripeRefundAndInstallmentPhase45Test extends TestCase
         app(ApprovedInstallmentService::class)->ensureForOrder($order);
     }
 
-    private function order(): Order
+    public function test_two_presentment_currencies_pay_independent_orders_and_quotes_in_one_configuration(): void
+    {
+        config(['payments.gateways.stripe.presentment_currencies'=>'GBP,USD','payments.gateways.stripe.storefront_currencies'=>'USD']);
+        $method=PaymentMethod::query()->where('provider','stripe')->firstOrFail();
+        $method->forceFill(['is_active'=>true,'minimum_total'=>null,'maximum_total'=>null])->save();
+        $orchestrator=app(PaymentOrchestrator::class);
+        $ordinary=[];$quotes=[];
+        foreach (['GBP','USD'] as $currency) {
+            $order=$this->order($currency);
+            $order->forceFill(['payment_method'=>['code'=>$method->code]])->save();
+            $orchestrator->initiateCheckout($order,'storefront-'.$currency.'-unique-key');
+            $payment=$order->payments()->sole();
+            self::assertSame($currency,$payment->currency);
+            self::assertSame('115.00',$payment->amount);
+            // FakeStripeGateway's legacy fixture uses pi_test_1 (with a second underscore).
+            // Use a syntactically valid synthetic provider ID for the actual refund matcher.
+            $payment->forceFill(['provider_payment_id'=>'pi_'.Str::random(20)])->save();
+            $ordinary[$currency]=$payment;
+
+            $quote=$this->acceptedQuoteOrder([4000,7500],currency:$currency);
+            $orchestrator->initiateOrderPayment($quote,$method->code,'accepted-quote-deposit-'.$currency);
+            $deposit=$quote->payments()->sole();
+            self::assertSame($currency,$deposit->currency);
+            self::assertSame('40.00',$deposit->amount);
+            $quotes[$currency]=[$quote,$deposit];
+        }
+        foreach ($quotes as $currency=>[$quote,$deposit]) {
+            $orchestrator->reconcile($deposit);
+            self::assertSame('partially_paid',$quote->fresh()->payment_status);
+            $orchestrator->initiateOrderPayment($quote->fresh(),$method->code,'accepted-quote-balance-'.$currency);
+            $balance=$quote->payments()->latest('id')->firstOrFail();
+            self::assertSame($currency,$balance->currency);
+            self::assertSame('75.00',$balance->amount);
+            $orchestrator->reconcile($balance);
+            self::assertSame('paid',$quote->fresh()->payment_status);
+            self::assertSame(2,$quote->payments()->count());
+        }
+        config(['payments.gateways.stripe.presentment_currencies'=>'USD']);
+        try {
+            $orchestrator->initiateOrderPayment($this->order('GBP'),$method->code,'disabled-gbp-attempt');
+            self::fail('Disabled-currency new payment accepted');
+        } catch (\Illuminate\Validation\ValidationException $e) {
+            self::assertArrayHasKey('payment_method',$e->errors());
+        }
+        foreach ($ordinary as $currency=>$payment) {
+            $orchestrator->reconcile($payment);
+            self::assertSame('paid',$payment->fresh()->status);
+            $id=$this->setRefund($payment->fresh(),1500,'succeeded');
+            $this->webhook('refund.created',$id);
+            $refund=$payment->order->refunds()->sole();
+            self::assertSame($currency,$refund->currency);
+            self::assertSame('15.00',$refund->amount);
+            self::assertSame('partially_refunded',$payment->order->fresh()->payment_status);
+        }
+        self::assertSame(6,OrderPayment::query()->count());
+    }
+
+    public function test_existing_gbp_order_can_pay_when_only_shopping_region_disabled(): void
+    {
+        config(['payments.gateways.stripe.presentment_currencies'=>'GBP,USD']);
+        $method=PaymentMethod::query()->where('provider','stripe')->firstOrFail();
+        $method->forceFill(['is_active'=>true,'minimum_total'=>null,'maximum_total'=>null])->save();
+        $gbp=\App\Models\InvoiceCurrency::query()->whereKey('GBP')->firstOrFail();
+        $gbp->forceFill(['storefront_enabled'=>false])->save();
+        self::assertFalse(\App\Services\Payments\PaymentMethodService::currencyAllowed($method,'GBP'));
+        self::assertTrue(\App\Services\Payments\PaymentMethodService::currencyAllowed($method,'GBP',true));
+        $order=$this->order('GBP');
+        app(PaymentOrchestrator::class)->initiateOrderPayment($order,$method->code,'immutable-gbp-existing-order');
+        self::assertSame('GBP',$order->payments()->sole()->currency);
+
+        $method->forceFill(['maximum_total'=>500])->save();
+        self::assertFalse(\App\Services\Payments\PaymentMethodService::currencyAllowed($method,'GBP',true));
+        self::assertTrue(\App\Services\Payments\PaymentMethodService::currencyAllowed($method,'USD',true));
+    }
+
+    public function test_mismatched_currency_webhook_never_settles_a_gbp_order(): void
+    {
+        config(['payments.gateways.stripe.presentment_currencies'=>'GBP,USD']);
+        $method=PaymentMethod::query()->where('provider','stripe')->firstOrFail();
+        $method->forceFill(['is_active'=>true,'minimum_total'=>null,'maximum_total'=>null])->save();
+        $order=$this->order('GBP');
+        $orchestrator=app(PaymentOrchestrator::class);
+        $orchestrator->initiateOrderPayment($order,$method->code,'wrong-currency-receipt-test-key');
+        $attempt=$order->payments()->sole();
+        $event=PaymentWebhookEvent::query()->create([
+            'provider'=>'stripe','provider_event_id'=>'evt_'.Str::random(19),'event_type'=>'payment_intent.succeeded',
+            'payload_hash'=>hash('sha256','wrong-currency-test'),
+            'payload'=>['data'=>['object'=>['id'=>$attempt->provider_payment_id,'amount_received'=>11500,'currency'=>'usd']]],
+            'status'=>'received','received_at'=>now(),
+        ]);
+        try {
+            $orchestrator->processWebhook($event);
+            self::fail('USD confirmation was accepted for GBP payment');
+        } catch (PaymentGatewayException $e) {
+            self::assertStringContainsString('currency',$e->getMessage());
+        }
+        self::assertNotSame('paid',$attempt->fresh()->status);
+        self::assertNotSame('paid',$order->fresh()->payment_status);
+    }
+
+    private function order(string $currency = 'USD'): Order
     {
         $customer = User::factory()->create(['role' => 'customer', 'is_active' => true]);
         return Order::query()->create([
             'user_id' => $customer->id, 'order_number' => 'NP-'.Str::upper(Str::random(10)),
             'status' => 'pending_payment', 'payment_status' => 'pending',
-            'fulfillment_status' => 'unfulfilled', 'currency' => 'USD',
+            'fulfillment_status' => 'unfulfilled', 'currency' => $currency,
             'customer_name' => $customer->name, 'customer_email' => $customer->email,
             'grand_total' => 115, 'subtotal' => 115, 'total_quantity' => 1, 'placed_at' => now(),
         ]);
@@ -198,7 +298,7 @@ class StripeRefundAndInstallmentPhase45Test extends TestCase
             'idempotency_key' => hash('sha256', $order->id.'confirmed'),
             'provider_session_id' => 'cs_'.Str::random(18),
             'provider_payment_id' => 'pi_'.Str::random(18),
-            'status' => 'paid', 'amount' => 115, 'currency' => 'USD',
+            'status' => 'paid', 'amount' => 115, 'currency' => $order->currency,
             'attempted_at' => now(), 'paid_at' => now(), 'refunded_amount' => 0,
         ]);
         $order->forceFill(['payment_status' => 'paid', 'paid_at' => now()])->save();
@@ -209,21 +309,21 @@ class StripeRefundAndInstallmentPhase45Test extends TestCase
     {
         $id = 're_'.Str::random(18);
         $chargeId = 'ch_'.Str::random(18);
-        $this->provider->refunds[$id] = $this->snapshot($id, $chargeId, $amount, $status);
-        $this->provider->charges[$chargeId] = $this->charge((string) $payment->provider_payment_id);
+        $this->provider->refunds[$id] = $this->snapshot($id, $chargeId, $amount, $status, strtolower((string) $payment->currency));
+        $this->provider->charges[$chargeId] = $this->charge((string) $payment->provider_payment_id, strtolower((string) $payment->currency), \App\Payments\Money::toMinor((string)$payment->amount,(string)$payment->currency));
         $this->provider->charges[$chargeId]['id'] = $chargeId;
         return $id;
     }
 
-    private function snapshot(string $id, string $charge, int $amount, string $status): array
+    private function snapshot(string $id, string $charge, int $amount, string $status, string $currency = 'usd'): array
     {
-        return compact('id', 'charge', 'amount', 'status') + ['livemode' => false, 'currency' => 'usd'];
+        return compact('id', 'charge', 'amount', 'status') + ['livemode' => false, 'currency' => $currency];
     }
 
-    private function charge(string $intentId): array
+    private function charge(string $intentId, string $currency = 'usd', int $amount = 11500): array
     {
         return ['payment_intent' => $intentId, 'paid' => true, 'captured' => true,
-            'livemode' => false, 'amount' => 11500, 'currency' => 'usd'];
+            'livemode' => false, 'amount' => $amount, 'currency' => $currency];
     }
 
     private function webhook(string $type, string $id): void
@@ -237,9 +337,9 @@ class StripeRefundAndInstallmentPhase45Test extends TestCase
         app(PaymentOrchestrator::class)->processWebhook($event);
     }
 
-    private function acceptedQuoteOrder(?array $amounts, string $paymentTerms = 'Deposit plus balance'): Order
+    private function acceptedQuoteOrder(?array $amounts, string $paymentTerms = 'Deposit plus balance', string $currency='USD'): Order
     {
-        $order = $this->order();
+        $order = $this->order($currency);
         $terms = ['payment_terms' => $paymentTerms];
         if ($amounts !== null) {
             $terms['payment_installments'] = [
@@ -258,7 +358,7 @@ class StripeRefundAndInstallmentPhase45Test extends TestCase
             'status' => BulkQuoteRequest::STATUS_CONVERTED,
             'guest_decision' => 'create_order', 'converted_order_id' => $order->id,
             'quotation_version' => 1, 'quotation_sent_at' => now()->subDay(),
-            'quoted_amount' => 115, 'quote_currency' => 'USD', 'quotation_details' => $terms,
+            'quoted_amount' => 115, 'quote_currency' => $currency, 'quotation_details' => $terms,
         ]);
         $order->forceFill([
             'status' => 'quote_invoice_requested', 'payment_status' => 'pending',

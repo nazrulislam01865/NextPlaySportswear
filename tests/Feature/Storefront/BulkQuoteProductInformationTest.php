@@ -160,6 +160,7 @@ class BulkQuoteProductInformationTest extends TestCase
     private function product(string $name, string $sku, bool $published = true): Product
     {
         return Product::query()->create([
+            'currency' => 'USD',
             'name' => $name,
             'sku' => $sku,
             'slug' => strtolower(str_replace(' ', '-', $name)).'-'.strtolower($sku),

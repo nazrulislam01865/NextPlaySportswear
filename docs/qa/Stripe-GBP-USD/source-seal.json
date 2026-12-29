@@ -1,0 +1,29 @@
+{
+  "prior_release_files": 2473,
+  "candidate_files": 2476,
+  "changed_from_prior": [
+    "app/Http/Controllers/Admin/DirectInvoiceController.php",
+    "app/Http/Controllers/Admin/PaymentMethodController.php",
+    "app/Http/Controllers/Storefront/Account/OrderCenterController.php",
+    "app/Payments/Gateways/StripeGateway.php",
+    "app/Payments/StorefrontPaymentCurrencies.php",
+    "app/Payments/StripePresentmentCurrencies.php",
+    "app/Services/DirectInvoices/DirectInvoicePaymentService.php",
+    "app/Services/DirectInvoices/DirectInvoiceStripeGateway.php",
+    "app/Services/Payments/PaymentMethodService.php",
+    "app/Services/Payments/PaymentOrchestrator.php",
+    "config/payments.php",
+    "docs/NextPlay-Stripe-GBP-USD-Presentment-Setup.md",
+    "resources/views/admin/direct-invoices/form.blade.php",
+    "resources/views/admin/payment-methods/index.blade.php",
+    "tests/Feature/Admin/PaymentReadOnlyPhase1Test.php",
+    "tests/Feature/DirectInvoiceStripePaymentTest.php",
+    "tests/Feature/StripeRefundAndInstallmentPhase45Test.php",
+    "tests/Unit/StripeHostedCheckoutBoundaryTest.php",
+    "tests/Unit/StripePresentmentCurrenciesTest.php"
+  ],
+  "removed": [],
+  "compiled_manifest_entries": 6,
+  "assets": 7,
+  "sha256": "da67332e44a68c490eef3ee37c4895e84d8b98127d5485fa598d733886f94846"
+}

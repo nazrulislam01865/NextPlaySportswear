@@ -1,0 +1,31 @@
+{
+  "baseline": {
+    "passed": 108,
+    "failure": 12
+  },
+  "candidate": {
+    "passed": 110,
+    "failure": 12
+  },
+  "added": {
+    "new master-defined market copies only the native table structure, not costs, notes or discounts": "passed",
+    "native GBP uses unchanged authored rates and pounds in the real review card": "passed"
+  },
+  "removed": {},
+  "changed": {},
+  "inherited_nonpassing": {
+    "bulk quote exclusively uses the scoped production form system": "failure",
+    "all existing bulk quote payload fields and sections are kept": "failure",
+    "original server submission rules retain their required and optional constraints": "failure",
+    "assistance sidebar uses centralized Expose typography": "failure",
+    "all bulk quote optional labels display lowercase parenthetical text": "failure",
+    "existing form data, sections and submission action are preserved": "failure",
+    "shipping method options have icons but preserve the original select": "failure",
+    "attachments first, notes full width, no privacy icon or request summary": "failure",
+    "WhatsApp number is admin editable with old permissions and no DB migration": "failure",
+    "source and shipped assets use one scroll-intent handler, no scroll-driven offset": "failure",
+    "all primary customer-facing form families use the shared class": "failure",
+    "tests/js/viewer-time-input.test.mjs": "failure"
+  },
+  "newly_nonpassing": {}
+}

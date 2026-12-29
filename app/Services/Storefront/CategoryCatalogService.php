@@ -15,6 +15,11 @@ use Illuminate\Support\Str;
 
 class CategoryCatalogService
 {
+    private const EXPLORER_TREE_FIELDS = ['id','parent_id','name','short_title','slug','category_type'];
+    private const CARD_MEDIA_FIELDS = ['thumbnail_path','thumbnail_url','thumbnail_alt','image_path','image_url','image_alt'];
+
+    /** @var array<string, int> */
+    private array $runtimeProductCounts = [];
     /** @var array<int, array<int>> */
     private array $runtimeListingCategoryIds = [];
 
@@ -35,8 +40,11 @@ class CategoryCatalogService
         }
 
         $category = $query->with([
-                'parent',
-                'children' => fn ($query) => $query->storefrontReachable(),
+                'parent:id,name,slug,parent_id',
+                'children' => fn ($query) => $query->storefrontReachable()->select(array_merge(
+                    self::EXPLORER_TREE_FIELDS, self::CARD_MEDIA_FIELDS,
+                    ['status','is_active','description','short_description'],
+                )),
                 'filters.values',
                 'contentBlocks',
                 'faqs',
@@ -123,125 +131,234 @@ class CategoryCatalogService
     }
 
     /**
-     * Build the Shop by Category browser from leaf/product categories only.
+     * Root cards summarize their visible child branches. The global alphabetical directory
+     * instead lists each directly stocked reachable category exactly once, including stocked
+     * parents and sport-only categories, just like the public product catalogue.
      *
-     * Parent and intermediate categories are navigation/grouping nodes. The
-     * storefront card grid only needs the final category in each hierarchy,
-     * because products are assigned to leaf categories. Counts are loaded in
-     * one aggregate query for the full leaf set, avoiding per-card queries.
-     *
-     * @return array<int, array{parent:array<string,mixed>,children:array<int,array<string,mixed>>}>
+     * @param  array<int, array<string, mixed>>  $sports
+     * @return array{
+     *     sports: list<array{id: int, title: string, url: string, image: string, alt: string, category_count: int, children: list<array{title: string, url: string}>}>,
+     *     products: list<array{id: int, title: string, url: string, image: string, alt: string, category_count: int, terms: list<array{title: string, url: string}>}>,
+     *     directory_count: int,
+     *     selected_count: int,
+     *     groups: list<array{title: ?string, url: ?string, entries: list<array{title: string, url: string, product_count: int}>}>
+     * }
      */
-    public function categoryBrowser(): array
+    public function categoryExplorer(array $sports, ?Category $directory = null, string $order = 'recommended', bool $alphabetical = false): array
     {
-        $categories = Category::query()
-            ->storefrontReachable()
-            ->withCount('children')
-            ->get();
+        // Sidebar/directory only needs navigation metadata; avoid transferring descriptions,
+        // SEO JSON and unused media for every descendant in the public category tree.
+        $renderCards = $directory === null && ! $alphabetical;
+        $fields = $renderCards
+            ? array_merge(self::EXPLORER_TREE_FIELDS, self::CARD_MEDIA_FIELDS)
+            : self::EXPLORER_TREE_FIELDS;
+        $categories = Category::query()->storefrontReachable()->ordered()->get($fields);
+        $childrenByParent = $categories->groupBy(fn (Category $category): int => (int) $category->parent_id);
+        $counts = $this->directProductCountsForCategoryIds($categories->modelKeys());
+        $productCounts = $counts['branches'];
+        $directoryCounts = $counts['directory'];
+        $branches = [];
+        $directoryCount = 0;
+        $directoryEntries = [];
 
-        if ($categories->isEmpty()) {
-            return [];
-        }
+        $walk = function (Category $category) use (&$walk, &$branches, &$directoryCount, &$directoryEntries, $alphabetical, $childrenByParent, $productCounts, $directoryCounts): void {
+            $id = (int) $category->id;
+            // Walk from the actual visible parent tree. A stale closure table must not
+            // leak a category under an inactive, hidden or unpublished intermediate parent.
+            if ($directoryCounts->get($id, 0) > 0) {
+                $directoryCount++;
+                if ($alphabetical) $directoryEntries[] = $category;
+            }
+            $children = $childrenByParent->get($id, collect());
+            $visibleChildren = [];
+            $entries = [];
 
-        $categoriesById = $categories->keyBy(fn (Category $category): int => (int) $category->id);
+            foreach ($children as $child) {
+                $walk($child);
 
-        // Resolve parents from the already-loaded collection so categoryData()
-        // never lazily queries one parent per card.
-        foreach ($categories as $category) {
-            $category->setRelation(
-                'parent',
-                $category->parent_id ? $categoriesById->get((int) $category->parent_id) : null
-            );
-        }
+                if (isset($branches[$child->id])) {
+                    $visibleChildren[] = $child;
+                    foreach ($branches[$child->id]['entries'] as $entry) {
+                        $entries[] = $entry;
+                    }
+                }
+            }
 
-        $leafCategories = $categories
-            ->filter(fn (Category $category): bool => (int) ($category->children_count ?? 0) === 0)
-            ->values();
+            if ($entries !== [] || $productCounts->get($id, 0) > 0) {
+                $branches[$id] = [
+                    'children' => $visibleChildren,
+                    'entries' => $entries ?: [$category],
+                ];
+            }
+        };
 
-        if ($leafCategories->isEmpty()) {
-            return [];
-        }
-
-        $productCounts = $this->directProductCountsForCategoryIds(
-            $leafCategories->pluck('id')->map(fn ($id): int => (int) $id)->all()
-        );
-
-        foreach ($leafCategories as $category) {
-            $category->setAttribute(
-                'products_count',
-                (int) ($productCounts->get((int) $category->id, 0))
-            );
-        }
-
-        $childrenByParent = $categories
-            ->groupBy(fn (Category $category): int => (int) ($category->parent_id ?? 0));
-
-        $sortCategories = static fn (Collection $items): Collection => $items
-            ->sort(function (Category $left, Category $right): int {
-                $sortComparison = ((int) $left->sort_order) <=> ((int) $right->sort_order);
-
-                return $sortComparison !== 0
-                    ? $sortComparison
-                    : strcasecmp((string) $left->name, (string) $right->name);
-            })
-            ->values();
-
-        $roots = $sortCategories($childrenByParent->get(0, collect()));
-        $groups = collect();
+        $roots = $childrenByParent->get(0, collect());
+        $products = [];
 
         foreach ($roots as $root) {
-            $cards = collect();
+            $walk($root);
 
-            $walk = function (Category $category, array $path) use (&$walk, $childrenByParent, $sortCategories, $cards): void {
-                $path[] = $category;
-                $children = $sortCategories($childrenByParent->get((int) $category->id, collect()));
-
-                // children_count checks the real category tree, not only visible
-                // children. A hidden child must not turn its parent into a fake
-                // storefront leaf/product category.
-                if ((int) ($category->children_count ?? 0) === 0) {
-                    if ((int) ($category->products_count ?? 0) <= 0) {
-                        return;
-                    }
-
-                    $data = $this->categoryData($category);
-                    $hierarchy = collect($path)
-                        ->map(fn (Category $node): string => (string) $node->name)
-                        ->filter()
-                        ->values();
-
-                    $data['hierarchy'] = $hierarchy->all();
-                    $data['hierarchy_label'] = $hierarchy->implode(' > ');
-                    $data['link_label'] = 'View Products';
-                    $cards->push($data);
-
-                    return;
-                }
-
-                foreach ($children as $child) {
-                    $walk($child, $path);
-                }
-            };
-
-            $walk($root, []);
-
-            if ($cards->isEmpty()) {
+            if ($root->category_type === 'sport' || ! isset($branches[$root->id])) {
                 continue;
             }
 
-            $groups->push([
-                'parent' => [
-                    'id' => (int) $root->id,
-                    'slug' => (string) $root->slug,
-                    'title' => (string) $root->name,
-                    'short_title' => (string) ($root->short_title ?: $root->name),
-                    'url' => route('categories.show', $root->slug),
-                ],
-                'children' => $cards->values()->all(),
-            ]);
+            $branch = $branches[$root->id];
+            $preview = array_slice($branch['children'], 0, 4);
+
+            $entry = [
+                'id' => (int) $root->id,
+                'title' => $root->name,
+                'url' => route('categories.directory', $root->slug),
+                'category_count' => count($branch['entries']),
+            ];
+
+            if ($renderCards) {
+                $entry += [
+                    'image' => $root->thumbnailUrl(),
+                    'alt' => $root->thumbnail_alt ?: $root->image_alt ?: $root->name,
+                    'terms' => array_map(fn (Category $child): array => [
+                        'title' => $child->short_title ?: $child->name,
+                        'url' => route($branches[$child->id]['children'] ? 'categories.directory' : 'categories.show', $child->slug),
+                    ], $preview ?: [$root]),
+                ];
+            }
+            $products[] = $entry;
         }
 
-        return $groups->values()->all();
+        $sportCards = [];
+
+        foreach ($sports as $sport) {
+            $branch = $branches[$sport['id']] ?? null;
+
+            if ($branch === null || $sport['product_count'] < 1) {
+                continue;
+            }
+
+            $entry = [
+                'id' => (int) $sport['id'],
+                'title' => $sport['title'],
+                'url' => route('categories.directory', $sport['slug']),
+                'category_count' => count($branch['entries']),
+            ];
+            if ($renderCards) {
+                $entry += [
+                    'image' => $sport['image'],
+                    'alt' => $sport['alt'],
+                    'children' => array_map(fn (Category $child): array => [
+                        'title' => $child->short_title ?: $child->name,
+                        'url' => route('categories.show', $child->slug),
+                    ], $branch['children'] === [] ? [] : $branch['entries']),
+                ];
+            }
+            $sportCards[] = $entry;
+        }
+
+        return [
+            'sports' => $sportCards,
+            'products' => $products,
+            'directory_count' => $directoryCount,
+            'selected_count' => $alphabetical ? $directoryCount : ($directory ? count($branches[$directory->id]['entries'] ?? []) : 0),
+            'groups' => $alphabetical ? $this->alphabeticalGroups($directoryEntries, $directoryCounts)
+                : ($directory ? $this->explorerGroups($directory, $branches, $productCounts, $order) : []),
+        ];
+    }
+
+    /** Text-only full catalogue directory. Numeric initial letters precede A–Z, with other names grouped last. */
+    private function alphabeticalGroups(array $entries, Collection $productCounts): array
+    {
+        $initial = static function (Category $entry): string {
+            $name = Str::upper(Str::ascii(trim((string)$entry->name)));
+            $first = substr($name,0,1);
+            return preg_match('/^[0-9A-Z]$/D',$first) ? $first : '#';
+        };
+
+        $ordered = collect($entries)->sort(static function (Category $left, Category $right): int {
+            $a=Str::ascii(trim((string)$left->name));
+            $b=Str::ascii(trim((string)$right->name));
+            return strnatcasecmp($a,$b) ?: strcasecmp((string)$left->name,(string)$right->name) ?: ((int)$left->id <=> (int)$right->id);
+        });
+
+        return $ordered->groupBy($initial)
+            ->sortKeysUsing(static fn ($a,$b) => ($a==='#' ? 1 : 0) <=> ($b==='#' ? 1 : 0) ?: strcmp((string)$a,(string)$b))
+            ->map(static fn (Collection $group,$letter): array => [
+                'title'=>(string)$letter, 'url'=>null,
+                'entries'=>$group->map(static fn(Category $entry): array=>[
+                    'title'=>$entry->name,'url'=>route('categories.show',$entry->slug),'product_count'=>(int)$productCounts->get((int)$entry->id,0),
+                ])->values()->all(),
+            ])->values()->all();
+    }
+
+    /**
+     * @param array<int, array{children: list<Category>, entries: list<Category>}> $branches
+     * @param Collection<int, int> $productCounts
+     * @return list<array{title: ?string, url: ?string, entries: list<array{title: string, url: string, product_count: int}>}>
+     */
+    private function explorerGroups(Category $directory, array $branches, Collection $productCounts, string $order): array
+    {
+        $branch = $branches[$directory->id] ?? null;
+
+        if ($branch === null) {
+            return [];
+        }
+
+        if ($order !== 'recommended') {
+            $entries = collect($branch['entries'])->sortBy('name', SORT_NATURAL | SORT_FLAG_CASE, $order === 'name-desc');
+            $groups = [['title' => null, 'entries' => $entries->values()->all()]];
+        } elseif ($branch['children'] === []) {
+            $groups = [['title' => null, 'entries' => $branch['entries']]];
+        } else {
+            $groups = [];
+
+            foreach ($branch['children'] as $child) {
+                $childBranch = $branches[$child->id];
+
+                if ($childBranch['children'] === []) {
+                    $groups[0] ??= ['title' => null, 'entries' => []];
+                    $groups[0]['entries'][] = $child;
+                } else {
+                    $groups[$child->id] = [
+                        'title' => $child->name,
+                        'url' => route('categories.directory', $child->slug),
+                        'entries' => $childBranch['entries'],
+                    ];
+                }
+            }
+        }
+
+        return collect($groups)->values()->map(fn (array $group): array => [
+            'title' => $group['title'],
+            'url' => $group['url'] ?? null,
+            'entries' => array_map(fn (Category $entry): array => [
+                'title' => $entry->name,
+                'url' => route('categories.show', $entry->slug),
+                'product_count' => $productCounts->get($entry->id, 0),
+            ], $group['entries']),
+        ])->all();
+    }
+
+    /** Category explorer only needs sport navigation labels/counts and its actual card images. */
+    public function explorerSports(array $configuredIds, bool $withCardMedia): array
+    {
+        $fields = $withCardMedia
+            ? array_merge(self::EXPLORER_TREE_FIELDS, self::CARD_MEDIA_FIELDS)
+            : self::EXPLORER_TREE_FIELDS;
+        $categories = collect();
+        if ($configuredIds !== []) {
+            $byId = Category::query()->storefrontReachable()->whereIn('id', $configuredIds)->get($fields)->keyBy('id');
+            $categories = collect($configuredIds)->map(fn ($id) => $byId->get($id))->filter()->values();
+        }
+        if ($categories->isEmpty()) {
+            $categories = $this->topLevelQuery()->where('category_type', 'sport')->get($fields);
+        }
+        $this->attachProductCounts($categories);
+
+        return $categories->map(function (Category $category) use ($withCardMedia): array {
+            $item = ['id'=>(int)$category->id,'title'=>$category->name,'slug'=>$category->slug,'product_count'=>(int)$category->products_count];
+            if ($withCardMedia) {
+                $item += ['image'=>$category->thumbnailUrl(),'alt'=>$category->thumbnail_alt ?: $category->image_alt ?: $category->name];
+            }
+            return $item;
+        })->values()->all();
     }
 
     public function sports(): array
@@ -338,7 +455,7 @@ class CategoryCatalogService
     {
         $categoryIds = $this->categoryIdsForListing($category);
 
-        $query = $this->applyCategoryProductFilter(Product::query()->published(), $categoryIds)
+        $query = $this->applyCategoryProductFilter($this->productCatalogService->marketQuery()->published(), $categoryIds)
             ->select('products.*')
             ->selectSub($this->categoryFeaturedSelect($categoryIds), 'category_featured')
             ->selectSub($this->categorySortSelect($categoryIds), 'category_sort')
@@ -405,7 +522,7 @@ class CategoryCatalogService
         // Product and personalization-template updates bump the product cache version.
         // Include it so field labels/counts refresh immediately after admin changes.
         $productCacheVersion = (int) Cache::get('catalog.products.version', 1);
-        $cacheKey = 'catalog.category-facets.master-color-visible-v2.'.$category->id.'.'.$cacheVersion.'.'.$productCacheVersion;
+        $cacheKey = 'catalog.category-facets.master-color-visible-v2.'.\App\Support\MarketContext::current().'.'.$category->id.'.'.$cacheVersion.'.'.$productCacheVersion;
 
         return Cache::remember($cacheKey, config('catalog.facets_cache_seconds', 300), function () use ($category, $categoryIds): array {
             $this->attachProductCounts($category->children);
@@ -510,7 +627,7 @@ class CategoryCatalogService
                 ->values()
                 ->all();
 
-            $baseQuery = $this->applyCategoryProductFilter(Product::query()->published(), $categoryIds);
+            $baseQuery = $this->applyCategoryProductFilter($this->productCatalogService->marketQuery()->published(), $categoryIds);
             $shared = $this->productCatalogService->commonFilterOptions(clone $baseQuery);
 
             if ($category->filter_product_types !== null) {
@@ -657,18 +774,19 @@ class CategoryCatalogService
      * and subcategory_id fields remain as a safe compatibility fallback.
      *
      * @param  array<int>  $categoryIds
-     * @return Collection<int, int>
+     * @return array{branches: Collection<int,int>, directory: Collection<int,int>}
      */
-    private function directProductCountsForCategoryIds(array $categoryIds): Collection
+    private function directProductCountsForCategoryIds(array $categoryIds): array
     {
         $categoryIds = $this->normalizeCategoryIds($categoryIds);
 
         if ($categoryIds === []) {
-            return collect();
+            return ['branches'=>collect(),'directory'=>collect()];
         }
 
         $pivotAssignments = DB::table('category_product as cp')
             ->join('products as p', 'p.id', '=', 'cp.product_id')
+            ->whereIn('cp.product_id', $this->productCatalogService->marketQuery()->select('products.id'))
             ->whereIn('cp.category_id', $categoryIds)
             ->whereNull('p.deleted_at')
             ->where('p.status', 'active')
@@ -676,9 +794,15 @@ class CategoryCatalogService
             ->where(function ($query): void {
                 $query->whereNull('p.published_at')->orWhere('p.published_at', '<=', now());
             })
-            ->selectRaw('cp.category_id AS category_id, cp.product_id AS product_id');
+            ->selectRaw('cp.category_id AS category_id, cp.product_id AS product_id, 1 AS actual_assignment');
 
+        // The pivot is the real explicit assignment. A modern product's legacy category_id
+        // is its compatibility root and must not manufacture a directory entry. When
+        // there are no pivot rows, the legacy subcategory (or category) is authoritative.
+        // Keep the original union count for overview and scoped directory branch semantics.
+        $noPivot = 'NOT EXISTS (SELECT 1 FROM category_product AS directory_assignment WHERE directory_assignment.product_id = p.id)';
         $legacyCategoryAssignments = DB::table('products as p')
+            ->whereIn('p.id', $this->productCatalogService->marketQuery()->select('products.id'))
             ->whereIn('p.category_id', $categoryIds)
             ->whereNull('p.deleted_at')
             ->where('p.status', 'active')
@@ -686,9 +810,10 @@ class CategoryCatalogService
             ->where(function ($query): void {
                 $query->whereNull('p.published_at')->orWhere('p.published_at', '<=', now());
             })
-            ->selectRaw('p.category_id AS category_id, p.id AS product_id');
+            ->selectRaw('p.category_id AS category_id, p.id AS product_id, CASE WHEN p.subcategory_id IS NULL AND '.$noPivot.' THEN 1 ELSE 0 END AS actual_assignment');
 
         $legacySubcategoryAssignments = DB::table('products as p')
+            ->whereIn('p.id', $this->productCatalogService->marketQuery()->select('products.id'))
             ->whereIn('p.subcategory_id', $categoryIds)
             ->whereNull('p.deleted_at')
             ->where('p.status', 'active')
@@ -696,29 +821,32 @@ class CategoryCatalogService
             ->where(function ($query): void {
                 $query->whereNull('p.published_at')->orWhere('p.published_at', '<=', now());
             })
-            ->selectRaw('p.subcategory_id AS category_id, p.id AS product_id');
+            ->selectRaw('p.subcategory_id AS category_id, p.id AS product_id, CASE WHEN '.$noPivot.' THEN 1 ELSE 0 END AS actual_assignment');
 
         $assignments = $pivotAssignments
             ->unionAll($legacyCategoryAssignments)
             ->unionAll($legacySubcategoryAssignments);
 
-        return DB::query()
-            ->fromSub($assignments, 'leaf_product_assignments')
-            ->selectRaw('category_id, COUNT(DISTINCT product_id) AS aggregate')
-            ->groupBy('category_id')
-            ->pluck('aggregate', 'category_id')
-            ->mapWithKeys(fn ($count, $categoryId): array => [(int) $categoryId => (int) $count]);
+        $counts=DB::query()
+            ->fromSub($assignments, 'category_product_assignments')
+            ->selectRaw('category_id, COUNT(DISTINCT product_id) AS aggregate, COUNT(DISTINCT CASE WHEN actual_assignment = 1 THEN product_id ELSE NULL END) AS directory_aggregate')
+            ->groupBy('category_id')->get();
+
+        return [
+            'branches'=>$counts->mapWithKeys(fn ($row): array=>[(int)$row->category_id=>(int)$row->aggregate]),
+            'directory'=>$counts->mapWithKeys(fn ($row): array=>[(int)$row->category_id=>(int)$row->directory_aggregate]),
+        ];
     }
 
     private function productCount(Category $category): int
     {
         $cacheVersion = (int) Cache::get('catalog.category-facets.version', 1);
         $productVersion = (int) Cache::get('catalog.products.version', 1);
-        $cacheKey = 'catalog.category-product-count.visible-v2.'.$category->id.'.'.$cacheVersion.'.'.$productVersion;
+        $cacheKey = 'catalog.category-product-count.visible-v2.'.\App\Support\MarketContext::current().'.'.$category->id.'.'.$cacheVersion.'.'.$productVersion;
         $ttl = max(60, (int) config('catalog.category_cache_seconds', 1800));
 
-        return (int) Cache::remember($cacheKey, $ttl, fn (): int => $this->applyCategoryProductFilter(
-            Product::query()->published(),
+        return $this->runtimeProductCounts[$cacheKey] ??= (int) Cache::remember($cacheKey, $ttl, fn (): int => $this->applyCategoryProductFilter(
+            $this->productCatalogService->marketQuery()->published(),
             $this->categoryIdsForListing($category)
         )->count());
     }
@@ -735,7 +863,7 @@ class CategoryCatalogService
     private function filterableAttributeSlugsForListing(Category $category, array $categoryIds): array
     {
         $cacheVersion = (int) Cache::get('catalog.category-facets.version', 1);
-        $cacheKey = 'catalog.category-filterable-slugs.visible-v2.'.$category->id.'.'.$cacheVersion;
+        $cacheKey = 'catalog.category-filterable-slugs.visible-v2.'.\App\Support\MarketContext::current().'.'.$category->id.'.'.$cacheVersion.'.'.(int) Cache::get('catalog.products.version', 1);
         $ttl = max(60, (int) config('catalog.facets_cache_seconds', 300));
 
         return Cache::remember($cacheKey, $ttl, function () use ($category, $categoryIds): array {
@@ -796,6 +924,7 @@ class CategoryCatalogService
 
         return DB::query()
             ->fromSub($pivotListing->unionAll($legacyListing), 'category_listing_source')
+            ->whereIn('product_id', $this->productCatalogService->marketQuery()->select('products.id'))
             ->selectRaw('product_id, MAX(category_featured) AS category_featured, MIN(category_sort) AS category_sort')
             ->groupBy('product_id');
     }

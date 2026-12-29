@@ -39,7 +39,11 @@
 
     $builderConfig = [
         'title' => $product['title'],
-        'currency' => $product['currency'] ?? 'USD',
+        'currency' => $product['currency'] ?? \App\Support\MarketContext::current(),
+        'currency_symbol' => \App\Support\MarketContext::symbol($product['currency'] ?? null),
+        'currency_codes' => array_keys(\App\Support\MarketContext::configuredMarkets()),
+        'independent_market_book' => (bool) ($product['independent_market_book'] ?? false) || ($product['currency'] ?? \App\Support\MarketContext::current()) !== 'USD',
+        'market_price_incomplete' => (bool) ($product['market_price_incomplete'] ?? false),
         'base_price' => $product['base_price'],
         'is_customizable' => (bool) ($product['is_customizable'] ?? false),
         'minimum_quantity' => \App\Support\ProductOrderQuantity::minimum($product),
@@ -217,6 +221,9 @@ window.productBuilderFabricPricing = function (config = {}) {
     const builder = baseFactory ? baseFactory(config) : {};
     // Share per-builder decimal formatters across reactive table cells. Intl's
     // decimal half-up rounding matches the authoritative PHP unit-price round.
+    const marketMoney = new Intl.NumberFormat('en-US', {style:'currency', currency:config.currency || 'GBP', minimumFractionDigits:2, maximumFractionDigits:2});
+    const marketSymbol = config.currency_symbol || marketMoney.formatToParts(0).find(p => p.type === 'currency')?.value || config.currency;
+    const formatMarketMoney = amount => config.currency_symbol ? config.currency_symbol + groupedTableMoney.format(amount) : marketMoney.format(amount);
     const plainTableMoney = new Intl.NumberFormat('en-US', {useGrouping: false, minimumFractionDigits: 2, maximumFractionDigits: 2});
     const groupedTableMoney = new Intl.NumberFormat('en-US', {useGrouping: true, minimumFractionDigits: 2, maximumFractionDigits: 2});
     const baseSync = builder.sync || function () {};
@@ -992,7 +999,31 @@ window.productBuilderFabricPricing = function (config = {}) {
             if (activeTemplate && this.artworkMode!=='help' && this.sharedArtworkFiles.length) return `${this.currentArtworkFiles().length} artwork file(s) selected`;
             return builder.artworkLabelBase.call(this);
         },
+        regionalRateRowIndex(table, qty) {
+            if (!table?.rows?.length) return -1;
+            const tiers = table.price_tiers || [];
+            const column = Number(table.highlight_column ?? 1);
+            return table.rows.findIndex((row,index) => {
+                const tier = tiers.length === table.rows.length ? tiers[index] : null;
+                const min = Number(tier?.min ?? tier?.minimum_quantity ?? 0);
+                const max = tier?.max ?? tier?.maximum_quantity ?? null;
+                const range = min > 0 ? {min, max: max == null ? null : Number(max)}
+                    : this.parseQuantityRangeFromLabel?.(row?.[0]);
+                return range && Number(range.min) > 0 && qty >= Number(range.min) && (range.max == null || qty <= Number(range.max))
+                    && this.parseUnitPriceCell(row?.[column]) !== null;
+            });
+        },
+        regionalRateAvailable() {
+            if (!config.independent_market_book) return true;
+            // No usable regional price book: product is view-only (blank table). Not purchasable.
+            if (config.market_price_incomplete) return false;
+            const table = this.activePriceTable();
+            if (!table?.rows?.length) return !config.main_price_scoped;
+            return this.regionalRateRowIndex(table, Math.max(this.totalQuantity(), Number(config.minimum_quantity || 1))) >= 0;
+        },
         validationIssue() {
+            if (config.market_price_incomplete) return {title:'Price unavailable', message:'This product isn’t priced for your selected region yet. You can still save it to your wishlist.', targetId:'size-quantity'};
+            if (config.independent_market_book && !this.regionalRateAvailable()) return {title:'Price unavailable', message:'Choose a quantity covered by the selected regional price table.', targetId:'size-quantity'};
             if (this.artworkMode === 'existing' && !this.chosenDesign && !this.artworkFiles.some(file=>file.existing && file.purpose!=='reference' && !file.artwork_field_key)) return {message:'Choose an existing design or another artwork option.',targetId:'artwork-upload'};
             const selection = this.sizePriceSelection();
             if (selection.mixed) return {title: 'Different size prices', message: 'Sizes with different price tables must be added as separate cart items.', targetId: 'size-quantity'};
@@ -1086,10 +1117,11 @@ window.productBuilderFabricPricing = function (config = {}) {
             return Math.min(Math.round((discounted + Number.EPSILON) * 100) / 100, this.campaignPrice(originalPrice));
         },
         tierPrice(beforeOffers = false) {
+            if (config.independent_market_book && !this.regionalRateAvailable()) return 0;
             if (config.main_price_scoped && !this.selectedSizePriceTable()) return 0;
             const quantity = Math.max(this.totalQuantity ? this.totalQuantity() : 1, Number(config.minimum_quantity || 1));
             const table = this.activePriceTable();
-            const rowIndex = this.priceTableRowIndexForQuantity(table, quantity);
+            const rowIndex = config.independent_market_book && table?.rows?.length ? this.regionalRateRowIndex(table,quantity) : this.priceTableRowIndexForQuantity(table, quantity);
             const tier = rowIndex >= 0 ? (this.activePriceTiers() || [])[rowIndex] : null;
             const matchingTier = tier || (this.activePriceTiers() || []).find((candidate) => {
                 return quantity >= Number(candidate.min || 1) && (candidate.max === null || candidate.max === undefined || quantity <= Number(candidate.max));
@@ -1112,7 +1144,7 @@ window.productBuilderFabricPricing = function (config = {}) {
             if (column < 1) return unchanged;
             const productColumn = column === Number(table.highlight_column ?? 1);
             const header = String(table.headers?.[column] ?? '').toLowerCase();
-            const match = raw.match(/^(USD\s*|US\$\s*|GBP\s*|EUR\s*|AUD\s*|CAD\s*|[$£€]\s*)?(-?(?:\d{1,3}(?:,\d{3})+|\d+)(?:\.\d+)?)(\s*(?:\/|per)\s*(?:pcs?|pieces?|units?|items?|orders?|shipments?))?$/i);
+            const match = raw.match(/^((?:[A-Z]{3}|[A-Z]{0,3}\p{Sc})\s*)?(-?(?:\d{1,3}(?:,\d{3})+|\d+)(?:\.\d+)?)(\s*(?:\/|per)\s*(?:pcs?|pieces?|units?|items?|orders?|shipments?))?$/iu);
             if (!match) return unchanged;
             const monetaryHeader = /\b(price|pricing|cost|shipping|shipment|delivery|freight|charge|surcharge|fee|amount|total|savings|rate|duty|duties|tax|vat)\b/.test(header)
                 && !/[%]|\b(percent(?:age)?|qty|quantity|count|days?|hours?|time|lead|duration|weight|zone|code|id)\b/.test(header);
@@ -1120,7 +1152,7 @@ window.productBuilderFabricPricing = function (config = {}) {
             const rawAmount = Number(match[2].replace(/,/g, ''));
             if (!Number.isFinite(rawAmount)) return unchanged;
             const formatter = match[2].includes(',') ? groupedTableMoney : plainTableMoney;
-            const display = amount => (match[1] || '') + formatter.format(amount) + (match[3] || '');
+            const display = amount => (match[1] ? marketSymbol : '') + formatter.format(amount) + (match[3] || '');
             const plain = { label: display(rawAmount), originalLabel: '', discounted: false };
             if (!productColumn) return plain;
             const original = this.parseUnitPriceCell(cell);
@@ -1132,8 +1164,20 @@ window.productBuilderFabricPricing = function (config = {}) {
                 : plain;
         },
         reviewProductRateAvailable() {
+            if (config.independent_market_book && !this.regionalRateAvailable()) return false;
             const selection = this.sizePriceSelection();
             return !selection.mixed && !selection.unavailable && !selection.missing_size;
+        },
+        priceHeaderLabel(header, columnIndex, table = null) {
+            const label = String(header ?? '');
+            if (Number(columnIndex) < 1) return label;
+            const monetary = Number(columnIndex) === Number(table?.highlight_column ?? 1)
+                || /\b(price|pricing|cost|shipping|shipment|delivery|freight|charge|surcharge|fee|amount|total|savings|rate|duty|duties|tax|vat)\b/i.test(label);
+            if (!monetary || /%|\bpercent/i.test(label)) return label;
+            return label.replace(/\b[A-Z]{3}\b|[A-Z]{0,3}\p{Sc}/gu, token => {
+                if (/^[A-Z]{3}$/.test(token)) return (config.currency_codes || ['USD','GBP','EUR','AUD','CAD']).includes(token) ? config.currency : token;
+                return marketSymbol;
+            });
         },
         offeredTableCell(cell, columnIndex, rowIndex) {
             return this.priceTableCellOffer(cell, columnIndex, rowIndex).label;
@@ -1150,8 +1194,8 @@ window.productBuilderFabricPricing = function (config = {}) {
                 if (original !== null) {
                     const offered = this.effectiveProductPrice(original, (table.price_tiers || this.activePriceTiers())?.[index]);
                     return {
-                        saleLabel: `$${offered.toFixed(2)}`,
-                        originalLabel: `$${original.toFixed(2)}`,
+                        saleLabel: formatMarketMoney(offered),
+                        originalLabel: formatMarketMoney(original),
                         discounted: offered < original,
                     };
                 }
@@ -1164,13 +1208,13 @@ window.productBuilderFabricPricing = function (config = {}) {
             const original = Math.max(0, Number(lastTier?.unit ?? config.base_price ?? 0));
             const offered = this.effectiveProductPrice(original, lastTier);
             return {
-                saleLabel: `$${offered.toFixed(2)}`,
-                originalLabel: `$${original.toFixed(2)}`,
+                saleLabel: formatMarketMoney(offered),
+                originalLabel: formatMarketMoney(original),
                 discounted: offered < original,
             };
         },
         parseUnitPriceCell(cell) {
-            const match = String(cell ?? '').trim().match(/^(?:USD\s*|US\$\s*|[$£€]\s*)?(-?\d[\d,]*(?:\.\d+)?)(?:\s*(?:\/|per)\s*(?:pc|pcs|piece|pieces|unit|item))?$/i);
+            const match = String(cell ?? '').trim().match(/^(?:(?:[A-Z]{3}|[A-Z]{0,3}\p{Sc})\s*)?(-?\d[\d,]*(?:\.\d+)?)(?:\s*(?:\/|per)\s*(?:pc|pcs|piece|pieces|unit|item))?$/iu);
             if (!match) return null;
             const price = Number(match[1].replace(/,/g, ''));
             return Number.isFinite(price) && price >= 0 ? Number(plainTableMoney.format(price)) : null;
@@ -1408,6 +1452,7 @@ window.productBuilderFabricPricing = function (config = {}) {
                         @method('PATCH')
                         <input type="hidden" name="retained_artwork_json" :value="retainedArtworkJson()">
                     @endif
+                    <input type="hidden" name="market_currency" value="{{ \App\Support\MarketContext::current() }}">
                     <input type="hidden" name="product_slug" value="{{ $product['slug'] }}">
                     <input type="hidden" name="quantity" :value="totalQuantity()">
                     <input type="hidden" name="design_option" :value="(selectionSummary() || 'Configured product').slice(0, 80)">

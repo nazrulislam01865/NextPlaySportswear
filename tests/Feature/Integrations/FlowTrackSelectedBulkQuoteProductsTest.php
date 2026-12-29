@@ -56,6 +56,20 @@ final class FlowTrackSelectedBulkQuoteProductsTest extends TestCase
         ];
     }
 
+    public function test_new_non_usd_quotation_is_preserved_locally_without_usd_only_sync(): void
+    {
+        $quote = $this->quote();
+        $quote->forceFill(['quote_currency' => 'GBP', 'flowtrack_inquiry_id' => null])->save();
+        \Illuminate\Support\Facades\Http::fake();
+        app(\App\Services\Integrations\FlowTrack\FlowTrackInquirySyncManager::class)->dispatch($quote);
+        $quote->refresh();
+        $this->assertSame('GBP', $quote->quote_currency);
+        $this->assertSame(BulkQuoteRequest::FLOWTRACK_SYNC_FAILED, $quote->flowtrack_sync_status);
+        $this->assertStringContainsString('currency support', $quote->flowtrack_sync_error);
+        Queue::assertNothingPushed();
+        \Illuminate\Support\Facades\Http::assertNothingSent();
+    }
+
     public function test_flowtracker_items_sync_without_destroying_original_picker_selection(): void
     {
         $quote = $this->quote();

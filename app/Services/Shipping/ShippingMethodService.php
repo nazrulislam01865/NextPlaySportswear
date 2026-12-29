@@ -65,8 +65,8 @@ class ShippingMethodService
                     'is_default' => (bool) $method->is_default,
                     'rural_surcharge' => $ruralSurcharge,
                     'display_price' => $quoteBased
-                        ? ($ruralAmount > 0 ? 'Quote + $'.number_format($ruralAmount, 2) : 'Quote')
-                        : '$'.number_format($price, 2),
+                        ? ($ruralAmount > 0 ? 'Quote + '.\App\Support\MarketContext::format($ruralAmount) : 'Quote')
+                        : \App\Support\MarketContext::format($price),
                     'minimum_days' => $method->minimum_days,
                     'maximum_days' => $method->maximum_days,
                     'starts_after_artwork_approval' => (bool) $method->starts_after_artwork_approval,
@@ -130,7 +130,7 @@ class ShippingMethodService
                 'quantity' => max(1, (int) ($item['quantity'] ?? 1)),
                 'amount' => $amount,
                 'display_amount' => ($snapshot['price_status'] ?? 'priced') === 'contact_us'
-                    ? 'Contact us for price' : '$'.number_format($amount, 2),
+                    ? 'Contact us for price' : \App\Support\MarketContext::format($amount),
                 'price_status' => (string) ($snapshot['price_status'] ?? 'priced'),
                 'minimum_days' => max(0, (int) ($snapshot['minimum_days'] ?? 0)),
                 'maximum_days' => max(0, (int) ($snapshot['maximum_days'] ?? $snapshot['minimum_days'] ?? 0)),
@@ -167,7 +167,7 @@ class ShippingMethodService
                     'minimum_days' => $min,
                     'maximum_days' => $max,
                     'amount' => round(max(0, (float) ($snapshot['amount'] ?? 0)), 2),
-                    'display_amount' => (string) ($snapshot['display_amount'] ?? '$'.number_format(max(0, (float) ($snapshot['amount'] ?? 0)), 2)),
+                    'display_amount' => (string) ($snapshot['display_amount'] ?? \App\Support\MarketContext::format(max(0, (float) ($snapshot['amount'] ?? 0)))),
                 ];
 
                 continue;
@@ -199,7 +199,7 @@ class ShippingMethodService
                     'minimum_days' => $min,
                     'maximum_days' => $max,
                     'amount' => $amount,
-                    'display_amount' => $amount > 0 ? '$'.number_format($amount, 2) : 'Included',
+                    'display_amount' => $amount > 0 ? \App\Support\MarketContext::format($amount) : 'Included',
                 ];
             }
         }

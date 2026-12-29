@@ -1,0 +1,5 @@
+PASS create actual market cards
+PASS general CSV import, native-safe save from USD, default, reload, disable/re-enable
+PASS responsive market cards at 390px
+PASS independent USD/GBP fabric overrides, real save/reload
+PASS no uncaught admin JS errors

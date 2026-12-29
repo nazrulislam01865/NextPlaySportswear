@@ -40,7 +40,7 @@ class ProductSeeder extends Seeder
                         'features' => $data['features'],
                         'specifications' => $data['specifications'],
                         'base_price' => $data['price'],
-                        'currency' => 'USD',
+                        'currency' => 'GBP',
                         'minimum_quantity' => $data['minimum_quantity'],
                         'is_featured' => $index < 4,
                         'is_customizable' => true,

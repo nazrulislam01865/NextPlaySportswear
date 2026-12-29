@@ -6,6 +6,8 @@ use App\Enums\JerseyCustomizationType;
 use App\Enums\WorldCupCustomizationType;
 use App\Http\Controllers\Controller;
 use App\Services\Catalog\StoredPublicImage;
+use App\Services\Catalog\ProductMarketPricing;
+use App\Support\MarketContext;
 use App\Http\Requests\Admin\ProductBulkRequest;
 use App\Http\Requests\Admin\ProductFormRequest;
 use App\Models\CatalogAttribute;
@@ -358,7 +360,7 @@ class ProductController extends Controller
     public function create(): View
     {
         $product = new Product([
-            'status' => 'draft', 'currency' => 'USD', 'minimum_quantity' => 1, 'product_profile' => 'standard',
+            'status' => 'draft', 'currency' => MarketContext::DEFAULT, 'minimum_quantity' => 1, 'product_profile' => 'standard',
             'price_table_highlight_column' => 1,
             'is_active' => true, 'is_customizable' => true, 'robots_index' => true,
             'robots_follow' => true, 'low_stock_threshold' => 5,
@@ -378,6 +380,7 @@ class ProductController extends Controller
         $product = DB::transaction(function () use ($request): Product {
             $product = Product::query()->create($this->productPayload($request, null));
             $this->syncRelations($product, $request);
+            $this->saveMarketEditor($product, $request);
             $product->load($this->relations());
             $this->syncProductSpecifications($product, $request);
             $product->forceFill([
@@ -420,6 +423,19 @@ class ProductController extends Controller
         $changeDetails = [];
 
         DB::transaction(function () use ($request, $product, $before, &$changeDetails): void {
+            // A legacy form may predate market support or have been opened before
+            // another editor enabled markets. Check the committed native currency
+            // under the same row lock used to save, before mutating any records.
+            $locked = Product::query()->whereKey($product->getKey())->lockForUpdate()->firstOrFail();
+            if (($locked->market_default_currency !== null || $request->has('market_editor_present'))
+                && strtoupper((string) $request->validated('currency')) !== strtoupper((string) $locked->currency)) {
+                throw ValidationException::withMessages(['currency' => 'The native currency cannot be changed on a product with market pricing. Edit its regional price table instead.']);
+            }
+            if ($request->filled('market_books_revision')) {
+                if (! hash_equals($this->marketBooksRevision($locked), (string) $request->input('market_books_revision'))) {
+                    throw ValidationException::withMessages(['market_books' => 'Market pricing changed in another session. Reload this product before saving.']);
+                }
+            }
             if ($request->filled('image_gallery_revision')) {
                 // Lock before comparing. Another editor may have replaced gallery images
                 // while this form was open; never delete those new rows as "unselected".
@@ -434,6 +450,7 @@ class ProductController extends Controller
 
             $product->update($this->productPayload($request, $product));
             $this->syncRelations($product, $request);
+            $this->saveMarketEditor($product, $request);
             $product->load($this->relations());
             $this->syncProductSpecifications($product, $request);
 
@@ -533,6 +550,9 @@ class ProductController extends Controller
                 foreach ($table->tiers as $tier) {
                     $newTable->tiers()->create(Arr::except($tier->toArray(), ['id', 'product_fabric_price_table_id', 'created_at', 'updated_at']));
                 }
+            }
+            foreach ($product->marketPrices()->get() as $book) {
+                $copy->marketPrices()->create($book->only(['currency', 'enabled', 'ready', 'base_price', 'listing_price', 'compare_at_price', 'minimum_quantity', 'data']));
             }
             $leafCategoryIds = Category::query()
                 ->leaf()
@@ -717,7 +737,35 @@ class ProductController extends Controller
             ->ordered()
             ->get();
 
+        $records = $product->exists ? $product->marketPrices()->get()->toBase()->keyBy('currency') : collect();
+        $native = strtoupper((string) ($product->currency ?: MarketContext::DEFAULT));
+        $markets = MarketContext::markets();
+        $configured = MarketContext::configuredMarkets();
+        $enabled = array_values(array_intersect(array_keys($markets), array_filter((array) old('market_enabled',
+            $records->isEmpty() ? array_values(array_unique([$native, 'USD'])) : $records->where('enabled', true)->keys()->all()), 'is_string')));
+        $default = old('market_default_currency', $product->market_default_currency ?: $native);
+        if (!is_string($default) || !in_array($default, $enabled, true)) {
+            $default = $enabled[0] ?? (isset($markets[$native]) ? $native : array_key_first($markets));
+        }
+        if (!$enabled && $default !== null) $enabled = [$default];
+        $marketEditor = [
+            'native' => $native,
+            'preserveNative' => $product->exists && !session()->hasOldInput(),
+            'markets' => $markets,
+            'configured' => $configured,
+            'inactiveSaved' => $records->where('enabled', true)->keys()->diff(array_keys($markets))->values()->all(),
+            'enabled' => $enabled,
+            'default' => $default,
+            'active' => old('market_last_tab'),
+            'nativeNote' => old('price_table_note', $product->price_table_note ?? ''),
+            'books' => array_replace($records->except($native)->map(fn ($book) => $book->data ?: [])->all(), (array) old('market_books', [])),
+            'ready' => $records->map(fn ($book) => (bool) $book->ready)->all(),
+            'charges' => $product->exists ? app(ProductMarketPricing::class)->chargeFields($product) : [],
+        ];
+
         return view($view, [
+            'marketEditor' => $marketEditor,
+            'marketBooksRevision' => $product->exists ? $this->marketBooksRevision($product, $records) : '',
             'product' => $product,
             'categoryOptions' => $this->categoryTreeService->leafOptions(),
             'catalogAttributes' => CatalogAttribute::query()->active()->with(['values' => fn ($query) => $query->active()->orderBy('sort_order')])->ordered()->get(),
@@ -740,6 +788,29 @@ class ProductController extends Controller
                 ->with('category.ancestors')
                 ->orderBy('name')->get(['id', 'category_id', 'name', 'section_title', 'fields', 'artwork_fields', 'is_active', 'is_published']),
         ]);
+    }
+
+    private function saveMarketEditor(Product $product, ProductFormRequest $request): void
+    {
+        // Existing importers and legacy forms do not post this envelope.
+        // Never replace books when saving an unrelated legacy edit.
+        if (! $request->has('market_editor_present')) {
+            ProductMarketPricing::refreshManaged($product);
+            return;
+        }
+        $data = $request->validated();
+        app(ProductMarketPricing::class)->sync(
+            $product->fresh(), $data['market_enabled'], $data['market_default_currency'], $data['market_books'] ?? []
+        );
+    }
+
+    private function marketBooksRevision(Product $product, $books = null): string
+    {
+        $books ??= $product->marketPrices()->get();
+        return hash('sha256', json_encode([
+            $product->market_default_currency, $product->getRawOriginal('price_table_rows'),
+            $books->sortBy('currency')->values()->map(fn ($book) => $book->only(['currency', 'enabled', 'ready', 'data']))->all(),
+        ], JSON_THROW_ON_ERROR));
     }
 
     private function relations(): array
@@ -1005,6 +1076,12 @@ class ProductController extends Controller
         if (array_key_exists('artwork_template_ids', $data)) $payload['artwork_template_id'] = $data['artwork_template_ids'][0] ?? null;
         $payload['updated_by'] = auth('admin')->id();
 
+        // Saving a regional grid must not re-normalize a legacy native table (in
+        // particular, an imported final "10+" band must stay open-ended).
+        if ($request->keepStoredNativeMatrix()) {
+            $payload=Arr::except($payload, ['base_price','minimum_quantity','maximum_quantity','price_table_headers',
+                'price_table_rows','price_table_highlight_column','price_table_note','main_price_scope','size_price_tables']);
+        }
         return $payload;
     }
 
@@ -1559,7 +1636,9 @@ class ProductController extends Controller
             }
         }
 
-        $this->syncFabricPriceTables($product, $data);
+        if (! $request->keepStoredNativeMatrix()) {
+            $this->syncFabricPriceTables($product, $data);
+        }
 
         $this->productOptionFilterSyncService->sync(
             $product,
@@ -1685,9 +1764,11 @@ class ProductController extends Controller
             }
         }
 
-        $this->replaceSimpleRelation($product, 'priceTiers', $data['price_tiers'] ?? [], ['minimum_quantity', 'unit_price'], [
-            'label', 'minimum_quantity', 'maximum_quantity', 'unit_price', 'compare_at_price', 'savings_label',
-        ]);
+        if (! $request->keepStoredNativeMatrix()) {
+            $this->replaceSimpleRelation($product, 'priceTiers', $data['price_tiers'] ?? [], ['minimum_quantity', 'unit_price'], [
+                'label', 'minimum_quantity', 'maximum_quantity', 'unit_price', 'compare_at_price', 'savings_label',
+            ]);
+        }
         // Artwork is now a single configurable multi-file upload section. Remove
         // legacy method cards so stale choices can never reappear on the storefront.
         $product->artworkMethods()->delete();

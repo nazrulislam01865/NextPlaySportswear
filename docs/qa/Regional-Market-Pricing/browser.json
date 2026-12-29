@@ -1,0 +1,94 @@
+{
+  "four_markets_and_checkout": [
+    {
+      "currency": "USD",
+      "listing": "29.14",
+      "quantity": 12,
+      "cart": true,
+      "category": true,
+      "suggestions": true
+    },
+    {
+      "currency": "GBP",
+      "listing": "11.42",
+      "quantity": 12,
+      "cart": true,
+      "category": true,
+      "suggestions": true
+    },
+    {
+      "currency": "EUR",
+      "listing": "17.11",
+      "quantity": 12,
+      "cart": true,
+      "category": true,
+      "suggestions": true
+    },
+    {
+      "currency": "AUD",
+      "listing": "40.02",
+      "quantity": 12,
+      "cart": true,
+      "category": true,
+      "suggestions": true
+    },
+    {
+      "switchBack": "GBP cart preserved"
+    },
+    {
+      "authenticatedGBPCheckout": {
+        "product": 137.04,
+        "shipping": 5.4,
+        "total": 142.44,
+        "unconfiguredGatewayBlocked": true
+      }
+    },
+    {
+      "mobile": [
+        390,
+        390
+      ]
+    }
+  ],
+  "header_by_viewport": [
+    {
+      "width": 390,
+      "drawerWhenCompact": "passed",
+      "keyboard": true,
+      "escapeReturnsFocus": true,
+      "popoverFits": true,
+      "regionPOST": true,
+      "persistsThroughCart": true,
+      "separateBaskets": true,
+      "returnsToProduct": true,
+      "draftRegionDenied": true,
+      "errors": []
+    },
+    {
+      "width": 320,
+      "drawerWhenCompact": "passed",
+      "keyboard": true,
+      "escapeReturnsFocus": true,
+      "popoverFits": true,
+      "regionPOST": true,
+      "persistsThroughCart": true,
+      "separateBaskets": true,
+      "returnsToProduct": true,
+      "draftRegionDenied": true,
+      "errors": []
+    },
+    {
+      "width": 1440,
+      "drawerWhenCompact": "not applicable",
+      "keyboard": true,
+      "escapeReturnsFocus": true,
+      "popoverFits": true,
+      "regionPOST": true,
+      "persistsThroughCart": true,
+      "separateBaskets": true,
+      "returnsToProduct": true,
+      "draftRegionDenied": true,
+      "errors": []
+    }
+  ]
+}

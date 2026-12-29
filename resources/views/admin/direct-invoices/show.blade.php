@@ -52,8 +52,8 @@
                             @if($invoice->reference)<div><dt>REFERENCE</dt><dd>{{ $invoice->reference }}</dd></div>@endif
                         </dl>
                     </div>
-                    @if($invoice->shipping_address)
-                        <div class="np-di-muted mb-4"><span>Delivery address:</span> <span class="np-di-preline">{{ $invoice->shipping_address }}</span></div>
+                    @if(filled($invoice->deliveryAddressText()))
+                        <div class="np-di-muted mb-4"><span>Delivery address:</span> <span class="np-di-preline">{{ $invoice->deliveryAddressText() }}</span></div>
                     @endif
                     <div class="np-di-table-wrap" tabindex="0" aria-label="Invoice line items">
                         <table class="np-di-table">

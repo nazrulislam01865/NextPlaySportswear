@@ -52,6 +52,21 @@ class OrderShippingChargesTest extends TestCase
         $this->assertSame(95.90, $quote['items'][0]['line_total']);
         $this->assertSame(9.18, $quote['items'][0]['shipping_unit_price']);
         $this->assertSame(45.90, $quote['items'][0]['customization']['fulfillment']['shipping']['amount']);
+        $this->assertSame('$45.90', $quote['items'][0]['customization']['fulfillment']['shipping']['display_amount']);
+    }
+
+    public function test_currency_presentation_uses_supplied_symbols_without_a_laravel_request(): void
+    {
+        $line = $this->line('a', 5);
+        $line['product'] = ['currency' => 'CAD', 'independent_market_book' => true];
+        $quote = OrderShippingCharges::forCart([$line], ['CAD' => 'C$']);
+        $this->assertSame(45.90, $quote['shipping']);
+        $this->assertSame('C$45.90', $quote['items'][0]['customization']['fulfillment']['shipping']['display_amount']);
+        $this->assertSame('CAD 45.90', OrderShippingCharges::forCart([$line])['items'][0]['customization']['fulfillment']['shipping']['display_amount']);
+        $line['product'] = ['currency' => 'GBP'];
+        $quote = OrderShippingCharges::forCart([$line], ['GBP' => '£']);
+        $this->assertSame(45.90, $quote['shipping']);
+        $this->assertSame('£45.90', $quote['items'][0]['customization']['fulfillment']['shipping']['display_amount']);
     }
 
     public function test_multiple_products_use_their_own_quantity_tier_and_remote_combined_tier(): void

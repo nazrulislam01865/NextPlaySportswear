@@ -18,6 +18,7 @@ class RuralAreaSurchargeService
         ?string $country = 'United States',
         ?string $state = null,
         ?string $city = null,
+        ?string $countryIso = null,
     ): ?array {
         $postalCode = $this->normalizer->normalizePostal((string) $postalCode);
         $cityNormalized = $this->normalizer->normalizeCity((string) $city);
@@ -29,7 +30,7 @@ class RuralAreaSurchargeService
         $country = trim((string) ($country ?: 'United States'));
         $state = trim((string) $state);
 
-        if ($structured = $this->resolveStructured($postalCode, $country, $cityNormalized)) {
+        if ($structured = $this->resolveStructured($postalCode, $country, $cityNormalized,$countryIso)) {
             return $structured;
         }
 
@@ -38,8 +39,9 @@ class RuralAreaSurchargeService
         $rules = RuralAreaSurcharge::query()
             ->where('is_active', true)
             ->whereNull('iata_code')
-            ->where(function ($query) use ($country): void {
+            ->where(function ($query) use ($country,$countryIso): void {
                 $query->where('country', $country)->orWhereNull('country')->orWhere('country', '');
+                if ($countryIso && preg_match('/^[A-Z]{2}$/D',$countryIso)) $query->orWhere('country',$countryIso);
             })
             ->where(function ($query) use ($state): void {
                 $query->whereNull('state')->orWhere('state', '');
@@ -63,7 +65,7 @@ class RuralAreaSurchargeService
         return null;
     }
 
-    private function resolveStructured(string $postalCode, string $country, ?string $cityNormalized): ?array
+    private function resolveStructured(string $postalCode, string $country, ?string $cityNormalized, ?string $countryIso = null): ?array
     {
         $base = RuralAreaSurcharge::query()
             ->where('is_active', true)
@@ -72,10 +74,10 @@ class RuralAreaSurchargeService
                 $query->whereNull('destination_surcharge')
                     ->orWhere('destination_surcharge', '<>', 'No');
             })
-            ->where(function (Builder $query) use ($country): void {
+            ->where(function (Builder $query) use ($country,$countryIso): void {
                 $query->where('country', $country);
 
-                $countryCode = Str::upper(trim($country));
+                $countryCode = Str::upper(trim($countryIso ?: $country));
                 if (preg_match('/^[A-Z]{2}$/', $countryCode)) {
                     $query->orWhere('iata_code', $countryCode);
                 }

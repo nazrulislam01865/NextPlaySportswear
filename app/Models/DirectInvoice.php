@@ -22,7 +22,7 @@ class DirectInvoice extends Model
             if ($invoice->getOriginal('issued_at') !== null) {
                 if ($invoice->isDirty([
                     'number', 'user_id', 'created_by', 'customer_name', 'customer_email', 'company',
-                    'customer_phone', 'country', 'reference', 'billing_address', 'shipping_address',
+                    'customer_phone', 'country', 'reference', 'billing_address', 'shipping_address', 'postal_code', 'state', 'city', 'is_remote_area',
                     'currency', 'issue_date', 'due_date', 'subtotal_minor', 'shipping_minor',
                     'remote_fee_minor', 'discount_minor', 'tax_minor', 'tax_basis_points',
                     'total_minor', 'required_minor', 'deposit_percent', 'terms', 'issued_at', 'issued_by',
@@ -49,7 +49,7 @@ class DirectInvoice extends Model
             'remote_fee_minor' => 'integer', 'discount_minor' => 'integer',
             'tax_minor' => 'integer', 'tax_basis_points' => 'integer',
             'total_minor' => 'integer', 'required_minor' => 'integer',
-            'deposit_percent' => 'integer', 'revision' => 'integer',
+            'deposit_percent' => 'integer', 'revision' => 'integer', 'is_remote_area'=>'boolean',
         ];
     }
 
@@ -61,6 +61,28 @@ class DirectInvoice extends Model
     public function payments(): HasMany { return $this->hasMany(DirectInvoicePayment::class); }
     public function emails(): HasMany { return $this->hasMany(DirectInvoiceEmail::class)->latest('id'); }
     public function order(): HasOne { return $this->hasOne(Order::class, 'direct_invoice_id')->withTrashed(); }
+
+    /** Retain the original address and append only missing structured delivery fields. */
+    public function deliveryAddressText(): string
+    {
+        $address=(string)$this->shipping_address;
+        $missing=[];
+        foreach ([$this->city,$this->state] as $location) {
+            if (!filled($location)) continue;
+            $pattern=preg_quote(trim((string)$location),'/');
+            if (!preg_match('/(?<![\p{L}\p{N}])'.$pattern.'(?![\p{L}\p{N}])/iu',$address.' '.implode(' ',$missing))) {
+                $missing[]=$location;
+            }
+        }
+        if (filled($this->postal_code)) {
+            $postal=preg_replace('/[^A-Za-z0-9]/','',(string)$this->postal_code);
+            $pattern=implode('[\s-]*',array_map(static fn($char)=>preg_quote($char,'/'),str_split($postal)));
+            if ($pattern!=='' && !preg_match('/(?<![A-Za-z0-9])'.$pattern.'(?![A-Za-z0-9])/iu',$address)) {
+                $missing[]=$this->postal_code;
+            }
+        }
+        return !$missing ? $address : implode("\n",array_filter([trim($address),implode(' ',$missing)],static fn($text)=>$text!==''));
+    }
 
     public function statusLabel(): string { return self::STATUSES[$this->status] ?? ucfirst($this->status); }
 

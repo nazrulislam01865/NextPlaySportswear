@@ -42,3 +42,10 @@ html.nph-drawer-open {
 .nph-drawer__utilities :is(a,button) { display:block; padding:calc(var(--np-button-unit) * 0.5625) 0; color: var(--nps-muted); font:inherit; text-align:start; text-decoration:none; background:transparent; border:0; }
 @keyframes nph-drawer-in { from { transform:translateX(-100%); } to { transform:translateX(0); } }
 @media (prefers-reduced-motion: reduce) { .nph-drawer[open] { animation:none; } }
+
+/* Keep the same region options reachable in the compact, sticky header's menu. */
+.nph-drawer__region { margin-top: .75rem; border-top: 1px solid var(--nps-border); }
+.nph-drawer__region summary { padding-block: .65rem; font: inherit; cursor: pointer; }
+.nph-drawer__region summary span { color: var(--nps-muted); }
+.nph-drawer__region p { margin-block: .5rem; font-size: var(--nps-caption); color: var(--nps-muted); }
+.nph-drawer__region :is(summary,button):focus-visible { outline: 2px solid currentColor; outline-offset: 2px; }

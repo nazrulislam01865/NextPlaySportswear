@@ -1,0 +1,16 @@
+[
+  {
+    "adminCreate": "CHF",
+    "enabled": true
+  },
+  {
+    "newMarketUnavailableWithoutPrice": true
+  },
+  {
+    "mobileSwitch": "CHF → GBP in compact drawer",
+    "noOverflow": true
+  },
+  {
+    "disabledHidden": true
+  }
+]

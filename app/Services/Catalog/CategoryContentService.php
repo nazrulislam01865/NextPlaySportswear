@@ -46,7 +46,7 @@ class CategoryContentService
         ];
 
         if (in_array($block->block_type, ['featured_products', 'selected_products'], true)) {
-            $query = Product::query()
+            $query = $this->products->marketQuery()
                 ->published()
                 ->with($this->products->listingRelations());
 

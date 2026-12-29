@@ -37,7 +37,7 @@
                         <span>
                             {{ $choice['label'] }}
                             <?php if ($choice['price']): ?>
-                                <small>+${{ number_format($choice['price'], 2) }} {{ $choice['charge_type'] === 'fixed_order' ? '/order' : '/pc' }}</small>
+                                <small>+{{ \App\Support\MarketContext::format($choice['price'], $quoteEditor['currency']) }} {{ $choice['charge_type'] === 'fixed_order' ? '/order' : '/pc' }}</small>
                             <?php endif; ?>
                         </span>
                     </label>
@@ -66,7 +66,7 @@
                 <option value="{{ $choice['id'] }}" {{ (string) $selectedOption === (string) $choice['id'] ? 'selected' : '' }}>
                     {{ $choice['label'] }}
                     <?php if ($choice['price']): ?>
-                        · +${{ number_format($choice['price'], 2) }} {{ $choice['charge_type'] === 'fixed_order' ? '/order' : '/pc' }}
+                        · +{{ \App\Support\MarketContext::format($choice['price'], $quoteEditor['currency']) }} {{ $choice['charge_type'] === 'fixed_order' ? '/order' : '/pc' }}
                     <?php else: ?>
                         · Included
                     <?php endif; ?>

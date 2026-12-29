@@ -11,6 +11,24 @@ final class FlowTrackReverseOrderIdempotencyTest extends TestCase
 {
     use RefreshDatabase;
 
+    public function test_usd_only_reverse_order_cannot_use_a_gbp_only_product(): void
+    {
+        config()->set('flowtrack.enabled', true);
+        config()->set('flowtrack.token', 'only-for-server-tests');
+        $buyer = User::factory()->create(['role' => 'customer', 'is_active' => true]);
+        $product = \App\Models\Product::query()->create([
+            'name' => 'British team jersey', 'slug' => 'british-team-jersey', 'sku' => 'QA-UK-ONLY',
+            'currency' => 'GBP', 'base_price' => 42, 'minimum_quantity' => 1,
+            'status' => 'active', 'is_active' => true,
+        ]);
+        $this->withToken('only-for-server-tests')->postJson('/api/integrations/flowtrack/orders/from-flowtrack', [
+            'dry_run' => true, 'flow_job_id' => 8123, 'customer_id' => $buyer->id,
+            'customer_email' => $buyer->email, 'shipping_address' => ['address' => '1 Test Street'],
+            'items' => [['product_id' => $product->id, 'quantity' => 1]],
+        ])->assertUnprocessable()->assertJsonValidationErrors('items.0.product_id');
+        $this->assertFalse(Order::query()->where('idempotency_key', 'flowtrack:8123')->exists());
+    }
+
     public function test_replays_return_the_same_order_only_for_the_original_customer(): void
     {
         config()->set('flowtrack.enabled', true);

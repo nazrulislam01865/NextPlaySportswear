@@ -13,7 +13,7 @@ const baseEnd = base.indexOf('\n});', base.indexOf('window.productBuilder =', ba
 const sandbox = vm.createContext({window:{}, URL, createProductSocialActions:()=>({})});
 vm.runInContext(base.slice(baseStart, baseEnd) + '\n' + factory, sandbox);
 
-const build = (fields={})=>sandbox.window.productBuilderFabricPricing({option_groups:[],size_groups:[],shipping_methods:[],production_speeds:[],base_price:6,existing_design_enabled:false,...fields});
+const build = (fields={})=>sandbox.window.productBuilderFabricPricing({currency:'USD',currency_symbol:'$',option_groups:[],size_groups:[],shipping_methods:[],production_speeds:[],base_price:6,existing_design_enabled:false,...fields});
 const cents = n=> Math.round((n+Number.EPSILON)*100);
 
 test('review reads the same exact tier cell and nonstacking offer as server cart',()=>{
@@ -83,8 +83,11 @@ test('two decimals apply to actual table amounts, not quantities, descriptions o
     const expected = ['5000', '1.00', '0.60', '2.00', '0.00', '5', '15%', '160 g mesh', '3.40', '20'];
     assert.deepEqual(cells.map((v, i) => b.priceTableCellOffer(v, i, 0, table).label), expected);
     for (const [raw, col, label] of [['50–99', 0, '50–99'], ['Quote only', 2, 'Quote only'], ['$1,250.5 / pc', 1, '$1,250.50 / pc'], ['£0', 1, '£0.00'], ['—', 3, '—']]) {
-        assert.equal(b.priceTableCellOffer(raw, col, 0, table).label, label);
+        // A currency-prefixed cell is displayed in its selected market, not mixed with another denomination.
+        const marketBuilder = raw.startsWith('£') ? build({currency:'GBP',currency_symbol:'£',price_table:table}) : b;
+        assert.equal(marketBuilder.priceTableCellOffer(raw, col, 0, table).label, label);
     }
+    assert.equal(b.priceTableCellOffer('£0', 1, 0, table).label, '$0.00');
     const discount = build({price_table: table, sale_campaigns: [{discount_type: 'percentage', discount_value: 20}]});
     assert.deepEqual({...discount.priceTableCellOffer('$10 / pc', 1, 0, table)}, {label: '$8.00 / pc', originalLabel: '$10.00 / pc', discounted: true});
     assert.deepEqual({...discount.priceTableCellOffer('$10', 2, 0, table)}, {label: '$10.00', originalLabel: '', discounted: false});
@@ -104,25 +107,25 @@ test('product subtotal shows quantity × actual merchandise tier, not an all-in 
     const b = build({currency:'USD', price_tiers:tiers, price_table:{headers:['Quantity','Product price'], highlight_column:1, price_tiers:tiers, rows:[['1–49','3'],['50+','0.96']]}, shipping_methods:[{id:'delivery',charge_type:'fixed_order',price_delta:.61}]});
     b.orderQuantity = 50;
     assert.equal(reviewBinding(b, 'data-review-product-factors', 'x-show'), true);
-    assert.equal(reviewBinding(b, 'data-review-product-factors'), '(50 pcs × $0.96)');
+    assert.equal(reviewBinding(b, 'data-review-product-factors'), '50 pcs × $0.96');
     assert.equal(reviewBinding(b, 'data-review-amount="product"'), '$48.00');
     assert.equal(reviewBinding(b, 'data-review-amount="shipping"'), '$0.61');
     assert.equal(reviewBinding(b, 'data-review-amount="total"'), '$48.61');
     b.orderQuantity = 1;
-    assert.equal(reviewBinding(b, 'data-review-product-factors'), '(1 pc × $3.00)');
+    assert.equal(reviewBinding(b, 'data-review-product-factors'), '1 pc × $3.00');
     assert.equal(reviewBinding(b, 'data-review-amount="product"'), '$3.00');
     b.orderQuantity = 0;
     assert.equal(reviewBinding(b, 'data-review-product-factors', 'x-show'), false);
     assert.equal(reviewBinding(b, 'data-review-amount="product"'), '$0.00');
 });
 
-test('subtotal factors belong inside the label, with only the amount in the right column', () => {
+test('subtotal uses the shared muted secondary calculation with only the amount in the right column', () => {
     // Keep the shopper's requested layout when the number of pieces changes;
     // on narrow screens the flex row's min-width:0 left label can wrap.
-    assert.match(reviewView, /<span>Product subtotal <span data-review-product-factors[^>]*>[\s\S]*?<\/span>[\s\S]*?<\/span>\s*<strong data-review-amount="product"/);
+    assert.match(reviewView, /<span>Product subtotal\s*<small data-review-product-factors[^>]*>[\s\S]*?<\/small>[\s\S]*?<\/span>\s*<strong data-review-amount="product"/);
     const b = build({currency:'USD',base_price:4.57});
     b.orderQuantity = 3;
-    assert.equal(reviewBinding(b, 'data-review-product-factors'), '(3 pcs × $4.57)');
+    assert.equal(reviewBinding(b, 'data-review-product-factors'), '3 pcs × $4.57');
     assert.equal(reviewBinding(b, 'data-review-amount="product"'), '$13.71');
 });
 
@@ -150,7 +153,7 @@ test('merchant half-cent amounts agree with server monetary rounding and the ren
     assert.equal(b.priceTableCellOffer('3.4', 2, 0, table).label, '3.40');
     assert.equal(b.tierPrice(), 10.08);
     assert.equal(reviewBinding(b, 'data-review-amount="unit"'), '$10.08');
-    assert.equal(reviewBinding(b, 'data-review-product-factors'), '(2 pcs × $10.08)');
+    assert.equal(reviewBinding(b, 'data-review-product-factors'), '2 pcs × $10.08');
     assert.equal(reviewBinding(b, 'data-review-amount="product"'), '$20.16');
     for (const invalid of ['Quote only', '15%', '-1.00', '$-1.00', '']) {
         assert.equal(b.parseUnitPriceCell(invalid), null);
@@ -158,7 +161,7 @@ test('merchant half-cent amounts agree with server monetary rounding and the ren
 });
 
 
-test('shipping matches the selected product quantity tier and method, with count and rate in the label', () => {
+test('shipping matches the selected product quantity tier and method, with count and rate on a secondary line', () => {
     const tiers = [{min:1,max:49,unit:0.99}, {min:50,max:null,unit:0.96}];
     const table = {headers:['Quantity','Product price','Normal shipping','Urgent shipping','Remote area surcharge'], highlight_column:1,
         price_tiers:tiers, rows:[['1-49','0.99','0.85','1.60','0.54'],['50+','0.96','0.61','1.49','0.27']]};
@@ -168,23 +171,23 @@ test('shipping matches the selected product quantity tier and method, with count
     b.quantities={'sizes:s':25, 'sizes:m':25};
     b.shippingMethod='normal';
     assert.equal(reviewBinding(b, 'data-review-shipping-factors', 'x-show'), true);
-    assert.equal(reviewBinding(b, 'data-review-shipping-factors'), '(50 pcs × $0.61)');
+    assert.equal(reviewBinding(b, 'data-review-shipping-factors'), '50 pcs × $0.61');
     assert.equal(reviewBinding(b, 'data-review-amount="shipping"'), '$30.50');
     assert.equal(reviewBinding(b, 'data-review-amount="product"'), '$48.00');
     assert.equal(reviewBinding(b, 'data-review-amount="total"'), '$78.50');
     b.shippingMethod='urgent';
-    assert.equal(reviewBinding(b, 'data-review-shipping-factors'), '(50 pcs × $1.49)');
+    assert.equal(reviewBinding(b, 'data-review-shipping-factors'), '50 pcs × $1.49');
     assert.equal(reviewBinding(b, 'data-review-amount="shipping"'), '$74.50');
     assert.equal(reviewBinding(b, 'data-review-amount="shipping-extra"'), '$12.50');
     assert.equal(reviewBinding(b, 'data-review-amount="total"'), '$135.00');
     b.quantities['sizes:m']=24;
-    assert.equal(reviewBinding(b, 'data-review-shipping-factors'), '(49 pcs × $1.60)');
+    assert.equal(reviewBinding(b, 'data-review-shipping-factors'), '49 pcs × $1.60');
     assert.equal(reviewBinding(b, 'data-review-amount="shipping"'), '$78.40');
     assert.equal(reviewBinding(b, 'data-review-amount="shipping-extra"'), '$12.25');
     assert.equal(reviewBinding(b, 'data-review-amount="product"'), '$48.51');
     assert.equal(reviewBinding(b, 'data-review-amount="total"'), '$139.16');
-    // The actual summary label contains factors, while its final amount is right aligned.
-    assert.match(reviewView, /<span>Shipping[\s\S]*?<span data-review-shipping-factors[^>]*>[\s\S]*?<\/span>[\s\S]*?<\/span>\s*<strong data-review-amount="shipping"/);
+    // The actual summary label uses the same small secondary calculation as option charges.
+    assert.match(reviewView, /<span>Shipping\s*<small data-review-shipping-factors[^>]*>[\s\S]*?<\/small>[\s\S]*?<\/span>\s*<strong data-review-amount="shipping"/);
 });
 
 test('known zero, unknown quote, and zero quantity never imply a fabricated shipping amount', () => {
@@ -192,7 +195,7 @@ test('known zero, unknown quote, and zero quantity never imply a fabricated ship
     const table={headers:['Quantity','Product price','Normal shipping'],highlight_column:1,price_tiers:tiers,rows:[['1+','6','Free']]};
     const b=build({price_table:table,price_tiers:tiers,shipping_methods:[{id:'normal',label:'Normal shipping',charge_type:'price_table'},{id:'urgent',label:'Urgent shipping',charge_type:'price_table'},{id:'quote',label:'Quote only',is_quote_based:true,charge_type:'price_table'}]});
     b.orderQuantity=4;b.shippingMethod='normal';
-    assert.equal(reviewBinding(b, 'data-review-shipping-factors'), '(4 pcs × $0.00)');
+    assert.equal(reviewBinding(b, 'data-review-shipping-factors'), '4 pcs × $0.00');
     assert.equal(reviewBinding(b, 'data-review-amount="shipping"'), '$0.00');
     for (const method of ['urgent', 'quote']) {
         b.shippingMethod=method;
@@ -214,4 +217,15 @@ test('fixed-order and included free shipping remain amounts, not per-piece estim
         assert.equal(reviewBinding(b,'data-review-shipping-factors','x-show'), false);
         assert.equal(reviewBinding(b,'data-review-amount="shipping"'), method.price_delta ? '$8.00' : '$0.00');
     }
+});
+
+test('native GBP uses unchanged authored rates and pounds in the real review card', () => {
+    const tiers=[{min:1,max:null,unit:6}];
+    const table={headers:['Quantity','Product price','Normal shipping'],highlight_column:1,price_tiers:tiers,rows:[['1+','$6.00','$0.45']]};
+    const b=build({currency:'GBP',currency_symbol:'£',price_table:table,price_tiers:tiers,shipping_methods:[{id:'normal',label:'Normal shipping',charge_type:'price_table'}]});
+    b.orderQuantity=4;b.shippingMethod='normal';
+    assert.equal(b.priceTableCellOffer('$6.00',1,0,table).label,'£6.00');
+    assert.equal(reviewBinding(b,'data-review-amount="product"'),'£24.00');
+    assert.equal(reviewBinding(b,'data-review-shipping-factors'),'4 pcs × £0.45');
+    assert.equal(reviewBinding(b,'data-review-amount="total"'),'£25.80');
 });

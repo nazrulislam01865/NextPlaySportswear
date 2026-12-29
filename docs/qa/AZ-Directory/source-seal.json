@@ -1,0 +1,26 @@
+{
+  "prior_release_files": 2462,
+  "candidate_files": 2465,
+  "changed_from_prior": [
+    "app/Http/Controllers/Storefront/CategoryController.php",
+    "app/Http/Controllers/Storefront/ShoppingRegionController.php",
+    "app/Services/Storefront/CategoryCatalogService.php",
+    "public/build/assets/storefront-BhINfZjD.css",
+    "public/build/manifest.json",
+    "resources/css/category-explorer.css",
+    "resources/views/components/storefront/category-explorer.blade.php",
+    "resources/views/components/storefront/category/directory-group.blade.php",
+    "resources/views/storefront/categories/az-directory.blade.php",
+    "resources/views/storefront/categories/directory.blade.php",
+    "resources/views/storefront/categories/index.blade.php",
+    "resources/views/storefront/partials/shopping-region-options.blade.php",
+    "tests/Feature/CategoryAzDirectoryTest.php",
+    "tests/Feature/StorefrontCategoryTest.php"
+  ],
+  "removed": [
+    "public/build/assets/storefront-BZc8dR-a.css"
+  ],
+  "compiled_manifest_entries": 6,
+  "assets": 7,
+  "sha256": "662e53ff51b1a6ba7ad732ca2178fa8d560e9c8967450d6ac8d522101045f6a1"
+}

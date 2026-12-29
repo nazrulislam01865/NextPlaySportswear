@@ -14,6 +14,7 @@
 <x-storefront.checkout.shell :seo="$seo" :steps="$steps" :current-step="$currentStep" :summary="$summary">
     <form class="nps-form np-checkout__form np-checkout__stage-form" data-single-submit method="POST" action="{{ route('checkout.information.store') }}" novalidate x-data="{ plan: @js($plan) }">
         @csrf
+        <input type="hidden" name="market_currency" value="{{ \App\Support\MarketContext::current() }}">
         <input type="hidden" name="contact_choice" value="new">
         <x-storefront.checkout.panel title="Main order contact" description="Receives all order updates and payment confirmation.">
             <div class="nps-grid np-checkout__contact-grid">

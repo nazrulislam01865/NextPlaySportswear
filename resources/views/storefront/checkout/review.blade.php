@@ -1,4 +1,5 @@
 @php
+    $marketPaymentUnavailable = \App\Support\MarketContext::current() !== 'USD' && ! collect($paymentOptions ?? [])->contains(fn ($method) => ($method['provider'] ?? null) === 'stripe');
     $info = $state['information'] ?? [];
     $ship = $state['shipping_address']['address'] ?? [];
     $shipments = $state['shipping_address']['shipments'] ?? [];
@@ -12,7 +13,9 @@
 @endphp
 <x-storefront.checkout.shell :seo="$seo" :steps="$steps" :current-step="$currentStep" :summary="$summary" :order-idempotency-key="$orderIdempotencyKey">
     <form class="nps-form np-checkout__form np-checkout__stage-form np-checkout__review-form" id="np-checkout-final" method="POST" data-single-submit novalidate action="{{ route('checkout.place-order.submit') }}" data-checkout-review>
+        @if($marketPaymentUnavailable)<p class="nps-error" role="alert">Payment is not currently available in {{ \App\Support\MarketContext::current() }}. No order or payment will be created.</p>@endif
         @csrf
+        <input type="hidden" name="market_currency" value="{{ \App\Support\MarketContext::current() }}">
         <input type="hidden" name="idempotency_key" value="{{ $orderIdempotencyKey }}">
         <input type="hidden" name="confirm_details" value="1">
         <input type="hidden" name="payment_method" value="stripe">
@@ -35,11 +38,11 @@
                     <article class="np-checkout__review-product">
                         <div class="np-checkout__review-product-main">
                             <img src="{{ $item['product']['image'] ?? asset('images/product-placeholder.svg') }}" alt="{{ $item['product']['title'] ?? 'Product' }}" loading="lazy">
-                            <div><strong>{{ $item['product']['short_title'] ?? $item['product']['title'] ?? 'Custom product' }}</strong><p>{{ $item['customization']['design_option'] ?? 'Custom design' }}</p><p>Qty: {{ (int) ($item['quantity'] ?? 1) }}</p><b>${{ number_format((float) ($item['line_subtotal'] ?? 0) + (float) ($item['customization_total'] ?? 0), 2) }}</b></div>
+                            <div><strong>{{ $item['product']['short_title'] ?? $item['product']['title'] ?? 'Custom product' }}</strong><p>{{ $item['customization']['design_option'] ?? 'Custom design' }}</p><p>Qty: {{ (int) ($item['quantity'] ?? 1) }}</p><b>{{ \App\Support\MarketContext::format((float) ($item['line_subtotal'] ?? 0) + (float) ($item['customization_total'] ?? 0)) }}</b></div>
                         </div>
                         <div class="np-checkout__review-product-meta">
                             <div><span>Delivery to</span><strong><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><circle cx="12" cy="7" r="4"/><path d="M4 22v-2a8 8 0 0 1 16 0v2"/></svg>{{ trim(($delivery['first_name'] ?? '').' '.($delivery['last_name'] ?? '')) }}</strong><p>{{ $delivery['city'] ?? '' }} {{ $delivery['postal_code'] ?? '' }}<br>{{ $delivery['country'] ?? '' }}</p></div>
-                            <div><span>Shipping method</span><strong><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><path d="M2 7h12v10H2zM14 10h4l4 4v3h-8z"/></svg>{{ $shipping['label'] ?? 'Selected shipping' }}</strong><p><b>{{ $shipping['display_amount'] ?? '$'.number_format((float) ($shipping['amount'] ?? 0), 2) }}</b></p></div>
+                            <div><span>Shipping method</span><strong><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><path d="M2 7h12v10H2zM14 10h4l4 4v3h-8z"/></svg>{{ $shipping['label'] ?? 'Selected shipping' }}</strong><p><b>{{ $shipping['display_amount'] ?? \App\Support\MarketContext::format((float) ($shipping['amount'] ?? 0)) }}</b></p></div>
                             <div><span>Estimated timeline<br>(approval dependent)</span><strong><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><rect x="3" y="5" width="18" height="16" rx="2"/><path d="M7 2v6m10-6v6M3 10h18"/></svg>Dispatch: {{ now()->addWeekdays($productionDays)->format('j M Y') }}</strong><p>Arrival: {{ now()->addWeekdays($minimumDays)->format('j M') }}–{{ now()->addWeekdays($maximumDays)->format('j M Y') }}</p><p>Production starts after artwork approval.</p></div>
                         </div>
                         <a class="np-checkout__edit-item" href="{{ route('checkout.shipping-address') }}">Edit</a>
@@ -67,7 +70,7 @@
             @error('terms')<p class="nps-error" role="alert">{{ $message }}</p>@enderror
             <div class="np-checkout__form-end np-checkout__stage-actions">
                 <a class="np-checkout__back" href="{{ route('checkout.shipping-address') }}">← Back to shipping</a>
-                <button type="submit" class="np-checkout__button" data-checkout-pay-button @if($summary['remote_price_missing'] ?? false) data-price-blocked="true" disabled @endif>Pay ${{ number_format((float) ($summary['total'] ?? 0), 2) }} &amp; Place Order <span aria-hidden="true">→</span></button>
+                <button type="submit" class="np-checkout__button" data-checkout-pay-button @if($marketPaymentUnavailable || ($summary['remote_price_missing'] ?? false)) data-price-blocked="true" disabled @endif>Pay {{ \App\Support\MarketContext::format((float) ($summary['total'] ?? 0)) }} &amp; Place Order <span aria-hidden="true">→</span></button>
             </div>
             <p class="np-checkout__fine np-checkout__center">🔒 Secure checkout — card details are collected on Stripe's secure payment page.</p>
         </div>

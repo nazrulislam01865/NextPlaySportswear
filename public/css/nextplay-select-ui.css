@@ -1,9 +1,9 @@
 /* Reusable dropdown UI. The original select keeps the same name, value,
    change events, validation and form submission semantics. No new queries. */
-:is(.bulk-quote-page,[data-account-controls]) select.bulk-quote-select-native-hidden { display: none !important; }
-:is(.bulk-quote-page,[data-account-controls]) .bulk-quote-select-ui { position: relative; min-width: 0; width: 100%; }
-:is(.bulk-quote-page,[data-account-controls]) .bulk-quote-select-ui.is-open { z-index: 150; }
-:is(.bulk-quote-page,[data-account-controls]) .bulk-quote-select-trigger {
+:is(.bulk-quote-page,[data-account-controls],[data-storefront-selects]) select.bulk-quote-select-native-hidden { display: none !important; }
+:is(.bulk-quote-page,[data-account-controls],[data-storefront-selects]) .bulk-quote-select-ui { position: relative; min-width: 0; width: 100%; }
+:is(.bulk-quote-page,[data-account-controls],[data-storefront-selects]) .bulk-quote-select-ui.is-open { z-index: 150; }
+:is(.bulk-quote-page,[data-account-controls],[data-storefront-selects]) .bulk-quote-select-trigger {
     display: flex;
     align-items: center;
     justify-content: space-between;
@@ -19,8 +19,8 @@
     text-align: left;
     cursor: pointer;
 }
-:is(.bulk-quote-page,[data-account-controls]) .bulk-quote-select-value { min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
-:is(.bulk-quote-page,[data-account-controls]) .bulk-quote-select-trigger::after {
+:is(.bulk-quote-page,[data-account-controls],[data-storefront-selects]) .bulk-quote-select-value { min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+:is(.bulk-quote-page,[data-account-controls],[data-storefront-selects]) .bulk-quote-select-trigger::after {
     content: '';
     flex: none;
     width: 11px;
@@ -30,15 +30,15 @@
     opacity: .8;
     transition: transform .15s ease;
 }
-:is(.bulk-quote-page,[data-account-controls]) .is-open > .bulk-quote-select-trigger::after { transform: rotate(180deg); }
-:is(.bulk-quote-page,[data-account-controls]) .bulk-quote-select-trigger:is(:hover, :focus-visible),
-:is(.bulk-quote-page,[data-account-controls]) .is-open > .bulk-quote-select-trigger {
+:is(.bulk-quote-page,[data-account-controls],[data-storefront-selects]) .is-open > .bulk-quote-select-trigger::after { transform: rotate(180deg); }
+:is(.bulk-quote-page,[data-account-controls],[data-storefront-selects]) .bulk-quote-select-trigger:is(:hover, :focus-visible),
+:is(.bulk-quote-page,[data-account-controls],[data-storefront-selects]) .is-open > .bulk-quote-select-trigger {
     border-color: var(--np-color-secondary);
     outline: 2px solid rgb(var(--np-color-secondary-rgb) / .12);
     outline-offset: 0;
 }
-:is(.bulk-quote-page,[data-account-controls]) .bulk-quote-select-trigger[aria-invalid="true"] { border-color: var(--np-color-error); }
-:is(.bulk-quote-page,[data-account-controls]) .bulk-quote-select-menu {
+:is(.bulk-quote-page,[data-account-controls],[data-storefront-selects]) .bulk-quote-select-trigger[aria-invalid="true"] { border-color: var(--np-color-error); }
+:is(.bulk-quote-page,[data-account-controls],[data-storefront-selects]) .bulk-quote-select-menu {
     position: absolute;
     z-index: 150;
     top: calc(100% + 5px);
@@ -51,9 +51,9 @@
     background: var(--np-color-page);
     box-shadow: none;
 }
-:is(.bulk-quote-page,[data-account-controls]) .bulk-quote-select-menu[hidden] { display: none !important; }
-:is(.bulk-quote-page,[data-account-controls]) .bulk-quote-select-list { max-height: 220px; overflow-y: auto; overscroll-behavior: contain; }
-:is(.bulk-quote-page,[data-account-controls]) .bulk-quote-select-option {
+:is(.bulk-quote-page,[data-account-controls],[data-storefront-selects]) .bulk-quote-select-menu[hidden] { display: none !important; }
+:is(.bulk-quote-page,[data-account-controls],[data-storefront-selects]) .bulk-quote-select-list { max-height: 220px; overflow-y: auto; overscroll-behavior: contain; }
+:is(.bulk-quote-page,[data-account-controls],[data-storefront-selects]) .bulk-quote-select-option {
     display: block;
     width: 100%;
     min-height: 34px;
@@ -66,13 +66,13 @@
     text-align: left;
     cursor: pointer;
 }
-:is(.bulk-quote-page,[data-account-controls]) .bulk-quote-select-option:is(:hover, :focus-visible),
-:is(.bulk-quote-page,[data-account-controls]) .bulk-quote-select-option[aria-selected="true"] {
+:is(.bulk-quote-page,[data-account-controls],[data-storefront-selects]) .bulk-quote-select-option:is(:hover, :focus-visible),
+:is(.bulk-quote-page,[data-account-controls],[data-storefront-selects]) .bulk-quote-select-option[aria-selected="true"] {
     outline: none;
     background: rgb(var(--np-color-secondary-rgb) / .09);
 }
-:is(.bulk-quote-page,[data-account-controls]) .bulk-quote-select-option[aria-selected="true"] { font-weight: var(--np-font-weight-bold); }
-:is(.bulk-quote-page,[data-account-controls]) input.bulk-quote-select-filter {
+:is(.bulk-quote-page,[data-account-controls],[data-storefront-selects]) .bulk-quote-select-option[aria-selected="true"] { font-weight: var(--np-font-weight-bold); }
+:is(.bulk-quote-page,[data-account-controls],[data-storefront-selects]) input.bulk-quote-select-filter {
     display: block;
     width: 100%;
     min-height: 35px;
@@ -82,10 +82,11 @@
     border-radius: 5px;
     font-size: var(--nps-eyebrow);
 }
-:is(.bulk-quote-page,[data-account-controls]) .bulk-quote-select-empty { padding: 10px; color: var(--np-color-muted); font-size: var(--nps-eyebrow); }
+:is(.bulk-quote-page,[data-account-controls],[data-storefront-selects]) .bulk-quote-select-empty { padding: 10px; color: var(--np-color-muted); font-size: var(--nps-eyebrow); }
 
 /* Opening against the viewport edge should not hide later options. */
-:is(.bulk-quote-page,[data-account-controls]) .bulk-quote-select-ui.opens-up > .bulk-quote-select-menu { top:auto; bottom:calc(100% + 5px); }
+:is(.bulk-quote-page,[data-account-controls],[data-storefront-selects]) .bulk-quote-select-ui.opens-up > .bulk-quote-select-menu { top:auto; bottom:calc(100% + 5px); }
 [data-account-controls] .bulk-quote-select-menu { min-width:100%; }
-:is(.bulk-quote-page,[data-account-controls]) .bulk-quote-select-list { max-height:var(--menu-room,220px); }
+:is(.bulk-quote-page,[data-account-controls],[data-storefront-selects]) .bulk-quote-select-list { max-height:var(--menu-room,220px); }
 [data-account-controls] .bulk-quote-select-ui[hidden] { display:none !important; }
+[data-storefront-selects] .bulk-quote-select-menu { right:0; left:auto; min-width:100%; }

@@ -43,7 +43,7 @@ final class PaymentOrchestrator
 
     public function initiateOrderPayment(Order $order, string $methodCode, string $idempotencySeed): GatewayRedirect
     {
-        return $this->initiate($order, $methodCode, $idempotencySeed);
+        return $this->initiate($order, $methodCode, $idempotencySeed, existingOrder: true);
     }
 
     public function processWebhook(PaymentWebhookEvent $webhook): void
@@ -157,7 +157,7 @@ final class PaymentOrchestrator
         };
     }
 
-    private function initiate(Order $order, string $methodCode, string $idempotencySeed, array $snapshot = []): GatewayRedirect
+    private function initiate(Order $order, string $methodCode, string $idempotencySeed, array $snapshot = [], bool $existingOrder = false): GatewayRedirect
     {
         if ($order->direct_invoice_id !== null) {
             throw ValidationException::withMessages([
@@ -178,6 +178,9 @@ final class PaymentOrchestrator
 
 
         $provider = (string) $method->provider;
+        if (!PaymentMethodService::currencyAllowed($method, (string) $order->currency, $existingOrder)) {
+            throw ValidationException::withMessages(['payment_method' => 'This payment method is not enabled for the currency of this order.']);
+        }
         $gateway = $this->gateways->gateway($provider);
 
         if (! $gateway->configured()) {
@@ -195,8 +198,11 @@ final class PaymentOrchestrator
             $this->reconcile($previous);
         }
 
-        $payment = $this->createAttempt($order, $method, $idempotencySeed, $snapshot);
+        $payment = $this->createAttempt($order, $method, $idempotencySeed, $snapshot, $existingOrder);
 
+        if (strtoupper((string) $payment->currency) !== strtoupper((string) $order->currency)) {
+            throw ValidationException::withMessages(['payment_method' => 'The saved payment currency differs from this order. Contact support before paying.']);
+        }
         if ($payment->status === 'paid') {
             return new GatewayRedirect(null, $payment->provider_reference, $payment->provider_session_id, $payment->provider_payment_id);
         }
@@ -276,12 +282,16 @@ final class PaymentOrchestrator
         }
     }
 
-    private function createAttempt(Order $order, PaymentMethod $method, string $idempotencySeed, array $snapshot): OrderPayment
+    private function createAttempt(Order $order, PaymentMethod $method, string $idempotencySeed, array $snapshot, bool $existingOrder): OrderPayment
     {
         $attemptKey = null;
         try {
-            return DB::transaction(function () use ($order, $method, $idempotencySeed, $snapshot, &$attemptKey): OrderPayment {
+            return DB::transaction(function () use ($order, $method, $idempotencySeed, $snapshot, $existingOrder, &$attemptKey): OrderPayment {
                 $locked = Order::query()->lockForUpdate()->findOrFail($order->id);
+                if (strtoupper((string) $locked->currency) !== strtoupper((string) $order->currency)
+                    || !PaymentMethodService::currencyAllowed($method, (string) $locked->currency, $existingOrder)) {
+                    throw ValidationException::withMessages(['payment_method' => 'The currency of this order is no longer eligible. Refresh before paying.']);
+                }
                 $installment = null;
                 $scheduleExists = false;
                 if (config('payments.installments.enabled', false)) {
@@ -562,6 +572,9 @@ final class PaymentOrchestrator
             $order = Order::query()->lockForUpdate()->findOrFail($payment->order_id);
             $lockedPayment = OrderPayment::query()->lockForUpdate()->findOrFail($payment->id);
 
+            if (strtoupper((string) $lockedPayment->currency) !== strtoupper((string) $order->currency)) {
+                throw new PaymentGatewayException('Confirmed payment currency differs from the persisted order. Financial review required.');
+            }
             if ($lockedPayment->status === 'paid') {
                 return;
             }

@@ -7,13 +7,13 @@
         return [
             'code' => $method['code'],
             'shipping_title' => (string) ($method['title'] ?? $method['name'] ?? 'Shipping'),
-            'shipping' => '$'.number_format((float) ($method['price'] ?? 0), 2),
-            'shipping_base' => '$'.number_format((float) ($method['base_price'] ?? 0), 2),
+            'shipping' => \App\Support\MarketContext::format((float) ($method['price'] ?? 0)),
+            'shipping_base' => \App\Support\MarketContext::format((float) ($method['base_price'] ?? 0)),
             'shipping_base_amount' => round((float) ($method['base_price'] ?? 0), 2),
-            'rural' => '$'.number_format($ruralAmount, 2),
+            'rural' => \App\Support\MarketContext::format($ruralAmount),
             'rural_amount' => round($ruralAmount, 2),
             'rural_postal_code' => (string) data_get($method, 'rural_surcharge.postal_code', ''),
-            'total' => '$'.number_format($total, 2),
+            'total' => \App\Support\MarketContext::format($total),
             'total_amount' => round($total, 2),
             'eta' => $method['eta'] ?? '',
             'holiday_notice' => (string) ($method['holiday_notice'] ?? ''),
@@ -26,6 +26,7 @@
     <x-storefront.checkout.panel title="Shipping Method" description="Shipping options are loaded from admin settings and recalculated with your shipping ZIP, cart quantity, subtotal, and remote area surcharge rules.">
         <form data-single-submit method="POST" action="{{ route('checkout.shipping-method.store') }}" class="nps-form grid gap-6" x-data="{ selected: @js($selectedShippingCode), previews: @js($methodPreview), current(){ return this.previews[this.selected] || {}; }, notify(){ this.$dispatch('checkout-shipping-preview', this.current()); }, init(){ this.$nextTick(() => this.notify()); } }">
             @csrf
+        <input type="hidden" name="market_currency" value="{{ \App\Support\MarketContext::current() }}">
 
             @if(empty($shippingMethods))
                 <div class="rounded-2xl border border-red-200 bg-red-50 p-5 text-sm font-bold leading-6 text-red-800">
@@ -57,7 +58,7 @@
                                         </div>
                                     @endif
                                     @if(!empty($method['rural_surcharge']))
-                                        <span class="mt-2 block text-xs font-bold text-amber-700">Includes ${{ number_format($method['rural_surcharge']['amount'] ?? 0, 2) }} rural area surcharge for {{ $method['rural_surcharge']['postal_code'] ?? 'this ZIP' }}.</span>
+                                        <span class="mt-2 block text-xs font-bold text-amber-700">Includes {{ \App\Support\MarketContext::format($method['rural_surcharge']['amount'] ?? 0) }} rural area surcharge for {{ $method['rural_surcharge']['postal_code'] ?? 'this ZIP' }}.</span>
                                     @endif
                                 </div>
                                 <strong class="font-display text-2xl font-bold text-brand-navy">{{ $method['display_price'] }}</strong>
@@ -69,11 +70,11 @@
                 <div class="grid gap-4 rounded-2xl border border-blue-100 bg-blue-50 p-5 text-sm font-bold text-brand-navy md:grid-cols-3">
                     <div>
                         <span class="block text-xs uppercase tracking-wide text-blue-500">Selected shipping</span>
-                        <strong class="mt-1 block text-lg" x-text="current().shipping || '$0.00'"></strong>
+                        <strong class="mt-1 block text-lg" x-text="current().shipping || @js(\App\Support\MarketContext::format(0))"></strong>
                     </div>
                     <div>
                         <span class="block text-xs uppercase tracking-wide text-blue-500">Order total after shipping</span>
-                        <strong class="mt-1 block text-lg" x-text="current().total || @js('$'.number_format($summary['total'] ?? 0, 2))"></strong>
+                        <strong class="mt-1 block text-lg" x-text="current().total || @js(\App\Support\MarketContext::format($summary['total'] ?? 0))"></strong>
                     </div>
                     <div>
                         <span class="block text-xs uppercase tracking-wide text-blue-500">Delivery estimate</span>
@@ -96,7 +97,7 @@
                         @foreach(($summary['product_shipping_lines'] ?? []) as $line)
                             <div class="flex justify-between gap-3 rounded-xl bg-slate-50 px-3 py-2 text-xs">
                                 <span>{{ $line['product'] ?? 'Product' }} · {{ $line['method'] ?? 'Shipping' }}</span>
-                                <strong>${{ number_format($line['amount'] ?? 0, 2) }}</strong>
+                                <strong>{{ \App\Support\MarketContext::format($line['amount'] ?? 0) }}</strong>
                             </div>
                         @endforeach
                     </div>

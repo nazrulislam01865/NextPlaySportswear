@@ -11,17 +11,17 @@
     <dl class="np-cart-summary-lines">
         <div>
             <dt>Products (<span data-cart-product-count>{{ $cart['product_count'] }}</span>)</dt>
-            <dd data-cart-money="merchandise_before_offers">${{ number_format((float) ($cart['merchandise_before_offers'] ?? $cart['merchandise_total']), 2) }}</dd>
+            <dd data-cart-money="merchandise_before_offers">{{ \App\Support\MarketContext::format((float) ($cart['merchandise_before_offers'] ?? $cart['merchandise_total'])) }}</dd>
         </div>
         <div data-cart-discount-row class="{{ (float) ($cart['total_discount'] ?? $cart['discount'] ?? 0) > 0 ? '' : 'hidden' }}">
             <dt>Total discounts</dt>
-            <dd class="font-black text-emerald-700">−<span data-cart-money="total_discount">${{ number_format((float) ($cart['total_discount'] ?? $cart['discount'] ?? 0), 2) }}</span></dd>
+            <dd class="font-black text-emerald-700">−<span data-cart-money="total_discount">{{ \App\Support\MarketContext::format((float) ($cart['total_discount'] ?? $cart['discount'] ?? 0)) }}</span></dd>
         </div>
         <div>
             <dt>Shipping</dt>
             @if ((float) ($cart['product_shipping_total'] ?? 0) > 0)
                 <dd class="np-cart-summary-shipping">
-                    <span class="block text-sm font-bold text-brand-ink" data-cart-money="product_shipping_total">${{ number_format((float) $cart['product_shipping_total'], 2) }}</span>
+                    <span class="block text-sm font-bold text-brand-ink" data-cart-money="product_shipping_total">{{ \App\Support\MarketContext::format((float) $cart['product_shipping_total']) }}</span>
                     <span class="mt-0.5 block text-[length:var(--np-type-micro)] font-medium text-slate-500">Selected with products</span>
                 </dd>
             @else
@@ -32,7 +32,7 @@
 
     <div class="np-cart-summary-total">
         <span>Estimated subtotal</span>
-        <strong data-cart-money="estimated_subtotal">${{ number_format((float) ($cart['estimated_subtotal'] ?? max(0, $cart['merchandise_total'] + ($cart['product_shipping_total'] ?? 0) - $cart['discount'])), 2) }}</strong>
+        <strong data-cart-money="estimated_subtotal">{{ \App\Support\MarketContext::format((float) ($cart['estimated_subtotal'] ?? max(0, $cart['merchandise_total'] + ($cart['product_shipping_total'] ?? 0) - $cart['discount']))) }}</strong>
     </div>
 
     @if(auth('web')->check() && (((float) data_get($cart, 'reward.available', 0)) > 0 || (bool) data_get($cart, 'reward.applied', false)))
@@ -40,18 +40,18 @@
             <div class="flex items-start justify-between gap-4">
                 <div>
                     <p class="text-xs font-black uppercase tracking-[.14em] text-emerald-700">My Rewards</p>
-                    <p class="mt-1 text-sm font-bold leading-5 text-emerald-900">£{{ number_format((float) data_get($cart, 'reward.available', 0), 2) }} available</p>
+                    <p class="mt-1 text-sm font-bold leading-5 text-emerald-900">USD {{ number_format((float) data_get($cart, 'reward.available', 0), 2) }} available</p>
                     @if((bool) data_get($cart, 'reward.applied', false))
-                        <p class="mt-1 text-xs font-semibold text-emerald-700">£{{ number_format((float) data_get($cart, 'reward.amount', 0), 2) }} will be used on this order.</p>
+                        <p class="mt-1 text-xs font-semibold text-emerald-700">USD {{ number_format((float) data_get($cart, 'reward.amount', 0), 2) }} will be used on this order.</p>
                     @else
                         <p class="mt-1 text-xs font-semibold text-emerald-700">Apply your available balance to this upcoming order.</p>
                     @endif
                 </div>
                 @if(! $cart['is_preview'])
                     @if((bool) data_get($cart, 'reward.applied', false))
-                        <form method="POST" action="{{ route('cart.rewards.destroy') }}">@csrf @method('DELETE')<button type="submit" class="text-xs font-black text-emerald-800 underline">Remove</button></form>
+                        <form method="POST" action="{{ route('cart.rewards.destroy') }}">@csrf <input type="hidden" name="market_currency" value="{{ \App\Support\MarketContext::current() }}"> @method('DELETE')<button type="submit" class="text-xs font-black text-emerald-800 underline">Remove</button></form>
                     @else
-                        <form method="POST" action="{{ route('cart.rewards.apply') }}">@csrf<button type="submit" class="btn btn-light btn-sm">Use rewards</button></form>
+                        <form method="POST" action="{{ route('cart.rewards.apply') }}">@csrf <input type="hidden" name="market_currency" value="{{ \App\Support\MarketContext::current() }}"><button type="submit" class="btn btn-light btn-sm">Use rewards</button></form>
                     @endif
                 @endif
             </div>
@@ -81,6 +81,7 @@
         <a href="{{ route('products.index') }}" class="btn btn-outline w-full">Continue Shopping</a>
     </div>
 
+    @if(\App\Support\MarketContext::current() === 'USD')
     <details class="np-cart-promo" data-promo-details open>
         <summary>
             <span>Have a promo code?</span>
@@ -94,7 +95,7 @@
                 <span>Coupon: <strong data-coupon-code>{{ $cart['coupon_code'] }}</strong></span>
                 @if (! $cart['is_preview'])
                     <form method="POST" action="{{ route('cart.coupon.destroy') }}" data-coupon-remove-form>
-                        @csrf
+                        @csrf <input type="hidden" name="market_currency" value="{{ \App\Support\MarketContext::current() }}">
                         @method('DELETE')
                         <button type="submit">Remove</button>
                     </form>
@@ -110,7 +111,7 @@
 
             @if (! $cart['is_preview'])
                 <form method="POST" action="{{ route('cart.coupon.apply') }}" class="np-cart-coupon-form" data-coupon-form>
-                    @csrf
+                    @csrf <input type="hidden" name="market_currency" value="{{ \App\Support\MarketContext::current() }}">
                     <label for="coupon_code">Discount or promo code</label>
                     <div>
                         <input
@@ -129,6 +130,7 @@
             @endif
         </div>
     </details>
+    @endif
 </aside>
 
 @if (! $cart['is_preview'])
@@ -145,7 +147,7 @@
             const checkoutLink = root.querySelector('[data-checkout-link]');
             const promoDetails = root.querySelector('[data-promo-details]');
             const csrf = document.querySelector('meta[name="csrf-token"]')?.getAttribute('content') || '';
-            const money = new Intl.NumberFormat('en-US', { style: 'currency', currency: 'USD' });
+            const money = new Intl.NumberFormat('en-US', { style: 'currency', currency: @js(\App\Support\MarketContext::current()) });
 
             const setFeedback = (message, type = 'success') => {
                 if (!feedback) return;
@@ -191,6 +193,7 @@
                     headers: {
                         'Accept': 'application/json',
                         'X-CSRF-TOKEN': csrf,
+                        'X-Storefront-Currency': @js(\App\Support\MarketContext::current()),
                         ...(options.headers || {}),
                     },
                     ...options,

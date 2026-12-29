@@ -11,12 +11,13 @@
 @endphp
 
 <a
-    class="np-shop-sport-card np-square-card"
+    class="np-shop-sport-card np-square-card np-sport-card-interaction"
     href="{{ $url }}"
     aria-label="Browse {{ $title }}, {{ $countLabel }}"
 >
     <span class="np-shop-sport-card__media" data-card-image-loader>
         <img
+            class="np-sport-card-interaction__image"
             loading="lazy"
             decoding="async"
             src="{{ $sport['image'] ?? asset('images/category-placeholder.svg') }}"

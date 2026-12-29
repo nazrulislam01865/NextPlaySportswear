@@ -1,0 +1,86 @@
+{
+  "orders": [
+    [
+      "GBP",
+      "paid",
+      142.44,
+      0
+    ],
+    [
+      "GBP",
+      "paid",
+      72.73,
+      1
+    ],
+    [
+      "USD",
+      "paid",
+      374.76,
+      0
+    ],
+    [
+      "USD",
+      "paid",
+      116.02,
+      1
+    ]
+  ],
+  "orderPayments": [
+    [
+      "GBP",
+      "paid",
+      142.44
+    ],
+    [
+      "GBP",
+      "paid",
+      72.73
+    ],
+    [
+      "USD",
+      "paid",
+      374.76
+    ],
+    [
+      "USD",
+      "paid",
+      116.02
+    ]
+  ],
+  "invoices": [
+    [
+      "EUR",
+      "draft",
+      2671
+    ],
+    [
+      "GBP",
+      "paid",
+      7273
+    ],
+    [
+      "USD",
+      "paid",
+      11602
+    ]
+  ],
+  "invoiceLedgers": [
+    [
+      "GBP",
+      "paid",
+      7273
+    ],
+    [
+      "USD",
+      "paid",
+      11602
+    ]
+  ],
+  "events": [
+    [
+      "checkout.session.completed",
+      "processed",
+      4
+    ]
+  ]
+}

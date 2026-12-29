@@ -10,6 +10,8 @@ class OrderPdfService
     public function invoice(Order $order): string
     {
         $order->loadMissing('items');
+        $currency = strtoupper((string) ($order->currency ?: 'USD'));
+        $prefix = $currency === 'USD' ? '$' : $currency.' ';
         $lines = [
             config('storefront.name', 'NextPlay Sportswear'),
             'INVOICE '.$order->order_number,
@@ -21,7 +23,7 @@ class OrderPdfService
         ];
 
         foreach ($order->items as $item) {
-            $lines[] = sprintf('%s  x%d  $%s', $item->product_name, $item->quantity, number_format((float) $item->line_total, 2));
+            $lines[] = sprintf('%s  x%d  %s%s', $item->product_name, $item->quantity, $prefix, number_format((float) $item->line_total, 2));
 
             $customization = (array) $item->customization;
             $fulfillment = (array) ($customization['fulfillment'] ?? []);
@@ -46,12 +48,12 @@ class OrderPdfService
 
         $lines = array_merge($lines, [
             '',
-            'Subtotal: $'.number_format((float) $order->subtotal, 2),
-            'Customization: $'.number_format($order->displayCustomizationTotal(), 2),
-            'Discount: -$'.number_format((float) $order->discount_total, 2),
-            'Shipping charges: $'.number_format($order->displayShippingTotal(), 2),
-            'Tax: $'.number_format((float) $order->tax_total, 2),
-            'TOTAL: $'.number_format((float) $order->grand_total, 2).' '.$order->currency,
+            'Subtotal: '.$prefix.number_format((float) $order->subtotal, 2),
+            'Customization: '.$prefix.number_format($order->displayCustomizationTotal(), 2),
+            'Discount: -'.$prefix.number_format((float) $order->discount_total, 2),
+            'Shipping charges: '.$prefix.number_format($order->displayShippingTotal(), 2),
+            'Tax: '.$prefix.number_format((float) $order->tax_total, 2),
+            'TOTAL: '.($currency === 'USD' ? '$' : '').number_format((float) $order->grand_total, 2).' '.$currency,
             '',
             'Payment status: '.$order->paymentStatusLabel(),
             'Order status: '.$order->statusLabel(),
@@ -187,7 +189,7 @@ class OrderPdfService
             'Customer: '.$note->order->customer_name,
             'Email: '.$note->order->customer_email,
             '',
-            'Credit amount: $'.number_format((float) $note->amount, 2).' '.$note->currency,
+            'Credit amount: '.(strtoupper((string) $note->currency) === 'USD' ? '$' : '').number_format((float) $note->amount, 2).' '.$note->currency,
             'Reason: '.($note->reason ?: 'Approved return or refund adjustment'),
             'Refund reference: '.($note->refund?->refund_number ?? 'Not applicable'),
             '',

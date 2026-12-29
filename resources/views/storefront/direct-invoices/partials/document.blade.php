@@ -27,9 +27,9 @@
             @endif
         </dl>
     </div>
-    @if($invoice->shipping_address)
+    @if(filled($invoice->deliveryAddressText()))
         <div class="np-direct-invoice__delivery">
-            <p class="np-direct-invoice__preline">Delivery address: {{ $invoice->shipping_address }}</p>
+            <p class="np-direct-invoice__preline">Delivery address: {{ $invoice->deliveryAddressText() }}</p>
         </div>
     @endif
     <p class="np-direct-invoice__table-scroll-tip" id="direct-invoice-table-scroll-tip">Scroll across to view all invoice amounts.</p>

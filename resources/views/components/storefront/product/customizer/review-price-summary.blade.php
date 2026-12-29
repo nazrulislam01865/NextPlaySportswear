@@ -14,8 +14,9 @@
             <strong data-review-amount="unit" x-text="reviewProductRateAvailable() ? money(tierPrice()) : '—'"></strong>
         </div>
         <div class="np-review-price__line">
-            <span>Product subtotal <span data-review-product-factors x-show="totalQuantity() > 0 && reviewProductRateAvailable()" x-cloak
-                    x-text="'(' + totalQuantity() + (totalQuantity() === 1 ? ' pc × ' : ' pcs × ') + money(tierPrice()) + ')'"></span>
+            <span>Product subtotal
+                <small data-review-product-factors x-show="totalQuantity() > 0 && reviewProductRateAvailable()" x-cloak
+                    x-text="totalQuantity() + (totalQuantity() === 1 ? ' pc × ' : ' pcs × ') + money(tierPrice())"></small>
                 <small x-cloak x-show="reviewProductChargeLines().length">Before selected extras</small>
                 <small x-cloak x-show="totalQuantity() > 0 && reviewProductRateAvailable() && tierPrice(true) > tierPrice()"
                     x-text="'Includes ' + money(Math.max(0, tierPrice(true) - tierPrice()) * totalQuantity()) + ' discount'"></small>
@@ -31,8 +32,9 @@
             </div>
         </template>
         <div class="np-review-price__line">
-            <span>Shipping <span data-review-shipping-factors x-show="reviewShippingUsesUnitRate()" x-cloak
-                    x-text="'(' + totalQuantity() + (totalQuantity() === 1 ? ' pc × ' : ' pcs × ') + money(reviewShippingUnitRate()) + ')'"></span>
+            <span>Shipping
+                <small data-review-shipping-factors x-show="reviewShippingUsesUnitRate()" x-cloak
+                    x-text="totalQuantity() + (totalQuantity() === 1 ? ' pc × ' : ' pcs × ') + money(reviewShippingUnitRate())"></small>
                 <small>Estimated</small>
             </span>
             <strong data-review-amount="shipping" x-text="totalQuantity() > 0 && (reviewShippingRateKnown() || shippingEstimatedAmount() > 0) ? money(shippingEstimatedAmount()) : 'At checkout'"></strong>

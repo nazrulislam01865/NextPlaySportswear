@@ -63,7 +63,7 @@
     @if (! $cart['is_preview'])
         <script>
             document.addEventListener('DOMContentLoaded', () => {
-                const money = new Intl.NumberFormat('en-US', { style: 'currency', currency: 'USD' });
+                const money = new Intl.NumberFormat('en-US', { style: 'currency', currency: @js(\App\Support\MarketContext::current()) });
                 const csrf = document.querySelector('meta[name="csrf-token"]')?.getAttribute('content') || '';
                 const feedback = document.querySelector('[data-cart-page-feedback]');
 
@@ -147,6 +147,7 @@
                                 'Accept': 'application/json',
                                 'X-Requested-With': 'XMLHttpRequest',
                                 'X-CSRF-TOKEN': csrf,
+                        'X-Storefront-Currency': @js(\App\Support\MarketContext::current()),
                             },
                             body: new FormData(form),
                         });

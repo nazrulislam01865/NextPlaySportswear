@@ -10,7 +10,7 @@
     );
 @endphp
 <nav class="nph-nav" aria-label="Main navigation" data-nph-nav>
-    <div class="nph-nav__shell">
+    <div class="site-container nph-nav__shell">
         <ul class="nph-nav__items">
             @foreach($desktopItems as $menuItem)
                 <li><x-storefront.menu.desktop-item :item="$menuItem" :index="$loop->index" :browse-item="$browseItem" /></li>

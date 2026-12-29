@@ -7,6 +7,8 @@ const partial = fs.readFileSync('resources/views/admin/products/partials/_size-p
 const fabric = {fabric_key: 'master:1', headers: ['Product price'], rows: [{minimum_quantity: 1, maximum_quantity: 4, cells: ['7.00']}]};
 const category = {key: 'gender:9', headers: ['Product price'], rows: [{minimum_quantity: 1, maximum_quantity: 4, cells: ['4.55']}]};
 const runtime = {window: {adminProductForm: () => ({optionGroups: [{values: [{fabric_price_table: fabric}]}], priceHeaders: ['Product price'], priceRows: [{minimum_quantity: 1, maximum_quantity: 4, cells: ['4.57']}], priceHighlightColumn: 1})}};
+// Mirror the product form's shipped script order before evaluating the inline fabric extension.
+vm.runInNewContext(fs.readFileSync('public/js/admin-product-markets.js', 'utf8'), runtime);
 vm.runInNewContext(script, runtime, {timeout: 1000});
 const editor = runtime.window.adminProductFormFabric({sizePriceTables: [category]});
 const target = editor.sizePriceTables[0];

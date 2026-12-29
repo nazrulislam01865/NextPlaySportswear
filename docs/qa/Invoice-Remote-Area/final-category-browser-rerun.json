@@ -1,0 +1,124 @@
+{
+  "routes": [
+    {
+      "route": "/categories",
+      "viewport": 1440,
+      "geometry_change_px": 0,
+      "page_height_unchanged": true,
+      "initial_category_requests": 37,
+      "total_requests": 76,
+      "no_overflow": true,
+      "no_js_errors": true
+    },
+    {
+      "route": "/categories/qa-accessories",
+      "viewport": 1440,
+      "geometry_change_px": 0,
+      "page_height_unchanged": true,
+      "initial_category_requests": 1,
+      "total_requests": 13,
+      "no_overflow": true,
+      "no_js_errors": true
+    },
+    {
+      "route": "/category/qa-accessories",
+      "viewport": 1440,
+      "geometry_change_px": 0,
+      "page_height_unchanged": true,
+      "initial_category_requests": 6,
+      "total_requests": 27,
+      "no_overflow": true,
+      "no_js_errors": true
+    },
+    {
+      "route": "/categories",
+      "viewport": 390,
+      "geometry_change_px": 0,
+      "page_height_unchanged": true,
+      "initial_category_requests": 23,
+      "total_requests": 60,
+      "no_overflow": true,
+      "no_js_errors": true
+    },
+    {
+      "route": "/categories/qa-accessories",
+      "viewport": 390,
+      "geometry_change_px": 0,
+      "page_height_unchanged": true,
+      "initial_category_requests": 1,
+      "total_requests": 13,
+      "no_overflow": true,
+      "no_js_errors": true
+    },
+    {
+      "route": "/category/qa-accessories",
+      "viewport": 390,
+      "geometry_change_px": 0,
+      "page_height_unchanged": true,
+      "initial_category_requests": 5,
+      "total_requests": 18,
+      "no_overflow": true,
+      "no_js_errors": true
+    },
+    {
+      "route": "/categories",
+      "viewport": 320,
+      "geometry_change_px": 0,
+      "page_height_unchanged": true,
+      "initial_category_requests": 27,
+      "total_requests": 68,
+      "no_overflow": true,
+      "no_js_errors": true
+    },
+    {
+      "route": "/categories/qa-accessories",
+      "viewport": 320,
+      "geometry_change_px": 0,
+      "page_height_unchanged": true,
+      "initial_category_requests": 1,
+      "total_requests": 13,
+      "no_overflow": true,
+      "no_js_errors": true
+    },
+    {
+      "route": "/category/qa-accessories",
+      "viewport": 320,
+      "geometry_change_px": 0,
+      "page_height_unchanged": true,
+      "initial_category_requests": 5,
+      "total_requests": 19,
+      "no_overflow": true,
+      "no_js_errors": true
+    }
+  ],
+  "extra": [
+    {
+      "fallbackFail": false,
+      "initialAttempts": 1,
+      "fallbackRequests": 1,
+      "state": {
+        "src": "http://127.0.0.1:18775/images/product-placeholder.svg",
+        "complete": true,
+        "naturalWidth": 640
+      },
+      "terminalLoaded": true
+    },
+    {
+      "fallbackFail": true,
+      "initialAttempts": 1,
+      "fallbackRequests": 1,
+      "state": {
+        "src": "http://127.0.0.1:18775/images/product-placeholder.svg",
+        "complete": true,
+        "naturalWidth": 0
+      },
+      "terminalLoaded": true
+    },
+    {
+      "alreadyCompleteAtInitialization": true
+    },
+    {
+      "noJavaScriptImageVisible": true
+    }
+  ]
+}

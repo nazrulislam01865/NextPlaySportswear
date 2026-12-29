@@ -6,11 +6,20 @@ use App\Models\Product;
 use App\Models\ProductWishlist;
 use App\Models\User;
 use App\Services\Storefront\ProductCatalogService;
+use App\Support\MarketContext;
 
 class WishlistHeaderService
 {
     public function __construct(private readonly ProductCatalogService $catalog)
     {
+    }
+
+    /** Keep existing browser saves in USD while preventing snapshots from another market leaking. */
+    public static function guestStorageKey(): string
+    {
+        $currency = MarketContext::current();
+
+        return 'nextplay:guest-wishlist:v1'.($currency === 'USD' ? '' : ':'.$currency);
     }
 
     /**
@@ -40,7 +49,7 @@ class WishlistHeaderService
         $items = $baseQuery
             ->with([
                 'product' => fn ($query) => $query
-                    ->published()->with(['category', 'subcategory', 'categories', 'images', 'priceTiers']),
+                    ->published()->with($this->catalog->listingRelations()),
             ])
             ->latest()
             ->limit($limit)
@@ -75,7 +84,7 @@ class WishlistHeaderService
             'alt' => (string) ($card['alt'] ?? $product->name),
             'price' => (float) ($card['display_unit_price'] ?? 0),
             'original_price' => (float) ($card['original_price'] ?? 0),
-            'currency' => (string) ($product->currency ?: 'USD'),
+            'currency' => (string) ($card['currency'] ?? MarketContext::current()),
         ];
     }
 

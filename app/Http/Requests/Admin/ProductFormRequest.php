@@ -9,6 +9,7 @@ use App\Models\JerseyCustomizationOption;
 use App\Models\WorldCupCustomizationOption;
 use App\Models\Product;
 use App\Support\SizePriceMaster;
+use App\Support\MarketContext;
 use App\Support\PriceTableUnitPrice;
 use App\Models\ProductionMethod;
 use App\Models\ShippingMethod;
@@ -44,11 +45,28 @@ class ProductFormRequest extends FormRequest
         return $this->user()?->isAdmin() ?? false;
     }
 
+    public function keepStoredNativeMatrix(): bool
+    {
+        return $this->route('product') instanceof \App\Models\Product
+            && $this->boolean('market_editor_present') && $this->filled('market_books_revision')
+            && $this->boolean('market_keep_native_matrix');
+    }
+
     public function rules(): array
     {
         $productId = $this->route('product')?->id;
 
         return [
+            'market_editor_present' => ['sometimes', 'accepted'],
+            'market_enabled' => ['required_with:market_editor_present', 'array', 'min:1', 'max:'.count(MarketContext::markets())],
+            'market_enabled.*' => ['required', 'string', 'distinct', Rule::in(array_keys(MarketContext::markets()))],
+            'market_default_currency' => ['required_with:market_editor_present', 'string', 'in_array:market_enabled.*'],
+            'market_books_json' => ['required_with:market_editor_present', 'json', 'max:2000000'],
+            'market_books' => ['present_with:market_editor_present', 'array:'.implode(',',array_keys(MarketContext::markets()))],
+            'market_books.*' => ['array'],
+            'market_keep_native_matrix' => ['sometimes','boolean'],
+            'market_books_revision' => ['nullable', 'string', 'size:64'],
+            'market_form_currency' => ['required_with:market_editor_present', Rule::in([strtoupper((string) ($this->route('product')?->currency ?: MarketContext::DEFAULT))])],
             'name' => ['required', 'string', 'max:220'],
             'slug' => ['required', 'string', 'max:240', 'regex:/^[a-z0-9]+(?:-[a-z0-9]+)*$/', Rule::unique('products', 'slug')->ignore($productId)],
             'sku' => ['required', 'string', 'max:120', Rule::unique('products', 'sku')->ignore($productId)],
@@ -84,7 +102,7 @@ class ProductFormRequest extends FormRequest
             'recent_viewers_count' => ['nullable', 'integer', 'min:0', 'max:100000000'],
             'favorites_count' => ['nullable', 'integer', 'min:0', 'max:100000000'],
             'recent_orders_count' => ['nullable', 'integer', 'min:0', 'max:100000000'],
-            'currency' => ['required', 'string', 'size:3'],
+            'currency' => ['required', 'string', 'size:3', Rule::when($this->has('market_editor_present') || $this->route('product')?->market_default_currency !== null, [Rule::in([strtoupper((string) ($this->route('product')?->currency ?: MarketContext::DEFAULT))])])],
             'minimum_quantity' => ['required', 'integer', 'min:1', 'max:1000000'],
             'maximum_quantity' => ['nullable', 'integer', 'gte:minimum_quantity', 'max:1000000'],
             'is_featured' => ['nullable', 'boolean'],
@@ -363,6 +381,11 @@ class ProductFormRequest extends FormRequest
 
     protected function prepareForValidation(): void
     {
+        if ($this->has('market_editor_present')) {
+            $json = $this->input('market_books_json');
+            $decoded = is_string($json) && strlen($json) <= 2000000 ? json_decode($json, true, 24) : null;
+            $this->merge(['market_books' => is_array($decoded) ? $decoded : false]);
+        }
         if ($this->has('size_price_tables_json')) {
             $json = $this->input('size_price_tables_json');
             $decoded = is_string($json) && strlen($json) <= 2000000 ? json_decode($json, true) : null;
@@ -856,7 +879,7 @@ class ProductFormRequest extends FormRequest
                     && (float) $discountPrice >= (float) $originalCardPrice) {
                     $validator->errors()->add(
                         'compare_at_price',
-                        'The discount unit price must be lower than the current storefront “From” price of $'.number_format((float) $originalCardPrice, 2).'.'
+                        'The discount unit price must be lower than the current storefront “From” price of '.MarketContext::format((float) $originalCardPrice, strtoupper((string) $this->input('currency', MarketContext::DEFAULT))).'.'
                     );
                 }
             }

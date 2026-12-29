@@ -3,12 +3,15 @@
 ])
 
 <section class="relative isolate overflow-hidden bg-brand-dark text-white">
+    <span class="np-category-image-fill -z-20" data-feature-image-loader>
     <img
         src="{{ $category['image'] }}"
         alt="{{ $category['alt'] }}"
-        class="absolute inset-0 -z-20 h-full w-full object-cover opacity-35"
-        fetchpriority="high"
+        class="absolute inset-0 h-full w-full object-cover opacity-35"
+        loading="eager" decoding="async" fetchpriority="high" data-feature-image
     >
+    <span class="np-product-card-image-loader" aria-hidden="true"></span>
+    </span>
     <div class="absolute inset-0 -z-10 bg-gradient-to-r from-brand-dark via-brand-navy/95 to-brand-navy/45"></div>
     <div class="absolute inset-y-0 right-0 -z-10 w-1/2 bg-[radial-gradient(circle_at_center,rgba(255,255,255,.16),transparent_64%)]"></div>
 

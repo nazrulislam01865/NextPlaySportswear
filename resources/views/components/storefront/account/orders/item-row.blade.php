@@ -7,7 +7,7 @@
                 <h4 class="font-black text-brand-ink">{{ $item->product_name }}</h4>
                 <p class="mt-1 text-xs font-bold text-slate-500">{{ $item->sku ?: 'Custom product' }} · Quantity {{ $item->quantity }}</p>
             </div>
-            <strong class="text-sm font-black text-brand-ink">${{ number_format((float)$item->line_total, 2) }}</strong>
+            <strong class="text-sm font-black text-brand-ink">{{ \App\Support\MarketContext::format((float)$item->line_total, $order?->currency ?? $item->order?->currency ?? 'USD') }}</strong>
         </div>
         @unless($compact)
             @php($customization = (array) $item->customization)

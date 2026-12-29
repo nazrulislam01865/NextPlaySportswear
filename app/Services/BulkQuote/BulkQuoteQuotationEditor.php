@@ -4,6 +4,9 @@ namespace App\Services\BulkQuote;
 
 use App\Models\BulkQuoteRequest;
 use App\Models\Product;
+use App\Services\Catalog\ProductMarketPricing;
+use App\Support\MarketContext;
+use Illuminate\Database\Eloquent\ModelNotFoundException;
 use App\Support\PriceTableShipping;
 use App\Services\Shipping\RuralAreaSurchargeService;
 use Illuminate\Validation\ValidationException;
@@ -15,6 +18,7 @@ final class BulkQuoteQuotationEditor
 
     public function prepare(BulkQuoteRequest $quote): array
     {
+        $currency = strtoupper((string) ($quote->quote_currency ?: 'USD'));
         $information = (array) ($quote->product_information ?: []);
         $items = $information['selected_products'] ?? null;
         if (! is_array($items) || $items === []) {
@@ -31,7 +35,7 @@ final class BulkQuoteQuotationEditor
         $ids = collect($items)->pluck('product_id')->filter(fn ($id) => is_numeric($id) && (int) $id > 0)
             ->map(fn ($id) => (int) $id)->unique()->values();
         $catalog = $ids->isEmpty() ? collect() : Product::query()
-            ->with(['priceTiers', 'optionGroups.values', 'fabricPriceTables.tiers', 'shippingMethods.shippingMethod'])
+            ->with(['priceTiers', 'optionGroups.values', 'fabricPriceTables.tiers', 'shippingMethods.shippingMethod', 'marketPrices'])
             ->whereIn('id', $ids)->get()->keyBy('id');
         $draft = (array) ($quote->quotation_draft ?: []);
         $saved = (array) ($draft['lines'] ?? ($quote->quotation_details['pricing_lines'] ?? []));
@@ -39,6 +43,18 @@ final class BulkQuoteQuotationEditor
         foreach (array_slice(array_values($items), 0, 50) as $index => $item) {
             if (! is_array($item)) continue;
             $product = $catalog->get((int) ($item['product_id'] ?? 0));
+            // Quotation currency is fixed on the request; never use the shopping session
+            // or substitute native catalogue prices for missing local rates. Retired or
+            // unavailable catalogue products can still be quoted manually.
+            $unavailable = false;
+            if ($product) {
+                try {
+                    $product = ProductMarketPricing::apply($product, $currency, true);
+                } catch (ModelNotFoundException) {
+                    $product = null;
+                    $unavailable = true;
+                }
+            }
             $groups = $product ? $this->groups($product, (array) ($item['options'] ?? [])) : [];
             $tiers = $product?->priceTiers->map(fn ($tier) => [
                 'min' => (int) $tier->minimum_quantity,
@@ -77,6 +93,7 @@ final class BulkQuoteQuotationEditor
             $lines[] = [
                 'index' => $index,
                 'product_id' => $product?->id,
+                'regional_pricing_unavailable' => $unavailable,
                 'name' => (string) ($item['name'] ?? $product?->name ?? 'Custom product'),
                 'sku' => (string) ($item['sku'] ?? $product?->sku ?? ''),
                 'sizes' => (string) ($item['sizes'] ?? ''),
@@ -101,7 +118,7 @@ final class BulkQuoteQuotationEditor
         }
         $remoteCharge = 0.0;
         if ($quote->is_remote_area) {
-            if (filled($quote->postal_code)) {
+            if ($currency === 'USD' && filled($quote->postal_code)) {
                 $match = $this->remoteAreas->resolve($quote->postal_code, $quote->country, $quote->state_province);
                 $remoteCharge = (float) ($match['extra_charge'] ?? 0);
             }
@@ -110,6 +127,8 @@ final class BulkQuoteQuotationEditor
             if ($configuredRates !== []) $remoteCharge = max(array_map('floatval', $configuredRates));
         }
         return [
+            'currency' => $currency,
+            'currency_symbol' => MarketContext::symbol($currency),
             'lines' => $lines,
             'draft' => $draft,
             'remote' => (bool) $quote->is_remote_area,
@@ -383,7 +402,7 @@ final class BulkQuoteQuotationEditor
     private function money(mixed $value, string $field): float
     {
         if (! is_scalar($value) || ! is_numeric($value) || (float) $value < 0 || (float) $value > 99999999) {
-            throw ValidationException::withMessages([$field => 'Enter a valid non-negative USD amount.']);
+            throw ValidationException::withMessages([$field => 'Enter a valid non-negative amount in the quotation currency.']);
         }
         return round((float) $value, 2);
     }

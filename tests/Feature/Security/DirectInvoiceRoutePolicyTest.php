@@ -23,7 +23,7 @@ final class DirectInvoiceRoutePolicyTest extends TestCase
         $orders = User::factory()->create(['role'=>'order_manager','is_active'=>true]);
         $customer = User::factory()->create(['role'=>'customer','is_active'=>true]);
 
-        foreach (['direct_invoices.view','direct_invoices.manage','invoice_currencies.view','invoice_currencies.manage'] as $permission) {
+        foreach (['direct_invoices.view','direct_invoices.manage'] as $permission) {
             self::assertTrue(AdminRbac::userCan($super,$permission));
             self::assertTrue(AdminRbac::userCan($admin,$permission));
             self::assertFalse(AdminRbac::userCan($orders,$permission));
@@ -31,10 +31,9 @@ final class DirectInvoiceRoutePolicyTest extends TestCase
         }
         $this->actingAs($orders,'admin')->get(route('admin.direct-invoices.index'))->assertForbidden();
         $this->post(route('admin.direct-invoices.store'),[])->assertForbidden();
+        $this->postJson(route('admin.direct-invoices.remote-area-status'),['country'=>'GB','postal_code'=>'AB37 9AA'])->assertForbidden();
         $this->getJson(route('admin.direct-invoices.countries',['q'=>'GB']))->assertForbidden();
         $this->getJson(route('admin.direct-invoices.currencies',['q'=>'GB']))->assertForbidden();
-        $this->get(route('admin.invoice-currencies.index'))->assertForbidden();
-        $this->patch(route('admin.invoice-currencies.update','GBP'),['is_active'=>'0','sort_order'=>20])->assertForbidden();
 
         $role = AdminRole::query()->where('slug','order_manager')->firstOrFail();
         $view = AdminPermission::query()->where('key','direct_invoices.view')->firstOrFail();
@@ -45,11 +44,13 @@ final class DirectInvoiceRoutePolicyTest extends TestCase
         $this->get(route('admin.direct-invoices.create'))->assertForbidden();
         $this->get(route('admin.direct-invoices.customers',['q'=>'test']))->assertForbidden();
         $this->post(route('admin.direct-invoices.store'),[])->assertForbidden();
+        $this->postJson(route('admin.direct-invoices.remote-area-status'),['country'=>'GB','postal_code'=>'AB37 9AA'])->assertForbidden();
 
         DB::table('admin_role_permissions')->where('role_id',$role->id)->where('permission_id',$view->id)->update(['allowed'=>false]);
         DB::table('admin_role_permissions')->where('role_id',$role->id)->where('permission_id',$manage->id)->update(['allowed'=>true]);
         $this->get(route('admin.direct-invoices.create'))->assertForbidden();
         $this->post(route('admin.direct-invoices.store'),[])->assertForbidden();
+        $this->postJson(route('admin.direct-invoices.remote-area-status'),['country'=>'GB','postal_code'=>'AB37 9AA'])->assertForbidden();
 
         // The additive RBAC migration must not overwrite a custom decision.
         $migration = require database_path('migrations/2026_12_28_115200_register_direct_invoice_permissions.php');
@@ -57,14 +58,9 @@ final class DirectInvoiceRoutePolicyTest extends TestCase
         self::assertFalse(AdminRbac::userCan($orders,'direct_invoices.view'));
         self::assertTrue(AdminRbac::userCan($orders,'direct_invoices.manage'));
 
-        $currencyView = AdminPermission::query()->where('key','invoice_currencies.view')->firstOrFail();
-        $currencyManage = AdminPermission::query()->where('key','invoice_currencies.manage')->firstOrFail();
-        DB::table('admin_role_permissions')->where('role_id',$role->id)->where('permission_id',$currencyView->id)->update(['allowed'=>true]);
-        $this->get(route('admin.invoice-currencies.index'))->assertOk();
-        $this->patch(route('admin.invoice-currencies.update','GBP'),['is_active'=>'0','sort_order'=>20])->assertForbidden();
-        DB::table('admin_role_permissions')->where('role_id',$role->id)->where('permission_id',$currencyManage->id)->update(['allowed'=>true]);
-        DB::table('admin_role_permissions')->where('role_id',$role->id)->where('permission_id',$currencyView->id)->update(['allowed'=>false]);
-        $this->patch(route('admin.invoice-currencies.update','GBP'),['is_active'=>'0','sort_order'=>20])->assertForbidden();
+        // Invoice currencies are no longer a separate permission/screen; they follow the storefront Currencies master.
+        self::assertFalse(AdminPermission::query()->where('key','invoice_currencies.view')->exists());
+        self::assertFalse(AdminPermission::query()->where('key','invoice_currencies.manage')->exists());
         $this->actingAs($super,'admin')->assertDatabaseHas('invoice_currencies',['code'=>'GBP','is_active'=>true]);
         self::assertTrue(AdminRbac::isDisabledRoute('admin.payment-methods.update'));
     }

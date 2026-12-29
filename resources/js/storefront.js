@@ -96,6 +96,10 @@ const setupGlobalImageFallbacks = () => {
         if (!fallback || current === fallback || current.endsWith('/images/product-placeholder.svg')) return;
 
         image.removeAttribute('srcset');
+        // A responsive <picture> source otherwise overrides the fallback src.
+        if (image.parentElement?.tagName === 'PICTURE') {
+            image.parentElement.querySelectorAll('source[srcset]').forEach(source => source.removeAttribute('srcset'));
+        }
         image.setAttribute('src', fallback);
         image.classList.add('np-image-placeholder-active');
     };
@@ -744,9 +748,12 @@ window.productBuilder = (config = {}) => ({
     },
 
     money(value) {
+        if (config.currency_symbol) return config.currency_symbol + new Intl.NumberFormat('en-US', {
+            minimumFractionDigits: 2, maximumFractionDigits: 2,
+        }).format(Number(value || 0));
         return new Intl.NumberFormat('en-US', {
             style: 'currency',
-            currency: config.currency || 'USD',
+            currency: config.currency || 'GBP',
             minimumFractionDigits: 2,
             maximumFractionDigits: 2,
         }).format(Number(value || 0));
@@ -3039,6 +3046,7 @@ const setupProductCatalogPartialUpdates = () => {
             syncCatalogFilterFormsFromUrl(activeUrl);
 
             setupProductCardImageLoaders();
+            setupCategoryCardImageLoaders();
             setupProductCardWishlists();
             setupProductCardActivity();
         } catch (error) {
@@ -3220,9 +3228,21 @@ const setupCategoryCardImageLoaders = () => {
             if (image.complete && image.naturalWidth > 0) {
                 reveal(image);
             } else if (image.complete && image.naturalWidth === 0) {
-                // Existing category cards retain their original error behavior.
-                if (media.hasAttribute('data-feature-image-loader')) reveal(image);
-                else media.classList.remove('is-loading');
+                // Cached failures may precede the delegated error listener.
+                // Try the existing placeholder exactly once, then reveal the
+                // remaining fallback/alt text rather than an endless shimmer.
+                if (!image.hasAttribute('data-nph-category-photo')
+                    && image.dataset.cardImageFallbackTried !== '1'
+                    && !image.classList.contains('np-image-placeholder-active')) {
+                    const before = image.getAttribute('src');
+                    window.nextPlayUseImagePlaceholder?.(image);
+                    if (before !== image.getAttribute('src')) {
+                        image.dataset.cardImageFallbackTried = '1';
+                        media.classList.add('is-loading');
+                        return;
+                    }
+                }
+                reveal(image);
             } else {
                 media.classList.add('is-loading');
             }
@@ -3642,6 +3662,8 @@ const setupGlobalWishlistHeader = () => {
     const authenticated = source?.dataset.wishlistAuthenticated === '1';
     const storageKey = source?.dataset.wishlistStorageKey || DEFAULT_GUEST_WISHLIST_STORAGE_KEY;
     const previewEndpoint = String(source?.dataset.wishlistPreviewEndpoint || '');
+    const pageCurrency = String(source?.dataset.wishlistCurrency || 'USD');
+    const guestEndpoint = String(source?.dataset.wishlistGuestProducts || '');
     const initialCount = Math.max(0, Number(source?.dataset.wishlistInitialCount || 0));
     const previewCount = preview?.querySelector('[data-wishlist-preview-count]');
     const previewList = preview?.querySelector('[data-wishlist-preview-list]');
@@ -3654,6 +3676,10 @@ const setupGlobalWishlistHeader = () => {
     let lastPreviewRefresh = 0;
 
     const money = (value, currency = 'USD') => {
+        const selector = document.querySelector('[data-wishlist-currency]');
+        if (selector?.dataset.wishlistCurrency === currency && selector.dataset.wishlistSymbol) {
+            return selector.dataset.wishlistSymbol + Number(value || 0).toLocaleString('en-US', {minimumFractionDigits:2, maximumFractionDigits:2});
+        }
         try {
             return new Intl.NumberFormat('en-US', {
                 style: 'currency',
@@ -3706,7 +3732,7 @@ const setupGlobalWishlistHeader = () => {
                 imageNode.alt = String(item.alt || title);
             }
             if (titleNode) titleNode.textContent = title;
-            if (priceNode) priceNode.textContent = money(item.price, item.currency);
+            if (priceNode) priceNode.textContent = item.price_available === false ? 'Price unavailable' : money(item.price, item.currency);
             const originalNode = row.querySelector('[data-wishlist-preview-original-price]');
             const originalPrice = Number(item.original_price || 0);
             const currentPrice = Number(item.price || 0);
@@ -3737,7 +3763,35 @@ const setupGlobalWishlistHeader = () => {
 
     const renderGuestPreview = () => {
         const items = guestPreviewItems();
-        renderPreview(items, items.length);
+        // Device storage holds saved references, not authoritative regional prices.
+        renderPreview(items.map((item) => ({ ...item, price_available: false, original_price: null })), items.length);
+    };
+
+    const refreshGuestPreview = async () => {
+        if (authenticated || !guestEndpoint || previewLoading || Date.now() - lastPreviewRefresh < 15000) return;
+        const saved = guestPreviewItems();
+        const ids = saved.slice(0, 4).map((item) => Number(item.product_id)).filter((id) => Number.isInteger(id) && id > 0);
+        if (!ids.length) return;
+        previewLoading = true;
+        try {
+            const response = await fetch(guestEndpoint, {
+                method: 'POST', credentials: 'same-origin', cache: 'no-store',
+                headers: { Accept: 'application/json', 'Content-Type': 'application/json',
+                    'X-CSRF-TOKEN': document.querySelector('meta[name="csrf-token"]')?.content || '' },
+                body: JSON.stringify({ product_ids: [...new Set(ids)] }),
+            });
+            if (!response.ok) return;
+            const payload = await response.json();
+            if (payload.currency !== pageCurrency || JSON.stringify(saved) !== JSON.stringify(guestPreviewItems())) return;
+            const items = saved.map((item) => payload.products?.[String(item.product_id)] ||
+                { ...item, price_available: false, original_price: null });
+            renderPreview(items, saved.length);
+            lastPreviewRefresh = Date.now();
+        } catch {
+            // A failed lookup never displays a stale price.
+        } finally {
+            previewLoading = false;
+        }
     };
 
     const refreshAuthenticatedPreview = async (force = false) => {
@@ -3758,6 +3812,7 @@ const setupGlobalWishlistHeader = () => {
 
             if (!response.ok) return;
             const payload = await response.json();
+            if (payload.currency !== pageCurrency) return;
             renderPreview(payload.items || [], payload.total_items || 0);
             lastPreviewRefresh = Date.now();
         } catch (error) {
@@ -3777,19 +3832,25 @@ const setupGlobalWishlistHeader = () => {
         if (authenticated) {
             refreshAuthenticatedPreview(true);
         } else {
+            lastPreviewRefresh = 0;
             renderGuestPreview();
+            if (preview && !preview.hidden) refreshGuestPreview();
         }
     });
 
     window.addEventListener('storage', (event) => {
         if (!authenticated && event.key === storageKey) {
+            lastPreviewRefresh = 0;
             renderGuestPreview();
+            if (preview && !preview.hidden) refreshGuestPreview();
         }
     });
 
-    if (authenticated && previewWrapper) {
-        previewWrapper.addEventListener('pointerenter', () => refreshAuthenticatedPreview(), { passive: true });
-        previewWrapper.addEventListener('focusin', () => refreshAuthenticatedPreview());
+    if (previewWrapper) {
+        const refresh = authenticated ? () => refreshAuthenticatedPreview() : refreshGuestPreview;
+        previewWrapper.addEventListener('pointerenter', refresh, { passive: true });
+        previewWrapper.addEventListener('focusin', refresh);
+        source?.addEventListener('click', refresh);
     }
 };
 
@@ -3825,6 +3886,10 @@ const setupWishlistPage = () => {
     };
 
     const money = (value, currency = 'USD') => {
+        const selector = document.querySelector('[data-wishlist-currency]');
+        if (selector?.dataset.wishlistCurrency === currency && selector.dataset.wishlistSymbol) {
+            return selector.dataset.wishlistSymbol + Number(value || 0).toLocaleString('en-US', {minimumFractionDigits:2, maximumFractionDigits:2});
+        }
         try {
             return new Intl.NumberFormat('en-US', {
                 style: 'currency',
@@ -4078,7 +4143,8 @@ const setupWishlistPage = () => {
 
                 if (response.ok) {
                     const payload = await response.json();
-                    resolvedProducts = payload.products || {};
+                    const pageCurrency = document.querySelector('[data-wishlist-currency]')?.dataset.wishlistCurrency || 'USD';
+                    resolvedProducts = payload.currency === pageCurrency ? (payload.products || {}) : {};
                 }
             } catch (error) {
                 resolvedProducts = {};
@@ -4087,17 +4153,17 @@ const setupWishlistPage = () => {
 
         guestResolvedItems = entries.map(([key, stored]) => {
             const resolved = resolvedProducts[String(stored?.product_id || '')] || {};
-            const storedPrice = Number(stored?.price || 0);
             const resolvedHasAvailability = Object.prototype.hasOwnProperty.call(resolved, 'price_available');
 
             return {
                 key,
                 ...stored,
+                price: null, original_price: null,
                 ...resolved,
                 saved_at: stored?.saved_at || resolved?.saved_at || '',
                 price_available: resolvedHasAvailability
                     ? Boolean(resolved.price_available)
-                    : (Number.isFinite(storedPrice) && storedPrice > 0),
+                    : false,
             };
         });
 

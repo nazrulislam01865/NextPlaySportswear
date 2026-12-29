@@ -128,6 +128,7 @@ class SplitImportedFabricPriceTables extends Command
 
                     DB::transaction(function () use ($product, $analysis, $replace): void {
                         $this->applySplit($product, $analysis, $replace);
+                        \App\Services\Catalog\ProductMarketPricing::refreshManaged($product);
                     });
 
                     $changed++;
@@ -148,6 +149,11 @@ class SplitImportedFabricPriceTables extends Command
             ['Scanned', 'Eligible', 'Changed', 'Skipped', 'Failed', 'Mode'],
             [[$scanned, $eligible, $changed, $skipped, $failed, $apply ? 'APPLY' : 'DRY RUN']]
         );
+
+        if ($changed > 0) {
+            app(\App\Services\Storefront\ProductCatalogCacheService::class)->flush();
+            app(\App\Services\Catalog\CategoryTreeService::class)->flushCache();
+        }
 
         if (! $apply && $eligible > 0) {
             $this->comment('Review the READY products, then rerun with --apply.');

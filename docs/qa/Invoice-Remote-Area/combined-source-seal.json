@@ -1,0 +1,32 @@
+{
+  "prior_category_candidate_files": 2435,
+  "combined_files": 2439,
+  "changed_from_category": [
+    "app/Http/Controllers/Admin/DirectInvoiceController.php",
+    "app/Http/Requests/Admin/DirectInvoiceRequest.php",
+    "app/Jobs/SendDirectInvoiceEmail.php",
+    "app/Models/DirectInvoice.php",
+    "app/Services/DirectInvoices/DirectInvoicePaymentService.php",
+    "app/Services/Invoices/DirectInvoicePdfService.php",
+    "app/Services/Invoices/DirectInvoiceService.php",
+    "app/Services/Invoices/InvoiceDeliveryAreaService.php",
+    "app/Services/Shipping/RuralAreaSurchargeService.php",
+    "app/Support/AdminRbac.php",
+    "database/migrations/2026_12_29_170000_add_direct_invoice_delivery_postcode.php",
+    "public/css/admin-direct-invoices.css",
+    "public/js/admin-direct-invoices.js",
+    "resources/views/admin/direct-invoices/_assets.blade.php",
+    "resources/views/admin/direct-invoices/form.blade.php",
+    "resources/views/admin/direct-invoices/show.blade.php",
+    "resources/views/storefront/direct-invoices/partials/document.blade.php",
+    "routes/web.php",
+    "tests/Feature/DirectInvoiceRemoteAreaStatusTest.php",
+    "tests/Feature/DirectInvoiceStripePaymentTest.php",
+    "tests/Feature/Security/DirectInvoiceRoutePolicyTest.php",
+    "tests/frontend/direct-invoice-postcode.test.mjs"
+  ],
+  "removed": [],
+  "compiled_manifest_entries": 6,
+  "assets": 7,
+  "sha256": "990e55f1bd76dd5ac7ae874302cad3379c73a4f9b6a48fa478d2b2080823878a"
+}

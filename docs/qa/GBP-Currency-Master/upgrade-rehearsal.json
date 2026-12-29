@@ -1,0 +1,21 @@
+{
+  "baseline_migrations": 161,
+  "native_book_labels_changed": {
+    "USD": "GBP"
+  },
+  "native_amounts_unchanged": true,
+  "independent_AUD_book_unchanged": true,
+  "unchanged_tables": [
+    "shopping_carts",
+    "shopping_cart_items",
+    "orders",
+    "order_items",
+    "order_payments",
+    "direct_invoices",
+    "product_price_tiers",
+    "product_fabric_price_tables"
+  ],
+  "partial_column_recovered": true,
+  "default": "GBP",
+  "repeat_idempotent": true
+}

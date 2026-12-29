@@ -13,6 +13,7 @@
 <x-storefront.checkout.shell :seo="$seo" :steps="$steps" :current-step="$currentStep" :summary="$summary">
     <form id="np-checkout-shipment-form" class="nps-form np-checkout__form np-checkout__stage-form np-checkout__shipment-form" method="POST" novalidate data-single-submit data-contact-name="{{ trim(($info['first_name'] ?? '').' '.($info['last_name'] ?? '')) }}" data-contact-email="{{ $info['email'] ?? '' }}" data-contact-phone="{{ $info['phone'] ?? '' }}" data-remote-status-url="{{ route('checkout.remote-area-status') }}" action="{{ route('checkout.shipping-address.store') }}">
         @csrf
+        <input type="hidden" name="market_currency" value="{{ \App\Support\MarketContext::current() }}">
         @if($errors->any())<div class="np-checkout__form-alert" role="alert">Please correct the highlighted delivery details to continue.</div>@endif
         @foreach($items as $index => $item)
             @continue($together && $index > 0)
@@ -28,7 +29,7 @@
                     $renderLine['shipping'] = [
                         'label' => 'Shipping configured per product',
                         'amount' => (float) ($summary['product_shipping_total'] ?? 0),
-                        'display_amount' => '$'.number_format((float) ($summary['product_shipping_total'] ?? 0), 2),
+                        'display_amount' => \App\Support\MarketContext::format((float) ($summary['product_shipping_total'] ?? 0)),
                     ];
                 }
             @endphp

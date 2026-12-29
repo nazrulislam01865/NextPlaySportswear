@@ -20,6 +20,7 @@ class SharedNavigationSnapshotTest extends TestCase
     {
         parent::setUp();
         $this->artisan('migrate', ['--force' => true])->assertExitCode(0);
+        $this->configureStorefrontDefaultFixture();
     }
 
     private function category(string $slug, array $attributes = []): Category
@@ -102,6 +103,7 @@ class SharedNavigationSnapshotTest extends TestCase
 
         $revision = Cache::get('catalog.navigation.v14.revision');
         $product = Product::create([
+            'currency' => 'USD',
             'name' => 'New shirt', 'slug' => 'new-shirt', 'sku' => 'QA-MENU-ONE',
             'status' => 'active', 'is_active' => true, 'base_price' => 20,
         ]);

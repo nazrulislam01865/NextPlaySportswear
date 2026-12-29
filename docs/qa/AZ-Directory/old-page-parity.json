@@ -1,0 +1,92 @@
+[
+  {
+    "route": "/categories",
+    "width": 1440,
+    "stableContent": true,
+    "geometryUnchanged": true,
+    "documentHeight": 7122,
+    "networkRequests": 47,
+    "correctedDirectoryLinks": 1,
+    "linkCount": 258
+  },
+  {
+    "route": "/categories/qa-accessories",
+    "width": 1440,
+    "stableContent": true,
+    "geometryUnchanged": true,
+    "documentHeight": 4147,
+    "networkRequests": 13,
+    "correctedDirectoryLinks": 0,
+    "linkCount": 10
+  },
+  {
+    "route": "/category/qa-accessories",
+    "width": 1440,
+    "stableContent": true,
+    "geometryUnchanged": true,
+    "documentHeight": 3857,
+    "networkRequests": 27,
+    "correctedDirectoryLinks": 0,
+    "linkCount": 41
+  },
+  {
+    "route": "/categories",
+    "width": 390,
+    "stableContent": true,
+    "geometryUnchanged": true,
+    "documentHeight": 10417,
+    "networkRequests": 33,
+    "correctedDirectoryLinks": 1,
+    "linkCount": 258
+  },
+  {
+    "route": "/categories/qa-accessories",
+    "width": 390,
+    "stableContent": true,
+    "geometryUnchanged": true,
+    "documentHeight": 2378,
+    "networkRequests": 13,
+    "correctedDirectoryLinks": 0,
+    "linkCount": 10
+  },
+  {
+    "route": "/category/qa-accessories",
+    "width": 390,
+    "stableContent": true,
+    "geometryUnchanged": true,
+    "documentHeight": 10649,
+    "networkRequests": 18,
+    "correctedDirectoryLinks": 0,
+    "linkCount": 41
+  },
+  {
+    "route": "/categories",
+    "width": 320,
+    "stableContent": true,
+    "geometryUnchanged": true,
+    "documentHeight": 9335,
+    "networkRequests": 37,
+    "correctedDirectoryLinks": 1,
+    "linkCount": 258
+  },
+  {
+    "route": "/categories/qa-accessories",
+    "width": 320,
+    "stableContent": true,
+    "geometryUnchanged": true,
+    "documentHeight": 2455,
+    "networkRequests": 13,
+    "correctedDirectoryLinks": 0,
+    "linkCount": 10
+  },
+  {
+    "route": "/category/qa-accessories",
+    "width": 320,
+    "stableContent": true,
+    "geometryUnchanged": true,
+    "documentHeight": 9879,
+    "networkRequests": 19,
+    "correctedDirectoryLinks": 0,
+    "linkCount": 41
+  }
+]

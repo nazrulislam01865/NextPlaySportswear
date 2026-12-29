@@ -47,6 +47,61 @@ final class StripeHostedCheckoutBoundaryTest extends TestCase
         $this->assertSame('cs_test_fixture', $session->providerSessionId);
     }
 
+    public function test_regional_hosted_payment_uses_locked_currency_disables_conversion_and_preserves_reconciliation_after_opt_out(): void
+    {
+        [$order,$payment] = $this->payment();
+        $order->currency = $payment->currency = 'GBP';
+        config(['payments.gateways.stripe.storefront_currencies' => 'USD,GBP']);
+        $sent = null;
+        $this->fakeStripe($this->stripeSession(['currency'=>'gbp']), function ($method,$url,$headers,$params) use (&$sent): void {
+            $sent = $params;
+        });
+        self::assertSame('cs_test_fixture',(new StripeGateway)->createCheckout($order,$payment)->providerSessionId);
+        self::assertSame('gbp', $sent['line_items'][0]['price_data']['currency']);
+        self::assertSame(7500, $sent['line_items'][0]['price_data']['unit_amount']);
+        self::assertContains($sent['adaptive_pricing']['enabled'], [false,'false']); // SDK HTTP serialization.
+        // Disabling new GBP payments must not invalidate an already-issued attempt.
+        config(['payments.gateways.stripe.storefront_currencies' => 'USD']);
+        $this->fakeStripe($this->stripeSession(['currency'=>'gbp','payment_status'=>'paid','status'=>'complete']));
+        self::assertSame('GBP',(new StripeGateway)->retrievePayment($payment)->currency);
+        $this->fakeStripe($this->stripeSession(['currency'=>'usd','payment_status'=>'paid','status'=>'complete']));
+        $this->expectException(PaymentGatewayException::class);
+        (new StripeGateway)->retrievePayment($payment);
+    }
+
+    public function test_one_central_merchant_allowlist_charges_independent_gbp_and_usd_without_fx(): void
+    {
+        config([
+            'payments.gateways.stripe.currency' => 'CAD',
+            'payments.gateways.stripe.storefront_currencies' => 'EUR',
+            'payments.gateways.stripe.presentment_currencies' => 'GBP,USD',
+        ]);
+
+        foreach (['GBP' => 1234, 'USD' => 5678] as $currency => $minor) {
+            [$order, $payment] = $this->payment();
+            $order->currency = $payment->currency = $currency;
+            $payment->amount = number_format($minor / 100, 2, '.', '');
+            $payment->idempotency_key = 'synthetic-local-'.strtolower($currency);
+            $response = $this->stripeSession(['currency' => strtolower($currency), 'amount_total' => $minor]);
+            $this->fakeStripe($response, function ($method, $url, $headers, $params) use ($currency, $minor, $payment): void {
+                self::assertSame(strtolower($currency), $params['line_items'][0]['price_data']['currency']);
+                self::assertSame($minor, $params['line_items'][0]['price_data']['unit_amount']);
+                self::assertContains($params['adaptive_pricing']['enabled'], [false, 'false']);
+                self::assertStringContainsString($payment->idempotency_key, implode("\n", $headers));
+            });
+            self::assertSame('cs_test_fixture', (new StripeGateway)->createCheckout($order, $payment)->providerSessionId);
+        }
+
+        // Once no longer accepted, a new payment must be rejected before any SDK network operation.
+        config(['payments.gateways.stripe.presentment_currencies' => 'GBP']);
+        [$order, $payment] = $this->payment();
+        $http = $this->createMock(ClientInterface::class);
+        $http->expects(self::never())->method('request');
+        ApiRequestor::setHttpClient($http);
+        $this->expectException(PaymentGatewayException::class);
+        (new StripeGateway)->createCheckout($order, $payment);
+    }
+
     public function test_reconciliation_accepts_matching_session_and_server_amount_before_marking_paid(): void
     {
         [, $payment] = $this->payment();

@@ -7,12 +7,6 @@
     background: var(--nps-surface);
     font-family: var(--nps-font);
 }
-.nph-nav__shell, .nph-menu__inner {
-    width: 100%;
-    max-width: 1440px;
-    margin-inline: auto;
-    padding-inline: 36px;
-}
 .nph-nav__shell {
     display: flex;
     align-items: center;
@@ -187,7 +181,6 @@
 }
 .nph-menu__foot a { color: var(--nps-muted); text-decoration: none; font-size: var(--nps-caption); }
 @media (max-width:1150px) {
-    .nph-nav__shell, .nph-menu__inner { padding-inline: 22px; }
     .nph-menu__inner { padding-block: 20px; }
     .nph-nav__items { column-gap: 14px; }
 }

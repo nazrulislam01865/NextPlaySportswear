@@ -13,10 +13,7 @@
 }
 .np-nav-utility__shell {
     box-sizing: border-box;
-    max-width: 1440px;
     min-height: 31px;
-    margin-inline: auto;
-    padding-inline: 36px;
     display: flex;
     align-items: center;
     justify-content: space-between;
@@ -48,7 +45,7 @@
     padding-block: calc(var(--np-button-unit) * 0.25);
 }
 .np-nav-utility__quick:hover { text-decoration: underline; }
-.np-nav-utility :is(a, summary):focus-visible { outline: 2px solid currentColor; outline-offset: 2px; }
+.np-nav-utility :is(a, summary, button):focus-visible { outline: 2px solid currentColor; outline-offset: 2px; }
 .np-nav-utility__region { min-width: 0; position: relative; }
 .np-nav-utility__region > summary {
     display: flex;
@@ -83,7 +80,6 @@
 }
 .np-nav-utility__panel strong { display: block; color: var(--nps-navy); font-size: var(--nps-small); }
 .np-nav-utility__panel p { margin-block: 4px; color: var(--nps-muted); }
-@media (max-width: 1150px) { .np-nav-utility__shell { padding-inline: 22px; } }
 @media (max-width: 980px) {
     .np-nav-utility__quick { display: none; }
     .np-nav-utility__shell { min-height: 29px; }
@@ -91,7 +87,7 @@
     .np-nav-utility__region > summary { border-inline-start: 0; padding-inline-start: 0; }
 }
 @media (max-width: 500px) {
-    .np-nav-utility__shell { padding-inline: 14px; gap: 8px; }
+    .np-nav-utility__shell { gap: 8px; }
 }
 
 /* Region disclosure mirrors the primary menu's typography and palette. */
@@ -102,6 +98,10 @@
 .np-nav-utility__market[aria-current] { color: var(--nps-orange-hover); font-weight: var(--np-font-weight-bold); }
 .np-nav-utility__market[aria-disabled] { color: var(--nps-muted); }
 .np-nav-utility__market small { display: block; font-size: var(--nps-eyebrow); font-weight: var(--np-font-weight-regular); }
+
+.np-nav-utility__market-button { width: 100%; text-align: start; border: 0; padding-inline: 0; background: transparent; font-family: inherit; color: inherit; cursor: pointer; }
+.np-nav-utility__market-button:hover { color: var(--nps-orange-hover); }
+.np-nav-utility__panel form { margin: 0; }
 
 /* Announcement marquee: two identical groups, the track moves by exactly one
    group (-50%) for a seamless loop. Duration is set from the admin speed. */

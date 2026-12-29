@@ -13,6 +13,7 @@ use App\Services\Storefront\ShopBySportService;
 use App\Support\PromotionBannerPlacement;
 use Illuminate\Contracts\View\View;
 use Illuminate\Http\RedirectResponse;
+use Illuminate\Http\Request;
 
 class CategoryController extends Controller
 {
@@ -24,14 +25,30 @@ class CategoryController extends Controller
         private readonly ShopBySportService $shopBySport,
     ) {}
 
-    public function index(): View
+    public function index(Request $request): View
     {
-        $categoryBrowser = $this->catalog->categoryBrowser();
-        $sports = $this->shopBySport->categories();
+        // Dedicated text-only mode on the existing categories path, not a product-grid anchor
+        // or a reserved slug that could collide with a merchant's real category.
+        if ($request->query('view') === 'directory') {
+            $url=route('categories.index',['view'=>'directory']);
+            return view('storefront.categories.az-directory',[
+                'explorer'=>$this->catalog->categoryExplorer($this->shopBySport->explorerCategories(false), alphabetical:true),
+                'seo'=>[
+                    'title'=>'All Categories A–Z | '.config('storefront.name'),
+                    'description'=>'Browse every stocked catalogue category alphabetically.',
+                    'canonical'=>$url,
+                ],
+                'structuredData'=>[[
+                    '@context'=>'https://schema.org','@type'=>'CollectionPage',
+                    'name'=>'All Categories A–Z','url'=>$url,
+                ]],
+            ]);
+        }
+
+        $sports = $this->shopBySport->explorerCategories(true);
 
         return view('storefront.categories.index', [
-            'sports' => $sports,
-            'categoryBrowser' => $categoryBrowser,
+            'explorer' => $this->catalog->categoryExplorer($sports),
             'seo' => [
                 'title' => 'Custom Sportswear Categories | Jerseys, Uniforms, Apparel & Gear',
                 'description' => 'Browse custom products through a structured category hierarchy for sports, apparel, accessories, events, and promotional needs.',
@@ -40,6 +57,39 @@ class CategoryController extends Controller
             'structuredData' => [[
                 '@context' => 'https://schema.org', '@type' => 'CollectionPage',
                 'name' => 'Shop Custom Sportswear by Category', 'url' => route('categories.index'),
+            ]],
+        ]);
+    }
+
+    public function directory(Request $request, string $slug): View
+    {
+        $category = $this->catalog->findBySlug($slug, withPageDetails: false);
+        abort_unless($category, 404);
+
+        $order = $request->validate(['order' => ['nullable', 'in:recommended,name-asc,name-desc']])['order']
+            ?? 'recommended';
+        $url = route('categories.directory', $category->slug);
+        $description = $category->short_description ?: $category->description;
+
+        return view('storefront.categories.directory', [
+            'explorer' => $this->catalog->categoryExplorer($this->shopBySport->explorerCategories(false), $category, $order),
+            'category' => $category,
+            'breadcrumbs' => $this->catalog->breadcrumbs($category),
+            'order' => $order,
+            'seo' => [
+                'title' => $category->name.' Categories | '.config('storefront.name'),
+                'description' => $category->meta_description ?: $description,
+                'canonical' => $url,
+                'robots' => $order !== 'recommended' || ! $category->robots_index
+                    ? 'noindex, follow'
+                    : ($category->robots_follow ? 'index, follow' : 'index, nofollow'),
+                'og_image' => $category->ogImageUrl(),
+            ],
+            'structuredData' => [[
+                '@context' => 'https://schema.org',
+                '@type' => 'CollectionPage',
+                'name' => $category->name.' Categories',
+                'url' => $url,
             ]],
         ]);
     }
@@ -119,8 +169,8 @@ class CategoryController extends Controller
                 ])->values()->all(),
             ];
         }
-        if (! $hasFilters && is_array($category->schema_json) && $category->schema_json !== []) {
-            $schemas[] = $category->schema_json;
+        if (! $hasFilters && ($localSchema = \App\Support\MarketPriceSchema::safe($category->schema_json, \App\Support\MarketContext::current()))) {
+            $schemas[] = $localSchema;
         }
 
         return view('storefront.categories.show', [

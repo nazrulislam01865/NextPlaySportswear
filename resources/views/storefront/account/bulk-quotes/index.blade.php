@@ -23,7 +23,7 @@
                 <div class="aq-row__actions">
                     <x-storefront.account.bulk-quote.status :quote="$quote" compact />
                     @if($showPrice)
-                        <strong class="aq-price">{{ ['USD' => '$', 'GBP' => '£', 'EUR' => '€'][$currency] ?? $currency.' ' }}{{ number_format((float) $quote->quoted_amount, 2) }}</strong>
+                        <strong class="aq-price">{{ \App\Support\MarketContext::format((float) $quote->quoted_amount, $currency) }}</strong>
                     @endif
                     <a class="acct-button acct-button--small" href="{{ route('account.bulk-quotes.show', $quote->reference) }}" aria-label="View Quote {{ $quote->reference }}">View Quote</a>
                 </div>

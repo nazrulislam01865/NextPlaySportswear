@@ -35,6 +35,11 @@ return [
             'publishable_key' => env('STRIPE_PUBLISHABLE_KEY'),
             'webhook_secret' => env('STRIPE_WEBHOOK_SECRET'),
             'currency' => strtoupper((string) env('STRIPE_CURRENCY', 'USD')),
+            // Merchant-approved charge currencies for all Stripe Checkout flows. For example GBP,USD.
+            // Never infer payment approval from a storefront catalogue or perform automatic FX.
+            'presentment_currencies' => env('STRIPE_PRESENTMENT_CURRENCIES', ''),
+            // Older deployments retain their explicit list; otherwise use STRIPE_CURRENCY.
+            'storefront_currencies' => env('STRIPE_STOREFRONT_CURRENCIES', ''),
             'checkout_host' => env('STRIPE_CHECKOUT_HOST', 'checkout.stripe.com'),
             'checkout_expires_minutes' => (int) env('STRIPE_CHECKOUT_EXPIRES_MINUTES', 30),
             'capabilities' => [
