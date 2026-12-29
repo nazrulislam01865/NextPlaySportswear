@@ -3146,6 +3146,7 @@ class ProductCatalogService
             'independent_market_book' => $product->marketProjectionCurrency !== null,
             'market_price_incomplete' => (bool) ($product->market_price_incomplete ?? false),
             'market_unpriced' => (bool) ($product->market_unpriced ?? false),
+            'market_charge_incomplete' => (bool) ($product->market_charge_incomplete ?? false),
             'regional_price_book' => $product->marketProjectionCurrency !== null,
             'url' => route('products.show', $product->slug),
         ];

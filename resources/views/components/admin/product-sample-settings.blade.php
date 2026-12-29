@@ -47,8 +47,9 @@
             <small>The charge is added once when the buyer selects “I need a sample” on the storefront.</small>
         </div>
 
-        <label class="admin-label np-sample-charge-field">
-            Extra sample charge ({{ $currency }})
+        <div class="np-market-inline-charges">
+        <label class="admin-label np-sample-charge-field" x-show.important="marketEnabled.includes(marketNative)">
+            Extra sample charge (<span x-text="marketNative"></span>)
             <input
                 class="admin-input"
                 type="number"
@@ -57,12 +58,15 @@
                 name="sample_charge"
                 inputmode="decimal"
                 value="{{ $sampleCharge }}"
-                placeholder="0.00"
+                 :placeholder="marketChargeSymbol(marketNative)+'0.00'"
             >
             @error('sample_charge')
                 <span class="mt-1 block text-xs font-bold text-red-600">{{ $message }}</span>
             @enderror
         </label>
+        <x-admin.market-charge-fields key-expression="'sample'" :old-expression="json_encode(old('market_sample_charges'))"
+            name-expression="`market_sample_charges[${chargeCurrency}]`" caption="Extra sample charge" />
+        </div>
 
         <div class="np-sample-order-card__preview">
             <span>Storefront behavior</span>

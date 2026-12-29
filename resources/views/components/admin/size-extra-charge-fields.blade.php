@@ -11,14 +11,17 @@
         </label>
     </div>
 
-    <div x-show="group.has_size_extra_charges" x-cloak class="mt-4 grid gap-3 sm:grid-cols-2 lg:grid-cols-3 xl:grid-cols-4">
+    <div x-show="group.has_size_extra_charges" x-cloak class="mt-4 grid gap-3 sm:grid-cols-2" :class="marketEnabled.length <= 1 ? 'lg:grid-cols-3 xl:grid-cols-4' : ''">
         <template x-for="(size, sizeIndex) in (group.sizes || [])" :key="`${group.client_key || group.code || index}-size-${sizeIndex}`">
-            <label class="rounded-xl border border-slate-200 bg-white p-3">
+            <div class="rounded-xl border border-slate-200 bg-white p-3">
                 <span class="block text-xs font-black text-slate-700" x-text="size"></span>
                 <input type="hidden" :name="`size_groups[${index}][size_charges][${sizeIndex}][code]`" :value="sizeCode(group, size)">
                 <input type="hidden" :name="`size_groups[${index}][size_charges][${sizeIndex}][label]`" :value="size">
-                <span class="relative mt-2 block">
-                    <span class="pointer-events-none absolute inset-y-0 left-3 flex items-center text-sm font-black text-slate-400">$</span>
+                <div class="np-market-inline-charges mt-2">
+                <label class="admin-label" x-show.important="marketEnabled.includes(marketNative)">
+                    <span x-text="marketNative"></span>
+                <span class="relative block">
+                    <span class="pointer-events-none absolute inset-y-0 left-3 flex items-center text-sm font-black text-slate-400" x-text="marketChargeSymbol(marketNative)"></span>
                     <input
                         type="number"
                         min="0"
@@ -35,7 +38,15 @@
                         placeholder="0.00"
                     >
                 </span>
-            </label>
+                </label>
+                <x-admin.market-charge-fields
+                    key-expression="marketSizeChargeKey(group,size)" old-expression="group.size_charges?.[sizeIndex]?.market_price_adjustments"
+                    editor-expression="'size-row:'+group.client_key+':'+sizeCode(group,size)"
+                    name-expression="`size_groups[${index}][size_charges][${sizeIndex}][market_price_adjustments][${chargeCurrency}]`"
+                    disabled-expression="!group.has_size_extra_charges"
+                    caption="Size extra charge" />
+                </div>
+            </div>
         </template>
     </div>
 </div>

@@ -55,9 +55,22 @@ class ProductFormRequest extends FormRequest
     public function rules(): array
     {
         $productId = $this->route('product')?->id;
+        $nativeCurrency = strtoupper((string) ($this->route('product')?->currency ?: MarketContext::DEFAULT));
+        $regionalCurrencies = array_values(array_diff(array_keys(MarketContext::markets()), [$nativeCurrency]));
+        $localAmountMap = $regionalCurrencies
+            ? ['nullable', 'array:'.implode(',', $regionalCurrencies)]
+            : ['nullable', 'array', 'max:0'];
+        $localAmount = ['nullable', 'numeric', 'min:0', 'max:999999999.99', 'regex:/^\d+(?:\.\d{1,2})?$/D'];
 
         return [
             'market_editor_present' => ['sometimes', 'accepted'],
+            'market_charge_editor_present' => ['sometimes', 'accepted'],
+            'market_sample_charges' => $localAmountMap,
+            'market_sample_charges.*' => $localAmount,
+            'shipping_method_market_charges' => ['nullable', 'array', 'max:30'],
+            'shipping_method_market_charges.*' => ['array:price_adjustment'],
+            'shipping_method_market_charges.*.price_adjustment' => $localAmountMap,
+            'shipping_method_market_charges.*.price_adjustment.*' => $localAmount,
             'market_enabled' => ['required_with:market_editor_present', 'array', 'min:1', 'max:'.count(MarketContext::markets())],
             'market_enabled.*' => ['required', 'string', 'distinct', Rule::in(array_keys(MarketContext::markets()))],
             'market_default_currency' => ['required_with:market_editor_present', 'string', 'in_array:market_enabled.*'],
@@ -260,6 +273,8 @@ class ProductFormRequest extends FormRequest
             'option_groups.*.values.*.image_files' => ['nullable', 'array', 'max:12'],
             'option_groups.*.values.*.image_files.*' => ['nullable', 'file', 'mimes:jpg,jpeg,png,webp,avif', 'mimetypes:image/jpeg,image/png,image/webp,image/avif', 'max:5120'],
             'option_groups.*.values.*.clear_images' => ['nullable', 'boolean'],
+            'option_groups.*.values.*.market_price_adjustments' => $localAmountMap,
+            'option_groups.*.values.*.market_price_adjustments.*' => $localAmount,
             'option_groups.*.values.*.price_adjustment' => ['nullable', 'numeric', 'min:0', 'max:999999999.99'],
             'option_groups.*.values.*.charge_type' => ['nullable', Rule::in(['included', 'per_unit', 'fixed_order'])],
             'option_groups.*.values.*.stock_quantity' => ['nullable', 'integer', 'min:0'],
@@ -295,6 +310,8 @@ class ProductFormRequest extends FormRequest
             'size_groups.*.size_charges' => ['nullable', 'array', 'max:200'],
             'size_groups.*.size_charges.*.code' => ['nullable', 'string', 'max:80'],
             'size_groups.*.size_charges.*.label' => ['nullable', 'string', 'max:80'],
+            'size_groups.*.size_charges.*.market_price_adjustments' => $localAmountMap,
+            'size_groups.*.size_charges.*.market_price_adjustments.*' => $localAmount,
             'size_groups.*.size_charges.*.amount' => ['nullable', 'numeric', 'min:0', 'max:999999999.99'],
 
             'artwork_methods' => ['nullable', 'array', 'max:50'],
@@ -338,6 +355,10 @@ class ProductFormRequest extends FormRequest
             'production_method_rules.*.*.maximum_quantity' => ['nullable', 'integer', 'gte:production_method_rules.*.*.minimum_quantity', 'max:1000000'],
             'production_method_rules.*.*.minimum_days' => ['required', 'integer', 'min:1', 'max:3650'],
             'production_method_rules.*.*.maximum_days' => ['required', 'integer', 'gte:production_method_rules.*.*.minimum_days', 'max:3650'],
+            'production_method_rules.*.*.market_price_adjustments' => $localAmountMap,
+            'production_method_rules.*.*.market_price_adjustments.*' => $localAmount,
+            'production_speeds.*.market_price_adjustments' => $localAmountMap,
+            'production_speeds.*.market_price_adjustments.*' => $localAmount,
             'production_method_rules.*.*.price_adjustment' => ['nullable', 'numeric', 'min:0', 'max:999999999.99'],
 
             'shipping_method_codes' => ['nullable', 'array', 'max:30'],
@@ -831,6 +852,15 @@ class ProductFormRequest extends FormRequest
             $quantityTypes = [];
             foreach ((array) $this->input('option_groups', []) as $index => $group) {
                 if (! is_array($group)) continue;
+                $valueCodes = [];
+                foreach ((array) ($group['values'] ?? []) as $valueIndex => $value) {
+                    $code = is_array($value) ? ($value['code'] ?? null) : null;
+                    if (!is_string($code) || $code === '') continue;
+                    if (isset($valueCodes[$code])) {
+                        $validator->errors()->add("option_groups.{$index}.values.{$valueIndex}.code", 'The same option cannot appear more than once in a feature.');
+                    }
+                    $valueCodes[$code] = true;
+                }
                 $type = $group['jersey_customization_type'] ?? null;
                 if (is_string($type) && ProductSizing::physicalType($type) && in_array(ProductSizing::physicalGroupCode($type), $sizeCodes, true)) {
                     $validator->errors()->add("option_groups.{$index}.display_mode", 'This physical size source is already assigned in Sizes & Quantities. Keep only one assignment.');
@@ -1166,6 +1196,7 @@ class ProductFormRequest extends FormRequest
                         'code' => 'pm-'.$method->id.'-q'.$minimumQuantity.'-'.$rangeSuffix,
                         'description' => $method->description,
                         'price_adjustment' => max(0, round((float) ($rule['price_adjustment'] ?? 0), 2)),
+                        'market_price_adjustments' => $rule['market_price_adjustments'] ?? [],
                         'minimum_quantity' => $minimumQuantity,
                         'maximum_quantity' => $maximumQuantity,
                         'minimum_days' => $minimumDays,

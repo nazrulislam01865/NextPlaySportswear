@@ -229,3 +229,29 @@ test('native GBP uses unchanged authored rates and pounds in the real review car
     assert.equal(reviewBinding(b,'data-review-shipping-factors'),'4 pcs × £0.45');
     assert.equal(reviewBinding(b,'data-review-amount="total"'),'£25.80');
 });
+
+test('independent GBP and USD local extras with opposite zero values match actual cart fixture totals', () => {
+    for (const [currency,symbol,unit,fabric,print,size,production,shippingRate,shippingExtra,sample,productTotal,grand] of [
+        ['GBP','£',10,0,4,1.50,0,1,.50,.50,49,55],
+        ['USD','$',20,3,0,2.50,.75,2,.40,1.20,100.70,113.30],
+    ]) {
+        const tiers=[{min:1,max:null,unit}];
+        const b=build({currency,currency_symbol:symbol, base_price:unit,price_tiers:tiers,
+            price_table:{headers:['Quantity','Product price','Regular shipping'],rows:[['1+',String(unit),String(shippingRate)]],highlight_column:1,price_tiers:tiers},
+            option_groups:[
+                {id:'fabric',label:'Fabric',type:'buttons',values:[{id:'mesh',label:'Mesh',price_delta:fabric,charge_type:'per_unit'}]},
+                {id:'print',label:'Print',type:'checkbox',values:[{id:'logo',label:'Logo',price_delta:print,charge_type:'fixed_order'}]},
+            ],
+            size_groups:[{id:'adult',label:'Adult',sizes:[{code:'s',label:'S',price_delta:0},{code:'m',label:'M',price_delta:size}]}],
+            sample:{available:true,charge:sample},
+            production_speeds:[{id:'std',minimum_quantity:1,price_delta:production}],
+            shipping_methods:[{id:'regular',label:'Regular shipping',charge_type:'price_table',extra_charge_per_piece:shippingExtra}],
+        });
+        b.quantities={'adult:s':1,'adult:m':3}; b.selections={fabric:'mesh'}; b.multiSelections={print:['logo']}; b.sampleRequested=true;
+        assert.equal(cents(b.productPriceAmount()),cents(productTotal));
+        assert.equal(cents(b.productionExtraChargeAmount()),cents(production*4));
+        assert.equal(cents(b.shippingCombinedAmount()),cents((shippingRate+shippingExtra)*4));
+        assert.equal(cents(b.estimatedOrderTotal()),cents(grand));
+        assert.equal(b.money(grand),symbol+grand.toFixed(2));
+    }
+});

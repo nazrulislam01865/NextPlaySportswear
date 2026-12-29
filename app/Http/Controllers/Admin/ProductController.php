@@ -799,8 +799,12 @@ class ProductController extends Controller
             return;
         }
         $data = $request->validated();
+        $source = $product->fresh();
+        $charges = $request->boolean('market_charge_editor_present')
+            ? \App\Services\Catalog\ProductMarketChargeInput::collect($source, $data)
+            : null;
         app(ProductMarketPricing::class)->sync(
-            $product->fresh(), $data['market_enabled'], $data['market_default_currency'], $data['market_books'] ?? []
+            $source, $data['market_enabled'], $data['market_default_currency'], $data['market_books'] ?? [], localCharges: $charges
         );
     }
 

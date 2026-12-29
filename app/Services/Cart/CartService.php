@@ -395,6 +395,7 @@ class CartService
         abort_if($product === null
             || strtoupper((string) ($product['currency'] ?? 'USD')) !== MarketContext::current()
             || ! empty($product['market_unpriced']), 404);
+        abort_if(! empty($product['market_charge_incomplete']), 422, 'This product has an incomplete additional charge in your shopping region. Please contact us before ordering.');
 
         $customization = $this->sanitizeCustomization($payload, $product, (int) ($payload['quantity'] ?? 1));
         $configuredQuantity = (int) collect($customization['configuration']['quantities'] ?? [])->sum();
@@ -976,6 +977,7 @@ class CartService
         abort_if($product === null
             || strtoupper((string) ($product['currency'] ?? 'USD')) !== MarketContext::current()
             || ! empty($product['market_unpriced']), 404);
+        abort_if(! empty($product['market_charge_incomplete']), 422, 'This product has an incomplete additional charge in your shopping region. Please contact us before ordering.');
 
         $customization = $this->sanitizeCustomization($payload, $product, (int) ($payload['quantity'] ?? 1));
         $configuredQuantity = (int) collect($customization['configuration']['quantities'] ?? [])->sum();
@@ -1253,7 +1255,8 @@ class CartService
         // so the stored snapshot is preserved and checkout is blocked (never repriced to zero).
         if ($product === null
             || strtoupper((string) ($product['currency'] ?? 'USD')) !== MarketContext::current()
-            || ! empty($product['market_unpriced'])) {
+            || ! empty($product['market_unpriced'])
+            || ! empty($product['market_charge_incomplete'])) {
             return [];
         }
 

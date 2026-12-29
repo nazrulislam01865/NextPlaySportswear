@@ -3,7 +3,7 @@
 window.nextPlayProductMarkets = function(initial = {}) {
     const clone = object => JSON.parse(JSON.stringify(object));
     const codes = Object.keys(initial.markets || {});
-    const native = initial.native || 'GBP';
+    const native = initial.native || Object.keys(initial.markets||{})[0] || '';
     const emptyTable = () => ({headers:['Product price','Normal shipping','Urgent shipping'], rows:[{minimum_quantity:1,maximum_quantity:'',maximum_quantity_auto:true,cells:['','','']}],highlight_column:1,note:''});
     const unpack = table => {
         if (!Array.isArray(table?.headers) || !table.headers.length) return emptyTable();
@@ -37,6 +37,62 @@ window.nextPlayProductMarkets = function(initial = {}) {
         marketNative:native, marketActive:native, marketMounted:false, marketBusy:false,
         marketOptions:initial.markets||{}, marketEnabled:[...(initial.enabled || [native])], marketDefault:initial.default || native,
         marketBooks:{...clone(initial.books || {})}, marketReady:initial.ready || {}, marketChargeFields:initial.charges || {},
+        marketInlineCharges:{}, marketInlineChargeSubmitted:{}, marketStoredCharges:Object.fromEntries(Object.entries(initial.books || {}).map(([code,book])=>[code,{...(book.adjustments||{})}])),
+        marketEnabledCharges(){ return Object.keys(this.marketOptions).filter(c=>this.marketEnabled.includes(c) && c!==native); },
+        marketChargeSymbol(code){ return this.marketOptions[code]?.symbol || initial.configured?.[code]?.symbol || code; },
+        marketOptionChargeKey(group,value){
+            const optionKey='option:'+String(group.code||'')+':'+String(value.code||'');
+            if(group.display_mode==='quantity' || group.size_usage==='quantity') {
+                // Legacy quantity-mode books may store only the real derived size charge.
+                return ['size:feature-size-'+String(group.jersey_customization_type||'').replace(/_/g,'-')+':'+String(value.code||''),optionKey];
+            }
+            return optionKey;
+        },
+        marketSizeChargeKey(group,size){ return 'size:'+String(group.code||'')+':'+this.sizeCode(group,size); },
+        marketProductionChargeKey(methodId,rule){
+            // Existing bands retain the exact (possibly legacy) stored speed identity.
+            if(rule.market_charge_key) return rule.market_charge_key;
+            const min=Math.max(1,Number(rule.minimum_quantity||1));
+            const max=rule.maximum_quantity ? Math.max(min,Number(rule.maximum_quantity)) : null;
+            return 'production:pm-'+methodId+'-q'+min+'-'+(max??'plus')+':'+min+':'+(max??'open');
+        },
+        marketStoredChargeKey(code,key){
+            const stored=this.marketStoredCharges[code] || {};
+            return (Array.isArray(key)?key:[key]).find(k=>Object.prototype.hasOwnProperty.call(stored,k));
+        },
+        marketInlineChargeValue(code,key,editorKey=key){
+            const state=this.marketInlineCharges[editorKey];
+            if(state && Object.prototype.hasOwnProperty.call(state,code)) return state[code];
+            const stored=this.marketStoredCharges[code] || {};
+            const actual=this.marketStoredChargeKey(code,key);
+            return actual===undefined ? '' : (stored[actual]??'');
+        },
+        rememberMarketInlineCharge(code,key,editorKey=key,oldValues=null){
+            // Capture an existing band's amount before editing its quantity range.
+            if(!this.marketInlineCharges[editorKey]) this.marketInlineCharges[editorKey]={};
+            if(!Object.prototype.hasOwnProperty.call(this.marketInlineCharges[editorKey],code)) {
+                const submitted=oldValues && typeof oldValues==='object' && Object.prototype.hasOwnProperty.call(oldValues,code);
+                this.marketInlineCharges[editorKey][code]=submitted ? (oldValues[code]??'') : this.marketInlineChargeValue(code,key,editorKey);
+                if(!this.marketInlineChargeSubmitted[editorKey]) this.marketInlineChargeSubmitted[editorKey]={};
+                this.marketInlineChargeSubmitted[editorKey][code]=Boolean(submitted || this.marketStoredChargeKey(code,key)!==undefined);
+            }
+        },
+        updateMarketInlineCharge(code,key,editorKey,amount){
+            if(!this.marketInlineCharges[editorKey]) this.marketInlineCharges[editorKey]={};
+            this.marketInlineCharges[editorKey][code]=String(amount??'');
+            if(!this.marketInlineChargeSubmitted[editorKey]) this.marketInlineChargeSubmitted[editorKey]={};
+            this.marketInlineChargeSubmitted[editorKey][code]=true;
+        },
+        marketInlineChargeShouldPost(code,editorKey){
+            // Untouched absent amounts are not explicit clears of a previously optional charge.
+            return this.marketInlineChargeSubmitted[editorKey]?.[code]===true;
+        },
+        initializeMarketSizeChargeVisibility(){
+            for(const group of this.sizeGroups||[]){
+                const stored=(group.sizes||[]).some(size=>Object.values(this.marketStoredCharges).some(amounts=>Number(amounts[this.marketSizeChargeKey(group,size)]||0)>0));
+                if(stored && (group.size_charges===undefined || group.size_charges===null)) group.has_size_extra_charges=true;
+            }
+        },
         marketNativeFingerprint:'', marketNote:initial.nativeNote || '', marketDiscount:'', marketAmounts:{}, marketWarning:'', marketSavedActive:'',
         initializeMarketEditor() {
             if(this.marketMounted)return;
@@ -44,6 +100,7 @@ window.nextPlayProductMarkets = function(initial = {}) {
             this.marketEnabled=this.marketEnabled.filter(c=>codes.includes(c));
             this.marketBooks[native]=this.captureMarketBook();
             this.marketNativeFingerprint=JSON.stringify(this.marketBooks[native]);
+            this.initializeMarketSizeChargeVisibility();
             const wanted=initial.active || this.marketDefault;
             if(wanted!==native && this.marketEnabled.includes(wanted)) this.switchMarket(wanted);
         },

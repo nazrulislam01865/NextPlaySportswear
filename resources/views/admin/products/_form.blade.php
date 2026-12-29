@@ -517,6 +517,7 @@
                     'minimum_days' => $rule['minimum_days'] ?? '',
                     'maximum_days' => $rule['maximum_days'] ?? '',
                     'price_adjustment' => $rule['price_adjustment'] ?? 0,
+                    'market_price_adjustments' => $rule['market_price_adjustments'] ?? [],
                 ];
             })->all(),
         ]);
@@ -548,6 +549,7 @@
                 ->values()
                 ->map(fn ($speed, $index) => [
                     '_key' => 'saved-'.$method->id.'-'.$index,
+                    'market_charge_key' => 'production:'.$speed->code.':'.($speed->minimum_quantity ?: 1).':'.($speed->maximum_quantity ?? 'open'),
                     'minimum_quantity' => max(1, (int) ($speed->minimum_quantity ?? 1)),
                     'maximum_quantity' => $speed->maximum_quantity === null ? '' : (int) $speed->maximum_quantity,
                     'minimum_days' => max(0, (int) ($speed->minimum_days ?? 0)),
@@ -785,8 +787,8 @@
 @endphp
 
 @once
-<link rel="stylesheet" href="{{ asset('css/admin-product-markets.css') }}?v=4">
-<script src="{{ asset('js/admin-product-markets.js') }}?v=4"></script>
+<link rel="stylesheet" href="{{ asset('css/admin-product-markets.css') }}?v=6">
+<script src="{{ asset('js/admin-product-markets.js') }}?v=6"></script>
 <script>
 window.adminProductFormFabric = function (initial = {}) {
     const baseFactory = window.adminProductForm;
@@ -1684,6 +1686,7 @@ window.productFaqSelector = function (initial = {}) {
 
 
     <input type="hidden" name="market_editor_present" value="1">
+    <input type="hidden" name="market_charge_editor_present" value="1">
     <input type="hidden" name="market_books_revision" value="{{ $marketBooksRevision }}">
     <input type="hidden" name="market_keep_native_matrix" x-ref="marketKeepNative" value="0">
     <input type="hidden" name="market_books_json" x-ref="marketBooksPayload" value="">
@@ -2069,20 +2072,7 @@ Lead Time:"></div>
                     <label class="admin-label max-w-xs">Discount unit price (<span x-text="marketActive"></span>) · Optional
                         <input class="admin-input" type="number" min="0" step=".01" x-model="marketDiscount" placeholder="No discount">
                     </label>
-                    <template x-if="Object.keys(marketChargeFields).length">
-                        <fieldset class="np-nested-card mt-3">
-                            <legend class="admin-label">Additional charges in <span x-text="marketActive"></span></legend>
-                            <p class="mt-1 mb-3 text-sm text-slate-600">Enter this market’s rate for each configured charge. Enter 0 if included.</p>
-                            <div class="grid gap-3 sm:grid-cols-2">
-                                <template x-for="(label,key) in marketChargeFields" :key="key">
-                                    <label class="admin-label"><span x-text="label"></span>
-                                        <input class="admin-input" type="number" min="0" step=".01" x-model="marketAmounts[key]" placeholder="Enter rate">
-                                    </label>
-                                </template>
-                            </div>
-                        </fieldset>
-                    </template>
-                    <p class="mt-2 text-sm text-slate-600">When adding new paid options, save the product first. This market stays unavailable until its prices and additional charges are complete.</p>
+                    <p class="mt-2 text-sm text-slate-600">Enter each enabled currency's additional charges next to the original option, size, sample, production or shipping field.</p>
                 </div>
                 <input type="hidden" name="price_table_headers[0]" value="Quantity">
                 <input type="hidden" name="pricing_mode" value="standard">
@@ -2346,6 +2336,7 @@ Lead Time:"></div>
                                             x-data="{
                                                 selected: @js($isSelectedProduction),
                                                 methodCode: @js($productionMethod->code),
+                                                methodId: @js($productionMethod->id),
                                                 rules: @js($methodRules),
                                                 nextRuleKey: {{ count($methodRules) }},
                                                 addRule() {
@@ -2453,10 +2444,11 @@ Lead Time:"></div>
                                                                     placeholder="4"
                                                                 >
                                                             </label>
-                                                            <label class="np-production-rule-charge">
-                                                                <span>Extra charge / piece</span>
+                                                            <div class="np-production-rule-charge np-market-inline-charges">
+                                                            <label x-show.important="marketEnabled.includes(marketNative)">
+                                                                <span>Extra charge / piece (<span x-text="marketNative"></span>)</span>
                                                                 <span class="np-production-rule-money">
-                                                                    <b aria-hidden="true">$</b>
+                                                                    <b aria-hidden="true" x-text="marketChargeSymbol(marketNative)"></b>
                                                                     <input
                                                                         type="number"
                                                                         min="0"
@@ -2470,6 +2462,13 @@ Lead Time:"></div>
                                                                     >
                                                                 </span>
                                                             </label>
+                                                            <x-admin.market-charge-fields
+                                                                key-expression="marketProductionChargeKey(methodId,rule)" old-expression="rule.market_price_adjustments"
+                                                                editor-expression="'production-row:'+methodCode+':'+rule._key"
+                                                                name-expression="`production_method_rules[${methodCode}][${index}][market_price_adjustments][${chargeCurrency}]`"
+                                                                disabled-expression="!productionMethodsEnabled || !selected"
+                                                                caption="Extra charge / piece" />
+                                                            </div>
                                                             <button
                                                                 type="button"
                                                                 class="np-production-rule-remove"
@@ -2531,12 +2530,14 @@ Lead Time:"></div>
                                                     Default
                                                 </label>
                                             </div>
-                                            <div class="mt-4 max-w-xs">
-                                                <label class="block text-xs font-semibold text-slate-700" for="shipping-extra-{{ $shippingMethod->id }}">Extra charge / piece <span class="font-normal text-slate-400">(optional)</span></label>
-                                                <div class="mt-1 flex overflow-hidden rounded-lg border border-slate-200 bg-white focus-within:border-slate-400">
-                                                    <span class="inline-flex items-center border-r border-slate-200 bg-slate-50 px-3 text-sm font-semibold text-slate-500">$</span>
+                                            <div class="mt-4 np-market-inline-charges">
+                                                <div x-show.important="marketEnabled.includes(marketNative)">
+                                                <label class="block text-xs font-semibold text-slate-700" for="shipping-extra-{{ $shippingMethod->id }}">Extra charge / piece (<span x-text="marketNative"></span>) <span class="font-normal text-slate-400">(optional)</span></label>
+                                                <div class="np-extra-charge-control mt-1 flex overflow-hidden rounded-lg border border-slate-200 bg-white focus-within:border-slate-400">
+                                                    <span class="inline-flex items-center border-r border-slate-200 bg-slate-50 px-3 text-sm font-semibold text-slate-500" x-text="marketChargeSymbol(marketNative)"></span>
                                                     <input
                                                         id="shipping-extra-{{ $shippingMethod->id }}"
+                                                        data-np-compact-control
                                                         type="number"
                                                         name="shipping_method_extra_charges[{{ $shippingMethod->code }}]"
                                                         value="{{ $shippingExtraChargeValues->get(\Illuminate\Support\Str::slug((string) $shippingMethod->code), '0.00') }}"
@@ -2548,6 +2549,12 @@ Lead Time:"></div>
                                                         placeholder="0.00"
                                                     >
                                                 </div>
+                                                </div>
+                                                <x-admin.market-charge-fields
+                                                    :key-expression="json_encode('shipping:'.$shippingMethod->code.':price_adjustment')"
+                                                    :old-expression="json_encode(old('shipping_method_market_charges.'.$shippingMethod->code.'.price_adjustment'))"
+                                                    :name-expression="'`shipping_method_market_charges['.$shippingMethod->code.'][price_adjustment][${chargeCurrency}]`'"
+                                                    caption="Extra charge / piece" />
                                                 <p class="mt-1 text-[length:var(--np-type-fine)] leading-4 text-slate-500">Added on top of the shipping price-table rate for each piece.</p>
                                                 @error('shipping_method_extra_charges.'.$shippingMethod->code)
                                                     <p class="mt-1 text-xs font-medium text-red-600">{{ $message }}</p>

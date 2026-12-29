@@ -38,3 +38,63 @@ test('new master-defined market copies only the native table structure, not cost
  assert.equal(fabric.fabric_price_table.rows[0].cells[0],'');
  editor.switchMarket('GBP');assert.equal(editor.priceRows[0].cells[0],'8.15');
 });
+
+test('inline charges are independent from pricing tabs and retained across currency disable/re-enable',()=>{
+ const e=window.nextPlayProductMarkets({native:'GBP',enabled:['GBP','USD'],markets:{GBP:{symbol:'£'},USD:{symbol:'$'},EUR:{symbol:'€'}},books:{USD:{adjustments:{'option:fabric:mesh':'1.25','size:adult:xl':'2.00'}}}});
+ Object.assign(e,{sizeCode:(group,size)=>size.toLowerCase(),sizeGroups:[{code:'adult',sizes:['XL'],has_size_extra_charges:false}]});
+ assert.equal(e.marketChargeSymbol('GBP'),'£');assert.equal(e.marketChargeSymbol('USD'),'$');
+ assert.equal(Array.from(e.marketEnabledCharges()).join(','),'USD');
+ e.initializeMarketSizeChargeVisibility();assert.equal(e.sizeGroups[0].has_size_extra_charges,true);
+ e.rememberMarketInlineCharge('USD','option:fabric:mesh','fabric-row');
+ assert.equal(e.marketInlineChargeValue('USD','option:fabric:mesh','fabric-row'),'1.25');
+ e.updateMarketInlineCharge('USD','option:fabric:mesh','fabric-row','0.00');
+ e.marketEnabled=['GBP'];assert.equal(e.marketEnabledCharges().length,0);
+ e.marketEnabled=['GBP','USD','EUR'];
+ assert.equal(e.marketInlineChargeValue('USD','option:fabric:mesh','fabric-row'),'0.00');
+ assert.equal(e.marketInlineChargeValue('EUR','option:fabric:mesh','fabric-row'),'');
+ const rule={minimum_quantity:10,maximum_quantity:20};
+ e.rememberMarketInlineCharge('USD',e.marketProductionChargeKey('urgent',rule),'rule-A',{USD:'5.30'});
+ rule.maximum_quantity=25;
+ assert.equal(e.marketInlineChargeValue('USD',e.marketProductionChargeKey('urgent',rule),'rule-A'),'5.30');
+ e.rememberMarketInlineCharge('USD','option:collar:new','new-row',{USD:''});
+ assert.equal(e.marketInlineChargeValue('USD','option:collar:new','new-row'),'');
+ assert.equal(e.marketInlineChargeValue('USD','size:adult:xl'),'2.00');
+});
+
+
+test('production rows restore exact persisted speed identity even after editing range or disabling currency',()=>{
+ const e=window.nextPlayProductMarkets({native:'GBP',enabled:['GBP','USD'],markets:{GBP:{},USD:{}},books:{USD:{adjustments:{'production:pm-12-q10-plus:10:open':'2.75','production:legacy-rush:2:9':'3.25'}}}});
+ const current={minimum_quantity:10,maximum_quantity:'',market_charge_key:'production:pm-12-q10-plus:10:open'};
+ const legacy={minimum_quantity:2,maximum_quantity:9,market_charge_key:'production:legacy-rush:2:9'};
+ e.rememberMarketInlineCharge('USD',e.marketProductionChargeKey(12,current),'band-one');
+ e.rememberMarketInlineCharge('USD',e.marketProductionChargeKey(12,legacy),'band-two');
+ assert.equal(e.marketInlineChargeValue('USD',e.marketProductionChargeKey(12,current),'band-one'),'2.75');
+ assert.equal(e.marketInlineChargeValue('USD',e.marketProductionChargeKey(12,legacy),'band-two'),'3.25');
+ current.minimum_quantity=11; current.maximum_quantity=20;
+ e.marketEnabled=['GBP']; e.marketEnabled=['GBP','USD'];
+ e.rememberMarketInlineCharge('USD',e.marketProductionChargeKey(12,current),'band-one');
+ assert.equal(e.marketInlineChargeValue('USD',e.marketProductionChargeKey(12,current),'band-one'),'2.75');
+ assert.equal(e.marketProductionChargeKey(12,{minimum_quantity:10,maximum_quantity:''}),'production:pm-12-q10-plus:10:open');
+});
+
+test('optional absent charge is omitted on unrelated save, while authored and explicitly cleared amounts post',()=>{
+ const e=window.nextPlayProductMarkets({native:'GBP',enabled:['GBP','USD'],markets:{GBP:{},USD:{}},books:{USD:{adjustments:{'option:fabric:mesh':'0.00','option:neck:v':'2.50','size:feature-size-shirt-size:m':0,'option:shirt_size:m':'7.50'}}}});
+ const quantity={code:'shirt_size',jersey_customization_type:'shirt_size',size_usage:'quantity'};
+ const key=e.marketOptionChargeKey(quantity,{code:'m'});
+ e.rememberMarketInlineCharge('USD',key,'linked-size');
+ assert.equal(e.marketInlineChargeValue('USD',key,'linked-size'),0);
+ assert.equal(e.marketInlineChargeShouldPost('USD','linked-size'),true);
+ e.rememberMarketInlineCharge('USD','option:collar:new','unpriced');
+ assert.equal(e.marketInlineChargeValue('USD','option:collar:new','unpriced'),'');
+ assert.equal(e.marketInlineChargeShouldPost('USD','unpriced'),false);
+ e.updateMarketInlineCharge('USD','option:collar:new','unpriced','0.00');
+ assert.equal(e.marketInlineChargeShouldPost('USD','unpriced'),true);
+ e.rememberMarketInlineCharge('USD','option:neck:v','priced');
+ e.updateMarketInlineCharge('USD','option:neck:v','priced','');
+ assert.equal(e.marketInlineChargeValue('USD','option:neck:v','priced'),'');
+ assert.equal(e.marketInlineChargeShouldPost('USD','priced'),true);
+ e.rememberMarketInlineCharge('USD','option:fabric:mesh','old-zero');
+ assert.equal(e.marketInlineChargeShouldPost('USD','old-zero'),true);
+ e.rememberMarketInlineCharge('USD','option:collar:other','old-clear',{USD:null});
+ assert.equal(e.marketInlineChargeShouldPost('USD','old-clear'),true);
+});

@@ -1,0 +1,14 @@
+{
+  "existingAuthoredSizeCharges": true,
+  "GBP": [
+    0,
+    1.5
+  ],
+  "USD": [
+    0,
+    2.5
+  ],
+  "singleMarketHidesCorrectly": true,
+  "retainedValues": true,
+  "noPageErrors": true
+}

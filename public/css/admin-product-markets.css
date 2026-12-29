@@ -15,3 +15,13 @@
 .np-market-picker{display:block;width:9rem;max-width:45%;flex:0 0 auto}
 .np-product-form .np-market-picker select.admin-input{width:100%;min-width:0;max-width:100%}
 @media(max-width:500px){.np-product-form .admin-label.np-market-default{align-items:stretch;flex-direction:column;gap:.35rem}.np-market-picker{width:100%;max-width:none}}
+
+/* Currency fields share the existing admin control dimensions and flow. */
+.np-market-inline-charges {display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,8rem),1fr));gap:.65rem;min-width:0}
+.np-market-inline-charge{min-width:0}
+.np-market-inline-charges > p {grid-column:1/-1}
+/* Money boxes share the select's height in both the edit and compact create forms. */
+body #admin-main-content .np-product-form [data-customization-extra-charge] .np-extra-charge-control{height:var(--np-catalog-control-height,3rem)!important;min-height:var(--np-catalog-control-height,3rem)!important;margin-top:.375rem!important}
+/* The wrapper draws the only border; global admin input rules must not add a second one. */
+body #admin-main-content .np-product-form .np-extra-charge-control > input[data-np-compact-control]{width:100%;min-width:0;height:100%!important;min-height:2.25rem!important;margin:0!important;border:0!important;border-radius:0!important;box-shadow:none!important;outline:none!important;padding:0 .75rem!important;background:transparent!important}
+body #admin-main-content .np-product-form .np-extra-charge-control:focus-within{outline:2px solid var(--np-button-focus-ring-color,#2766c2);outline-offset:0}

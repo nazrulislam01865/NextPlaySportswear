@@ -1,10 +1,12 @@
 <div class="rounded-2xl border border-slate-200 bg-slate-50/70 p-4" data-customization-extra-charge>
     <div class="np-extra-charge-grid grid gap-4 lg:grid-cols-2">
-        <label class="np-extra-charge-field block">
-            <span class="text-sm font-black text-slate-700">Additional charge</span>
-            <div class="np-extra-charge-control mt-2 flex overflow-hidden rounded-xl border border-slate-300 bg-white shadow-sm focus-within:border-brand-blue focus-within:ring-2 focus-within:ring-brand-blue/10">
-                <span class="grid min-w-11 place-items-center border-r border-slate-200 bg-slate-50 px-3 text-sm font-black text-slate-500">$</span>
+        <div class="np-market-inline-charges">
+        <label class="admin-label np-market-inline-charge" x-show.important="marketEnabled.includes(marketNative)">
+            Additional charge (<span x-text="marketNative"></span>)
+            <div class="np-extra-charge-control flex overflow-hidden rounded-lg border border-slate-300 bg-white focus-within:border-brand-blue">
+                <span class="grid min-w-11 place-items-center border-r border-slate-200 bg-slate-50 px-3 text-sm font-black text-slate-500" x-text="marketChargeSymbol(marketNative)"></span>
                 <input
+                    data-np-compact-control
                     class="np-extra-charge-input min-w-0 flex-1 border-0 bg-white px-3 py-2.5 text-sm font-bold text-slate-800 outline-none focus:ring-0"
                     type="number"
                     min="0"
@@ -18,9 +20,15 @@
                 >
             </div>
         </label>
+        <x-admin.market-charge-fields
+            key-expression="marketOptionChargeKey(group,value)" old-expression="value.market_price_adjustments"
+            editor-expression="'option-row:'+group.client_key+':'+value.client_key"
+            name-expression="`option_groups[${gIndex}][values][${vIndex}][market_price_adjustments][${chargeCurrency}]`"
+            caption="Additional charge" />
+        </div>
 
         <label class="np-extra-charge-field block">
-            <span class="text-sm font-black text-slate-700">Charge basis</span>
+            <span class="admin-label">Charge basis</span>
             <select
                 class="admin-input np-extra-charge-control !mt-2"
                 :id="`option-charge-basis-${gIndex}-${vIndex}`"

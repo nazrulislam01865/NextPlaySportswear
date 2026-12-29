@@ -63,7 +63,7 @@ final class ProductMarketPricing
         });
     }
 
-    public static function sync(Product $product, array $enabledCurrencies, string $defaultCurrency, array $books, bool $refresh = false): void
+    public static function sync(Product $product, array $enabledCurrencies, string $defaultCurrency, array $books, bool $refresh = false, ?array $localCharges = null): void
     {
         $configured=MarketContext::configuredMarkets();
         $active=MarketContext::markets();
@@ -71,11 +71,27 @@ final class ProductMarketPricing
         foreach ($enabledCurrencies as $c) if (!is_string($c) || !isset(($refresh ? $configured : $active)[$c])) self::error('market_availability','Unknown or inactive market selection.');
         if (array_diff(array_keys($books),$codes)) self::error('market_books','Unknown price-book currency.');
         if (!in_array($defaultCurrency,$enabledCurrencies,true)) self::error('market_default_currency','Choose a default from the enabled markets.');
-        DB::transaction(static function () use ($product,$enabledCurrencies,$defaultCurrency,$books,$codes,$active) {
+        DB::transaction(static function () use ($product,$enabledCurrencies,$defaultCurrency,$books,$codes,$active,$localCharges) {
             $source = Product::query()->whereKey($product->getKey())->lockForUpdate()->firstOrFail();
             $native = strtoupper((string)$source->currency);
             $existing = $source->marketPrices()->get()->keyBy('currency');
-            $fields = $requiredFabric = $validFabric = $validScopes = null;
+            $fields = $billable = $requiredFabric = $validFabric = $validScopes = null;
+            // Only applicable, active original charge fields can require local authoring.
+            // A paid charge in one enabled price book does not permit an absent amount in another.
+            if (array_diff($enabledCurrencies, [$native])) {
+                $fields = self::chargeFields($source);
+                $billable = self::chargeFields($source, true);
+                foreach ($enabledCurrencies as $enabledCode) {
+                    if ($enabledCode === $native || !isset($active[$enabledCode])) continue;
+                    $rawData = $books[$enabledCode] ?? ($existing->get($enabledCode)?->data ?? []);
+                    $rawCharges = $localCharges === null
+                        ? (array) ($rawData['adjustments'] ?? [])
+                        : array_replace((array) ($existing->get($enabledCode)?->data['adjustments'] ?? []), $localCharges[$enabledCode] ?? []);
+                    foreach ($rawCharges as $key => $amount) {
+                        if (isset($billable[$key]) && is_numeric($amount) && (float) $amount != 0) $fields[$key] = $billable[$key];
+                    }
+                }
+            }
             foreach ($codes as $currency) {
                 $enabled = in_array($currency,$enabledCurrencies,true);
                 $record = $existing->get($currency);
@@ -106,11 +122,19 @@ final class ProductMarketPricing
                 } else {
                     $recordData = $books[$currency] ?? ($record?->data ?? []);
                     if (!is_array($recordData)) self::error("market_books.$currency", 'Invalid market price book.');
+                    if ($localCharges !== null) {
+                        // The new original-field editor is authoritative, not a stale copy in the
+                        // price-table tab. Omitted inputs preserve existing authorship; a submitted
+                        // null explicitly clears an amount. Legacy clients still use their book.
+                        $recordData['adjustments'] = array_replace((array) ($record?->data['adjustments'] ?? []),
+                            $localCharges[$currency] ?? []);
+                    }
                     $validator = new MarketPriceBookValidator($currency);
                     $fabricSource = self::deriveFabricGeneral($source,$recordData);
                     $data = $validator->normalize($recordData);
                     if ($fabricSource !== null) $data['general_source_fabric']=$fabricSource;
                     $fields ??= self::chargeFields($source);
+                    $billable ??= self::chargeFields($source, true);
                     $requiredFabric ??= $source->fabricPriceTables()->where('is_active',true)->pluck('fabric_key')->all();
                     $staleFabric = false;
                     if ($data['fabrics']) {
@@ -135,11 +159,14 @@ final class ProductMarketPricing
                         }
                         unset($st);
                     }
-                    $missingCharges = array_diff(array_keys($fields),array_keys($data['adjustments']));
+                    $missingCharges = self::missingChargeKeys($fields, $billable, $data['adjustments']);
+                    // Keep a machine-readable subset so cart pricing cannot confuse a missing
+                    // additional amount with a free one even on an otherwise partial price table.
+                    if ($missingCharges) $data['missing_adjustments'] = array_values($missingCharges);
                     $missingFabric = array_diff($requiredFabric,array_column($data['fabrics'],'key'));
                     $issues = [];
                     if (!$validator->complete()) $issues[] = 'Complete the unit prices, shipping cells and tier ranges.';
-                    if ($missingCharges) $issues[] = 'Enter local amounts for: '.implode(', ',array_intersect_key($fields,array_flip($missingCharges))).'.';
+                    if ($missingCharges) $issues[] = 'Enter local amounts for: '.implode(', ',array_intersect_key($billable,array_flip($missingCharges))).'.';
                     if ($missingFabric) $issues[] = 'Add a local table for each fabric with independent pricing.';
                     if ($staleFabric) $issues[] = 'A fabric table no longer matches an assigned fabric. Choose an available fabric.';
                     if ($staleScope) $issues[] = 'A size table no longer matches an assigned size chart. Choose an available scope.';
@@ -159,35 +186,45 @@ final class ProductMarketPricing
     }
 
     /** Stable option codes, not auto-increment IDs (existing product editing can recreate child rows). */
-    public static function chargeFields(Product $p): array
+    public static function chargeFields(Product $p, bool $includeZero = false): array
     {
         if ($p->exists) $p->loadMissing(self::CHARGE_RELATIONS);
         $fields = [];
-        if ($p->sample_available && (float)$p->sample_charge != 0) $fields['sample']='Sample charge';
+        if ($p->sample_available && ($includeZero || (float)$p->sample_charge != 0)) $fields['sample']='Sample charge';
         foreach (($p->getRelations()['optionGroups'] ?? []) as $group) {
-            if (!$group->is_active) continue;
+            if (!$group->is_active || $group->display_mode === 'hidden') continue;
             foreach ($group->values as $v) {
-                if ($v->is_active && (float)$v->price_adjustment != 0) $fields['option:'.$group->code.':'.$v->code]=$group->name.' · '.$v->label;
+                if ($v->is_active && $v->charge_type !== 'included' && ($includeZero || (float)$v->price_adjustment != 0)) $fields['option:'.$group->code.':'.$v->code]=$group->name.' · '.$v->label;
             }
         }
         foreach (($p->getRelations()['sizeGroups'] ?? []) as $group) {
             if (!$group->is_active) continue;
             foreach ($group->sizes as $size) {
-                if ($size->is_active && (float)$size->price_adjustment != 0) $fields['size:'.$group->code.':'.$size->code]=$group->name.' · '.$size->label;
+                if ($size->is_active && ($includeZero || (float)$size->price_adjustment != 0)) $fields['size:'.$group->code.':'.$size->code]=$group->name.' · '.$size->label;
             }
         }
         foreach (($p->getRelations()['productionSpeeds'] ?? []) as $speed) {
-            if ($p->production_methods_enabled && $speed->is_active && (float)$speed->price_adjustment != 0) {
+            if ($p->production_methods_enabled && $speed->is_active && ($includeZero || (float)$speed->price_adjustment != 0)) {
                 $fields[self::speedKey($speed)]=$speed->name.' · production ('.($speed->minimum_quantity ?: 1).'–'.($speed->maximum_quantity ?? '∞').')';
             }
         }
         foreach (($p->getRelations()['shippingMethods'] ?? []) as $method) {
             if (!$p->shipping_methods_enabled || !$method->is_active) continue;
             foreach (self::shippingFields($method) as $field) {
-                if ((float)$method->{$field} != 0) $fields['shipping:'.$method->code.':'.$field]=$method->name.' · '.str_replace('_',' ',$field);
+                if ($includeZero ? ($field === 'price_adjustment' || $method->{$field} !== null) : (float)$method->{$field} != 0) $fields['shipping:'.$method->code.':'.$field]=$method->name.' · '.str_replace('_',' ',$field);
             }
         }
         return $fields;
+    }
+
+    /** @return list<string> Missing and expressly cleared billable amounts, not free charges. */
+    private static function missingChargeKeys(array $required, array $billable, array $adjustments): array
+    {
+        $missing = [];
+        foreach ($billable as $key => $label) {
+            if ((isset($required[$key]) || array_key_exists($key, $adjustments)) && !isset($adjustments[$key])) $missing[] = $key;
+        }
+        return $missing;
     }
 
     /** With a complete fabric-only book, the actual default fabric supplies the summary; no new price is invented. */
@@ -322,6 +359,12 @@ final class ProductMarketPricing
             // A book that no longer covers an assigned fabric must never dispense a generic
             // regional price: keep the product view-only (never hidden) so the cart refuses it.
             if (array_diff($needed, $localKeys)) { $incomplete = true; }
+            $billable = self::chargeFields($copy, true);
+            $required = self::chargeFields($copy);
+            $missingCharges = self::missingChargeKeys($required, $billable, $data['adjustments'] ?? []);
+            $recordedMissing = array_intersect(array_keys($billable), $data['missing_adjustments'] ?? []);
+            $copy->market_charge_incomplete = (bool) ($missingCharges || $recordedMissing);
+            if ($copy->market_charge_incomplete) $incomplete = true;
         }
         $copy->market_price_incomplete = $incomplete;
         // No enabled book at all for this market (the product used to be hidden here). The
@@ -339,7 +382,7 @@ final class ProductMarketPricing
             'price_table_headers'=>$table['headers'],'price_table_rows'=>$table['rows'],'price_table_note'=>$table['note'],
             'price_table_highlight_column'=>$table['highlight_column'],'main_price_scope'=>$data['main_price_scope'] ?? null,
             'size_price_tables'=>$data['size_price_tables'] ?? [],
-            'sample_charge'=>self::adjustment($p,'sample',$p->sample_available ? $p->sample_charge : 0,$data,!$incomplete),
+            'sample_charge'=>self::adjustment($p,'sample',$p->sample_charge,$data,!$incomplete,(bool)$p->sample_available),
         ]);
         $copy->setRelation('priceTiers',self::tiers($tiers,ProductPriceTier::class));
         $fabricTables = [];
@@ -364,7 +407,8 @@ final class ProductMarketPricing
                     $values=[];
                     foreach ($g->{$children} as $value) {
                         $v=clone $value; $key=$type.':'.$g->code.':'.$v->code;
-                        $v->price_adjustment=self::adjustment($p,$key,$g->is_active && $v->is_active ? $v->price_adjustment : 0,$data,!$incomplete);
+                        $v->price_adjustment=self::adjustment($p,$key,$v->price_adjustment,$data,!$incomplete,
+                            $g->is_active && $v->is_active && ($type !== 'option' || ($g->display_mode !== 'hidden' && $v->charge_type !== 'included')));
                         $values[]=$v;
                     }
                     $g->setRelation($children,new Collection($values));
@@ -377,7 +421,7 @@ final class ProductMarketPricing
             $items=[];
             foreach ($copy->productionSpeeds as $speed) {
                 $s=clone $speed;
-                $s->price_adjustment=self::adjustment($p,self::speedKey($s),$p->production_methods_enabled && $s->is_active ? $s->price_adjustment : 0,$data,!$incomplete);
+                $s->price_adjustment=self::adjustment($p,self::speedKey($s),$s->price_adjustment,$data,!$incomplete,$p->production_methods_enabled && $s->is_active);
                 $items[]=$s;
             }
             $copy->setRelation('productionSpeeds',new Collection($items));
@@ -388,7 +432,7 @@ final class ProductMarketPricing
                 $m=clone $method;
                 foreach (self::shippingFields($m) as $field) {
                     if ($m->{$field} !== null || isset($data['adjustments']['shipping:'.$m->code.':'.$field])) {
-                        $m->{$field}=self::adjustment($p,'shipping:'.$m->code.':'.$field,$p->shipping_methods_enabled && $m->is_active ? $m->{$field} : 0,$data,!$incomplete);
+                        $m->{$field}=self::adjustment($p,'shipping:'.$m->code.':'.$field,$m->{$field},$data,!$incomplete,$p->shipping_methods_enabled && $m->is_active);
                     }
                 }
                 $items[]=$m;
@@ -404,8 +448,9 @@ final class ProductMarketPricing
             'maximum_quantity'=>$t['max'],'unit_price'=>$t['unit'],'compare_at_price'=>$t['compare_at'] ?? null,'savings_label'=>$t['savings_label'] ?? null]),$tiers));
     }
 
-    private static function adjustment(Product $p, string $key, mixed $nativeValue,array $data, bool $strict = true): string
+    private static function adjustment(Product $p, string $key, mixed $nativeValue,array $data, bool $strict = true, bool $active = true): string
     {
+        if (!$active) return '0.00';
         if (isset($data['adjustments'][$key])) return (string)$data['adjustments'][$key];
         // On a ready book a native extra with no regional amount is a mispricing risk, so stay unavailable.
         // An incomplete (view-only) book is already blocked from checkout, so fall back to 0.00 for display.

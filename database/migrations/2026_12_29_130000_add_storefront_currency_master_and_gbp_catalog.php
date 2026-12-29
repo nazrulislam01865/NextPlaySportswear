@@ -147,8 +147,18 @@ return new class extends Migration
         foreach (['fabrics','size_price_tables','main_price_scope','adjustments','general_source_fabric','compare_at_price'] as $key) {
             if (array_key_exists($key,$book) && $book[$key] !== null && $book[$key] !== '' && $book[$key] !== []) return false;
         }
+        // Missing-charge keys are derived readiness diagnostics, never authored
+        // prices. Recognize this later metadata without relaxing the explicit
+        // amount/table checks above (even an authored zero remains a conflict).
+        if (array_key_exists('missing_adjustments', $book)) {
+            $missing = $book['missing_adjustments'];
+            if (!is_array($missing) || !array_is_list($missing)) return false;
+            foreach ($missing as $key) {
+                if (!is_string($key) || strlen($key)>350 || !preg_match('/^(?:sample|(?:option|size|production|shipping):.+)$/D', $key)) return false;
+            }
+        }
         $general=$book['general'] ?? [];
-        if (!is_array($general) || array_diff(array_keys($book),['general','fabrics','size_price_tables','main_price_scope','adjustments','compare_at_price','general_source_fabric','incomplete_reasons'])) return false;
+        if (!is_array($general) || array_diff(array_keys($book),['general','fabrics','size_price_tables','main_price_scope','adjustments','compare_at_price','general_source_fabric','incomplete_reasons','missing_adjustments'])) return false;
         $headers=$general['headers'] ?? [];
         $rows=$general['rows'] ?? [];
         $ranges=$general['ranges'] ?? [];

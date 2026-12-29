@@ -1,0 +1,64 @@
+[
+  {
+    "currency": "GBP",
+    "productReview": "\u00a355.00",
+    "cart": "\u00a355.00",
+    "configuration": {
+      "selections": {
+        "fabric": "mesh"
+      },
+      "multi_selections": {
+        "print": [
+          "logo"
+        ]
+      },
+      "inputs": {},
+      "quantities": {
+        "adult:m": 3,
+        "adult:s": 1
+      },
+      "artwork_files": [],
+      "artwork_mode": "upload",
+      "artwork_help_notes": "",
+      "artwork_help_color_id": null,
+      "artwork_help_style_id": null,
+      "shipping_method": "regular",
+      "roster_enabled": false,
+      "roster": [],
+      "roster_same_for_all": false,
+      "roster_section_same_for_all": {},
+      "sample_requested": true
+    }
+  },
+  {
+    "currency": "USD",
+    "productReview": "$113.30",
+    "cart": "$113.30",
+    "configuration": {
+      "selections": {
+        "fabric": "mesh"
+      },
+      "multi_selections": {
+        "print": [
+          "logo"
+        ]
+      },
+      "inputs": {},
+      "quantities": {
+        "adult:m": 3,
+        "adult:s": 1
+      },
+      "artwork_files": [],
+      "artwork_mode": "upload",
+      "artwork_help_notes": "",
+      "artwork_help_color_id": null,
+      "artwork_help_style_id": null,
+      "shipping_method": "regular",
+      "roster_enabled": false,
+      "roster": [],
+      "roster_same_for_all": false,
+      "roster_section_same_for_all": {},
+      "sample_requested": true
+    }
+  }
+]

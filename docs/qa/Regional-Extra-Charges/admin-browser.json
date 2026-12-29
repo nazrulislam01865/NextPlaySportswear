@@ -1,0 +1,74 @@
+[
+  {
+    "beforeFirstSave": true,
+    "GBPnative": "0.00",
+    "USDlocal": "3.00",
+    "fixedGBP": "4.00",
+    "explicitUSDZero": "0.00"
+  },
+  {
+    "toggleSingleCurrency": true,
+    "unsavedValuesPreserved": true
+  },
+  {
+    "sampleAndProductionFirstSave": true,
+    "nativeSample": 1,
+    "localSample": 2,
+    "nativeProduction": 0,
+    "localProduction": 1.3
+  },
+  {
+    "createdWithFirstSave": true
+  },
+  {
+    "editReloadPreserved": true,
+    "productEditPage": "/admin/products/1/edit",
+    "productionCanonicalHydration": true,
+    "sampleHydrated": true
+  },
+  {
+    "disabledSavedReenabled": true,
+    "regionalRatePreserved": true
+  },
+  {
+    "mobile": {
+      "viewport": 390,
+      "componentClient": 247,
+      "componentScroll": 247,
+      "documentWidthBaseline": 502,
+      "documentWidthCandidate": 502,
+      "inheritedPageOverflowUnchanged": true,
+      "noPageErrors": true
+    }
+  },
+  {
+    "persistedDatabase": {
+      "nativeProduct": {
+        "currency": "GBP",
+        "base_price": 10,
+        "sample_charge": 1
+      },
+      "marketBooks": [
+        {
+          "currency": "GBP",
+          "enabled": 1,
+          "ready": 1,
+          "base_price": 10,
+          "adjustments": {}
+        },
+        {
+          "currency": "USD",
+          "enabled": 1,
+          "ready": 1,
+          "base_price": 20,
+          "adjustments": {
+            "sample": "2.00",
+            "option:fabric:qa-mesh": "3.00",
+            "option:neck-and-collar:qa-vneck": "0.00",
+            "production:pm-3-q1-plus:1:open": "1.30"
+          }
+        }
+      ]
+    }
+  }
+]

@@ -44,7 +44,8 @@ final class MarketPriceBookValidator
         $adjustments = [];
         foreach ($this->entries($book['adjustments'] ?? [], 'adjustments', 1500) as $key => $raw) {
             if (!is_string($key) || strlen($key) > 350) $this->invalid('adjustments','Invalid adjustment key.');
-            if ($raw !== null && $raw !== '') $adjustments[$key] = $this->money($raw, 'adjustments');
+            // Clearing an independently authored extra is not the same as declaring it free.
+            $adjustments[$key] = ($raw === null || $raw === '') ? null : $this->money($raw, 'adjustments');
         }
         if (!array_key_exists('sample',$adjustments) && isset($book['sample_charge']) && $book['sample_charge'] !== '') {
             $adjustments['sample'] = $this->money($book['sample_charge'], 'sample_charge');

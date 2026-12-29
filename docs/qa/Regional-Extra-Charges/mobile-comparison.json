@@ -1,0 +1,218 @@
+{
+  "baseline": {
+    "viewport": 390,
+    "documentWidth": 502,
+    "bodyWidth": 390,
+    "chargeClient": 247,
+    "chargeScroll": 247,
+    "offenders": [
+      {
+        "tag": "TABLE",
+        "cls": "np-simple-table",
+        "right": 540,
+        "width": 515,
+        "scroll": 515
+      },
+      {
+        "tag": "THEAD",
+        "cls": "",
+        "right": 540,
+        "width": 515,
+        "scroll": 515
+      },
+      {
+        "tag": "TR",
+        "cls": "",
+        "right": 540,
+        "width": 515,
+        "scroll": 515
+      },
+      {
+        "tag": "TH",
+        "cls": "",
+        "right": 540,
+        "width": 66,
+        "scroll": 66
+      },
+      {
+        "tag": "TBODY",
+        "cls": "",
+        "right": 540,
+        "width": 515,
+        "scroll": 515
+      },
+      {
+        "tag": "TR",
+        "cls": "",
+        "right": 540,
+        "width": 515,
+        "scroll": 515
+      },
+      {
+        "tag": "TD",
+        "cls": "",
+        "right": 540,
+        "width": 66,
+        "scroll": 66
+      },
+      {
+        "tag": "BUTTON",
+        "cls": "np-icon-button",
+        "right": 523,
+        "width": 38,
+        "scroll": 38
+      },
+      {
+        "tag": "INPUT",
+        "cls": "sr-only",
+        "right": 502,
+        "width": 390,
+        "scroll": 390
+      },
+      {
+        "tag": "TH",
+        "cls": "",
+        "right": 473,
+        "width": 111,
+        "scroll": 111
+      },
+      {
+        "tag": "TD",
+        "cls": "",
+        "right": 473,
+        "width": 111,
+        "scroll": 111
+      },
+      {
+        "tag": "INPUT",
+        "cls": "np-table-input font-black",
+        "right": 463,
+        "width": 90,
+        "scroll": 123
+      },
+      {
+        "tag": "INPUT",
+        "cls": "np-table-input",
+        "right": 463,
+        "width": 90,
+        "scroll": 90
+      },
+      {
+        "tag": "INPUT",
+        "cls": "sr-only",
+        "right": 412,
+        "width": 390,
+        "scroll": 390
+      }
+    ],
+    "pageErrors": []
+  },
+  "candidate": {
+    "viewport": 390,
+    "documentWidth": 502,
+    "bodyWidth": 390,
+    "chargeClient": 247,
+    "chargeScroll": 247,
+    "offenders": [
+      {
+        "tag": "TABLE",
+        "cls": "np-simple-table",
+        "right": 540,
+        "width": 515,
+        "scroll": 515
+      },
+      {
+        "tag": "THEAD",
+        "cls": "",
+        "right": 540,
+        "width": 515,
+        "scroll": 515
+      },
+      {
+        "tag": "TR",
+        "cls": "",
+        "right": 540,
+        "width": 515,
+        "scroll": 515
+      },
+      {
+        "tag": "TH",
+        "cls": "",
+        "right": 540,
+        "width": 66,
+        "scroll": 66
+      },
+      {
+        "tag": "TBODY",
+        "cls": "",
+        "right": 540,
+        "width": 515,
+        "scroll": 515
+      },
+      {
+        "tag": "TR",
+        "cls": "",
+        "right": 540,
+        "width": 515,
+        "scroll": 515
+      },
+      {
+        "tag": "TD",
+        "cls": "",
+        "right": 540,
+        "width": 66,
+        "scroll": 66
+      },
+      {
+        "tag": "BUTTON",
+        "cls": "np-icon-button",
+        "right": 523,
+        "width": 38,
+        "scroll": 38
+      },
+      {
+        "tag": "INPUT",
+        "cls": "sr-only",
+        "right": 502,
+        "width": 390,
+        "scroll": 390
+      },
+      {
+        "tag": "TH",
+        "cls": "",
+        "right": 473,
+        "width": 111,
+        "scroll": 111
+      },
+      {
+        "tag": "TD",
+        "cls": "",
+        "right": 473,
+        "width": 111,
+        "scroll": 111
+      },
+      {
+        "tag": "INPUT",
+        "cls": "np-table-input font-black",
+        "right": 463,
+        "width": 90,
+        "scroll": 123
+      },
+      {
+        "tag": "INPUT",
+        "cls": "np-table-input",
+        "right": 463,
+        "width": 90,
+        "scroll": 90
+      },
+      {
+        "tag": "INPUT",
+        "cls": "sr-only",
+        "right": 412,
+        "width": 390,
+        "scroll": 390
+      }
+    ],
+    "pageErrors": []
+  }
+}
