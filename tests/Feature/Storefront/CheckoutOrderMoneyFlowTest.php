@@ -132,4 +132,101 @@ class CheckoutOrderMoneyFlowTest extends TestCase
         $this->assertSame(1, OrderPayment::count());
         $this->assertDatabaseCount('coupon_redemptions', 1);
     }
+
+    public function test_per_piece_table_shipping_reaches_review_cart_payment_and_order_snapshot_once(): void
+    {
+        // The exact shopper case: 50 pieces × $0.96 and 50 pieces × $0.61.
+        // Fake every external side effect; the HTTP order entry point still runs normally.
+        Http::preventStrayRequests();
+        Mail::fake();
+        Bus::fake();
+        config(['storefront.checkout_enabled' => true, 'payments.gateways.stripe.driver' => PaymentGateway::class]);
+        $gateway = $this->createMock(PaymentGateway::class);
+        $gateway->method('configured')->willReturn(true);
+        $gateway->method('code')->willReturn('stripe');
+        $gateway->expects($this->once())->method('createCheckout')->willReturnCallback(
+            function (Order $order, OrderPayment $payment): GatewayRedirect {
+                $this->assertSame('USD', $payment->currency);
+                $this->assertSame(7850, Money::toMinor($payment->amount, $payment->currency));
+                $this->assertSame((int) $order->id, (int) $payment->order_id);
+                return new GatewayRedirect('https://payment.example.test/session/quantity-shipping', 'cs_test_qship', 'cs_test_qship');
+            }
+        );
+        app()->instance(PaymentGateway::class, $gateway);
+        $customer = User::factory()->create(['role' => 'customer', 'is_active' => true]);
+        $this->actingAs($customer, 'web')->withSession([
+            EnforceCustomerSessionVersion::SESSION_KEY => (int) $customer->auth_session_version,
+        ]);
+        $product = Product::query()->create([
+            'name' => 'QA piece shipping', 'slug' => 'qa-piece-shipping', 'sku' => 'QA-SHIP-PCS', 'status' => 'active',
+            'is_active' => true, 'published_at' => now()->subDay(), 'base_price' => 0.99,
+            'currency' => 'USD', 'minimum_quantity' => 1, 'maximum_quantity' => 100, 'is_customizable' => false,
+            'track_inventory' => false, 'product_profile' => 'bag', 'jersey_roster_enabled' => false,
+            'shipping_methods_enabled' => true, 'production_methods_enabled' => false,
+            'artwork_upload_enabled' => false, 'existing_design_enabled' => false,
+            'price_table_headers' => ['Quantity', 'Product Price', 'Normal Shipping', 'Urgent Shipping', 'Remote Area Surcharge'],
+            'price_table_rows' => [['1-49', '$0.99', '$0.85', '$1.60', '$0.54'], ['50+', '$0.96', '$0.61', '$1.49', '$0.27']],
+            'price_table_highlight_column' => 1,
+        ]);
+        $product->priceTiers()->createMany([
+            ['label' => '1-49', 'minimum_quantity' => 1, 'maximum_quantity' => 49, 'unit_price' => .99, 'sort_order' => 1],
+            ['label' => '50+', 'minimum_quantity' => 50, 'maximum_quantity' => null, 'unit_price' => .96, 'sort_order' => 2],
+        ]);
+        $product->shippingMethods()->create([
+            'name' => 'Normal shipping', 'code' => 'normal', 'charge_type' => 'price_table', 'price_adjustment' => 0,
+            'minimum_days' => 1, 'maximum_days' => 4, 'is_default' => true, 'is_active' => true,
+        ]);
+        $cart = app(CartService::class);
+        $payload = ['product_slug' => $product->slug, 'quantity' => 25, 'shipping_unit_price' => 0.01,
+            'configuration_json' => json_encode(['shipping_method' => 'normal'], JSON_THROW_ON_ERROR)];
+        $partial = $cart->store($payload);
+        $this->assertCount(1, $partial['items']);
+        $this->assertSame(21.25, (float) $partial['product_shipping_total']);
+        $summary = $cart->store($payload);
+        $this->assertCount(1, $summary['items'], 'Identical product configuration merges before quantity tier repricing.');
+        $this->assertSame(50, $summary['items'][0]['quantity']);
+        $this->assertSame(0.96, (float) $summary['items'][0]['unit_price']);
+        $this->assertSame(0.61, (float) $summary['items'][0]['shipping_unit_price']);
+        $this->assertEqualsWithDelta(30.50, $summary['items'][0]['product_shipping_total'], .001);
+        $this->assertSame(48.0, (float) $summary['subtotal']);
+        $this->assertSame(0.0, (float) $summary['additional_shipping']);
+        $this->assertSame(30.50, (float) $summary['shipping']);
+        $this->assertSame(78.50, (float) $summary['total']);
+        $this->assertSame(.27, (float) $summary['remote_table_surcharge']);
+
+        $checkout = app(CheckoutService::class);
+        $info = ['email' => $customer->email, 'first_name' => 'Test', 'last_name' => 'Buyer', 'phone' => '+12025550123', 'shipment_plan' => 'together'];
+        $checkout->storeInformation($info, $customer);
+        $checkout->storeShippingAddress($info + ['address_choice' => 'new', 'address_line_1' => '123 Example Street', 'city' => 'Boston', 'state' => 'MA', 'country' => 'United States', 'postal_code' => '02110'], $customer);
+        $page = $checkout->pageData($customer);
+        $this->assertSame(30.50, (float) data_get($page, 'summary.shipping'));
+        $this->assertSame(78.50, (float) data_get($page, 'summary.total'));
+        $orderPayload = ['idempotency_key' => $checkout->orderIdempotencyKey(), 'billing_same_as_shipping' => 1, 'payment_method' => 'stripe',
+            'terms' => 1, 'confirm_details' => 1, 'shipping_total' => '0.61', 'grand_total' => '48.61'];
+        // A review rendered before the rate calculation changed must not commit
+        // a newly priced order without showing the new amount first.
+        $legacyKey = $orderPayload['idempotency_key'];
+        session()->forget('nextplay_checkout.shipping_pricing_version');
+        $this->post(route('checkout.place-order.submit'), $orderPayload)->assertSessionHasErrors('idempotency_key');
+        $this->assertDatabaseCount('orders', 0);
+        $this->assertDatabaseCount('order_payments', 0);
+        $orderPayload['idempotency_key'] = $checkout->orderIdempotencyKey();
+        $this->assertNotSame($legacyKey, $orderPayload['idempotency_key']);
+        $this->post(route('checkout.place-order.submit'), $orderPayload)->assertSessionHasNoErrors()->assertRedirect('https://payment.example.test/session/quantity-shipping');
+        $order = Order::query()->sole();
+        $item = $order->items()->sole();
+        $this->assertSame(50, $order->total_quantity);
+        $this->assertSame('48.00', (string) $order->subtotal);
+        $this->assertSame('30.50', (string) $order->product_shipping_total);
+        $this->assertSame('30.50', (string) $order->shipping_total);
+        $this->assertSame('0.00', (string) $order->rural_surcharge_total);
+        $this->assertSame('78.50', (string) $order->grand_total);
+        $this->assertSame('78.50', (string) $item->line_total);
+        $this->assertSame(30.50, (float) data_get($item->product_snapshot, 'order_context.product_shipping_total'));
+        $this->assertSame(78.50, (float) data_get($item->product_snapshot, 'order_context.line_total'));
+        $this->assertSame(30.50, (float) data_get($item->customization, 'fulfillment.shipping.amount'));
+        $this->post(route('checkout.place-order.submit'), $orderPayload)->assertRedirect(route('cart.index'));
+        $this->assertSame(1, Order::count());
+        $this->assertSame(1, OrderPayment::count());
+    }
 }

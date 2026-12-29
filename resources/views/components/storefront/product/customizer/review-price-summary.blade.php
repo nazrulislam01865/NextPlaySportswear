@@ -11,15 +11,16 @@
             <span>Unit price</span>
             {{-- The server cart uses the offered merchandise tier for its unit price,
                  not the all-in unitPrice() that allocates shipping and fixed fees. --}}
-            <strong data-review-amount="unit" x-text="money(tierPrice())"></strong>
+            <strong data-review-amount="unit" x-text="reviewProductRateAvailable() ? money(tierPrice()) : '—'"></strong>
         </div>
         <div class="np-review-price__line">
-            <span>Product subtotal (<span x-text="totalQuantity()"></span> pcs)
+            <span>Product subtotal <span data-review-product-factors x-show="totalQuantity() > 0 && reviewProductRateAvailable()" x-cloak
+                    x-text="'(' + totalQuantity() + (totalQuantity() === 1 ? ' pc × ' : ' pcs × ') + money(tierPrice()) + ')'"></span>
                 <small x-cloak x-show="reviewProductChargeLines().length">Before selected extras</small>
-                <small x-cloak x-show="totalQuantity() > 0 && tierPrice(true) > tierPrice()"
+                <small x-cloak x-show="totalQuantity() > 0 && reviewProductRateAvailable() && tierPrice(true) > tierPrice()"
                     x-text="'Includes ' + money(Math.max(0, tierPrice(true) - tierPrice()) * totalQuantity()) + ' discount'"></small>
             </span>
-            <strong data-review-amount="product" x-text="money(tierPrice() * totalQuantity())"></strong>
+            <strong data-review-amount="product" x-text="totalQuantity() > 0 && !reviewProductRateAvailable() ? '—' : money(tierPrice() * totalQuantity())"></strong>
         </div>
         <template x-for="charge in reviewProductChargeLines()" :key="charge.key">
             <div class="np-review-price__line" data-review-charge>
@@ -30,7 +31,10 @@
             </div>
         </template>
         <div class="np-review-price__line">
-            <span>Shipping<small>Estimated</small></span>
+            <span>Shipping <span data-review-shipping-factors x-show="reviewShippingUsesUnitRate()" x-cloak
+                    x-text="'(' + totalQuantity() + (totalQuantity() === 1 ? ' pc × ' : ' pcs × ') + money(reviewShippingUnitRate()) + ')'"></span>
+                <small>Estimated</small>
+            </span>
             <strong data-review-amount="shipping" x-text="totalQuantity() > 0 && (reviewShippingRateKnown() || shippingEstimatedAmount() > 0) ? money(shippingEstimatedAmount()) : 'At checkout'"></strong>
         </div>
         <div class="np-review-price__line" x-cloak x-show="productionExtraChargeAmount() > 0">

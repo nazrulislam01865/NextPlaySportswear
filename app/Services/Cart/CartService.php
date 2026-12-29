@@ -1223,7 +1223,9 @@ class CartService
                     ? 'Select your sizes and quantities to use the applicable price. Edit this item to continue.'
                     : ($missingProductionRule
                         ? 'No production rule is available for this quantity. Please update your product options or contact us.'
-                        : null)))),
+                        : (($shippingCharge['price_status'] ?? 'priced') === 'contact_us'
+                            ? 'The selected shipping option has no price for this order quantity. Please update the product or contact us.'
+                            : null))))),
             'customization' => $customization,
             'unit_price' => $unitPrice,
             'original_unit_price' => $originalUnitPrice,
@@ -2240,10 +2242,9 @@ class CartService
 
         if ($tableRate !== null) {
             $extraChargePerPiece = max(0, (float) ($shipping['extra_charge_per_piece'] ?? $shipping['price_delta'] ?? 0));
-            // The table lists a charge for the whole quantity tier. Only the
-            // explicitly configured extra is per piece.
-            $fixedOrder = max(0, $tableRate);
-            $perUnit = $extraChargePerPiece;
+            // The selected table cell is a per-piece rate; the configured
+            // extra is also per-piece and must be added exactly once.
+            $perUnit = max(0, $tableRate) + $extraChargePerPiece;
         } elseif (($shipping['price_source'] ?? null) === 'price_table' || ($shipping['requires_price_table'] ?? false) || ($shipping['charge_type'] ?? null) === 'price_table') {
             $priceStatus = 'contact_us';
         } elseif (($shipping['charge_type'] ?? 'per_unit') === 'master_method') {

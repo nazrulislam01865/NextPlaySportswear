@@ -1,0 +1,122 @@
+{
+  "environment": "Isolated Laravel storefront, compiled assets, SQLite synthetic fixtures, Chromium desktop and touch-emulated phone (390 and 320 CSS pixels). No external payment, email, or production access.",
+  "result": "All listed browser groups passed",
+  "groups": 16,
+  "checks": [
+    {
+      "check": "Zero on entry, click to actual MOQ, normal keyboard increments and decrement to zero",
+      "MOQ": 1
+    },
+    {
+      "check": "Zero on entry, click to actual MOQ, normal keyboard increments and decrement to zero",
+      "MOQ": 5
+    },
+    {
+      "check": "Zero on entry, click to actual MOQ, normal keyboard increments and decrement to zero",
+      "MOQ": 10
+    },
+    {
+      "check": "Zero on entry, click to actual MOQ, normal keyboard increments and decrement to zero",
+      "MOQ": 12
+    },
+    {
+      "check": "Zero on entry, click to actual MOQ, normal keyboard increments and decrement to zero",
+      "MOQ": 25
+    },
+    {
+      "check": "Monetary columns all two decimals; quantity tiers and integer Days untouched",
+      "rows": [
+        [
+          "12-19",
+          "10.00",
+          "0.90",
+          "1.30",
+          "0.00",
+          "2"
+        ],
+        [
+          "20-99",
+          "8.50",
+          "0.61",
+          "1.00",
+          "0.10",
+          "2"
+        ],
+        [
+          "100+",
+          "1.00",
+          "0.40",
+          "0.60",
+          "0.04",
+          "2"
+        ]
+      ]
+    },
+    {
+      "check": "22 mixed sizes select actual tier; subtotal equation excludes fixed shipping",
+      "breakdown": "22 pcs × $8.50 = $187.00",
+      "shipping": "$0.61",
+      "total": "$187.61"
+    },
+    {
+      "check": "Size surcharge shown separately without changing product or shipping amount"
+    },
+    {
+      "check": "Actual guest cart submission and edit preserves 12/10/1 allocations; no reapplication of MOQ"
+    },
+    {
+      "check": "No-size product also starts zero, first keyboard increase MOQ, manual entry correct"
+    },
+    {
+      "check": "Stock below MOQ blocks selection and leaves zero"
+    },
+    {
+      "check": "Mobile tap, measurement field/chart, equation, exact independent shipping and no overflow",
+      "width": 390,
+      "measure": {
+        "height": 18.1875,
+        "line": 18.2,
+        "text": "Measurements"
+      },
+      "dimensions": {
+        "width": 390,
+        "doc": 390,
+        "card": 363,
+        "subtotal": 142,
+        "line": 142
+      },
+      "breakdown": "50 pcs × $0.96 = $48.00"
+    },
+    {
+      "check": "Mobile tap, measurement field/chart, equation, exact independent shipping and no overflow",
+      "width": 320,
+      "measure": {
+        "height": 18.1875,
+        "line": 18.2,
+        "text": "Measurements"
+      },
+      "dimensions": {
+        "width": 320,
+        "doc": 320,
+        "card": 293,
+        "subtotal": 141,
+        "line": 141
+      },
+      "breakdown": "50 pcs × $0.96 = $48.00"
+    },
+    {
+      "check": "Size-specific offered tier selected by actual size, not another table",
+      "breakdown": "5 pcs × $6.25 = $31.25"
+    },
+    {
+      "check": "Previewing General price does not change active size-tier merchandise subtotal"
+    },
+    {
+      "check": "Incompatible size-tier mix shows no false equation and requires separate cart items"
+    }
+  ],
+  "methodological_notes": [
+    "Combined completed scenario groups from matched builds. Increased test navigation wait while parallel regressions used CPU. Scoped test-side View Size Chart locator to Size & Quantity because the page has two legitimate launch controls; both affected phone scenarios reran and passed with no application change.",
+    "This is not verification on a physical Safari/iPhone device."
+  ]
+}

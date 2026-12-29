@@ -27,6 +27,10 @@ class CheckoutService
 {
     private const SESSION_KEY = 'nextplay_checkout';
 
+    // Retire unplaced review-page keys issued before the per-piece shipping
+    // policy so a shopper cannot unknowingly authorize the newly priced cart.
+    private const SHIPPING_PRICING_VERSION = 2;
+
     public function __construct(
         private readonly CartService $cart,
         private readonly RuralAreaSurchargeService $ruralSurcharges,
@@ -376,6 +380,12 @@ class CheckoutService
                 'idempotency_key' => 'Your checkout has changed. Refresh the review page before placing the order.',
             ]);
         }
+        if (($state['shipping_pricing_version'] ?? null) !== self::SHIPPING_PRICING_VERSION
+            && ! Order::query()->where('user_id', $user->id)->where('idempotency_key', $idempotencyKey)->exists()) {
+            throw ValidationException::withMessages([
+                'idempotency_key' => 'Shipping pricing has changed. Refresh the review page and confirm the updated amount before placing the order.',
+            ]);
+        }
         $customerEmail = (string) ($state['information']['email'] ?? $user?->email ?? '');
         $couponValidation = $this->cart->appliedCouponValidation($customerEmail, $user);
         $this->validateSelectedPaymentMethod($summary, $user);
@@ -708,10 +718,18 @@ class CheckoutService
         $state = $this->state();
         $key = (string) ($state['order_idempotency_key'] ?? '');
 
-        if (isset($state['placed_order']) || strlen($key) !== 40) {
+        $legacyPricingKey = ($state['shipping_pricing_version'] ?? null) !== self::SHIPPING_PRICING_VERSION;
+        // In case the prior HTTP response was lost after committing an order,
+        // a legacy key that already belongs to this account must still retry
+        // the same stored order instead of authorizing a different charge.
+        $legacyPlacedKey = $legacyPricingKey && strlen($key) === 40 && auth()->id() !== null
+            && Order::query()->where('user_id', auth()->id())->where('idempotency_key', $key)->exists();
+
+        if (isset($state['placed_order']) || strlen($key) !== 40 || ($legacyPricingKey && ! $legacyPlacedKey)) {
             unset($state['placed_order']);
             $key = Str::random(40);
             $state['order_idempotency_key'] = $key;
+            $state['shipping_pricing_version'] = self::SHIPPING_PRICING_VERSION;
             session()->put(self::SESSION_KEY, $state);
         }
 
@@ -762,6 +780,7 @@ class CheckoutService
         if ($key !== 'placed_order' && isset($state['placed_order'])) {
             unset($state['placed_order']);
             $state['order_idempotency_key'] = Str::random(40);
+            $state['shipping_pricing_version'] = self::SHIPPING_PRICING_VERSION;
         }
 
         $this->forgetDependentSteps($state, $key);

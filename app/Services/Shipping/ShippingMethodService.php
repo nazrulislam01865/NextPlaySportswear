@@ -107,8 +107,8 @@ class ShippingMethodService
     }
 
     /**
-     * Checkout consumes the cart's already-repriced, once-per-order shipping
-     * allocation. Do not fetch products or multiply the table fee again here.
+     * Checkout consumes the cart's authoritative, already-extended shipping
+     * allocation. Do not fetch products or multiply its line charges again.
      */
     public function productShippingTotal(array $cart): array
     {
@@ -129,7 +129,8 @@ class ShippingMethodService
                 'charge_type' => (string) ($snapshot['charge_type'] ?? 'configured_product'),
                 'quantity' => max(1, (int) ($item['quantity'] ?? 1)),
                 'amount' => $amount,
-                'display_amount' => '$'.number_format($amount, 2),
+                'display_amount' => ($snapshot['price_status'] ?? 'priced') === 'contact_us'
+                    ? 'Contact us for price' : '$'.number_format($amount, 2),
                 'price_status' => (string) ($snapshot['price_status'] ?? 'priced'),
                 'minimum_days' => max(0, (int) ($snapshot['minimum_days'] ?? 0)),
                 'maximum_days' => max(0, (int) ($snapshot['maximum_days'] ?? $snapshot['minimum_days'] ?? 0)),

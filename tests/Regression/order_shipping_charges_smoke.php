@@ -24,14 +24,14 @@ $assert = static function (bool $condition, string $message): void {
     }
 };
 $a = OrderShippingCharges::forCart([$line('a', 5)]);
-$assert($a['shipping'] === 9.18 && $a['remote_rate'] === 7.0, 'Single-product tier mismatch');
+$assert($a['shipping'] === 45.90 && $a['remote_rate'] === 7.0, 'Single-product tier mismatch');
 $b = OrderShippingCharges::forCart([$line('a', 3), $line('b', 3)]);
-$assert($b['shipping'] === 9.18 && $b['remote_rate'] === 7.0, 'Multi-product fee must apply once');
-$assert(abs(array_sum(array_column($b['items'], 'line_total')) - 69.18) < 0.001, 'Line totals must reconcile');
+$assert($b['shipping'] === 213.36 && $b['remote_rate'] === 7.0, 'Each product uses its own quantity tier, remote once');
+$assert(abs(array_sum(array_column($b['items'], 'line_total')) - 273.36) < 0.001, 'Line totals must reconcile');
 $c = OrderShippingCharges::forCart([$line('a', 5, 2)]);
-$assert($c['shipping'] === 19.18, 'Per-piece extra must be separate from one shipment rate');
+$assert($c['shipping'] === 55.90, 'Per-piece extra must be separate from base per-piece rate');
 $d = OrderShippingCharges::forCart([$line('a', 2)]);
-$assert($d['shipping'] === 35.56 && $d['remote_rate'] === 35.0, 'Small tier mismatch');
+$assert($d['shipping'] === 71.12 && $d['remote_rate'] === 35.0, 'Small tier mismatch');
 $bad = $line('x', 5);
 $bad['shipping_pricing']['table']['headers'] = ['Quantity', 'Remote Area Surcharge (USD)'];
 $bad['shipping_pricing']['table']['rows'] = [['1-4', '35.00'], ['5-11', '7.00']];

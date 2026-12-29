@@ -585,7 +585,6 @@ window.productBuilder = (config = {}) => ({
     inputs: {},
     quantities: {},
     orderQuantity: 0,
-    choosingFirstSize: false,
     activeSizeGroup: config.size_groups?.[0]?.id || null,
     artworkFiles: [],
     artworkSequence: 0,
@@ -651,14 +650,7 @@ window.productBuilder = (config = {}) => ({
             });
         });
 
-        if (!config.initial_state) {
-            const keys = Object.keys(this.quantities);
-            if (this.maximumQuantity() >= this.minimumQuantity()) {
-                if (!keys.length) this.orderQuantity = this.minimumQuantity();
-                else if (keys.length === 1) this.quantities[keys[0]] = this.minimumQuantity();
-                else this.choosingFirstSize = true;
-            }
-        }
+        // A fresh visit has no order yet. Only real saved cart edits restore quantities.
         this.restoreInitialState(config.initial_state || {});
     },
 
@@ -755,6 +747,8 @@ window.productBuilder = (config = {}) => ({
         return new Intl.NumberFormat('en-US', {
             style: 'currency',
             currency: config.currency || 'USD',
+            minimumFractionDigits: 2,
+            maximumFractionDigits: 2,
         }).format(Number(value || 0));
     },
 
@@ -894,11 +888,62 @@ window.productBuilder = (config = {}) => ({
         return Math.max(0, Number(config.maximum_quantity ?? 999));
     },
 
-    startSize(key) {
-        if (!this.choosingFirstSize || !Object.hasOwn(this.quantities, key)
-            || this.maximumQuantity() < this.minimumQuantity()) return;
-        this.choosingFirstSize = false;
-        this.changeQuantity(key, this.minimumQuantity());
+    quantityValue(key) {
+        return Number((key === null ? this.orderQuantity : this.quantities[key]) || 0);
+    },
+
+    commitQuantity(key, amount) {
+        // Native spinners emit change after input; avoid repeating all totals
+        // and roster work when the final change is already committed.
+        if (Number(amount) === this.quantityValue(key)) return this.quantityValue(key);
+        if (key === null) this.setOrderQuantity(amount);
+        else if (Object.hasOwn(this.quantities, key)) this.changeQuantity(key, amount);
+        return this.quantityValue(key);
+    },
+
+    rememberQuantityPointer(event) {
+        const field = event.currentTarget;
+        const rect = field.getBoundingClientRect();
+        field.dataset.quantityBeforeInput = field.value;
+        // The native spin area is not exposed as a DOM node. Record pointer
+        // presses at its end so engines emitting InputEvent can also step.
+        const nearEnd = event.clientX >= rect.right - 24 || event.clientX <= rect.left + 24 && getComputedStyle(field).direction === 'rtl';
+        field.dataset.quantitySpinPointer = event.button === 0 && nearEnd ? '1' : '';
+    },
+
+    nativeQuantityInput(key, event) {
+        const field = event.currentTarget;
+        const before = Number(field.dataset.quantityBeforeInput ?? this.quantityValue(key));
+        const entered = Number(field.value);
+        delete field.dataset.quantityBeforeInput;
+        // Browsers emit a plain input Event for native spinner steps; typing
+        // and paste usually carry inputType. Preserve unfinished manual edits.
+        // A pointer in the native spin area also covers InputEvent-based engines.
+        if (event.inputType && !(field.dataset.quantitySpinPointer === '1'
+            && ['insertText', 'insertReplacementText'].includes(event.inputType)
+            && Math.abs(entered - before) === 1)) return;
+        if (!Number.isFinite(before) || !Number.isFinite(entered) || entered === before) return;
+        this.stepQuantity(key, entered > before ? 1 : -1, before);
+        field.value = this.quantityValue(key);
+    },
+
+    stepQuantity(key, direction, fieldValue = this.quantityValue(key)) {
+        if ((direction !== 1 && direction !== -1)
+            || (key !== null && !Object.hasOwn(this.quantities, key))) return;
+        const minimum = this.minimumQuantity();
+        const maximum = this.maximumQuantity();
+        if (maximum < minimum) return;
+        const saved = this.quantityValue(key);
+        const current = Math.max(0, Math.min(maximum, Math.trunc(Number(fieldValue) || 0)));
+        const otherSizes = Math.max(0, this.totalQuantity() - saved);
+        // MOQ belongs to the whole product: start the first size at MOQ, but
+        // leave the other sizes free to take single pieces in a mixed order.
+        const first = current === 0 && otherSizes === 0;
+        const last = current === minimum && otherSizes === 0;
+        const next = direction > 0
+            ? (first ? minimum : Math.min(current + 1, Math.max(current, maximum - otherSizes)))
+            : (last ? 0 : Math.max(0, current - 1));
+        if (next !== saved) this.commitQuantity(key, next);
     },
 
     changeQuantity(key, amount) {
@@ -934,8 +979,9 @@ window.productBuilder = (config = {}) => ({
     setOrderQuantity(amount) {
         const maximum = this.maximumQuantity();
         const previous = Number(this.orderQuantity || 0);
-        const next = maximum < this.minimumQuantity() ? 0
-            : Math.max(this.minimumQuantity(), Math.min(maximum, Math.trunc(Number(amount) || 0)));
+        const entered = Math.trunc(Number(amount) || 0);
+        const next = maximum < this.minimumQuantity() || entered <= 0 ? 0
+            : Math.max(this.minimumQuantity(), Math.min(maximum, entered));
         this.orderQuantity = next;
         this.syncRosterRows();
         this.sync();
@@ -1382,7 +1428,35 @@ window.productBuilder = (config = {}) => ({
         const rowIndex = this.priceTableRowIndexForQuantity(table, quantity);
         const row = rowIndex >= 0 ? (table?.rows || [])[rowIndex] : null;
         if (column === null || !row) return null;
-        return this.parseDisplayMoney(row[column]);
+        const rate = this.parseDisplayMoney(row[column]);
+        // Match the server's cent-rounded selected shipping table rate before
+        // applying the quantity. Preserve known zero, not an absent quote.
+        return rate === null || !Number.isFinite(rate) ? null : Math.max(0, Number(rate.toLocaleString('en-US', {
+            useGrouping: false, minimumFractionDigits: 2, maximumFractionDigits: 2,
+        })));
+    },
+
+    shippingPricing(method = (config.shipping_methods || []).find(item => String(item.id) === String(this.shippingMethod))) {
+        const empty = {basePerUnit: 0, fixed: 0, extraPerUnit: 0, known: false, unitBased: false};
+        if (!method || this.totalQuantity() <= 0 || (this.reviewProductRateAvailable && !this.reviewProductRateAvailable())) return empty;
+        const nonnegative = value => Math.max(0, Number(value) || 0);
+        const tableRate = this.shippingTableRate(method);
+        const known = !method.is_quote_based;
+        if (tableRate !== null) {
+            // The selected tier's shipping cell is a rate for each piece.
+            // Keep explicit per-piece shipping extras separate in the review.
+            return {basePerUnit: tableRate, fixed: 0,
+                extraPerUnit: nonnegative(method.extra_charge_per_piece ?? method.price_delta ?? 0), known, unitBased: true};
+        }
+        if (this.shippingUsesPriceTable(method)) return empty;
+        if (method.charge_type === 'master_method') {
+            const base = nonnegative(method.base_price ?? method.price_delta ?? 0);
+            const perItem = nonnegative(method.per_item_price);
+            return {basePerUnit: perItem, fixed: Math.max(0, base - perItem), extraPerUnit: 0, known, unitBased: perItem > 0};
+        }
+        const amount = nonnegative(method.price_delta);
+        if (method.charge_type === 'fixed_order') return {...empty, fixed: amount, known};
+        return {...empty, basePerUnit: method.charge_type === 'included' ? 0 : amount, known, unitBased: method.charge_type !== 'included'};
     },
 
     tierPrice() {
@@ -1454,41 +1528,12 @@ window.productBuilder = (config = {}) => ({
         const speed = this.currentProductionSpeed();
         breakdown.perUnit += Number(speed?.price_delta || 0);
 
-        const shipping = (config.shipping_methods || []).find(item => item.id === this.shippingMethod);
-        if (shipping) {
-            const tableRate = this.shippingTableRate(shipping);
-            if (tableRate !== null) {
-                const extraCharge = Math.max(0, Number(shipping.extra_charge_per_piece ?? shipping.price_delta ?? 0));
-                // Table shipping is a once-per-order tier amount. Only an
-                // explicit product extra charge applies per piece.
-                breakdown.fixed += tableRate;
-                breakdown.shippingFixed += tableRate;
-                breakdown.perUnit += extraCharge;
-                breakdown.shippingPerUnit += extraCharge;
-            } else if (this.shippingUsesPriceTable(shipping)) {
-                // No matching price-table column exists for this method. Master
-                // shipping methods should not fall back to stale saved prices.
-            } else if (shipping.charge_type === 'master_method') {
-                const base = Number(shipping.base_price || shipping.price_delta || 0);
-                const perItem = Number(shipping.per_item_price || 0);
-                if (base || perItem) {
-                    const fixedBase = Math.max(0, base - perItem);
-                    breakdown.fixed += fixedBase;
-                    breakdown.shippingFixed += fixedBase;
-                    breakdown.perUnit += perItem;
-                    breakdown.shippingPerUnit += perItem;
-                }
-            } else {
-                const amount = Number(shipping.price_delta || 0);
-                if (shipping.charge_type === 'fixed_order') {
-                    breakdown.fixed += amount;
-                    breakdown.shippingFixed += amount;
-                } else if (!['included', 'price_table'].includes(shipping.charge_type)) {
-                    breakdown.perUnit += amount;
-                    breakdown.shippingPerUnit += amount;
-                }
-            }
-        }
+        const shipping = this.shippingPricing();
+        const shippingPerUnit = shipping.basePerUnit + shipping.extraPerUnit;
+        breakdown.fixed += shipping.fixed;
+        breakdown.shippingFixed += shipping.fixed;
+        breakdown.perUnit += shippingPerUnit;
+        breakdown.shippingPerUnit += shippingPerUnit;
 
         (config.size_groups || []).forEach(group => {
             (group.sizes || []).forEach(size => {
@@ -1868,7 +1913,7 @@ window.productBuilder = (config = {}) => ({
             const extraCharge = Math.max(0, Number(method?.extra_charge_per_piece ?? method?.price_delta ?? 0));
             if (!tableRate && !extraCharge) return 'Included';
             const parts = [];
-            if (tableRate) parts.push(`${this.money(tableRate)} / shipment`);
+            if (tableRate) parts.push(`${this.money(tableRate)} / piece`);
             if (extraCharge) parts.push(`${this.money(extraCharge)} / piece extra`);
             return `+${parts.join(' + ')}`;
         }

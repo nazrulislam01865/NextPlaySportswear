@@ -44,27 +44,29 @@ class OrderShippingChargesTest extends TestCase
         ];
     }
 
-    public function test_single_product_uses_one_shipping_and_remote_tier_fee_not_per_piece(): void
+    public function test_single_product_uses_per_piece_shipping_and_one_remote_tier_fee(): void
     {
         $quote = OrderShippingCharges::forCart([$this->line('a', 5)]);
-        $this->assertSame(9.18, $quote['shipping']);
+        $this->assertSame(45.90, $quote['shipping']);
         $this->assertSame(7.0, $quote['remote_rate']);
-        $this->assertSame(59.18, $quote['items'][0]['line_total']);
+        $this->assertSame(95.90, $quote['items'][0]['line_total']);
+        $this->assertSame(9.18, $quote['items'][0]['shipping_unit_price']);
+        $this->assertSame(45.90, $quote['items'][0]['customization']['fulfillment']['shipping']['amount']);
     }
 
-    public function test_multiple_products_use_one_base_at_combined_quantity(): void
+    public function test_multiple_products_use_their_own_quantity_tier_and_remote_combined_tier(): void
     {
         $quote = OrderShippingCharges::forCart([$this->line('a', 3), $this->line('b', 3)]);
-        $this->assertSame(9.18, $quote['shipping']);
+        $this->assertSame(213.36, $quote['shipping']);
         $this->assertSame(7.0, $quote['remote_rate']);
-        $this->assertSame(9.18, array_sum(array_column($quote['items'], 'product_shipping_total')));
-        $this->assertSame(69.18, array_sum(array_column($quote['items'], 'line_total')));
+        $this->assertSame(213.36, array_sum(array_column($quote['items'], 'product_shipping_total')));
+        $this->assertSame(273.36, array_sum(array_column($quote['items'], 'line_total')));
     }
 
-    public function test_admin_per_piece_extra_is_added_without_multiplying_base(): void
+    public function test_admin_per_piece_extra_adds_to_base_rate_without_duplicate_charge(): void
     {
         $quote = OrderShippingCharges::forCart([$this->line('a', 5, 2.00)]);
-        $this->assertSame(19.18, $quote['shipping']);
+        $this->assertSame(55.90, $quote['shipping']);
         $this->assertSame(7.0, $quote['remote_rate']);
     }
 
@@ -88,7 +90,61 @@ class OrderShippingChargesTest extends TestCase
     public function test_urgent_shipping_uses_urgent_column(): void
     {
         $quote = OrderShippingCharges::forCart([$this->line('a', 5, 0, 'urgent')]);
-        $this->assertSame(12.63, $quote['shipping']);
+        $this->assertSame(63.15, $quote['shipping']);
         $this->assertSame(7.0, $quote['remote_rate']);
+    }
+
+    public function test_shipping_rates_recalculate_at_quantity_threshold_and_method_changes(): void
+    {
+        foreach ([[4, 142.24, 155.68], [5, 45.90, 63.15], [12, 66.48, 66.00], [50, 175.50, 199.00]] as [$quantity, $normal, $urgent]) {
+            $this->assertSame($normal, OrderShippingCharges::forCart([$this->line('n', $quantity)])['shipping']);
+            $this->assertSame($urgent, OrderShippingCharges::forCart([$this->line('u', $quantity, 0, 'urgent')])['shipping']);
+        }
+    }
+
+    public function test_mixed_methods_keep_own_rate_and_preserve_fixed_base_once(): void
+    {
+        $normal = $this->line('n', 5, 2.0);
+        $urgent = $this->line('u', 4, 1.0, 'urgent');
+        $urgent['shipping_pricing']['table']['rows'][0][3] = '2.50';
+        $fixed = $this->line('fixed', 2);
+        $fixed['shipping_pricing'] = ['method' => ['charge_type' => 'fixed_order', 'price_delta' => 8]];
+        $otherFixed = $fixed;
+        $otherFixed['key'] = 'other-fixed';
+        $otherFixed['shipping_pricing']['method']['price_delta'] = 3;
+        $quote = OrderShippingCharges::forCart([$normal, $urgent, $fixed, $otherFixed]);
+        // 5 × ($9.18 + $2) + 4 × ($2.50 + $1) + one highest fixed fee.
+        $this->assertSame(77.90, $quote['shipping']);
+        $this->assertEquals([55.90, 14.00, 8.00, 0.00], array_column($quote['items'], 'product_shipping_total'));
+        $this->assertSame(2.92, $quote['remote_rate']); // Combined 13 pcs: unchanged remote policy.
+        $this->assertEqualsWithDelta(207.90, array_sum(array_column($quote['items'], 'line_total')), 0.001);
+    }
+
+    public function test_different_catalog_rates_apply_to_own_line_quantity(): void
+    {
+        $first = $this->line('first-sku', 5);
+        $second = $this->line('second-sku', 7);
+        $first['shipping_pricing']['table']['rows'][1][2] = '2.00';
+        $second['shipping_pricing']['table']['rows'][1][2] = '3.00';
+        $quote = OrderShippingCharges::forCart([$first, $second]);
+        $this->assertSame(31.00, $quote['shipping']);
+        $this->assertEquals([10.00, 21.00], array_column($quote['items'], 'product_shipping_total'));
+        $this->assertEquals([2.00, 3.00], array_column($quote['items'], 'shipping_unit_price'));
+        $this->assertSame(2.92, $quote['remote_rate']);
+        $this->assertEqualsWithDelta(151.00, array_sum(array_column($quote['items'], 'line_total')), 0.001);
+    }
+
+    public function test_free_shipping_cell_is_distinct_from_an_unpriced_cell(): void
+    {
+        $free = $this->line('free', 5);
+        $free['shipping_pricing']['table']['rows'][1][2] = 'Free';
+        $quote = OrderShippingCharges::forCart([$free]);
+        $this->assertFalse($quote['unpriced_shipping']);
+        $this->assertSame(0.0, $quote['shipping']);
+        $this->assertSame(7.0, $quote['remote_rate']);
+        $free['shipping_pricing']['table']['rows'][1][2] = 'Contact us';
+        $quote = OrderShippingCharges::forCart([$free]);
+        $this->assertTrue($quote['unpriced_shipping']);
+        $this->assertNotEmpty($quote['items'][0]['configuration_error']);
     }
 }

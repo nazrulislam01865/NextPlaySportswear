@@ -57,11 +57,11 @@ final class BulkQuoteQuotationEditor
                 ])->values()->all(),
             ])->values()->all() ?? [];
             $qty = max(1, min(10000000, (int) ($item['quantity'] ?? 1)));
-            $rates = $this->shippingRates($product, $qty);
             $selectedFabric = collect((array) ($item['options'] ?? []))
                 ->first(fn ($option) => is_array($option) && preg_match('/fabric|material/i', (string) ($option['label'] ?? '')) === 1);
             $fabricTable = collect($fabrics)->first(fn ($table) => is_array($selectedFabric)
                 && mb_strtolower(trim((string) $table['label'])) === mb_strtolower(trim((string) ($selectedFabric['value'] ?? ''))));
+            $shipping = $this->shippingRates($product, $qty, $fabricTable);
             $activeTiers = (array) ($fabricTable['tiers'] ?? $tiers);
             $baseUnit = $this->tierPrice($activeTiers, $qty, (float) ($product?->base_price ?? 0));
             $unitTable = $this->tableUnit($fabricTable['headers'] ?? $product?->price_table_headers ?? [],
@@ -94,7 +94,8 @@ final class BulkQuoteQuotationEditor
                 'sample_default' => (float) ($product?->sample_charge ?? $product?->base_price ?? 0),
                 'quantity' => $qty,
                 'unit_price' => $activeTiers !== [] ? $baseUnit : ($unitTable ?? $baseUnit),
-                'shipping_rates' => $rates,
+                'shipping_rates' => $shipping['amounts'],
+                'shipping_extra_per_piece' => $shipping['extras'],
                 'draft' => $savedRow,
             ];
         }
@@ -307,26 +308,32 @@ final class BulkQuoteQuotationEditor
         return $groups;
     }
 
-    private function shippingRates(?Product $product, int $qty): array
+    /** Suggested editable order amounts, not rates stored in existing quotes. */
+    private function shippingRates(?Product $product, int $qty, ?array $fabricTable = null): array
     {
-        $rates = ['regular' => 0.0, 'express' => 0.0];
-        if (! $product) return $rates;
-        $headers = (array) ($product->price_table_headers ?? []);
-        $rows = (array) ($product->price_table_rows ?? []);
-        $tiers = $product->priceTiers->toArray();
+        $amounts = ['regular' => 0.0, 'express' => 0.0];
+        $extras = $amounts;
+        if (! $product) return compact('amounts', 'extras');
+        $headers = (array) ($fabricTable['headers'] ?? $product->price_table_headers ?? []);
+        $rows = (array) ($fabricTable['rows'] ?? $product->price_table_rows ?? []);
+        $tiers = (array) ($fabricTable['tiers'] ?? $product->priceTiers->toArray());
         foreach (['regular' => 'Regular shipping', 'express' => 'Express shipping'] as $key => $label) {
-            $rates[$key] = max(0, (float) (PriceTableShipping::perUnitRate($headers, $rows, $tiers, $qty, $label) ?? 0));
+            $rate = PriceTableShipping::perUnitRate($headers, $rows, $tiers, $qty, $label);
+            $amounts[$key] = round(max(0, (float) ($rate ?? 0)) * $qty, 2);
         }
-        if (! $product->shipping_methods_enabled) return $rates;
+        if (! $product->shipping_methods_enabled) return compact('amounts', 'extras');
         foreach ($product->shippingMethods->where('is_active', true) as $method) {
             $name = mb_strtolower((string) ($method->shippingMethod?->name ?: $method->name ?: $method->code));
-            $key = preg_match('/express|rush|priority|fast/', $name) ? 'express' : 'regular';
+            $key = preg_match('/express|urgent|expedited|rush|priority|fast/', $name) ? 'express' : 'regular';
             $tableRate = PriceTableShipping::perUnitRate($headers, $rows, $tiers, $qty,
                 (string) ($method->shippingMethod?->name ?? $method->name), (string) $method->code);
-            $rates[$key] = round((float) ($tableRate ?? $method->base_price ?? $rates[$key])
-                + max(0, (float) ($method->price_adjustment ?? 0)) * $qty, 2);
+            $extras[$key] = max(0, (float) ($method->price_adjustment ?? 0));
+            $baseAmount = $tableRate !== null
+                ? max(0, $tableRate) * $qty
+                : (float) ($method->base_price ?? $amounts[$key]);
+            $amounts[$key] = round($baseAmount + $extras[$key] * $qty, 2);
         }
-        return $rates;
+        return compact('amounts', 'extras');
     }
 
     private function tableUnit(array $headers, array $rows, array $tiers, int $qty): ?float

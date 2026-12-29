@@ -28,6 +28,30 @@ final class ProductMoqTest extends TestCase
         ]);
     }
 
+    public function test_product_page_exposes_each_configured_measurement_quantity_without_a_start_gate(): void
+    {
+        $product = $this->product(12);
+        $group = $product->sizeGroups()->create(['name' => 'Size Chart', 'code' => 'team', 'is_active' => true]);
+        foreach (['measurements' => 'Measurements', '32cm' => '32 cm'] as $code => $label) {
+            $group->sizes()->create(['code' => $code, 'label' => $label, 'is_active' => true]);
+        }
+
+        $response = $this->get(route('products.show', $product->slug))->assertOk();
+        $dom = new \DOMDocument();
+        $dom->loadHTML($response->getContent(), LIBXML_NONET | LIBXML_NOERROR | LIBXML_NOWARNING);
+        $xpath = new \DOMXPath($dom);
+        $fields = $xpath->query('//*[@id="np-product-step-panel-2"]//input[@type="number"]');
+        $this->assertCount(2, $fields);
+        $names = [];
+        foreach ($fields as $field) {
+            $names[] = $field->getAttribute('aria-label');
+            $this->assertSame('0', $field->getAttribute('min'));
+            $this->assertFalse($field->hasAttribute('x-show'), 'The shopper must not have to uncover a hidden quantity input.');
+        }
+        $this->assertEqualsCanonicalizing(['Size Chart Measurements quantity', 'Size Chart 32 cm quantity'], $names);
+        $this->assertSame(0, $xpath->query('//*[@id="np-product-step-panel-2"]//button[contains(@class, "np-quantity-card__start")]')->length);
+    }
+
     public function test_product_moq_is_enforced_on_add_edit_and_cart_updates_in_single_pieces(): void
     {
         $p=$this->product(25);

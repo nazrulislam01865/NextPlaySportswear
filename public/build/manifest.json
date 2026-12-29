@@ -19,7 +19,7 @@
     "isEntry": true
   },
   "resources/css/storefront.css": {
-    "file": "assets/storefront-BOsu0UjF.css",
+    "file": "assets/storefront-90KZ_fi3.css",
     "name": "storefront",
     "names": [
       "storefront.css"
@@ -40,7 +40,7 @@
     ]
   },
   "resources/js/storefront.js": {
-    "file": "assets/storefront-DacXxfc-.js",
+    "file": "assets/storefront-DMyIJPJh.js",
     "name": "storefront",
     "src": "resources/js/storefront.js",
     "isEntry": true,

@@ -12,8 +12,8 @@ $expect = static function (bool $condition, string $message) use (&$failures): v
     if (! $condition) $failures[] = $message;
 };
 
-$expect(str_contains($js, 'this.orderQuantity = this.minimumQuantity()'), 'Products without size groups start at their MOQ.');
-$expect(str_contains($js, 'Math.max(this.minimumQuantity(), Math.min(maximum'), 'Single quantity selector respects its minimum.');
+$expect(str_contains($js, 'orderQuantity: 0') && ! str_contains($js, 'this.orderQuantity = this.minimumQuantity()'), 'Fresh unsized products remain at zero until the shopper changes quantity.');
+$expect(str_contains($js, 'stepQuantity(') && str_contains($js, 'const minimum = this.minimumQuantity()'), 'The shopper can increment from zero using the actual product minimum.');
 $expect(str_contains($js, 'Minimum order quantity is'), 'Add-to-cart validation explains the minimum order quantity.');
 $expect(str_contains($builder, '$reviewStep = $showRosterStep ? 6 : 5;') && str_contains($builder, '@submit="if(!validate()) $event.preventDefault()"') && str_contains($js, 'return this.validationIssue() === null'), 'Both configurations retain the same validation regardless of open step.');
 $expect(str_contains($builder, "\$ui['minimum_order_label']") && str_contains($orderSummary, 'validationIssue()?.message'), 'MOQ is visible in the product and validation reasons are exposed next to the Price Summary action.');

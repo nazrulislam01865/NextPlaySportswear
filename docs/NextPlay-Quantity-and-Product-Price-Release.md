@@ -1,0 +1,19 @@
+# NextPlay — quantity and product price correction (29 December 2026)
+
+Source baseline: the user's latest `Archive 2(20261229-042110).zip`, SHA-256 `bff3e797fe971da351139b04b812a3447eafc167a6ad6007a68c8d122056602b`. The older `old.zip` and supplied screenshots were visual references only. Prior project changes stay in the latest source.
+
+## Behaviour
+- Fresh product pages show zero in each quantity field, including single-size and unsized products. The first increment on an empty product jumps to the configured product minimum (MOQ); later increments are one piece. A decrement from a lone MOQ clears it to zero. Additional sizes remain independently editable; the minimum applies to the combined product quantity, not every size. Saved cart edits restore their real quantities.
+- Native-style, visible up/down controls and direct numeric entry use the shared central design, real configured labels (including Measurements), and existing size-chart/charge data. No “Start: MOQ” buttons.
+- Actual price-table monetary values use two decimal places, preserving quantity ranges, percentages and descriptive content; the offered rate is rounded consistently with the backend. Product subtotal displays quantity × actual offered merchandise unit rate = merchandise subtotal. Shipping, customization, production and other charges remain separate. Incompatible/unavailable price scopes do not state a false unit or subtotal. The backend cart, payment logic and MOQ validation are unchanged.
+- Example from the reported screenshot: 50 pcs × \$0.96 = \$48.00; shipping \$0.61 remains separate; estimated total \$48.61.
+
+## Installation
+One full source archive with production Vite assets and the matching manifest. Keep the existing database, `.env`, storage/uploads and deployment configuration. There is no new migration for this update vs. the supplied Archive 2. Check migration status if upgrading from an older release. With correct locked dependencies in place, run `php artisan optimize:clear` (or at least `php artisan view:clear`) and then rebuild application caches normally for your environment. Do not mix a stale compiled view or manifest with new assets. Run the supplied focused tests on a disposable SQLite environment only. No production deployment, real payment or real mail was performed.
+
+## Verified acceptance checks
+- 12/12 focused JavaScript tests; 5/5 product/cart route tests (44 assertions), including the extracted archive; standalone quantity, currency and 10-tier pricing contracts.
+- 16 successful local Chromium browser scenarios at desktop, 390px and 320px. Actual guest cart POST/edit, all five MOQ steps, real size chart, mixed-size and discounted scoped price options, separate surcharges and exact shipping verified; no horizontal overflow or browser errors on passing scenarios. Synthetic evidence in `docs/qa/quantity-price-dec29/`. Physical iPhone Safari was not tested.
+- Vite production build completed; all six manifest entries resolve to existing assets. Fresh extraction passed Laravel package discovery and config, route, and view cache generation.
+- Full JavaScript comparison: source archive 98/110; candidate 102/114; identical 12 inherited failed checks. Four additional checks passed.
+- Full PHP comparison: original 1,461/1,499 passed (32 failing and 6 error results); combined candidate initially 1,458/1,500. Four artwork-copy text assertions failed because PHP's HTML text extraction misinterpreted an inline JS comparison, although the displayed markup was present. Reversed the operands of the equivalent comparison (no behavior change); final affected tests passed 9/9 (107 assertions), including all four previously failed cases and the new MOQ route test. All other broad results were unchanged; full suite was not repeated after this single equivalent expression change. The final focused JavaScript suite was rerun (12/12). Existing unrelated failures remain.

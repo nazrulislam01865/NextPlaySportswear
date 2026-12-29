@@ -215,6 +215,10 @@
 window.productBuilderFabricPricing = function (config = {}) {
     const baseFactory = window.productBuilder;
     const builder = baseFactory ? baseFactory(config) : {};
+    // Share per-builder decimal formatters across reactive table cells. Intl's
+    // decimal half-up rounding matches the authoritative PHP unit-price round.
+    const plainTableMoney = new Intl.NumberFormat('en-US', {useGrouping: false, minimumFractionDigits: 2, maximumFractionDigits: 2});
+    const groupedTableMoney = new Intl.NumberFormat('en-US', {useGrouping: true, minimumFractionDigits: 2, maximumFractionDigits: 2});
     const baseSync = builder.sync || function () {};
     const baseInit = builder.init;
     const baseRetainedArtworkJson = builder.retainedArtworkJson;
@@ -1098,28 +1102,38 @@ window.productBuilderFabricPricing = function (config = {}) {
                 : Number(matchingTier?.unit ?? config.base_price ?? 0);
             return beforeOffers ? original : this.effectiveProductPrice(original, matchingTier);
         },
-        // Each visible product-price cell carries the exact source price and its
-        // non-stacking campaign/native offer. Non-price columns stay untouched.
+        // Display money without changing merchant-entered ranges, descriptive cells,
+        // percentages or shipping rules. Discounts apply ONLY to the actual unit column.
         priceTableCellOffer(cell, columnIndex, rowIndex, displayTable = null) {
-            const input = String(cell ?? '').trim();
-            const unchanged = { label: cell ?? '—', originalLabel: '', discounted: false };
+            const raw = String(cell ?? '').trim();
+            const unchanged = { label: raw || '—', originalLabel: '', discounted: false };
             const table = displayTable || this.activePriceTable() || {};
-            if (columnIndex !== Number(table.highlight_column ?? 1)) return unchanged;
-            // Mirror PriceTableUnitPrice::priceInRow(), used by the server cart.
-            const match = input.match(/^(USD\s*|US\$\s*|[$£€]\s*)?(\d[\d,]*(?:\.\d+)?)(\s*(?:\/|per)\s*(?:pc|pcs|piece|pieces|unit|item))?$/i);
+            const column = Number(columnIndex);
+            if (column < 1) return unchanged;
+            const productColumn = column === Number(table.highlight_column ?? 1);
+            const header = String(table.headers?.[column] ?? '').toLowerCase();
+            const match = raw.match(/^(USD\s*|US\$\s*|GBP\s*|EUR\s*|AUD\s*|CAD\s*|[$£€]\s*)?(-?(?:\d{1,3}(?:,\d{3})+|\d+)(?:\.\d+)?)(\s*(?:\/|per)\s*(?:pcs?|pieces?|units?|items?|orders?|shipments?))?$/i);
             if (!match) return unchanged;
+            const monetaryHeader = /\b(price|pricing|cost|shipping|shipment|delivery|freight|charge|surcharge|fee|amount|total|savings|rate|duty|duties|tax|vat)\b/.test(header)
+                && !/[%]|\b(percent(?:age)?|qty|quantity|count|days?|hours?|time|lead|duration|weight|zone|code|id)\b/.test(header);
+            if (!productColumn && !match[1] && !monetaryHeader) return unchanged;
+            const rawAmount = Number(match[2].replace(/,/g, ''));
+            if (!Number.isFinite(rawAmount)) return unchanged;
+            const formatter = match[2].includes(',') ? groupedTableMoney : plainTableMoney;
+            const display = amount => (match[1] || '') + formatter.format(amount) + (match[3] || '');
+            const plain = { label: display(rawAmount), originalLabel: '', discounted: false };
+            if (!productColumn) return plain;
             const original = this.parseUnitPriceCell(cell);
-            if (original === null || original <= 0) return unchanged;
-            const prefix = match[1] || '';
-            const suffix = match[3] || '';
+            if (original === null || original <= 0) return plain;
             const tier = (displayTable?.price_tiers || this.activePriceTiers() || [])[rowIndex] || null;
             const offered = this.effectiveProductPrice(original, tier);
-            if (offered >= original) return unchanged;
-            return {
-                label: `${prefix}${offered.toFixed(2)}${suffix}`,
-                originalLabel: `${prefix}${original.toFixed(2)}${suffix}`,
-                discounted: true,
-            };
+            return original > offered
+                ? { label: display(offered), originalLabel: display(original), discounted: true }
+                : plain;
+        },
+        reviewProductRateAvailable() {
+            const selection = this.sizePriceSelection();
+            return !selection.mixed && !selection.unavailable && !selection.missing_size;
         },
         offeredTableCell(cell, columnIndex, rowIndex) {
             return this.priceTableCellOffer(cell, columnIndex, rowIndex).label;
@@ -1156,10 +1170,10 @@ window.productBuilderFabricPricing = function (config = {}) {
             };
         },
         parseUnitPriceCell(cell) {
-            const match = String(cell ?? '').trim().match(/^(?:USD\s*|US\$\s*|[$£€]\s*)?(\d[\d,]*(?:\.\d+)?)(?:\s*(?:\/|per)\s*(?:pc|pcs|piece|pieces|unit|item))?$/i);
+            const match = String(cell ?? '').trim().match(/^(?:USD\s*|US\$\s*|[$£€]\s*)?(-?\d[\d,]*(?:\.\d+)?)(?:\s*(?:\/|per)\s*(?:pc|pcs|piece|pieces|unit|item))?$/i);
             if (!match) return null;
             const price = Number(match[1].replace(/,/g, ''));
-            return Number.isFinite(price) && price >= 0 ? Math.round((price + Number.EPSILON) * 100) / 100 : null;
+            return Number.isFinite(price) && price >= 0 ? Number(plainTableMoney.format(price)) : null;
         },
         optionGroupSummary(group) {
             if (!group) return 'Not selected';
@@ -1177,8 +1191,8 @@ window.productBuilderFabricPricing = function (config = {}) {
         },
         shippingCombinedAmount() {
             const quantity = Math.max(0, Number(this.totalQuantity?.() || 0));
-            const breakdown = this.priceAdjustments?.() || {};
-            return Math.max(0, Number(breakdown.shippingPerUnit || 0) * quantity + Number(breakdown.shippingFixed || 0));
+            const shipping = this.shippingPricing();
+            return Math.max(0, (shipping.basePerUnit + shipping.extraPerUnit) * quantity + shipping.fixed);
         },
         productionExtraChargeAmount() {
             const quantity = Math.max(0, Number(this.totalQuantity?.() || 0));
@@ -1186,16 +1200,24 @@ window.productBuilderFabricPricing = function (config = {}) {
             return Math.max(0, Number(speed?.price_delta || 0) * quantity);
         },
         shippingExtraChargeAmount() {
-            const quantity = Math.max(0, Number(this.totalQuantity?.() || 0));
-            const method = (config.shipping_methods || []).find(item => item.id === this.shippingMethod);
-            return Math.max(0, Number(method?.extra_charge_per_piece || 0) * quantity);
+            return this.shippingPricing().extraPerUnit * Math.max(0, Number(this.totalQuantity?.() || 0));
         },
         reviewShippingRateKnown() {
-            const method = (config.shipping_methods || []).find(item => String(item.id) === String(this.shippingMethod));
-            return Boolean(method && !method.is_quote_based && (!this.shippingUsesPriceTable(method) || this.shippingTableRate(method) !== null));
+            return this.shippingPricing().known;
+        },
+        reviewShippingUnitRate() {
+            return this.shippingPricing().basePerUnit;
+        },
+        reviewShippingUsesUnitRate() {
+            const shipping = this.shippingPricing();
+            // Only show a multiplication when the actual base charge is a
+            // simple per-piece rate that can be represented exactly in cents.
+            return this.totalQuantity() > 0 && shipping.known && shipping.unitBased && shipping.fixed === 0
+                && Math.abs(shipping.basePerUnit * 100 - Math.round(shipping.basePerUnit * 100)) < 1e-7;
         },
         shippingEstimatedAmount() {
-            return Math.max(0, this.shippingCombinedAmount() - this.shippingExtraChargeAmount());
+            const shipping = this.shippingPricing();
+            return shipping.basePerUnit * Math.max(0, Number(this.totalQuantity?.() || 0)) + shipping.fixed;
         },
         productPriceAmount() {
             return Math.max(
@@ -1449,7 +1471,7 @@ window.productBuilderFabricPricing = function (config = {}) {
                             <div class="np-proto-step-content">
                             <div class="np-quantity-selection">
                                 @if(!empty($sizeGroups))
-                                    <p class="np-quantity-selection__help">Minimum {{ $builderConfig['minimum_quantity'] }} {{ Str::plural('piece', $builderConfig['minimum_quantity']) }} in total. Choose a starting size, then split the quantity across sizes as needed.</p>
+                                    <p class="np-quantity-selection__help">Minimum {{ $builderConfig['minimum_quantity'] }} {{ Str::plural('piece', $builderConfig['minimum_quantity']) }} in total. Use the arrows or enter quantities across sizes.</p>
                                     @foreach($sizeGroups as $group)
                                         <div class="np-quantity-selection__group" role="group" aria-label="{{ $group['label'] ?? 'Sizes' }}">
                                             @if(filled($group['label'] ?? null))

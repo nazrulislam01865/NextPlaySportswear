@@ -282,6 +282,45 @@ class BulkQuoteQuotationPrototypeTest extends TestCase
             $both['pricing_breakdown']['grand_total'] - $first['pricing_breakdown']['grand_total'], 0.001);
     }
 
+    public function test_new_catalog_shipping_suggestions_are_quantity_totals_but_drafts_stay_absolute(): void
+    {
+        [$quote, $group, $option] = $this->quoteWithProduct();
+        $product = Product::query()->findOrFail($group->product_id);
+        $product->forceFill([
+            'shipping_methods_enabled' => true,
+            'price_table_headers' => ['Quantity', 'Product Price', 'Normal Shipping', 'Urgent Shipping', 'Remote Area Surcharge'],
+            'price_table_rows' => [['1-4', '5.50', '2.00', '3.00', '0.54'], ['5+', '5.00', '1.00', '2.00', '0.27']],
+        ])->save();
+        $product->priceTiers()->createMany([
+            ['label' => '1-4', 'minimum_quantity' => 1, 'maximum_quantity' => 4, 'unit_price' => 5.50, 'sort_order' => 1],
+            ['label' => '5+', 'minimum_quantity' => 5, 'maximum_quantity' => null, 'unit_price' => 5, 'sort_order' => 2],
+        ]);
+        $product->shippingMethods()->create([
+            'name' => 'Normal shipping', 'code' => 'normal', 'charge_type' => 'price_table',
+            'price_adjustment' => 0.5, 'is_active' => true,
+        ]);
+        $product->shippingMethods()->create([
+            'name' => 'Urgent shipping', 'code' => 'urgent', 'charge_type' => 'price_table',
+            'price_adjustment' => 1, 'is_active' => true,
+        ]);
+        $quote->forceFill(['is_remote_area' => true, 'postal_code' => null])->save();
+        $editor = app(BulkQuoteQuotationEditor::class);
+        $prepared = $editor->prepare($quote);
+        $this->assertEquals(['regular' => 10.0, 'express' => 16.0], $prepared['lines'][0]['shipping_rates']);
+        $this->assertSame(.54, $prepared['remote_charge']);
+        $draft = $this->pricing($group->id, $option->id, [
+            'lines' => [['regular_shipping' => '17.00', 'express_shipping' => '29.00']], 'remote_charge' => '0.54',
+        ]);
+        // Existing editable quote prices are explicit, final shipment amounts.
+        // Do not reinterpret already reviewed manual or historical amounts as rates.
+        $quote->forceFill(['quotation_draft' => $draft])->save();
+        $prepared = $editor->prepare($quote);
+        $this->assertEquals('17.00', $prepared['lines'][0]['draft']['regular_shipping']);
+        $this->assertEquals('29.00', $prepared['lines'][0]['draft']['express_shipping']);
+        $result = $editor->calculate($quote, $draft);
+        $this->assertSame(20.54, $result['shipping']); // $17 absolute + $3 private + $0.54 remote once.
+    }
+
     private function quoteWithProduct(): array
     {
         $product = Product::query()->create([

@@ -1,0 +1,398 @@
+{
+  "checks": [
+    {
+      "check": "Desktop: original neutral gray arrows, zero-to-MOQ, pointer/keyboard control; compact left subtotal label, real mixed tier and distinct shipping/extra",
+      "style": {
+        "width": 1440,
+        "pixels": {
+          "lightGray": 178,
+          "darkNeutral": 12,
+          "navy": 0,
+          "topBottom": [
+            6,
+            6
+          ]
+        },
+        "styles": {
+          "wrapper": {
+            "background": "rgba(0, 0, 0, 0)",
+            "color": "rgb(5, 30, 68)",
+            "width": 24,
+            "height": 30,
+            "opacity": "1",
+            "before": {
+              "color": "rgb(5, 30, 68)",
+              "background": "rgb(241, 241, 241)",
+              "width": "11px",
+              "height": "19px"
+            },
+            "borderTop": "rgb(229, 231, 235)",
+            "borderBottom": "rgb(229, 231, 235)",
+            "appearance": "none"
+          },
+          "buttons": [
+            {
+              "background": "rgba(0, 0, 0, 0)",
+              "color": "rgb(80, 80, 80)",
+              "width": 24,
+              "height": 15,
+              "opacity": "1",
+              "before": {
+                "color": "rgb(80, 80, 80)",
+                "background": "rgba(0, 0, 0, 0)",
+                "width": "auto",
+                "height": "auto"
+              },
+              "borderTop": "rgb(80, 80, 80)",
+              "borderBottom": "rgb(80, 80, 80)",
+              "appearance": "button"
+            },
+            {
+              "background": "rgba(0, 0, 0, 0)",
+              "color": "rgb(80, 80, 80)",
+              "width": 24,
+              "height": 15,
+              "opacity": "1",
+              "before": {
+                "color": "rgb(80, 80, 80)",
+                "background": "rgba(0, 0, 0, 0)",
+                "width": "auto",
+                "height": "auto"
+              },
+              "borderTop": "rgb(80, 80, 80)",
+              "borderBottom": "rgb(80, 80, 80)",
+              "appearance": "button"
+            }
+          ],
+          "glyphs": [
+            {
+              "background": "rgba(0, 0, 0, 0)",
+              "color": "rgb(80, 80, 80)",
+              "width": 4,
+              "height": 3,
+              "opacity": "1",
+              "before": {
+                "color": "rgb(80, 80, 80)",
+                "background": "rgba(0, 0, 0, 0)",
+                "width": "auto",
+                "height": "auto"
+              },
+              "borderTop": "rgb(229, 231, 235)",
+              "borderBottom": "rgb(80, 80, 80)",
+              "appearance": "none"
+            },
+            {
+              "background": "rgba(0, 0, 0, 0)",
+              "color": "rgb(80, 80, 80)",
+              "width": 4,
+              "height": 3,
+              "opacity": "1",
+              "before": {
+                "color": "rgb(80, 80, 80)",
+                "background": "rgba(0, 0, 0, 0)",
+                "width": "auto",
+                "height": "auto"
+              },
+              "borderTop": "rgb(80, 80, 80)",
+              "borderBottom": "rgb(229, 231, 235)",
+              "appearance": "none"
+            }
+          ]
+        }
+      },
+      "price": {
+        "label": "Product subtotal (22 pcs \u00d7 $8.50)",
+        "value": "$187.00",
+        "bounds": {
+          "left": 1240,
+          "right": 1303,
+          "width": 304,
+          "scroll": 304,
+          "leftScroll": 194,
+          "leftClient": 194,
+          "rightEnd": 1350,
+          "rowEnd": 1350
+        }
+      },
+      "priceExtra": {
+        "label": "Product subtotal (23 pcs \u00d7 $8.50) Before selected extras",
+        "value": "$195.50",
+        "bounds": {
+          "left": 1240,
+          "right": 1303,
+          "width": 304,
+          "scroll": 304,
+          "leftScroll": 194,
+          "leftClient": 194,
+          "rightEnd": 1350,
+          "rowEnd": 1350
+        }
+      }
+    },
+    {
+      "check": "Phone: both original neutral gray arrows, real touch MOQ, compact label only left, no overlap or overflow",
+      "width": 390,
+      "style": {
+        "width": 390,
+        "pixels": {
+          "lightGray": 179,
+          "darkNeutral": 12,
+          "navy": 0,
+          "topBottom": [
+            6,
+            6
+          ]
+        },
+        "styles": {
+          "wrapper": {
+            "background": "rgba(0, 0, 0, 0)",
+            "color": "rgb(5, 30, 68)",
+            "width": 24,
+            "height": 48,
+            "opacity": "1",
+            "before": {
+              "color": "rgb(5, 30, 68)",
+              "background": "rgb(241, 241, 241)",
+              "width": "11px",
+              "height": "19px"
+            },
+            "borderTop": "rgb(229, 231, 235)",
+            "borderBottom": "rgb(229, 231, 235)",
+            "appearance": "none"
+          },
+          "buttons": [
+            {
+              "background": "rgba(0, 0, 0, 0)",
+              "color": "rgb(80, 80, 80)",
+              "width": 24,
+              "height": 24,
+              "opacity": "1",
+              "before": {
+                "color": "rgb(80, 80, 80)",
+                "background": "rgba(0, 0, 0, 0)",
+                "width": "auto",
+                "height": "auto"
+              },
+              "borderTop": "rgb(80, 80, 80)",
+              "borderBottom": "rgb(80, 80, 80)",
+              "appearance": "button"
+            },
+            {
+              "background": "rgba(0, 0, 0, 0)",
+              "color": "rgb(80, 80, 80)",
+              "width": 24,
+              "height": 24,
+              "opacity": "1",
+              "before": {
+                "color": "rgb(80, 80, 80)",
+                "background": "rgba(0, 0, 0, 0)",
+                "width": "auto",
+                "height": "auto"
+              },
+              "borderTop": "rgb(80, 80, 80)",
+              "borderBottom": "rgb(80, 80, 80)",
+              "appearance": "button"
+            }
+          ],
+          "glyphs": [
+            {
+              "background": "rgba(0, 0, 0, 0)",
+              "color": "rgb(80, 80, 80)",
+              "width": 4,
+              "height": 3,
+              "opacity": "1",
+              "before": {
+                "color": "rgb(80, 80, 80)",
+                "background": "rgba(0, 0, 0, 0)",
+                "width": "auto",
+                "height": "auto"
+              },
+              "borderTop": "rgb(229, 231, 235)",
+              "borderBottom": "rgb(80, 80, 80)",
+              "appearance": "none"
+            },
+            {
+              "background": "rgba(0, 0, 0, 0)",
+              "color": "rgb(80, 80, 80)",
+              "width": 4,
+              "height": 3,
+              "opacity": "1",
+              "before": {
+                "color": "rgb(80, 80, 80)",
+                "background": "rgba(0, 0, 0, 0)",
+                "width": "auto",
+                "height": "auto"
+              },
+              "borderTop": "rgb(80, 80, 80)",
+              "borderBottom": "rgb(229, 231, 235)",
+              "appearance": "none"
+            }
+          ]
+        }
+      },
+      "price": {
+        "label": "Product subtotal (50 pcs \u00d7 $0.96)",
+        "value": "$48.00",
+        "bounds": {
+          "left": 230,
+          "right": 312,
+          "width": 322,
+          "scroll": 322,
+          "leftScroll": 196,
+          "leftClient": 196,
+          "rightEnd": 356,
+          "rowEnd": 356
+        }
+      },
+      "dimensions": {
+        "width": 390,
+        "doc": 390,
+        "card": 363,
+        "subtotal": 322,
+        "line": 322
+      }
+    },
+    {
+      "check": "Phone: both original neutral gray arrows, real touch MOQ, compact label only left, no overlap or overflow",
+      "width": 320,
+      "style": {
+        "width": 320,
+        "pixels": {
+          "lightGray": 178,
+          "darkNeutral": 12,
+          "navy": 0,
+          "topBottom": [
+            6,
+            6
+          ]
+        },
+        "styles": {
+          "wrapper": {
+            "background": "rgba(0, 0, 0, 0)",
+            "color": "rgb(5, 30, 68)",
+            "width": 24,
+            "height": 48,
+            "opacity": "1",
+            "before": {
+              "color": "rgb(5, 30, 68)",
+              "background": "rgb(241, 241, 241)",
+              "width": "11px",
+              "height": "19px"
+            },
+            "borderTop": "rgb(229, 231, 235)",
+            "borderBottom": "rgb(229, 231, 235)",
+            "appearance": "none"
+          },
+          "buttons": [
+            {
+              "background": "rgba(0, 0, 0, 0)",
+              "color": "rgb(80, 80, 80)",
+              "width": 24,
+              "height": 24,
+              "opacity": "1",
+              "before": {
+                "color": "rgb(80, 80, 80)",
+                "background": "rgba(0, 0, 0, 0)",
+                "width": "auto",
+                "height": "auto"
+              },
+              "borderTop": "rgb(80, 80, 80)",
+              "borderBottom": "rgb(80, 80, 80)",
+              "appearance": "button"
+            },
+            {
+              "background": "rgba(0, 0, 0, 0)",
+              "color": "rgb(80, 80, 80)",
+              "width": 24,
+              "height": 24,
+              "opacity": "1",
+              "before": {
+                "color": "rgb(80, 80, 80)",
+                "background": "rgba(0, 0, 0, 0)",
+                "width": "auto",
+                "height": "auto"
+              },
+              "borderTop": "rgb(80, 80, 80)",
+              "borderBottom": "rgb(80, 80, 80)",
+              "appearance": "button"
+            }
+          ],
+          "glyphs": [
+            {
+              "background": "rgba(0, 0, 0, 0)",
+              "color": "rgb(80, 80, 80)",
+              "width": 4,
+              "height": 3,
+              "opacity": "1",
+              "before": {
+                "color": "rgb(80, 80, 80)",
+                "background": "rgba(0, 0, 0, 0)",
+                "width": "auto",
+                "height": "auto"
+              },
+              "borderTop": "rgb(229, 231, 235)",
+              "borderBottom": "rgb(80, 80, 80)",
+              "appearance": "none"
+            },
+            {
+              "background": "rgba(0, 0, 0, 0)",
+              "color": "rgb(80, 80, 80)",
+              "width": 4,
+              "height": 3,
+              "opacity": "1",
+              "before": {
+                "color": "rgb(80, 80, 80)",
+                "background": "rgba(0, 0, 0, 0)",
+                "width": "auto",
+                "height": "auto"
+              },
+              "borderTop": "rgb(80, 80, 80)",
+              "borderBottom": "rgb(229, 231, 235)",
+              "appearance": "none"
+            }
+          ]
+        }
+      },
+      "price": {
+        "label": "Product subtotal (50 pcs \u00d7 $0.96)",
+        "value": "$48.00",
+        "bounds": {
+          "left": 230,
+          "right": 242,
+          "width": 252,
+          "scroll": 252,
+          "leftScroll": 196,
+          "leftClient": 196,
+          "rightEnd": 286,
+          "rowEnd": 286
+        }
+      },
+      "dimensions": {
+        "width": 320,
+        "doc": 320,
+        "card": 293,
+        "subtotal": 252,
+        "line": 252
+      }
+    },
+    {
+      "check": "Size-specific discount and preview persistence; incompatible tiers hide factors",
+      "price": {
+        "label": "Product subtotal (5 pcs \u00d7 $6.25) Includes $6.25 discount",
+        "value": "$31.25",
+        "bounds": {
+          "left": 1232,
+          "right": 1313,
+          "width": 304,
+          "scroll": 304,
+          "leftScroll": 186,
+          "leftClient": 186,
+          "rightEnd": 1350,
+          "rowEnd": 1350
+        }
+      }
+    }
+  ],
+  "failed": [],
+  "errors": []
+}

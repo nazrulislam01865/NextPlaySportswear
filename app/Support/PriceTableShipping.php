@@ -82,9 +82,9 @@ class PriceTableShipping
     }
 
     /**
-     * Return the price-table shipping amount for the complete quantity tier.
-     * The historic method name is retained for compatibility; callers must NOT
-     * multiply this value by the number of items in the shipment.
+     * Return the per-piece normal/urgent shipping rate at the applicable
+     * product quantity tier. Callers extend it by the actual product quantity.
+     * Remote-area charges are resolved separately by remoteSurcharge().
      *
      * @param array<int, mixed> $headers
      * @param array<int, mixed> $rows

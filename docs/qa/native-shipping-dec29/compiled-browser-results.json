@@ -1,0 +1,237 @@
+{
+  "checks": [
+    {
+      "check": "Fine-pointer native spinner click focus, zero\u2192MOQ\u2192normal increments\u2192zero",
+      "MOQ": 1,
+      "state": {
+        "appearance": "auto",
+        "focused": true,
+        "paddingRight": "7px",
+        "hidden": true,
+        "finePointer": true
+      }
+    },
+    {
+      "check": "Fine-pointer native spinner click focus, zero\u2192MOQ\u2192normal increments\u2192zero",
+      "MOQ": 5,
+      "state": {
+        "appearance": "auto",
+        "focused": true,
+        "paddingRight": "7px",
+        "hidden": true,
+        "finePointer": true
+      }
+    },
+    {
+      "check": "Fine-pointer native spinner click focus, zero\u2192MOQ\u2192normal increments\u2192zero",
+      "MOQ": 10,
+      "state": {
+        "appearance": "auto",
+        "focused": true,
+        "paddingRight": "7px",
+        "hidden": true,
+        "finePointer": true
+      }
+    },
+    {
+      "check": "Fine-pointer native spinner click focus, zero\u2192MOQ\u2192normal increments\u2192zero",
+      "MOQ": 12,
+      "state": {
+        "appearance": "auto",
+        "focused": true,
+        "paddingRight": "7px",
+        "hidden": true,
+        "finePointer": true
+      }
+    },
+    {
+      "check": "Fine-pointer native spinner click focus, zero\u2192MOQ\u2192normal increments\u2192zero",
+      "MOQ": 25,
+      "state": {
+        "appearance": "auto",
+        "focused": true,
+        "paddingRight": "7px",
+        "hidden": true,
+        "finePointer": true
+      }
+    },
+    {
+      "check": "Native press-and-hold repeats in either direction, releases cleanly; manual multi-digit entry not mistaken for arrow",
+      "afterHold": 30,
+      "afterDownHold": 16,
+      "entered": 22
+    },
+    {
+      "check": "No-size product uses actual native spinner and per-piece shipping too"
+    },
+    {
+      "check": "Stock below MOQ still prevents selecting quantities"
+    },
+    {
+      "check": "Actual selected trade tier, normal vs urgent and extra vs fixed shipping, fixed sample charge",
+      "normal": {
+        "label": "Shipping (22 pcs \u00d7 $0.61) Estimated",
+        "value": "$13.42",
+        "bounds": {
+          "left": 1189,
+          "right": 1311,
+          "width": 304,
+          "scroll": 304,
+          "leftScroll": 143,
+          "leftClient": 143,
+          "rightEnd": 1350,
+          "rowEnd": 1350
+        }
+      },
+      "subtotal": {
+        "label": "Product subtotal (22 pcs \u00d7 $8.50)",
+        "value": "$187.00",
+        "bounds": {
+          "left": 1240,
+          "right": 1303,
+          "width": 304,
+          "scroll": 304,
+          "leftScroll": 194,
+          "leftClient": 194,
+          "rightEnd": 1350,
+          "rowEnd": 1350
+        }
+      },
+      "urgent": {
+        "label": "Shipping (22 pcs \u00d7 $1.00) Estimated",
+        "value": "$22.00",
+        "bounds": {
+          "left": 1189,
+          "right": 1309,
+          "width": 304,
+          "scroll": 304,
+          "leftScroll": 143,
+          "leftClient": 143,
+          "rightEnd": 1350,
+          "rowEnd": 1350
+        }
+      }
+    },
+    {
+      "check": "Real cart submission, independent lines preserve authoritative $13.42 + $30.50 shipping and $12.50 one-time sample charge",
+      "shipping": "$43.92",
+      "total": "$291.42",
+      "second": {
+        "label": "Shipping (50 pcs \u00d7 $0.61) Estimated",
+        "value": "$30.50",
+        "bounds": {
+          "left": 1190,
+          "right": 1310,
+          "width": 304,
+          "scroll": 304,
+          "leftScroll": 144,
+          "leftClient": 144,
+          "rightEnd": 1350,
+          "rowEnd": 1350
+        }
+      }
+    },
+    {
+      "check": "Authenticated checkout information, shipping address and review agree with both independent product shipping amounts; no order or payment submitted",
+      "shipping": "$43.92",
+      "total": "$291.42"
+    },
+    {
+      "check": "Size-specific actual shipping rate, different preview tab cannot change charge; incompatible size combination hides both factors",
+      "shipping": {
+        "label": "Shipping (5 pcs \u00d7 $0.42) Estimated",
+        "value": "$2.10",
+        "bounds": {
+          "left": 1183,
+          "right": 1319,
+          "width": 304,
+          "scroll": 304,
+          "leftScroll": 137,
+          "leftClient": 137,
+          "rightEnd": 1350,
+          "rowEnd": 1350
+        }
+      }
+    },
+    {
+      "check": "Touch fallback and mobile product/shipping factors; both amounts separate and no overflow",
+      "width": 390,
+      "shipping": {
+        "label": "Shipping (50 pcs \u00d7 $0.61) Estimated",
+        "value": "$30.50",
+        "bounds": {
+          "left": 178,
+          "right": 316,
+          "width": 322,
+          "scroll": 322,
+          "leftScroll": 144,
+          "leftClient": 144,
+          "rightEnd": 356,
+          "rowEnd": 356
+        }
+      },
+      "product": {
+        "label": "Product subtotal (50 pcs \u00d7 $0.96)",
+        "value": "$48.00",
+        "bounds": {
+          "left": 230,
+          "right": 312,
+          "width": 322,
+          "scroll": 322,
+          "leftScroll": 196,
+          "leftClient": 196,
+          "rightEnd": 356,
+          "rowEnd": 356
+        }
+      },
+      "dimensions": {
+        "width": 390,
+        "doc": 390,
+        "card": 363,
+        "subtotal": 322,
+        "line": 322
+      }
+    },
+    {
+      "check": "Touch fallback and mobile product/shipping factors; both amounts separate and no overflow",
+      "width": 320,
+      "shipping": {
+        "label": "Shipping (50 pcs \u00d7 $0.61) Estimated",
+        "value": "$30.50",
+        "bounds": {
+          "left": 178,
+          "right": 246,
+          "width": 252,
+          "scroll": 252,
+          "leftScroll": 144,
+          "leftClient": 144,
+          "rightEnd": 286,
+          "rowEnd": 286
+        }
+      },
+      "product": {
+        "label": "Product subtotal (50 pcs \u00d7 $0.96)",
+        "value": "$48.00",
+        "bounds": {
+          "left": 230,
+          "right": 242,
+          "width": 252,
+          "scroll": 252,
+          "leftScroll": 196,
+          "leftClient": 196,
+          "rightEnd": 286,
+          "rowEnd": 286
+        }
+      },
+      "dimensions": {
+        "width": 320,
+        "doc": 320,
+        "card": 293,
+        "subtotal": 252,
+        "line": 252
+      }
+    }
+  ],
+  "failed": [],
+  "errors": []
+}

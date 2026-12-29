@@ -379,5 +379,5 @@
             </x-admin.bulk-quote-card>
         </div>
     </div>
-<script defer src="{{ asset('js/admin-bulk-quote-pricing.js') }}?v=20261106-product-options-dynamic-v1"></script>
+<script defer src="{{ asset('js/admin-bulk-quote-pricing.js') }}?v=20261229-per-piece-shipping-v2"></script>
 </x-layouts.admin>

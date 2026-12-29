@@ -36,7 +36,8 @@
     return (line.fabric_tiers || []).find(t => picked && String(t.label || '').toLowerCase() === String(picked.label || '').toLowerCase()) || null;
   }
 
-  // Storefront price tables use one shipping charge per order for the selected quantity tier.
+  // Normal/urgent table cells are per-piece rates. Quote editor fields remain
+  // editable order totals; only fresh catalogue recommendations are extended.
   function tableRate(line, i, method, quantity) {
     const fabric = activeFabric(line, i);
     const headers = fabric?.headers?.length ? fabric.headers : (line.table_headers || []);
@@ -49,13 +50,32 @@
       : headers.findIndex((s, idx) => idx > 0 && rx.test(String(s)) && (method === 'remote' || /ship|deliver|freight/i.test(String(s))));
     if (col < 0 && method === 'regular') col = headers.findIndex((s, idx) => idx > 0 && /shipping/i.test(String(s)) && !/express|urgent|remote/i.test(String(s)));
     if (col < 0) return null;
-    let idx = -1, bestMin = -1;
-    tiers.forEach((t, j) => { if (quantity >= num(t.min) && (t.max == null || quantity <= num(t.max)) && num(t.min) >= bestMin) { idx = j; bestMin = num(t.min); } });
+    // Match the displayed tier bounds, including imported tables whose row
+    // labels are the only source of bracket definitions.
+    const ranges = rows.map((row, index) => {
+      const tier = tiers[index];
+      const tierMin = Number(tier?.min ?? tier?.minimum_quantity);
+      const tierMax = Number(tier?.max ?? tier?.maximum_quantity);
+      if (tierMin > 0) return [tierMin, tierMax > 0 ? tierMax : null];
+      const label = String(row[0] ?? '').replace(/,/g, '').replace(/[–—−]/g, '-').replace(/\b(?:qty|quantity|pcs?|pieces?|units?|items?)\b/gi, '').trim();
+      let match = label.match(/^(\d+)\s*(?:-|to)\s*(\d+)$/i);
+      if (match) return [Number(match[1]), Number(match[2])];
+      match = label.match(/^(?:at\s+least|min(?:imum)?|>=|=>|≥)?\s*(\d+)\s*(?:\+|plus|and\s+(?:above|up)|or\s+more|or\s+above)?$/i);
+      if (match) return [Number(match[1]), null];
+      match = label.match(/^(?:more\s+than|greater\s+than|over|above|>)\s*(\d+)$/i);
+      if (match) return [Number(match[1]) + 1, null];
+      match = label.match(/^(?:up\s*to|upto|max(?:imum)?|<=|=<|≤)\s*(\d+)$/i);
+      return match ? [1, Number(match[1])] : [null, null];
+    });
+    ranges.forEach(([min, max], index) => {
+      if (min === null) return;
+      const next = ranges.slice(index + 1).find(([candidate]) => candidate !== null && candidate > min);
+      if (next && (max === null || max <= min)) ranges[index][1] = next[0] - 1;
+      else if (!next && max !== null && max <= min) ranges[index][1] = null;
+    });
+    let idx = ranges.findIndex(([min, max]) => min !== null && quantity >= min && (max === null || quantity <= max));
     if (idx < 0) {
-      idx = rows.findIndex(row => {
-        const match = String(row[0] ?? '').match(/\d[\d,]*/);
-        return match && quantity >= Number(match[0].replace(/,/g, ''));
-      });
+      ranges.forEach(([min], index) => { if (min !== null && quantity >= min) idx = index; });
       if (idx < 0) idx = 0;
     }
     const cell = String(rows[Math.min(idx, rows.length - 1)]?.[col] ?? '').trim();
@@ -222,7 +242,7 @@
       const el = field(i, method + '_shipping');
       if (el && el.dataset.manual !== '1') {
         const table = tableRate(line, i, method, quantity);
-        if (table !== null) el.value = table.toFixed(2);
+        if (table !== null) el.value = ((table + num(line.shipping_extra_per_piece?.[method])) * quantity).toFixed(2);
       }
     }
     const remote = byId('np-quote-remote');

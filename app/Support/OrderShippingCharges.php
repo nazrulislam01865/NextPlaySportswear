@@ -3,9 +3,9 @@
 namespace App\Support;
 
 /**
- * Price delivery once for the complete order. The published price-table shipping
- * and remote columns describe a shipment at a quantity tier, NOT a per-piece fee.
- * Product-specific extra charges still follow their configured per-piece rules.
+ * Calculate shipping for the cart from each line's active catalogue table and
+ * quantity. Standard/urgent table rates are per piece; expressly fixed legacy
+ * bases and the remote-area surcharge still apply once per shipment.
  * No catalog or remote-area queries are performed by this calculator.
  */
 final class OrderShippingCharges
@@ -41,22 +41,29 @@ final class OrderShippingCharges
             }
             $hasConfiguredShipping = true;
             $lineQuantity = max(0, (int) ($item['quantity'] ?? 0));
-            if (($method['price_source'] ?? null) === 'price_table') {
-                $rate = $quantity > 0 ? PriceTableShipping::perUnitRate(
-                    $headers, $rows, $tiers, $quantity,
-                    (string) ($method['label'] ?? ''), (string) ($method['id'] ?? '')
-                ) : null;
+            if ($lineQuantity === 0) {
+                continue;
+            }
+            // Use the line's own quantity, just like the configured product's
+            // merchandise pricing and its visible estimate. Another unrelated
+            // cart line must not change this product's applicable shipping tier.
+            $rate = PriceTableShipping::perUnitRate(
+                $headers, $rows, $tiers, $lineQuantity,
+                (string) ($method['label'] ?? ''), (string) ($method['id'] ?? '')
+            );
+            if ($rate !== null || ($method['price_source'] ?? null) === 'price_table'
+                || ($method['requires_price_table'] ?? false) || ($method['charge_type'] ?? null) === 'price_table') {
                 if ($rate === null) {
                     $unpricedShipping = true;
                     $items[$index]['configuration_error'] = $items[$index]['configuration_error']
                         ?? 'The selected shipping option has no price for this order quantity. Please update the product or contact us.';
-                } elseif ($baseIndex === null || $rate > $baseRate) {
-                    $baseRate = max(0, $rate);
-                    $baseIndex = $index;
+                    if (is_array($items[$index]['customization']['fulfillment']['shipping'] ?? null)) {
+                        $items[$index]['customization']['fulfillment']['shipping']['price_status'] = 'contact_us';
+                    }
+                } else {
+                    $extraPerPiece = max(0, (float) ($method['extra_charge_per_piece'] ?? $method['price_delta'] ?? 0));
+                    $extras[$index] = round((max(0, $rate) + $extraPerPiece) * $lineQuantity, 2);
                 }
-                // Explicitly configured extra-per-piece charge is distinct from
-                // the once-per-shipment amount in the price table.
-                $extras[$index] = round(max(0, (float) ($method['extra_charge_per_piece'] ?? 0)) * $lineQuantity, 2);
             } elseif (($method['charge_type'] ?? '') === 'fixed_order') {
                 $rate = max(0, (float) ($method['price_delta'] ?? 0));
                 if ($baseIndex === null || $rate > $baseRate) {
@@ -80,8 +87,8 @@ final class OrderShippingCharges
             }
         }
 
-        // Allocate the single shipment base to one line so saved order items,
-        // totals, and checkout detail breakdowns always reconcile exactly.
+        // Allocate only the explicit fixed shipment base to one line; all
+        // per-piece charges have already been extended on their own line.
         $total = 0.0;
         foreach ($items as $index => &$item) {
             $shipping = round((float) ($extras[$index] ?? 0)
@@ -94,7 +101,10 @@ final class OrderShippingCharges
                 + (float) ($item['customization_total'] ?? 0) + $shipping, 2);
             if (is_array($item['customization']['fulfillment']['shipping'] ?? null)) {
                 $item['customization']['fulfillment']['shipping']['amount'] = $shipping;
-                $item['customization']['fulfillment']['shipping']['display_amount'] = '$'.number_format($shipping, 2);
+                $item['customization']['fulfillment']['shipping']['display_amount'] =
+                    ($item['customization']['fulfillment']['shipping']['price_status'] ?? 'priced') === 'contact_us'
+                        ? 'Contact us for price'
+                        : '$'.number_format($shipping, 2);
             }
         }
         unset($item);
