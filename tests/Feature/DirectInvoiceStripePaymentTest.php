@@ -4,6 +4,8 @@ namespace Tests\Feature;
 
 use App\Http\Middleware\EnforceCustomerSessionVersion;
 use App\Jobs\Payments\ProcessPaymentWebhook;
+use App\Jobs\SendTransactionalEmail;
+use App\Mail\TransactionalEmail;
 use App\Models\DirectInvoice;
 use App\Models\DirectInvoicePayment;
 use App\Models\Order;
@@ -136,6 +138,10 @@ final class DirectInvoiceStripePaymentTest extends TestCase
         $attempt = $invoice->payments()->firstOrFail();
         $this->runEvent($this->verifiedEvent($attempt, 'checkout.session.completed'));
         $order = $invoice->order()->firstOrFail();
+        foreach (['order.customer-placed', 'payment.customer-received'] as $key) {
+            $notification = Queue::pushed(SendTransactionalEmail::class, fn ($job) => $job->message->key === $key)->sole();
+            $this->assertSame($order->id, $notification->message->metadata['order_id']);
+        }
         $this->assertSame($customer->id, $order->user_id);
         $this->get(route('account.orders.show', $order))->assertOk()->assertSee($order->order_number);
     }
@@ -256,6 +262,8 @@ final class DirectInvoiceStripePaymentTest extends TestCase
 
     public function test_verified_advance_creates_one_order_balance_receipt_updates_it_and_preserves_artwork(): void
     {
+        config(['transactional_email.delivery.mode' => 'queue', 'transactional_email.recipients.orders' => 'team@example.test']);
+        $isReceipt = fn (SendTransactionalEmail $job) => $job->message->key === 'payment.customer-received';
         config(['flowtrack.enabled' => true, 'flowtrack.queue.enabled' => true]);
         $owner = User::factory()->create(['role' => 'customer', 'is_active' => true, 'email_verified_at' => now()]);
         $invoice = $this->invoice($owner, true);
@@ -291,6 +299,8 @@ final class DirectInvoiceStripePaymentTest extends TestCase
         $this->runEvent($this->verifiedEvent($attempt, 'checkout.session.completed')); // distinct event, same checkout.
         $order = $invoice->order()->firstOrFail();
         $this->assertSame('partial', $invoice->fresh()->status);
+        Queue::assertNotPushed(SendTransactionalEmail::class, $isReceipt);
+        Queue::assertNotPushed(SendTransactionalEmail::class, fn ($job) => $job->message->key === 'payment.internal-received');
         $this->assertSame('partially_paid', $order->payment_status);
         $this->assertSame('design_review', $order->status);
         $this->assertNull($order->paid_at);
@@ -337,6 +347,16 @@ final class DirectInvoiceStripePaymentTest extends TestCase
         Queue::assertPushed(\App\Jobs\Integrations\SyncOrderToFlowTrack::class,
             fn ($job) => (int) $job->orderId === (int) $order->id);
         $this->assertSame('paid', $invoice->fresh()->status);
+        $receipt = Queue::pushed(SendTransactionalEmail::class, $isReceipt)->sole()->message;
+        $staff = Queue::pushed(SendTransactionalEmail::class, fn ($job) => $job->message->key === 'payment.internal-received')->sole()->message;
+        $this->assertSame($balance->fresh()->order_payment_id, $staff->metadata['settling_payment_id']);
+        $this->assertSame($balance->fresh()->order_payment_id, $receipt->metadata['settling_payment_id']);
+        $html = (new TransactionalEmail($receipt))->render();
+        foreach (['Paid in full', '£690.00', '£0.00', 'Final payment reference', 'Fixture Card'] as $text) {
+            $this->assertStringContainsString($text, $html);
+        }
+        Queue::assertNotPushed(SendTransactionalEmail::class,
+            fn (SendTransactionalEmail $job) => $job->message->key === 'order.customer-status-updated');
         $this->assertSame(69000, $invoice->fresh()->paidMinor());
         $this->assertSame(0, $invoice->fresh()->balanceMinor());
         $this->assertSame('paid', $order->fresh()->payment_status);

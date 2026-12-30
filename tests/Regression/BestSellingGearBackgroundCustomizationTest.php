@@ -30,13 +30,14 @@ $expect(
     'Best-Selling Gear registry defines a background color setting.'
 );
 $expect(str_contains($request, "'settings.background_color'"), 'Homepage request validates the background color.');
-$expect(str_contains($request, "'best_selling_gear' =>"), 'Homepage request normalizes Best-Selling Gear settings.');
-$expect(str_contains($admin, "name=\"settings[background_color]\""), 'Admin exposes a background color field.');
-$expect(str_contains($admin, 'name="image_file"'), 'Admin exposes a background image upload.');
-$expect(str_contains($admin, 'name="image_url"'), 'Admin exposes a background image URL.');
-$expect(str_contains($admin, 'name="remove_image"'), 'Admin exposes background image removal.');
-$expect(str_contains($admin, "\$section->key === 'best_selling_gear'"), 'Background controls are scoped to Best-Selling Gear.');
-
+// The historical renderer is preserved for saved records. The current
+// prototype homepage uses studio/kit and intentionally has no background.
+$activeHome = file_get_contents($root.'/resources/views/storefront/home.blade.php');
+$activeKit = file_get_contents($root.'/resources/views/components/storefront/home/studio/kit.blade.php');
+$expect(str_contains($activeHome, '<x-storefront.home.studio.kit'), 'The active homepage uses the new kit layout.');
+$expect(!str_contains($activeKit, 'background_color'), 'The current kit has no custom background option.');
+$expect(!str_contains($admin, 'name="settings[background_color]"'), 'The editor does not offer a background that the homepage ignores.');
+$expect(str_contains($admin, 'name="settings[selection_mode]"'), 'The editor offers actual catalog selection mode.');
 $expect(str_contains($view, 'PublicMedia::url'), 'Storefront resolves the section background through the shared public media helper.');
 $expect(str_contains($view, "settings.background_color"), 'Storefront reads the configured background color.');
 $expect(str_contains($view, 'np-best-gear-section--custom-background'), 'Storefront marks custom background mode explicitly.');

@@ -8,6 +8,8 @@ use App\Models\BulkQuoteRequest;
 use App\Models\ContactMessage;
 use App\Models\Order;
 use App\Services\Order\OrderPdfService;
+use App\Support\OrderArtworkPreview;
+use Illuminate\Support\Facades\Log;
 use Illuminate\Support\Facades\Storage;
 use RuntimeException;
 
@@ -28,107 +30,147 @@ final class ConfirmationForwarder
         private readonly ForwardingEmailFormatter $formatter,
     ) {}
 
-    public function order(Order $order, string $recipients, string $note, bool $automatic = false): void
-    {
-        $order->loadMissing(['items', 'artworkProofs', 'downloads']);
-        $shipping = (array) data_get($order->shipping_address, 'address', $order->shipping_address ?? []);
-        $billing = (array) data_get($order->billing_address, 'address', $order->billing_address ?? []);
-        $details = [
-            'Order number' => (string) $order->order_number,
-            'Customer name' => (string) $order->customer_name,
-            'Items' => (string) $order->items->count(),
-            'Customer email' => (string) $order->customer_email,
-            'Customer phone' => (string) $order->customer_phone,
-            'Placed' => (string) ($order->placed_at?->format('d M Y, g:i A') ?: ''),
-            'Status' => (string) $order->statusLabel(),
-            'Payment status' => (string) $order->paymentStatusLabel(),
-            'Shipping address' => $this->asText($shipping),
-            'Billing address' => $this->asText($billing),
-            'Shipping method' => $this->asText((array) $order->shipping_method),
-            'Payment method' => $this->asText((array) $order->payment_method),
-            'Order information' => $this->asText((array) $order->information),
-        ];
-        $products = [];
-        foreach ($order->items as $index => $item) {
-            $details['Product '.($index + 1)] = $item->product_name.' | SKU: '.$item->sku.' | Qty: '.$item->quantity
-                .' | Unit: '.$item->unit_price.' | Total: '.$item->line_total;
-            $details['Product '.($index + 1).' customization'] = $this->asText((array) $item->customization);
-            $products['Product '.($index + 1)] = [
-                'Product name' => (string) $item->product_name,
-                'SKU' => (string) $item->sku,
-                'Quantity' => (string) $item->quantity,
-                'Unit price' => (string) $item->unit_price.' '.$order->currency,
-                'Item total' => (string) $item->line_total.' '.$order->currency,
-                'Customization' => (array) $item->customization,
-            ];
+    public function order(
+        Order $order,
+        string $recipients,
+        string $note,
+        bool $automatic = false,
+        ?int $settlementId = null,
+        ?string $excludeTeam = null,
+    ): void {
+        $targets = $this->settings->recipients(strtolower($recipients));
+        $customer = strtolower(trim((string) $order->customer_email));
+        if (! $automatic && in_array($customer, array_column($targets, 'email'), true)) {
+            throw new RuntimeException('Order forwards are for authorized internal recipients only.');
         }
-        $details['Subtotal'] = (string) $order->subtotal.' '.$order->currency;
-        $details['Customization total'] = (string) $order->customization_total.' '.$order->currency;
-        $details['Discount'] = (string) $order->discount_total.' '.$order->currency;
-        $details['Shipping'] = (string) $order->shipping_total.' '.$order->currency;
-        $details['Tax'] = (string) $order->tax_total.' '.$order->currency;
-        $details['Grand total'] = (string) $order->grand_total.' '.$order->currency;
-        $details['Customer note'] = (string) $order->customer_note;
+        $targets = array_filter($targets, fn (array $target) => ! in_array($target['email'], [$customer, $automatic ? $excludeTeam : null], true));
+        if ($targets === []) {
+            return;
+        }
 
-        $sections = [
-            $this->formatter->section('Order overview', [
-                'Order number' => $details['Order number'],
-                'Placed' => $details['Placed'],
-                'Status' => $details['Status'],
-                'Payment status' => $details['Payment status'],
-            ]),
-            $this->formatter->section('Customer & addresses', [
-                'Customer name' => $details['Customer name'],
-                'Customer email' => $details['Customer email'],
-                'Customer phone' => $details['Customer phone'],
-                'Shipping address' => $shipping,
-                'Billing address' => $billing,
-            ]),
-            $this->formatter->section('Products & customization', $products),
-            $this->formatter->section('Shipping & payment', [
-                'Shipping method' => (array) $order->shipping_method,
-                'Payment method' => (array) $order->payment_method,
-                'Order information' => (array) $order->information,
-            ]),
-            $this->formatter->section('Order totals', [
-                'Subtotal' => $details['Subtotal'],
-                'Customization total' => $details['Customization total'],
-                'Discount' => $details['Discount'],
-                'Shipping' => $details['Shipping'],
-                'Tax' => $details['Tax'],
-                'Grand total' => $details['Grand total'],
-            ]),
-            $this->formatter->section('Customer notes', ['Note' => $details['Customer note']]),
-        ];
+        $projection = app(StaffOrderEmailData::class);
+        $payment = $settlementId === null ? null : $order->payments()->findOrFail($settlementId);
+        $data = $projection->build($order, $payment);
+        if ($data === null) {
+            return;
+        }
 
-        $files = [
-            $this->dataFile('Order_'.$order->order_number.'_Details.txt', $this->summary($sections), 'text/plain'),
-            $this->dataFile('Order_'.$order->order_number.'_Invoice.pdf', $this->pdf->invoice($order), 'application/pdf'),
-        ];
+        $message = $projection->message($order, $data, $automatic ? 'admin.confirmation-auto-forward' : 'admin.confirmation-forward', $settlementId);
+        if (! $automatic) {
+            $message->subject = 'Confirmation requested: Order '.$order->order_number;
+        }
+        $message->staffOrder['note'] = $note;
+        $message->staffOrder['forward_context'] = $automatic
+            ? ($payment ? 'Automatically forwarded after verified settlement.' : 'Automatically forwarded when the order was created.')
+            : 'Manually forwarded by a NextPlay administrator. Reply to the sender with your confirmation.';
+
+        $reference = $order->order_number;
+        $detailsName = 'Order_'.$reference.'_Details.txt';
+        $invoiceName = 'Order_'.$reference.'_Invoice.pdf';
+        $message->staffOrder['documents']['Order details']['name'] = $detailsName;
+        if (! $order->awaitingQuotePrice()) {
+            $message->staffOrder['documents']['Invoice'] = ['name' => $invoiceName, 'url' => null, 'attached' => true];
+        }
+        $message->staffOrder['documents']['Order details']['attached'] = true;
+
+        $files = [$this->dataFile($detailsName, view('emails.admin.order-lifecycle.text', ['emailMessage' => $message])->render(), 'text/plain')];
+        if (! $order->awaitingQuotePrice()) {
+            $files[] = $this->dataFile($invoiceName, $this->pdf->invoice($order), 'application/pdf');
+        }
+        // Settlement forwards need financial documents; original private files
+        // remain accessible through the existing admin order and file links.
+        $missing = $payment === null && $this->appendOrderFiles($files, $order, $automatic);
+        [$isE2a, $maxBytes, $maxFiles] = $this->limits();
+        $bytes = array_sum(array_map(fn (array $file) => $file['_size'] ?? strlen($file['data'] ?? ''), $files));
+        if ($bytes > $maxBytes || count($files) > $maxFiles) {
+            if (! $automatic) {
+                throw new RuntimeException($isE2a
+                    ? 'E2A allows up to 10 attachments and about 9 MB of files per confirmation email. Nothing was sent.'
+                    : 'All attachments cannot fit in a single email (limit: 14 MB / 30 files). Nothing was sent.');
+            }
+            $files = [];
+            $message->staffOrder['attachment_notice'] = 'Attachment limits exceeded. Open this order in NextPlay Admin to access the files.';
+            $message->staffOrder['documents'] = $data['documents'];
+        } elseif ($missing) {
+            $message->staffOrder['attachment_notice'] = 'Some source files are unavailable. Open this order in NextPlay Admin to review the file list.';
+        }
+
+        $this->assertForwardingAvailable();
+        $message->attachments = array_map(static function (array $file): array {
+            unset($file['_size']);
+
+            return $file;
+        }, $files);
+        foreach ($files as $file) {
+            if (str_starts_with($file['name'], 'download-')) {
+                $message->staffOrder['documents'][$file['name']] = ['name' => $file['name'], 'url' => null, 'attached' => true];
+            }
+        }
+        $failure = null;
+        foreach ($targets as $target) {
+            $copy = clone $message;
+            $copy->recipients = [$target];
+            $copy->deliveryId = hash('sha256', $message->deliveryId.':'.$target['email']);
+            try {
+                if ($automatic && $payment && config('transactional_email.delivery.mode') === 'queue') {
+                    $this->emails->queue($copy);
+                } else {
+                    $this->emails->sendNow($copy);
+                }
+            } catch (\Throwable $exception) {
+                $failure = $exception;
+                Log::warning('Order forward failed for one destination.', ['order_id' => $order->id, 'exception' => $exception::class]);
+            }
+        }
+        if ($failure && ! $automatic) {
+            throw new RuntimeException('One or more order forwards could not be delivered.');
+        }
+    }
+
+    private function appendOrderFiles(array &$files, Order $order, bool $automatic): bool
+    {
+        $order->loadMissing(['artworkProofs', 'downloads']);
+        $missing = false;
+        $add = function (string $path, string $name, string $mime, string $prefix, string $directory) use (&$files, &$missing, $automatic): void {
+            try {
+                if (! OrderArtworkPreview::underPrefix($path, $directory)) {
+                    throw new RuntimeException('An order attachment has an invalid storage path.');
+                }
+
+                $this->addStored($files, 'local', $path, $name, $mime, $prefix, enforceSize: false);
+            } catch (RuntimeException $exception) {
+                if (! $automatic) {
+                    throw $exception;
+                }
+
+                $missing = true;
+            }
+        };
         foreach ($order->items as $index => $item) {
             foreach ($item->artworkFiles() as $file) {
-                $this->addStored($files, 'local', (string) $file['path'], (string) ($file['original_name'] ?? 'artwork'), (string) ($file['mime_type'] ?? ''), 'item'.($index+1));
+                $add($file['path'], $file['original_name'], $file['mime_type'], 'item'.($index + 1), 'customer-artwork/');
             }
             foreach ((array) data_get($item->customization, 'personalization_files', []) as $file) {
-                if (is_array($file) && filled($file['path'] ?? null)) {
-                    $this->addStored($files, 'local', (string) $file['path'], (string) ($file['original_name'] ?? 'personalization'), (string) ($file['mime_type'] ?? ''), 'personalization'.($index+1));
+                if (filled(data_get($file, 'path'))) {
+                    $add($file['path'], $file['original_name'] ?? 'personalization', $file['mime_type'] ?? '', 'personalization'.($index + 1), 'customer-personalization/');
                 }
             }
         }
         foreach ($order->artworkProofs as $proof) {
             if (filled($proof->file_path)) {
-                $this->addStored($files, 'local', (string) $proof->file_path, (string) ($proof->original_name ?: 'artwork-proof'), (string) $proof->mime_type, 'proof');
+                $add($proof->file_path, $proof->original_name ?: 'artwork-proof', (string) $proof->mime_type, 'proof', 'artwork-proofs/');
             }
             if (filled($proof->reference_path)) {
-                $this->addStored($files, 'local', (string) $proof->reference_path, (string) ($proof->reference_name ?: 'revision-reference'), (string) $proof->reference_mime_type, 'reference');
+                $add($proof->reference_path, $proof->reference_name ?: 'revision-reference', (string) $proof->reference_mime_type, 'reference', 'artwork-revisions/');
             }
         }
         foreach ($order->downloads as $download) {
             if (filled($download->file_path)) {
-                $this->addStored($files, 'local', (string) $download->file_path, (string) ($download->original_name ?: 'order-document'), (string) $download->mime_type, 'download');
+                $add($download->file_path, $download->original_name ?: 'order-document', (string) $download->mime_type, 'download', 'order-downloads/'.$order->id.'/');
             }
         }
-        $this->deliver($recipients, $note, 'Order '.$order->order_number, $details, route('admin.orders.show', $order), $files, $automatic, sections: $sections);
+
+        return $missing;
     }
 
     public function quote(BulkQuoteRequest $quote, string $recipients, string $note, bool $automatic = false): void
@@ -276,7 +318,7 @@ final class ConfirmationForwarder
     }
 
     /** @param array<int,array<string,mixed>> $files */
-    private function addStored(array &$files, string $disk, string $path, string $name, string $mime, string $prefix): void
+    private function addStored(array &$files, string $disk, string $path, string $name, string $mime, string $prefix, bool $enforceSize = true): void
     {
         if (! in_array($disk, ['local', 'public'], true) || $path === '' || str_contains($path, '..')) {
             throw new RuntimeException('An attachment has an invalid storage path.');
@@ -286,7 +328,7 @@ final class ConfirmationForwarder
             throw new RuntimeException('Required attachment is missing: '.basename($name));
         }
         $size = $storage->size($path);
-        if ($size > self::MAX_BYTES) {
+        if ($enforceSize && $size > self::MAX_BYTES) {
             throw new RuntimeException('Attachment is too large for one confirmation email: '.basename($name));
         }
         // EmailMessage supports local storage references. Public uploads use in-memory data.
@@ -308,11 +350,7 @@ final class ConfirmationForwarder
         foreach ($files as $file) {
             $bytes += (int) ($file['_size'] ?? strlen((string) ($file['data'] ?? '')));
         }
-        $mailerName = (string) config('transactional_email.mailer', config('mail.default', 'log'));
-        $mailer = (array) config('mail.mailers.'.$mailerName, []);
-        $isE2a = ($mailer['transport'] ?? '') === 'e2a';
-        $maxBytes = $isE2a ? self::E2A_MAX_BYTES : self::MAX_BYTES;
-        $maxFiles = $isE2a ? self::E2A_MAX_FILES : self::MAX_FILES;
+        [$isE2a, $maxBytes, $maxFiles] = $this->limits();
         if ($bytes > $maxBytes || count($files) > $maxFiles) {
             if (! $automatic) {
                 throw new RuntimeException($isE2a
@@ -325,12 +363,7 @@ final class ConfirmationForwarder
             $sections[] = $this->formatter->section('Attachment notice', ['Files' => $details['Attachments']]);
             $files = [];
         }
-        if (in_array((string) ($mailer['transport'] ?? ''), ['log', 'array'], true)) {
-            throw new RuntimeException('Forwarding requires a delivering email provider. Configure SMTP or E2A first.');
-        }
-        if (! $this->emails->enabled()) {
-            throw new RuntimeException('Transactional email is disabled. Enable it before forwarding.');
-        }
+        $this->assertForwardingAvailable();
         $message = new EmailMessage(
             key: $automatic ? 'admin.confirmation-auto-forward' : 'admin.confirmation-forward',
             recipients: $this->settings->recipients($recipients),
@@ -350,6 +383,30 @@ final class ConfirmationForwarder
         );
         // Sending is immediate when invoked; automatic triggers run after the customer response.
         $this->emails->sendNow($message);
+    }
+
+    private function limits(): array
+    {
+        $isE2a = $this->transport() === 'e2a';
+
+        return [$isE2a, $isE2a ? self::E2A_MAX_BYTES : self::MAX_BYTES, $isE2a ? self::E2A_MAX_FILES : self::MAX_FILES];
+    }
+
+    private function transport(): string
+    {
+        $mailer = config('transactional_email.mailer', config('mail.default', 'log'));
+
+        return (string) config('mail.mailers.'.$mailer.'.transport', '');
+    }
+
+    private function assertForwardingAvailable(): void
+    {
+        if (in_array($this->transport(), ['log', 'array'], true)) {
+            throw new RuntimeException('Forwarding requires a delivering email provider. Configure SMTP or E2A first.');
+        }
+        if (! $this->emails->enabled()) {
+            throw new RuntimeException('Transactional email is disabled. Enable it before forwarding.');
+        }
     }
 
     /** @return array<string,mixed> */

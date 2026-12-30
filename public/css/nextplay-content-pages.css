@@ -269,7 +269,7 @@
         /* Left Sidebar */
         .np-returns-sidebar {
             position: sticky;
-            top: 2rem;
+            top: calc(var(--np-header-offset, 6rem) + 1rem);
             align-self: start;
         }
 
@@ -1212,10 +1212,10 @@
 @media (min-width: 1024px) {
     .np-returns-page .np-returns-sidebar {
         position: sticky;
-        top: 88px;
+        top: calc(var(--np-header-offset, 72px) + 16px);
         align-self: start;
-        max-height: calc(100vh - 108px);
-        max-height: calc(100dvh - 108px);
+        max-height: calc(100vh - var(--np-header-offset, 72px) - 36px);
+        max-height: calc(100dvh - var(--np-header-offset, 72px) - 36px);
         overflow-y: auto;
         overscroll-behavior: contain;
         scrollbar-width: thin;

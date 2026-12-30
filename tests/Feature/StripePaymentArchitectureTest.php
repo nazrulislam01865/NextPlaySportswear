@@ -2,16 +2,22 @@
 
 namespace Tests\Feature;
 
+use App\Contracts\EmailService;
+use App\Http\Middleware\EnforceCustomerSessionVersion;
+use App\Jobs\SendTransactionalEmail;
+use App\Mail\TransactionalEmail;
 use App\Models\Order;
 use App\Models\OrderPayment;
 use App\Models\OrderReturnRequest;
 use App\Models\PaymentMethod;
-use App\Payments\Exceptions\PaymentGatewayException;
 use App\Models\User;
-use App\Http\Middleware\EnforceCustomerSessionVersion;
+use App\Payments\Exceptions\PaymentGatewayException;
 use App\Services\Payments\PaymentMethodService;
 use App\Services\Payments\PaymentOrchestrator;
 use Illuminate\Foundation\Testing\RefreshDatabase;
+use Illuminate\Support\Facades\DB;
+use Illuminate\Support\Facades\Mail;
+use Illuminate\Support\Facades\Queue;
 use Illuminate\Support\Str;
 use Tests\Fakes\FakeStripeGateway;
 use Tests\TestCase;
@@ -190,6 +196,11 @@ class StripePaymentArchitectureTest extends TestCase
 
     public function test_verified_stripe_payment_advances_order_directly_to_design_review(): void
     {
+        config(['transactional_email.delivery.mode' => 'queue', 'transactional_email.recipients.orders' => 'team@example.test']);
+        Queue::fake([SendTransactionalEmail::class]);
+        Mail::fake();
+        $isReceipt = fn (SendTransactionalEmail $job) => $job->message->key === 'payment.customer-received';
+
         $customer = User::factory()->create(['role' => 'customer', 'is_active' => true]);
         $order = $this->pendingStripeOrder($customer);
         $payment = $this->processingStripePayment($order);
@@ -210,16 +221,67 @@ class StripePaymentArchitectureTest extends TestCase
         $this->assertSame('design_review', $history->status);
         $this->assertStringContainsString('moved to design review', strtolower((string) $history->description));
 
+        Queue::assertPushed(SendTransactionalEmail::class, $isReceipt);
+        Queue::assertNotPushed(SendTransactionalEmail::class,
+            fn (SendTransactionalEmail $job) => $job->message->key === 'order.customer-status-updated');
+        $job = Queue::pushed(SendTransactionalEmail::class, $isReceipt)->sole();
+        $mail = new TransactionalEmail($job->message);
+        $this->assertSame('emails.customer.payment-received', $mail->content()->view);
+        $html = $mail->render();
+        foreach (['Paid in full', 'Payment confirmation', '$115.00', '$0.00', 'pi_test_primary_',
+            'View order &amp; payment details', 'What happens next?'] as $text) {
+            $this->assertStringContainsString($text, $html);
+        }
+        $this->assertStringNotContainsString('cs_test_primary_', $html);
+        $this->assertStringContainsString(route('account.orders.show', $order), $html);
+
+        $order->update(['status' => 'on_hold']);
+        $job->handle(app(EmailService::class));
+        Mail::assertNothingSent();
+        $order->update(['status' => 'design_review']);
+
+        $job->handle(app(EmailService::class));
+        $job->handle(app(EmailService::class));
+        Mail::assertSent(TransactionalEmail::class, 1);
+        $this->assertNotNull(data_get($payment->fresh()->metadata, 'customer_receipt_delivered_at'));
+
         // Reconciliation can run again after provider confirmation. It must stay
         // idempotent and must not add another payment-confirmed history entry.
         $orchestrator->reconcile($payment->fresh());
 
         $this->assertSame('design_review', $order->fresh()->status);
         $this->assertSame(1, $order->histories()->where('title', 'Payment confirmed')->count());
+        $this->assertCount(1, Queue::pushed(SendTransactionalEmail::class, $isReceipt));
+        $team = Queue::pushed(SendTransactionalEmail::class, fn ($job) => $job->message->key === 'payment.internal-received')->sole();
+        $this->assertSame($payment->id, $team->message->metadata['settling_payment_id']);
+        $this->assertSame('team@example.test', $team->message->recipients[0]['email']);
+    }
+
+    public function test_verified_payment_rolled_back_before_commit_does_not_queue_a_receipt(): void
+    {
+        config(['transactional_email.delivery.mode' => 'queue']);
+        Queue::fake([SendTransactionalEmail::class]);
+        $customer = User::factory()->create(['role' => 'customer', 'is_active' => true]);
+        $order = $this->pendingStripeOrder($customer);
+        $payment = $this->processingStripePayment($order);
+
+        DB::beginTransaction();
+        try {
+            app(PaymentOrchestrator::class)->reconcile($payment);
+            $this->assertSame('paid', $payment->fresh()->status);
+            Queue::assertNothingPushed();
+        } finally {
+            DB::rollBack();
+        }
+
+        $this->assertSame('processing', $payment->fresh()->status);
+        Queue::assertNothingPushed();
     }
 
     public function test_duplicate_confirmed_stripe_payment_is_flagged_without_advancing_review_order(): void
     {
+        config(['transactional_email.delivery.mode' => 'queue']);
+        Queue::fake([SendTransactionalEmail::class]);
         $customer = User::factory()->create(['role' => 'customer', 'is_active' => true]);
         $order = $this->pendingStripeOrder($customer);
         $paymentMethod = PaymentMethod::query()->where('provider', 'stripe')->firstOrFail();
@@ -251,6 +313,8 @@ class StripePaymentArchitectureTest extends TestCase
         $this->assertTrue((bool) data_get($duplicate->metadata, 'duplicate_payment_review_required'));
         $this->assertSame('payment_review', $order->fresh()->status);
         $this->assertTrue($order->histories()->where('title', 'Additional payment detected')->exists());
+        Queue::assertNotPushed(SendTransactionalEmail::class,
+            fn (SendTransactionalEmail $job) => $job->message->key === 'payment.customer-received');
     }
 
     private function actingAsCurrentCustomer(User $customer): static

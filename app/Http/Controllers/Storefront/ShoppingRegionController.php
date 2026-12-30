@@ -32,13 +32,21 @@ final class ShoppingRegionController extends Controller
         $slug = $request->input('slug');
         $validSlug = is_string($slug) && preg_match('/\A[a-zA-Z0-9_-]{1,220}\z/D', $slug);
         if ($validSlug && in_array($page, ['products.show', 'products.show.legacy'], true)) {
-            if (ProductMarketPricing::forMarket(Product::query()->published(), $currency)->where('slug', $slug)->exists()) {
-                return redirect()->route('products.show', ['slug' => $slug], 303);
+            // The product page stays put in every region; without regional pricing it
+            // renders view-only instead of sending the shopper somewhere else.
+            if (Product::query()->published()->where('slug', $slug)->exists()) {
+                $response = redirect()->route('products.show', ['slug' => $slug], 303);
+                if (! ProductMarketPricing::forMarket(Product::query()->published(), $currency)->where('slug', $slug)->exists()) {
+                    $response->with('toast', [
+                        'type' => 'info', 'title' => 'Shopping region changed',
+                        'message' => 'This product is not priced in your selected region yet, so it cannot be added to the cart.',
+                    ]);
+                }
+
+                return $response;
             }
-            return redirect()->route('products.index', [], 303)->with('toast', [
-                'type' => 'info', 'title' => 'Shopping region changed',
-                'message' => 'That product is not available here. These products are available in your selected region.',
-            ]);
+
+            return redirect()->route('products.index', [], 303);
         }
 
         if ($validSlug && $page === 'categories.show') {

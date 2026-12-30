@@ -47,7 +47,7 @@ final class RegionalHeaderSelectionTest extends TestCase
         $this->get(route('products.suggestions', ['q' => '']))->assertHeader('Cache-Control', 'max-age=0, no-store, private');
     }
 
-    public function test_market_switch_keeps_product_when_available_else_shows_selected_catalogue(): void
+    public function test_market_switch_stays_on_the_product_page_in_every_region(): void
     {
         $both = $this->product('available-jersey', 'USD');
         $onlyUsd = $this->product('uk-only-jersey');
@@ -57,7 +57,7 @@ final class RegionalHeaderSelectionTest extends TestCase
         ])->assertStatus(303)->assertRedirect(route('products.show', ['slug' => $both->slug]));
         $this->post(route('shopping-region.select'), [
             'currency' => 'USD', 'page' => 'products.show', 'slug' => $onlyUsd->slug,
-        ])->assertRedirect(route('products.index'))->assertSessionHas('toast.type', 'info');
+        ])->assertRedirect(route('products.show', ['slug' => $onlyUsd->slug]))->assertSessionHas('toast.type', 'info');
     }
 
     public function test_draft_or_unknown_region_cannot_switch_and_get_cannot_mutate(): void

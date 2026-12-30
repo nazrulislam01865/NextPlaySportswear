@@ -8,8 +8,9 @@
     let frame = 0;
     const update = () => {
       frame = 0;
-      // Header is sticky, so its actual visible height is the safe offset.
-      const offset = Math.ceil(header?.getBoundingClientRect().height || 0) + 14;
+      // Use the visible part of the header; its upper rows slide away on scroll.
+      const published = Number.parseFloat(document.documentElement.style.getPropertyValue('--np-header-offset'));
+      const offset = Math.ceil(Number.isFinite(published) ? published : (header?.getBoundingClientRect().height || 0)) + 14;
       document.documentElement.style.setProperty('--np-summary-sticky-top', `${offset}px`);
       const available = Math.max(0, window.innerHeight - offset - 18);
       panels.forEach((panel) => {
@@ -23,6 +24,7 @@
       frame = requestAnimationFrame(update);
     };
     window.addEventListener('resize', schedule, { passive: true });
+    window.addEventListener('np:header-offset', schedule);
     if ('ResizeObserver' in window) {
       const observer = new ResizeObserver(schedule);
       if (header) observer.observe(header);

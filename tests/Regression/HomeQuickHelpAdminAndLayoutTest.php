@@ -25,10 +25,10 @@ $errors = [];
 $test = static function ($pass, $label) use (&$errors): void {
     if (! $pass) $errors[] = $label;
 };
-foreach (['Size Guide', 'Artwork Guidelines', 'Track Your Order', 'Contact Us'] as $label) {
+foreach (['Size Guide', 'Artwork Guidelines', 'Track Your Order', 'Contact Us', 'Shipping & Delivery'] as $label) {
     $test(str_contains($files['registry'], "'title' => '{$label}'"), "Missing Quick Help default: {$label}");
 }
-foreach (['/size-guide', '/artwork-guidelines', '/track-order', '/contact-us'] as $url) {
+foreach (['/size-guide', '/artwork-guidelines', '/track-order', '/contact-us', '/shipping-delivery'] as $url) {
     $test(str_contains($files['registry'], "'url' => '{$url}'"), "Missing Quick Help link: {$url}");
     $test(str_contains($files['routes'], "'{$url}'"), "Missing route: {$url}");
 }
@@ -36,7 +36,7 @@ $test(str_contains($files['faq'], '<x-storefront.home.quick-help'), 'FAQ must re
 $test(str_contains($files['cards'], '<x-storefront.home.section-heading'), 'Quick Help uses centralized heading component');
 $test(str_contains($files['cards'], '<x-storefront.home.quick-help-icon'), 'Quick Help uses reusable SVG icon component');
 $test(str_contains($files['cards'], 'PublicMedia::url'), 'Uploaded icon URLs use shared media resolver');
-$test(str_contains($files['request'], "'settings.quick_help_cards' => ['sometimes', 'array', 'size:4']"), 'Validate exactly four cards');
+$test(str_contains($files['request'], "'settings.quick_help_cards' => ['sometimes', 'array', 'between:4,5']"), 'Validate old four-card and current five-card configurations');
 $test(str_contains($files['request'], 'new SafePublicUrl()'), 'Validate card destinations');
 $test(str_contains($files['request'], 'normalizedQuickHelpSettings'), 'Sanitize text and boolean settings');
 $test(str_contains($files['media'], 'syncQuickHelpIcons'), 'Store custom card icons using existing public media service');

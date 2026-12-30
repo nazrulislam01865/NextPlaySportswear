@@ -1,0 +1,14 @@
+# 10 — Release checklist (mark with evidence)
+- [ ] Original four images hash match SHA256SUMS; gallery opens; no prototype changes.
+- [ ] 01 order review: summary, action, review warnings, customer + addresses, every product/config, files/docs, shipping, payment/totals, team action table, footer.
+- [ ] 02 full payment: summary, next action, confirmation including provider, customer, every product/config, files/docs, checks, four numbered steps, footer.
+- [ ] 03 proof: summary/badges/CTA/helper, proof filename/version/timestamp/thumb, related product, four checks, three steps, closing, footer; owner-approved staff copy and CTA.
+- [ ] 04 shipment: reference/status/dispatch date, carrier/tracking/ETA/action, address amber panel, shipment allocations, arrival panel/outline CTA, closing/footer; owner-approved staff copy and CTA.
+- [ ] 8 staff/forward flows render both HTML and text; real view mapping/dispatch tests; exact structural parity at normalized widths; no screenshot baked into markup.
+- [ ] Customer order/payment/proof/shipment and unrelated mail unchanged in body, recipients, subject, delivery and event count; quote/contact automatic/manual forwarding unchanged.
+- [ ] Actual saved GBP/USD currency and amounts reconcile, no hardcoded samples or duplicated surcharge, no fabricated warning/ETA/provider/attachment. Multi-product, multiple proofs/revisions, split shipment, missing optional data, long/Unicode/escaped unsafe data.
+- [ ] Full-payment verified after commit, no pending/partial/failed/hold/refunded/unverified duplicates. Team/forward delivery independent, no loss of customer mail.
+- [ ] Artwork published current pending proof only, no duplicate stale version; shipment first dispatch only, later tracking/status changes not duplicate.
+- [ ] Empty/invalid forwarding settings, manual forward note, overlap recipients, attachment limits, text alternative and authorized files. No private path/raw provider/secret/roster leaks. Cross-order auth fails; admin CTA works; no state mutation on GET.
+- [ ] Test DB guard, fake mail, no persistent DB or production provider, syntax/Pint and relevant automated tests; browser/client QA evidence recorded separately.
+- [ ] Owner-approved copy/CTA decisions recorded; no unsupported recipient or new customer feature; migration/rollback/deploy steps only if required, no deploy without approval.

@@ -121,7 +121,8 @@ class DirectInvoiceDomainTest extends TestCase
         $this->assertEquals($invoice->id,app(DirectInvoiceTokenService::class)->resolve($invoice->token_cipher)?->id);
         $pdf=app(DirectInvoiceService::class)->document($invoice);
         $this->assertStringStartsWith('%PDF-1.4',$pdf);
-        $this->assertStringContainsString('GBP 544.21',$pdf);
+        // The PDF text is Windows-1252, where the pound sign is the byte A3.
+        $this->assertStringContainsString("\xA3".'544.21',$pdf);
         $this->assertStringNotContainsString($invoice->token_cipher,$pdf);
         $this->get(route('admin.direct-invoices.pdf',$invoice))->assertOk()->assertHeader('Content-Type','application/pdf');
         $this->put(route('admin.direct-invoices.update',$invoice),$this->payload()+['revision'=>$invoice->revision,'confirmed'=>1])->assertSessionHasErrors();

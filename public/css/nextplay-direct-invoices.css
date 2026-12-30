@@ -131,7 +131,7 @@
 .np-direct-invoice__result-total { font-weight: var(--np-content-font-weight-bold); font-size: var(--nps-h4); }
 .np-direct-invoice__status-actions { display: grid; gap: 12px; }
 @media (min-width: 1101px) {
-    .np-direct-invoice__aside { position: sticky; top: var(--np-header-height, 180px); }
+    .np-direct-invoice__aside { position: sticky; top: calc(var(--np-header-offset, 164px) + 16px); }
 }
 @media screen and (max-width: 1100px) {
     .np-direct-invoice__review-grid { grid-template-columns: minmax(0,1fr); }

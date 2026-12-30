@@ -2,6 +2,7 @@
 
 namespace Tests\Feature;
 
+use App\Jobs\SendTransactionalEmail;
 use App\Models\BulkQuoteRequest;
 use App\Models\Order;
 use App\Models\OrderPayment;
@@ -15,6 +16,7 @@ use App\Services\Payments\ApprovedInstallmentService;
 use App\Services\Payments\PaymentOrchestrator;
 use App\Services\Payments\StripeRefundProvider;
 use Illuminate\Foundation\Testing\RefreshDatabase;
+use Illuminate\Support\Facades\Queue;
 use Illuminate\Support\Str;
 use Tests\Fakes\FakeStripeGateway;
 use Tests\TestCase;
@@ -137,6 +139,9 @@ class StripeRefundAndInstallmentPhase45Test extends TestCase
 
     public function test_approved_deposit_then_balance_requires_distinct_verified_checkout_attempts(): void
     {
+        config(['transactional_email.delivery.mode' => 'queue']);
+        Queue::fake([SendTransactionalEmail::class]);
+        $isReceipt = fn (SendTransactionalEmail $job) => $job->message->key === 'payment.customer-received';
         $order = $this->acceptedQuoteOrder([4000, 7500]);
         $method = PaymentMethod::query()->where('provider', 'stripe')->firstOrFail();
         $method->forceFill(['is_active' => true])->save();
@@ -150,6 +155,9 @@ class StripeRefundAndInstallmentPhase45Test extends TestCase
         $this->assertSame('pending_payment', $order->fresh()->status);
         $this->assertNull($order->fresh()->paid_at);
         $this->assertTrue($order->fresh()->canPay());
+        Queue::assertNotPushed(SendTransactionalEmail::class, $isReceipt);
+        Queue::assertPushed(SendTransactionalEmail::class,
+            fn (SendTransactionalEmail $job) => $job->message->key === 'order.customer-status-updated');
 
         $second = app(PaymentOrchestrator::class)->initiateOrderPayment($order->fresh(), $method->code, 'unique-balance-payment-key');
         $this->assertTrue($second->requiresRedirect());
@@ -161,6 +169,8 @@ class StripeRefundAndInstallmentPhase45Test extends TestCase
         $this->assertSame('design_review', $order->fresh()->status);
         $this->assertSame(2, $order->payments()->count());
         $this->assertSame(11500, $order->fresh()->financialState()['gross_captured_minor']);
+        $receipt = Queue::pushed(SendTransactionalEmail::class, $isReceipt)->sole()->message;
+        $this->assertSame($balance->id, $receipt->metadata['settling_payment_id']);
     }
 
     public function test_quote_text_alone_does_not_authorize_a_deposit(): void

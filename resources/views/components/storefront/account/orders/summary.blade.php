@@ -1,21 +1,29 @@
-@props(['order'])
-<aside class="rounded-[26px] border border-slate-200 bg-white p-5 lg:sticky lg:top-28">
-    <h3 class="text-lg font-black text-brand-ink">Order Summary</h3>
+@props(['order', 'installment' => null])
+@php
+    $currency = $order->currency ?: 'USD';
+    $money = fn ($amount) => \App\Support\MarketContext::format((float) $amount, $currency);
+@endphp
+<aside class="acct-panel np-pay-summary" aria-labelledby="np-pay-summary-title">
+    <h2 id="np-pay-summary-title">Order Summary</h2>
     @if($order->awaitingQuotePrice())
-        <p class="mt-4 text-sm leading-6 text-slate-600">This bulk quotation order is awaiting final invoice pricing from sales. No payment is due yet.</p>
-        <div class="mt-4 flex justify-between gap-4 border-t border-slate-200 pt-4 text-sm"><span class="font-black">Order total</span><strong>Pending invoice</strong></div>
+        <p class="np-pay-lead">This bulk quotation order is awaiting final invoice pricing from sales. No payment is due yet.</p>
+        <dl class="np-pay-total"><dt>Order total</dt><dd>Pending invoice</dd></dl>
     @else
-    <div class="mt-5 space-y-3 text-sm">
-        <div class="flex justify-between gap-4"><span class="text-slate-500">Subtotal</span><strong>{{ \App\Support\MarketContext::format((float)$order->subtotal, $order->currency ?: 'USD') }}</strong></div>
-        <div class="flex justify-between gap-4"><span class="text-slate-500">Customization</span><strong>{{ \App\Support\MarketContext::format($order->displayCustomizationTotal(), $order->currency ?: 'USD') }}</strong></div>
-        <div class="flex justify-between gap-4"><span class="text-slate-500">Discount @if($order->coupon_code)<span class="text-xs font-black text-green-700">({{ $order->coupon_code }})</span>@endif</span><strong>−{{ \App\Support\MarketContext::format((float)$order->discount_total, $order->currency ?: 'USD') }}</strong></div>
-        <div class="flex justify-between gap-4"><span class="text-slate-500">Shipping charges</span><strong>{{ \App\Support\MarketContext::format($order->displayShippingTotal(), $order->currency ?: 'USD') }}</strong></div>
-        <div class="flex justify-between gap-4"><span class="text-slate-500">Tax</span><strong>{{ \App\Support\MarketContext::format((float)$order->tax_total, $order->currency ?: 'USD') }}</strong></div>
-        <div class="flex justify-between gap-4 border-t border-slate-200 pt-4 text-lg"><span class="font-black">Total</span><strong>{{ \App\Support\MarketContext::format((float)$order->grand_total, $order->currency ?: 'USD') }}</strong></div>
-    </div>
+        <dl class="np-pay-lines">
+            <div><dt>Subtotal</dt><dd>{{ $money($order->subtotal) }}</dd></div>
+            <div><dt>Customization</dt><dd>{{ $money($order->displayCustomizationTotal()) }}</dd></div>
+            <div><dt>Discount @if($order->coupon_code)<small>({{ $order->coupon_code }})</small>@endif</dt><dd>−{{ $money($order->discount_total) }}</dd></div>
+            <div><dt>Shipping charges</dt><dd>{{ $money($order->displayShippingTotal()) }}</dd></div>
+            <div><dt>Tax</dt><dd>{{ $money($order->tax_total) }}</dd></div>
+        </dl>
+        <dl class="np-pay-total"><dt>Order total</dt><dd>{{ $money($order->grand_total) }}</dd></dl>
+        <dl class="np-pay-due">
+            <dt>Amount due now <small>{{ $currency }}</small></dt>
+            <dd>{{ $money($installment ? \App\Payments\Money::fromMinor((int) $installment->amount_minor, (string) $currency) : $order->outstandingAmount()) }}</dd>
+        </dl>
     @endif
-    <div class="mt-5 grid gap-3 rounded-2xl bg-slate-50 p-4 text-sm">
-        <div><span class="block text-xs font-black uppercase text-slate-400">Order status</span><span class="font-black">{{ $order->statusLabel() }}</span></div>
-        <div><span class="block text-xs font-black uppercase text-slate-400">Payment status</span><span class="font-black">{{ $order->paymentStatusLabel() }}</span></div>
-    </div>
+    <dl class="np-pay-status">
+        <div><dt>Order status</dt><dd>{{ $order->statusLabel() }}</dd></div>
+        <div><dt>Payment status</dt><dd>{{ $order->paymentStatusLabel() }}</dd></div>
+    </dl>
 </aside>

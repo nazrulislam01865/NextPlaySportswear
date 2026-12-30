@@ -44,7 +44,7 @@ class HomepageSectionMediaService
             $section->mobile_image_url = $mobileImageUrl;
         }
 
-        if ((string) $section->key === 'hero') {
+        if ((string) $section->key === 'hero' && ($request->has('hero_slides') || $request->boolean('hero_slides_present'))) {
             $this->syncHeroSlides($section, $request);
         }
 

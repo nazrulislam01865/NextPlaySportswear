@@ -108,6 +108,9 @@ body.acct-area > main#main-content {
 /* Optional title action for an actual account record. */
 .acct-area .acct-heading-row {display:flex;align-items:center;gap:.45rem;min-width:0;}
 .acct-area .acct-heading-row h1 {min-width:0;overflow-wrap:anywhere;}
-.acct-area button.np-order-number-copy {display:inline-grid;place-items:center;flex:none;width:var(--np-button-height-compact);min-height:var(--np-button-height-compact);padding:0;color:var(--acct-muted);background:transparent;border:0;box-shadow:none;cursor:pointer;}
-.acct-area button.np-order-number-copy:hover {color:var(--acct-ink);background:transparent;}
-.acct-area button.np-order-number-copy:focus-visible {outline:2px solid var(--nps-focus);outline-offset:2px;}
+.acct-area button.np-order-number-copy {display:inline-grid;place-items:center;flex:none;width:calc(var(--np-button-unit) * 2.75);height:var(--np-button-height);padding:0;color:var(--np-color-secondary);background:transparent;border:0;border-radius:.5rem;box-shadow:none;cursor:pointer;}
+.acct-area button.np-order-number-copy:hover,.acct-area button.np-order-number-copy:focus-visible {color:var(--np-color-secondary);background:rgb(var(--np-color-secondary-rgb) / .08);}
+.acct-area button.np-order-number-copy:focus-visible {outline:2px solid var(--np-color-secondary);outline-offset:2px;}
+.acct-area button.np-order-number-copy svg {width:18px;height:18px;fill:none;stroke:currentColor;stroke-width:1.8;}
+.acct-area button.np-order-number-copy [data-copied-icon],.acct-area button.np-order-number-copy[data-copied] [data-copy-icon] {display:none;}
+.acct-area button.np-order-number-copy[data-copied] [data-copied-icon] {display:block;}

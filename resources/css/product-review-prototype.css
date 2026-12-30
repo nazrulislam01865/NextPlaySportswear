@@ -96,9 +96,9 @@
 
 /* Keep the single summary below the measured storefront header on desktop. */
 .storefront-clean-ui .np-review-price {
-    position: sticky; top: calc(var(--np-header-actual-height, 157px) + 12px);
+    position: sticky; top: calc(var(--np-header-offset, 157px) + 12px);
     align-self: start; width: 100%; overflow: auto;
-    scroll-margin-block-start: calc(var(--np-header-actual-height, 157px) + 12px);
+    scroll-margin-block-start: calc(var(--np-header-offset, 157px) + 12px);
 }
 .np-review-price .np-review-price__head {
     padding: 15px 18px; color: var(--nps-inverse); background: var(--nps-navy);
@@ -193,7 +193,7 @@
    actions reachable without covering them with the persistent store header. */
 @media (min-width: 1024px) {
     .storefront-clean-ui .np-product-customizer-grid > .np-review-price {
-        max-height: calc(100dvh - var(--np-header-actual-height, 157px) - 24px);
+        max-height: calc(100dvh - var(--np-header-offset, 157px) - 24px);
         overflow: auto;
     }
     .np-review-price .np-review-price__head {position: sticky; z-index: 1; top: 0;}

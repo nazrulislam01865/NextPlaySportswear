@@ -25,17 +25,21 @@ class HomepageProductCollectionsTest extends TestCase
         $this->createProduct('Featured Product', 'featured-product', now()->subDay(), true);
         $this->createProduct('Newest Product', 'newest-product', now(), false);
 
+        // The three independent collections now share one active tab instead of
+        // three simultaneous sliders. Initial SSR must not leak the other panels.
         $this->get(route('home'))
             ->assertOk()
-            ->assertSee('Featured Products')
-            ->assertSee('Latest')
-            ->assertSee('Best Selling')
             ->assertSee('id="products"', false)
-            ->assertSee('id="latest-products"', false)
-            ->assertSee('home-product-section--slider', false)
-            ->assertSee('data-product-slider', false)
+            ->assertSeeInOrder(['data-gear-tab="featured"', 'data-gear-tab="latest"', 'data-gear-tab="best-selling"'], false)
+            ->assertSee('Featured Product')
+            ->assertDontSee('Newest Product')
             ->assertSee('data-product-card', false)
+            ->assertDontSee('data-product-slider', false)
             ->assertDontSee('home-product-mobile-list', false);
+        $this->getJson(route('home.gear', ['gear'=>'latest']))
+            ->assertOk()->assertJsonPath('active', 'latest')->assertSee('Newest Product');
+        $this->getJson(route('home.gear', ['gear'=>'best-selling']))
+            ->assertOk()->assertJsonPath('active', 'best-selling')->assertSee('data-product-card');
     }
 
     public function test_latest_products_are_ordered_by_publication_date(): void

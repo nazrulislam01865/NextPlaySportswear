@@ -1,0 +1,78 @@
+mariadb_featured one sentinel	1
+mariadb_featured card rows	1
+mariadb_featured scalar SKU	1
+mariadb_featured scalar ratings	1
+mariadb_featured legacy metadata	1
+mariadb_featured summary bounds	1
+mariadb_featured native price rows	1
+mariadb_featured general market JSON	1
+mariadb_featured category	1
+mariadb_featured subcategory	1
+mariadb_featured pivot	1
+mariadb_featured image metadata	1
+mariadb_featured only native price tiers	1
+mariadb_latest one sentinel	1
+mariadb_latest card rows	1
+mariadb_latest scalar SKU	1
+mariadb_latest scalar ratings	1
+mariadb_latest legacy metadata	1
+mariadb_latest summary bounds	1
+mariadb_latest native price rows	1
+mariadb_latest general market JSON	1
+mariadb_latest category	1
+mariadb_latest subcategory	1
+mariadb_latest pivot	1
+mariadb_latest image metadata	1
+mariadb_latest only native price tiers	1
+mariadb_best_selling one sentinel	1
+mariadb_best_selling card rows	1
+mariadb_best_selling scalar SKU	1
+mariadb_best_selling scalar ratings	1
+mariadb_best_selling legacy metadata	1
+mariadb_best_selling summary bounds	1
+mariadb_best_selling native price rows	1
+mariadb_best_selling general market JSON	1
+mariadb_best_selling category	1
+mariadb_best_selling subcategory	1
+mariadb_best_selling pivot	1
+mariadb_best_selling image metadata	1
+mariadb_best_selling only native price tiers	1
+mysql_featured one sentinel	1
+mysql_featured card rows	1
+mysql_featured scalar SKU	1
+mysql_featured scalar ratings	1
+mysql_featured legacy metadata	1
+mysql_featured summary bounds	1
+mysql_featured native price rows	1
+mysql_featured general market JSON	1
+mysql_featured category	1
+mysql_featured subcategory	1
+mysql_featured pivot	1
+mysql_featured image metadata	1
+mysql_featured only native price tiers	1
+mysql_latest one sentinel	1
+mysql_latest card rows	1
+mysql_latest scalar SKU	1
+mysql_latest scalar ratings	1
+mysql_latest legacy metadata	1
+mysql_latest summary bounds	1
+mysql_latest native price rows	1
+mysql_latest general market JSON	1
+mysql_latest category	1
+mysql_latest subcategory	1
+mysql_latest pivot	1
+mysql_latest image metadata	1
+mysql_latest only native price tiers	1
+mysql_best_selling one sentinel	1
+mysql_best_selling card rows	1
+mysql_best_selling scalar SKU	1
+mysql_best_selling scalar ratings	1
+mysql_best_selling legacy metadata	1
+mysql_best_selling summary bounds	1
+mysql_best_selling native price rows	1
+mysql_best_selling general market JSON	1
+mysql_best_selling category	1
+mysql_best_selling subcategory	1
+mysql_best_selling pivot	1
+mysql_best_selling image metadata	1
+mysql_best_selling only native price tiers	1

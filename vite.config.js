@@ -7,6 +7,8 @@ export default defineConfig({
             input: [
                 'resources/css/storefront.css',
                 'resources/js/storefront.js',
+                'resources/css/homepage/studio.css',
+                'resources/js/homepage/studio.js',
                 'resources/css/admin.css',
                 'resources/js/admin.js',
             ],

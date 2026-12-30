@@ -1,4 +1,4 @@
-<x-storefront.account.orders.page :seo="$seo" :account="$account" :navigation="$navigation" title="Pay for Order" :subtitle="'Pay '.$order->order_number.' through a configured secure payment provider without storing raw card information.'" eyebrow="Secure payment">
-    <x-slot:actions><a class="btn btn-outline" href="{{ route('account.orders.show',$order) }}">Order Details</a></x-slot:actions>
+<x-storefront.account.page :seo="$seo" :account="$account" :navigation="$navigation" title="Pay for Order" :subtitle="'Order '.$order->order_number" :ancestors="['My Orders' => route('account.orders.index'), 'Order Details' => route('account.orders.show', $order)]">
+    <x-slot:actions><a class="acct-button np-pay-back" href="{{ route('account.orders.show', $order) }}"><x-storefront.account.icon name="chevron-right" :size="18" />Order Details</a></x-slot:actions>
     @include('storefront.account.orders.partials.payment-form', ['retryMode'=>false])
-</x-storefront.account.orders.page>
+</x-storefront.account.page>

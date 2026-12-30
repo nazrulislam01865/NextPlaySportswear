@@ -72,23 +72,6 @@
                         @if($orders->nextPageUrl())<a href="{{ $orders->nextPageUrl() }}" rel="next">Next</a>@endif
                     </nav>
                 @endif
-                <details class="acct-order-tools" @if(isset($filterValues['status']) || isset($filterValues['period'])) open @endif>
-                    <summary>Order tools</summary>
-                    <div>
-                        @if($tab !== 'drafts')
-                            <label>Order status<select form="orders-filter-form" name="status">
-                                <option value="">All order statuses</option>
-                                @foreach($orderStatuses as $key => $label)<option value="{{ $key }}" @selected(($filterValues['status'] ?? '') === $key)>{{ $label }}</option>@endforeach
-                            </select></label>
-                            <label>Date range<select form="orders-filter-form" name="period">
-                                <option value="">Any time</option>
-                                @foreach($periodOptions as $key => $label)<option value="{{ $key }}" @selected(($filterValues['period'] ?? '') === (string) $key)>{{ $label }}</option>@endforeach
-                            </select></label>
-                            <button type="submit" class="acct-button" form="orders-filter-form">Apply filters</button>
-                        @endif
-                        <a href="{{ route('account.artwork.index') }}">Artwork approvals</a><a href="{{ route('account.downloads.index') }}">Order downloads</a><a href="{{ route('contact') }}">Order support</a>
-                    </div>
-                </details>
             </footer>
         </section>
     </div>

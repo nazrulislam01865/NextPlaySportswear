@@ -33,7 +33,7 @@
                     @endforeach
                 </div>
             @else
-                <p>No sport categories with active products are currently available.</p>
+                <p>No sport categories are currently available.</p>
             @endif
         </section>
 
@@ -56,12 +56,14 @@
                         </a>
                         <div class="explorer-product-copy">
                             <h3><a href="{{ $category['url'] }}">{{ $category['title'] }}</a></h3>
-                            <p class="explorer-product-terms nps-type-caption">
-                                @foreach ($category['terms'] as $term)
-                                    @unless ($loop->first)<span aria-hidden="true">·</span>@endunless
-                                    <a href="{{ $term['url'] }}">{{ $term['title'] }}</a>
-                                @endforeach
-                            </p>
+                            @if ($category['terms'])
+                                <p class="explorer-product-terms nps-type-caption">
+                                    @foreach ($category['terms'] as $term)
+                                        @unless ($loop->first)<span aria-hidden="true">·</span>@endunless
+                                        <a href="{{ $term['url'] }}">{{ $term['title'] }}</a>
+                                    @endforeach
+                                </p>
+                            @endif
                             <a class="explorer-accent nps-type-small nps-type-link" href="{{ $category['url'] }}"
                                 aria-label="View all {{ $category['title'] }} categories ({{ $category['category_count'] }})">
                                 View all categories ({{ number_format($category['category_count']) }})
@@ -69,7 +71,7 @@
                         </div>
                     </article>
                 @empty
-                    <p>No product categories with active products are currently available.</p>
+                    <p>No product categories are currently available.</p>
                 @endforelse
             </div>
         </section>

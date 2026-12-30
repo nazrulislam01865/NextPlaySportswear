@@ -22,7 +22,10 @@
 @endphp
 <x-storefront.account.page :seo="$seo" :account="$account" :navigation="$navigation" :title="$order->order_number" :subtitle="$subtitle" :ancestors="['My Orders' => route('account.orders.index')]">
     <x-slot:titleActions>
-        <button type="button" class="np-order-number-copy" data-copy-order-number="{{ $order->order_number }}" aria-label="Copy order number" title="Copy order number"><x-storefront.account.icon name="copy" :size="18" /></button>
+        <button type="button" class="np-order-number-copy" data-copy-order-number="{{ $order->order_number }}" aria-label="Copy order number" title="Copy order number">
+            <svg data-copy-icon viewBox="0 0 24 24" aria-hidden="true"><rect x="8" y="8" width="11" height="11" rx="2"/><path d="M16 8V6a2 2 0 0 0-2-2H6a2 2 0 0 0-2 2v8a2 2 0 0 0 2 2h2"/></svg>
+            <svg data-copied-icon viewBox="0 0 24 24" aria-hidden="true"><path d="m5 12 4 4L19 6"/></svg>
+        </button>
         <span class="sr-only" role="status" data-copy-order-status></span>
     </x-slot:titleActions>
     @if($pendingProof)
@@ -167,30 +170,19 @@
                     <div class="np-od-actions"><a class="acct-button" href="{{ route('contact') }}">Get Help</a>
                         @unless($order->awaitingQuotePrice())<a class="acct-button" href="{{ route('account.orders.invoice', $order) }}">Invoice</a>@endunless
                     </div>
-                    <details class="np-od-extra"><summary>More order actions</summary>
-                        <div class="np-od-actions">
-                            @if($order->canPay())<a class="acct-button acct-button--primary" href="{{ route('account.orders.pay', $order) }}">Pay for Order</a>@endif
-                            @if(!$order->direct_invoice_id && $order->payment_status === 'failed')<a class="acct-button" href="{{ route('account.orders.payment.retry', $order) }}">Retry Payment</a>@endif
-                            <a class="acct-button" href="{{ route('account.orders.reorder', $order) }}">Order Again</a>
-                            @if($order->canRequestChange())<a class="acct-button" href="{{ route('account.orders.change', $order) }}">Request Change</a>@endif
-                            @if($order->canRequestCancellation())<a class="acct-button" href="{{ route('account.orders.cancel', $order) }}">Request Cancellation</a>@endif
-                            @if($order->canRequestReturn())<a class="acct-button" href="{{ route('account.orders.returns.create', $order) }}">Start Return</a>@endif
-                            @if($order->canRequestExchange())<a class="acct-button" href="{{ route('account.orders.exchanges.create', $order) }}">Start Exchange</a>@endif
+                    <details class="np-od-extra"><summary>Delivery &amp; order activity</summary>
+                        <div class="np-od-info"><p>Payment: {{ data_get($order->payment_method, 'label', 'Not selected') }}</p>
+                            <p>Product shipping: {{ data_get($order->shipping_method, 'title', 'To be confirmed') }}</p>
+                            <p>Estimated delivery: {{ $order->formattedEstimatedDelivery() ?: data_get($order->shipping_method,'eta','Updated after production') }}</p>
+                            <p>Fulfillment: {{ $order->fulfillmentStatusLabel() }}</p>
+                            @if($order->holiday_adjustment_applied)<p><strong>Holiday Adjusted</strong> · {{ $order->holiday_adjustment_reason }}</p>@endif
+                            @if($order->shipments->isNotEmpty())
+                                <h2>Shipments</h2>
+                                <a href="{{ route('account.orders.shipments', $order) }}">View split shipment plan</a>
+                                @foreach($order->shipments as $shipment)<p><a href="{{ route('account.orders.shipments.show', [$order, $shipment]) }}">{{ $shipment->shipment_number }}</a> · {{ $shipment->carrier ?: 'Carrier pending' }} · {{ $shipment->tracking_number ?: 'Tracking pending' }} · {{ str($shipment->status)->headline() }}</p>@endforeach
+                            @endif
+                            <h2>Status Timeline</h2><x-storefront.account.orders.timeline :histories="$order->histories" />
                         </div>
-                        <details class="np-od-extra"><summary>Delivery &amp; order activity</summary>
-                            <div class="np-od-info"><p>Payment: {{ data_get($order->payment_method, 'label', 'Not selected') }}</p>
-                                <p>Product shipping: {{ data_get($order->shipping_method, 'title', 'To be confirmed') }}</p>
-                                <p>Estimated delivery: {{ $order->formattedEstimatedDelivery() ?: data_get($order->shipping_method,'eta','Updated after production') }}</p>
-                                <p>Fulfillment: {{ $order->fulfillmentStatusLabel() }}</p>
-                                @if($order->holiday_adjustment_applied)<p><strong>Holiday Adjusted</strong> · {{ $order->holiday_adjustment_reason }}</p>@endif
-                                @if($order->shipments->isNotEmpty())
-                                    <h2>Shipments</h2>
-                                    <a href="{{ route('account.orders.shipments', $order) }}">View split shipment plan</a>
-                                    @foreach($order->shipments as $shipment)<p><a href="{{ route('account.orders.shipments.show', [$order, $shipment]) }}">{{ $shipment->shipment_number }}</a> · {{ $shipment->carrier ?: 'Carrier pending' }} · {{ $shipment->tracking_number ?: 'Tracking pending' }} · {{ str($shipment->status)->headline() }}</p>@endforeach
-                                @endif
-                                <h2>Status Timeline</h2><x-storefront.account.orders.timeline :histories="$order->histories" />
-                            </div>
-                        </details>
                     </details>
                 </section>
             </aside>

@@ -106,19 +106,23 @@ $expect(
     str_contains($controller, 'private readonly ShopBySportService $shopBySport')
         && str_contains($controller, '$sports = $this->shopBySport->explorerCategories(true);')
         && str_contains($controller, '$this->shopBySport->explorerCategories(false)')
-        && str_contains($shopBySportService, 'explorerSports($this->configuredCategoryIds(), $withCardMedia)')
+        && str_contains($shopBySportService, 'HomepageSectionRegistry::CATEGORY_EXPLORER_SPORTS')
+        && str_contains($shopBySportService, 'explorerSports($ids, $withCardMedia, true)')
+        && str_contains($shopBySportService, 'explorerSports($this->homepageIds($home), $withCardMedia, true, rootsOnly: false)')
         && str_contains($controller, "'sports' => \$this->shopBySport->categories()")
         && ! str_contains($controller, "'sports' => \$this->catalog->sports()")
         && ! str_contains($controller, "'relatedCategories' => \$this->catalog->relatedCategories(\$category)"),
-    'Both category pages use the shared Shop by Sport source instead of loading an independent sport list.'
+    'Browse Categories uses its independent settings via the shared catalog sport service; category-detail retains its existing source.'
 );
 
 $expect(
-    str_contains($homePageService, "'sports' => \$this->shopBySport->categories()")
+    str_contains($homePageService, '$this->discovery->sections($sections)')
+        && str_contains(file_get_contents($root.'/app/Services/Storefront/HomepageDiscoveryService.php'), '$this->shopBySport->homepageIds(')
+        && str_contains($shopBySportService, 'public function homepageIds(array $section): array')
         && str_contains($shopBySportService, "firstWhere('key', 'shop_by_sport')")
         && str_contains($shopBySportService, '$this->catalog->categoriesByIds($categoryIds, count($categoryIds))')
         && str_contains($shopBySportService, 'return $this->runtimeCategories = $this->catalog->sports();'),
-    'Homepage and category pages share one Shop by Sport list with the existing automatic sport fallback.'
+    'Homepage and category-detail continue to use their existing shared sport source, with automatic fallback.'
 );
 
 $expect(

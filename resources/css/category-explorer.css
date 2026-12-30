@@ -273,6 +273,10 @@
 }
 
 .np-category-explorer-page .explorer-product-copy {
+    /* All real subcategory links remain available; long names may wrap and
+       cards grow naturally without widening the page or clipping the links. */
+    min-width: 0;
+    overflow-wrap: anywhere;
     display: grid;
     justify-items: start;
     gap: var(--np-content-space-xs);

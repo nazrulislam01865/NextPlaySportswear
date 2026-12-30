@@ -97,14 +97,16 @@
     body:has(#invoice-document-title) #admin-main-content,
     body:has(#invoice-document-title) .np-di-split,
     body:has(#invoice-document-title) .np-di-stack { display:block!important; width:100%!important; margin:0!important; padding:0!important; overflow:visible!important; }
-    body:has(#invoice-document-title) .np-di-document { border:0!important; box-shadow:none!important; padding:0!important; width:100%; }
-    body:has(#invoice-document-title) .np-di-table-wrap { overflow:visible!important; }
+    /* Inner padding keeps text off the paper edge even when the print dialog
+       margins are "None"; the navy top border and fills match the preview. */
+    body:has(#invoice-document-title) .np-di-document { page:np-invoice; box-sizing:border-box!important; border:0!important; border-top:5px solid var(--np-color-primary)!important; border-radius:0!important; box-shadow:none!important; padding:8mm 7mm!important; width:100%; max-width:100%; -webkit-print-color-adjust:exact; print-color-adjust:exact; }    body:has(#invoice-document-title) .np-di-table-wrap { overflow:visible!important; }
     body:has(#invoice-document-title) .np-di-table { width:100%!important; min-width:0!important; }
     body:has(#invoice-document-title) .np-di-table tr { break-inside:avoid; }
     body:has(#invoice-document-title) .np-di-table thead { display:table-header-group; }
     body:has(#invoice-document-title) .np-di-doc-totals,
     body:has(#invoice-document-title) .np-di-terms { break-inside:avoid; }
 }
+@page np-invoice { margin:10mm; }
 
 /* Prototype body geometry; shared admin button, input, font and color tokens
    remain the source of truth. No modifications to the shell. */
