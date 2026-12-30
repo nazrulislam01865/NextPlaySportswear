@@ -27,12 +27,18 @@ class HomepageSectionController extends Controller
         HomepageSectionRegistry::ensureRows(auth('admin')->id());
 
         $sections = HomepageSection::query()
-            ->whereNotIn('key', HomepageSectionRegistry::retiredKeys())
+            ->whereIn('key', array_keys(HomepageSectionRegistry::STUDIO_SLOTS))
             ->orderBy('sort_order')
             ->orderBy('id')
             ->get()
             ->map(fn (HomepageSection $section): array => HomepageSectionRegistry::mergeForView((string) $section->key, $section));
 
+        $sections = $sections->map(function (array $section): array {
+            $slot = HomepageSectionRegistry::STUDIO_SLOTS[$section['key']];
+            $section['studio_order'] = $slot;
+            $section['studio_slot'] = $slot === 0 ? 'Banner' : ($slot === 3 && $section['key'] !== 'product_gallery' ? 'Tab' : 'Body '.$slot);
+            return $section;
+        })->sortBy(fn ($section) => $section['studio_order'] * 100 + ($section['key'] === 'product_gallery' ? 0 : 1))->values();
         return view('admin.homepage-sections.index', ['sections' => $sections]);
     }
 
@@ -47,21 +53,22 @@ class HomepageSectionController extends Controller
             'section' => $homepageSection,
             'definition' => $definition,
             'viewSection' => HomepageSectionRegistry::mergeForView((string) $homepageSection->key, $homepageSection),
-            'categoryOptions' => $this->categoryOptions(),
+            'categoryOptions' => in_array('category_id', $definition['item_fields'] ?? [], true)
+                ? $this->categoryOptions($key === HomepageSectionRegistry::CATEGORY_EXPLORER_SPORTS)
+                : [],
         ]);
     }
 
     public function update(HomepageSectionRequest $request, string $key): RedirectResponse
     {
-        $homepageSection = $this->sectionForKey($key);
-
-        DB::transaction(function () use ($request, $homepageSection): void {
+        DB::transaction(function () use ($request, $key): void {
+            $homepageSection = $this->sectionForKey($key, true);
             $existingItems = is_array($homepageSection->items) ? $homepageSection->items : [];
             $existingSettings = is_array($homepageSection->settings) ? $homepageSection->settings : [];
             $payload = $request->payload();
             $payload['updated_by'] = $request->user()->id;
 
-            if ((string) $homepageSection->key === 'process') {
+            if ((string) $homepageSection->key === 'process' && array_key_exists('items', $payload)) {
                 $payload['items'] = $this->media->preserveItemMedia(
                     (string) $homepageSection->key,
                     $existingItems,
@@ -69,59 +76,62 @@ class HomepageSectionController extends Controller
                 );
             }
 
+            if (!in_array($homepageSection->key, ['hero', 'slider', 'testimonials'], true)) {
+                $explicit = array_intersect(['title','description','primary_label','primary_url','secondary_label','secondary_url'], array_keys($payload));
+                if ($homepageSection->key === 'faq') {
+                    $explicit = array_merge($explicit, array_intersect(['quick_help_cards','quick_help_title','quick_help_description'], array_keys($payload['settings'] ?? [])));
+                }
+                if ($explicit) $payload['settings']['_studio_explicit'] = array_values(array_unique([...($existingSettings['_studio_explicit'] ?? []), ...$explicit]));
+            }
+            if (isset($payload['settings'])) {
+                $payload['settings'] = array_replace($existingSettings, $payload['settings']);
+            }
+            // An edit to exposed fields must not discard hidden legacy metadata.
+            if (array_key_exists($homepageSection->key, HomepageSectionRegistry::DISCOVERY_LIMITS) && isset($payload['items'])) {
+                $oldById = collect($existingItems)->filter(fn ($row) => is_array($row))->keyBy('category_id');
+                $exposed = HomepageSectionRegistry::definition($homepageSection->key)['item_fields'] ?? [];
+                foreach ($payload['items'] as &$row) {
+                    $previous = $oldById->get($row['category_id'] ?? 0, []);
+                    $row += array_diff_key($previous, array_flip($exposed));
+                }
+                unset($row);
+            }
             $homepageSection->update($payload);
-            $this->media->sync($homepageSection, $request, $existingItems, $existingSettings);
+            if ($key !== HomepageSectionRegistry::CATEGORY_EXPLORER_SPORTS) {
+                $this->media->sync($homepageSection, $request, $existingItems, $existingSettings);
+            }
         });
 
         $this->sections->flushCache();
         StorefrontDisplaySettings::flushCache();
 
         return redirect()
-            ->route('admin.homepage.sections.edit', $homepageSection->key)
-            ->with('status', 'Homepage section updated successfully.');
+            ->route('admin.homepage.sections.edit', $key)
+            ->with('status', $key === HomepageSectionRegistry::CATEGORY_EXPLORER_SPORTS
+                ? 'Browse Categories sport selection updated successfully.'
+                : 'Homepage section updated successfully.');
     }
 
 
     /** @return array<int, array{id:int,label:string,display_label:string,level:string,level_label:string,type:string,parent_id:int|null,depth:int}> */
-    private function categoryOptions(): array
+    private function categoryOptions(bool $sportRootsOnly = false): array
     {
-        if (! class_exists(Category::class)) {
-            return [];
-        }
-
-        $categories = Category::query()
-            ->active()
-            ->with(['parent.parent.parent'])
-            ->orderBy('tree_path')
-            ->ordered()
-            ->get(['id', 'parent_id', 'name', 'short_title', 'category_type', 'depth', 'tree_path', 'sort_order']);
-
-        if ($categories->isEmpty()) {
-            return [];
-        }
-
+        $query = Category::query();
+        $categories = ($sportRootsOnly ? $query->storefrontSportRoots() : $query->storefrontReachable())->orderBy('tree_path')->ordered()
+            ->get(['id', 'parent_id', 'name', 'short_title', 'depth', 'tree_path', 'sort_order']);
+        $byId = $categories->keyBy('id');
         return $categories
-            ->sortBy([
-                fn (Category $category): string => (string) ($category->tree_path ?: str_pad((string) $category->id, 8, '0', STR_PAD_LEFT)),
-                fn (Category $category): int => (int) ($category->sort_order ?? 0),
-                fn (Category $category): string => (string) $category->name,
-            ])
-            ->map(function (Category $category): array {
+            ->map(function (Category $category) use ($byId): array {
                 $depth = max(0, (int) ($category->depth ?? ($category->parent_id ? 1 : 0)));
-                $level = match (true) {
-                    $depth <= 0 => 'category',
-                    $depth === 1 => 'subcategory',
-                    default => 'sub_subcategory',
-                };
-                $levelLabel = match ($level) {
-                    'category' => 'Category',
-                    'subcategory' => 'Subcategory',
-                    default => 'Sub-subcategory',
-                };
-
+                $level = $depth === 0 ? 'category' : ($depth === 1 ? 'subcategory' : 'sub_subcategory');
+                $levelLabel = $depth === 0 ? 'Category' : ($depth === 1 ? 'Subcategory' : 'Sub-subcategory');
                 $name = (string) ($category->short_title ?: $category->name);
-                $prefix = $depth > 0 ? str_repeat('— ', min($depth, 5)) : '';
-                $path = $this->categoryPath($category);
+                $prefix = str_repeat('— ', min($depth, 5));
+                $chain = [];
+                for ($node = $category; $node && !isset($chain[$node->id]); $node = $byId->get($node->parent_id)) {
+                    $chain[$node->id] = $node->short_title ?: $node->name;
+                }
+                $path = implode(' › ', array_reverse($chain));
 
                 return [
                     'id' => (int) $category->id,
@@ -139,22 +149,22 @@ class HomepageSectionController extends Controller
             ->all();
     }
 
-    private function categoryPath(Category $category): string
+    private function sectionForKey(string $key, bool $persist = false): HomepageSection
     {
-        $chain = [];
-        $current = $category;
+        abort_unless(isset(HomepageSectionRegistry::STUDIO_SLOTS[$key]) || in_array($key, ['testimonials', HomepageSectionRegistry::CATEGORY_EXPLORER_SPORTS], true), 404);
 
-        while ($current instanceof Category) {
-            array_unshift($chain, (string) ($current->short_title ?: $current->name));
-            $current = $current->parent;
+        if ($key === HomepageSectionRegistry::CATEGORY_EXPLORER_SPORTS) {
+            $section = HomepageSection::query()->where('key', $key)->first();
+            if ($section) {
+                return $section;
+            }
+            $defaults = HomepageSectionRegistry::payloadForStorage(HomepageSectionRegistry::definition($key), auth('admin')->id());
+            // Viewing the editor is not a publishing action. Start with live
+            // inheritance; never copy homepage choices into a custom list.
+            return $persist
+                ? HomepageSection::query()->firstOrCreate(['key' => $key], $defaults)
+                : new HomepageSection(['key' => $key, ...$defaults]);
         }
-
-        return implode(' › ', array_filter($chain));
-    }
-
-    private function sectionForKey(string $key): HomepageSection
-    {
-        abort_if(HomepageSectionRegistry::isRetired($key), 404);
 
         HomepageSectionRegistry::ensureRows(auth('admin')->id());
 

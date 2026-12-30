@@ -7,8 +7,10 @@ use App\Data\EmailMessage;
 use App\Models\ArtworkProof;
 use App\Models\BulkQuoteRequest;
 use App\Models\ContactMessage;
+use App\Models\EmailGlobalBranding;
 use App\Models\Order;
 use App\Models\OrderChangeRequest;
+use App\Models\OrderPayment;
 use App\Models\OrderReturnRequest;
 use App\Models\OrderShipment;
 use App\Models\User;
@@ -530,6 +532,7 @@ final class TransactionalEmailManager
     public function orderPlaced(Order $order): void
     {
         $order->loadMissing('items');
+        $presentation = app(CustomerOrderEmailData::class)->placed($order);
 
         $details = [
             'Order Number' => $order->order_number,
@@ -543,108 +546,50 @@ final class TransactionalEmailManager
             'customer_name' => $order->customer_name,
             'customer_email' => $order->customer_email,
             'order_number' => $order->order_number,
-            'order_date' => $order->created_at?->format('M j, Y') ?? now()->format('M j, Y'),
-            'order_total' => $this->money($order->grand_total, $order->currency),
+            'order_date' => ($order->placed_at ?? $order->created_at)?->format('M j, Y'),
+            'order_total' => $presentation['summary']['amount'],
             'items_count' => (string) $order->total_quantity,
             'status' => $order->statusLabel(),
-            'payment_status' => $order->paymentStatusLabel(),
+            'payment_status' => $presentation['summary']['status'],
+            'previous_estimate' => null,
+            'updated_estimate' => $presentation['delivery']['Estimated delivery'] ?? null,
+            'holiday_reason' => $order->holiday_adjustment_reason,
+            'tracking_number' => null,
+            'shipping_method' => $presentation['delivery']['Delivery method'] ?? null,
+            'carrier' => null,
         ];
 
-        $customMessage = $this->customEngine->buildFromPublishedTemplate(
-            'order-confirmation',
-            $context,
-            $order->customer_email,
-            $order->customer_name
+        $template = $this->customEngine->getPublishedTemplate('order-confirmation');
+        $customMessage = $template
+            ? $this->customEngine->buildEmailMessage($template, EmailGlobalBranding::current(), $context, $order->customer_email, $order->customer_name)
+            : null;
+        // The original seeded copy is a default, including its obsolete promise
+        // that production has started. Published edits still fill these slots.
+        $customHeading = $template?->heading === 'Order Confirmed!' ? null : $customMessage?->heading;
+        $customIntro = $template?->intro_message === "Thanks for your order, {{customer_name}}! We've received your order and our production team is getting it ready."
+            ? [] : $customMessage?->introLines;
+        $customAction = $template?->cta_label === 'View Order Details' ? null : $customMessage?->actionText;
+
+        $customerMsg = new EmailMessage(
+            key: 'order.customer-placed',
+            recipients: $this->customerRecipient($order->customer_email, $order->customer_name),
+            subject: $customMessage?->subject ?? 'Order '.$order->order_number.' received',
+            heading: $customHeading ?: 'Thank you for your order, '.$this->firstName($order).'.',
+            introLines: $customIntro ?: [
+                'Your order has been received. Please review your details and payment status.',
+            ],
+            details: array_merge($details, $customMessage?->details ?? []),
+            actionText: $customAction ?: 'View order & payment',
+            actionUrl: route('account.orders.show', $order),
+            outroLines: $customMessage?->outroLines ?? [],
+            replyTo: $customMessage?->replyTo,
+            replyToName: $customMessage?->replyToName,
+            metadata: ['order_id' => $order->id, ...($customMessage?->metadata ?? [])],
         );
+        $customerMsg->customerOrder = $presentation;
+        $this->emails->safelyQueue($customerMsg);
 
-        if ($customMessage !== null) {
-            $customerMsg = new EmailMessage(
-                key: 'order.customer-placed',
-                recipients: $this->customerRecipient($order->customer_email, $order->customer_name),
-                subject: $customMessage->subject,
-                heading: $customMessage->heading,
-                introLines: $customMessage->introLines,
-                details: array_merge($details, $customMessage->details),
-                actionText: $customMessage->actionText ?: 'View Order',
-                actionUrl: route('account.orders.show', $order),
-                outroLines: $customMessage->outroLines,
-                replyTo: $customMessage->replyTo,
-                replyToName: $customMessage->replyToName,
-                metadata: ['order_id' => $order->id, ...($customMessage->metadata ?? [])],
-            );
-            $this->emails->safelyQueue($customerMsg);
-        } else {
-            $this->emails->safelyQueue(new EmailMessage(
-                key: 'order.customer-placed',
-                recipients: $this->customerRecipient($order->customer_email, $order->customer_name),
-                subject: 'Order '.$order->order_number.' received',
-                heading: 'Your order has been received',
-                introLines: [
-                    'Thanks for your order. We have saved your order securely and will keep its status updated as it moves through payment, design, production, and fulfillment.',
-                ],
-                details: $details,
-                actionText: 'View Order',
-                actionUrl: route('account.orders.show', $order),
-                metadata: ['order_id' => $order->id],
-            ));
-        }
-
-        $adminOrderFiles = [];
-        foreach ($order->items as $item) {
-            foreach ($item->artworkFiles() as $index => $file) {
-                $adminOrderFiles[] = [
-                    'type' => 'link',
-                    'name' => $file['original_name'] ?? 'Customer artwork',
-                    'mime' => $file['mime_type'] ?? 'application/octet-stream',
-                    'size' => $file['size'] ?? null,
-                    'description' => 'Customer product artwork',
-                    'download_url' => route('admin.orders.artwork.show', [
-                        'order' => $order, 'orderItem' => $item, 'artworkIndex' => $index,
-                    ]),
-                ];
-            }
-            foreach ((array) data_get($item->customization, 'personalization_files', []) as $index => $file) {
-                if (! is_array($file) || blank($file['path'] ?? null)) {
-                    continue;
-                }
-                $adminOrderFiles[] = [
-                    'type' => 'link',
-                    'name' => $file['original_name'] ?? 'Customer personalization',
-                    'mime' => $file['mime_type'] ?? 'application/octet-stream',
-                    'size' => $file['size'] ?? null,
-                    'description' => 'Customer personalization file',
-                    'download_url' => route('admin.orders.personalization.show', [
-                        'order' => $order, 'orderItem' => $item, 'fileIndex' => $index,
-                    ]),
-                ];
-            }
-        }
-
-        $this->queueInternal(
-            recipientKey: 'orders',
-            message: new EmailMessage(
-                key: 'order.internal-placed',
-                recipients: [],
-                subject: 'New order '.$order->order_number,
-                heading: 'New storefront order',
-                introLines: ['A new customer order has been persisted and is ready for the next operational step.'],
-                details: [
-                    'Order Number' => $order->order_number,
-                    'Customer' => $order->customer_name,
-                    'Customer Email' => $order->customer_email,
-                    'Items' => (string) $order->total_quantity,
-                    'Order Total' => $this->money($order->grand_total, $order->currency),
-                ],
-                attachments: $adminOrderFiles,
-                actionText: 'Open Admin Order',
-                actionUrl: route('admin.orders.show', $order),
-                replyTo: $order->customer_email,
-                replyToName: $order->customer_name,
-                metadata: ['order_id' => $order->id],
-            ),
-        );
-
-        app(AutomaticConfirmationForwarder::class)->orderCreated($order);
+        StaffOrderNotifications::afterCommit($order);
     }
 
     public function orderUpdated(
@@ -679,12 +624,43 @@ final class TransactionalEmailManager
         ));
     }
 
+    /** Called after the verified settlement transaction commits. */
+    public function paymentReceived(Order $order, int $paymentId): bool
+    {
+        $payment = $order->payments()->find($paymentId);
+        if (! $payment instanceof OrderPayment || blank($order->customer_email)) {
+            return false;
+        }
+
+        $receipt = app(CustomerOrderEmailData::class)->receipt($order, $payment);
+        if ($receipt === null) {
+            return false;
+        }
+
+        $message = new EmailMessage(
+            key: 'payment.customer-received',
+            recipients: $this->customerRecipient($order->customer_email, $order->customer_name),
+            subject: 'Payment received: '.$order->order_number.' | NextPlay Sportswear',
+            heading: 'Payment received. Thank you, '.$this->firstName($order).'.',
+            introLines: ['Your payment has been received in full. Our team will now prepare your artwork for approval.'],
+            actionText: 'View order & payment details',
+            actionUrl: route('account.orders.show', $order),
+            metadata: ['order_id' => $order->id, 'settling_payment_id' => $paymentId],
+        );
+        $message->customerOrder = $receipt;
+        $message->deliveryId = 'order-payment-received-'.$order->id.'-'.$paymentId;
+        $this->emails->safelyQueue($message);
+
+        return true;
+    }
+
     /** Notify the customer when an admin publishes a new or updated artwork proof. */
     public function artworkProofPublished(ArtworkProof $proof): void
     {
         $proof->loadMissing(['order', 'orderItem']);
         $order = $proof->order;
-        if (! $order instanceof Order || blank($order->customer_email)) {
+        if (! $order instanceof Order || blank($order->customer_email)
+            || $proof->status !== ArtworkProof::PENDING || ! $proof->isCurrentReviewVersion()) {
             return;
         }
 
@@ -702,28 +678,35 @@ final class TransactionalEmailManager
             }
         }
 
+        $presentation = app(CustomerOrderEmailData::class)->artwork($order, $proof);
         $proofFiles = filled($proof->file_path) ? [[
             'type' => 'link',
-            'name' => $proof->original_name ?: 'Artwork proof',
+            'name' => $presentation['proof']['name'],
             'mime' => $proof->mime_type ?: 'application/octet-stream',
             'size' => $proof->file_size,
             'description' => 'Artwork proof sent for review',
             'download_url' => route('account.artwork.file', ['proof' => $proof, 'download' => 1]),
         ]] : [];
 
-        $this->emails->safelyQueue(new EmailMessage(
+        $message = new EmailMessage(
             key: 'artwork.customer-proof-ready',
             recipients: $this->customerRecipient($order->customer_email, $order->customer_name),
-            subject: 'Your artwork is ready for review · '.$order->order_number,
-            heading: 'Let’s get your artwork right.',
-            introLines: ['Your artwork proof is ready. Please review the design and confirm that everything looks right before we start production.'],
+            subject: 'Your artwork is ready for approval: '.$order->order_number.' | NextPlay Sportswear',
+            heading: 'Your artwork is ready for approval, '.$this->firstName($order).'.',
+            introLines: ['Our team has prepared the artwork for your order. Please review the final design in your NextPlay account.'],
             details: $details,
-            actionText: 'Review artwork',
+            actionText: 'Review artwork in your account',
             actionUrl: route('account.artwork.show', $proof),
-            outroLines: ['Sign in to your NextPlay account to review, approve or request changes. Production starts only after artwork approval.', 'Thank you, NextPlay Sportswear Team'],
             metadata: ['order_id' => $order->id, 'artwork_proof_id' => $proof->id],
             attachments: $proofFiles,
-        ));
+        );
+        $message->customerOrder = $presentation;
+        $this->emails->safelyQueue($message);
+    }
+
+    private function firstName(Order $order): string
+    {
+        return (preg_split('/\s+/u', trim((string) $order->customer_name), 2)[0] ?? '') ?: 'there';
     }
 
     /** Tell the order team about customer decisions without blocking their save. */

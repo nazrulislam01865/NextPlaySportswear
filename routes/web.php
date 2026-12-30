@@ -33,6 +33,11 @@ Route::get('/payments/{provider}/return', PaymentReturnController::class)
     ->name('payments.return');
 
 Route::get('/', HomeController::class)->name('home');
+// Homepage discovery reads have independent budgets; browsing must not consume
+// the newsletter write quota or another homepage endpoint's allowance.
+Route::get('/home/gear', [HomeController::class, 'gear'])->middleware('throttle:90,1,home-gear:')->name('home.gear');
+Route::get('/home/category-preview/{slug}', [HomeController::class, 'categoryPreview'])
+    ->where('slug', '[^/]{1,220}')->middleware('throttle:60,1,home-category-preview:')->name('home.category-preview');
 Route::post('/shopping-region', \App\Http\Controllers\Storefront\ShoppingRegionController::class)
     ->middleware('throttle:30,1')->name('shopping-region.select');
 Route::get('/referral/{token}', [ReferralOfferController::class, 'show'])
@@ -58,7 +63,7 @@ Route::post('/contact-us', [ContactController::class, 'store'])
     ->middleware('throttle:contact')
     ->name('contact.store');
 Route::post('/newsletter', [NewsletterController::class, 'store'])
-    ->middleware('throttle:6,1')
+    ->middleware('throttle:6,1,newsletter-subscribe:')
     ->name('newsletter.store');
 Route::get('/help-center', [ContentPageController::class, 'faq'])->name('faq');
 Route::get('/testimonials', [ContentPageController::class, 'testimonials'])->name('testimonials.index');

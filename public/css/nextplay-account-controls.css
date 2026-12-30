@@ -20,6 +20,9 @@
 [data-account-controls] .bulk-quote-select-ui > .bulk-quote-select-menu { right:0; left:auto; width:100%; }
 [data-account-controls] .bulk-quote-select-list { overflow-x:hidden; }
 [data-account-controls] .bulk-quote-select-option { overflow-wrap:anywhere; }
+/* Order filters: the menu grows to fit each option on one line. */
+[data-account-controls] .acct-orders-filter .bulk-quote-select-ui > .bulk-quote-select-menu { width:max-content; min-width:100%; max-width:calc(100vw - 2rem); }
+[data-account-controls] .acct-orders-filter .bulk-quote-select-option { white-space:nowrap; overflow-wrap:normal; }
 .storefront-clean-ui [data-account-controls] .np-orders-filter-bar__select { display:block; padding:0; border:0; }
 .storefront-clean-ui [data-account-controls] .np-orders-filter-bar__search {
     min-height:var(--nps-control,48px); border:1px solid var(--nps-border); border-radius:8px; display:flex;

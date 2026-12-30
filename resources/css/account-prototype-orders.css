@@ -19,17 +19,17 @@
 .acct-orders-tabs a {display:inline-flex;align-items:center;min-height:3rem;padding:.2rem 0;border-bottom:2px solid transparent;white-space:nowrap;text-decoration:none;color:var(--acct-muted);font-size:var(--acct-body);font-weight:var(--np-font-weight-bold)}
 .acct-orders-tabs a[aria-current=page] {color:var(--acct-ink);border-bottom-color:var(--acct-accent,var(--nps-orange))}
 .acct-orders-filter {display:grid;grid-template-columns:minmax(0,1fr) auto auto;align-items:center;gap:.65rem;padding:.8rem 1.1rem;border-bottom:1px solid var(--acct-line)}
-.acct-orders-filter input,.acct-orders-filter select,.acct-order-tools select {width:100%;min-width:0;height:2.5rem;margin:0;border:1px solid var(--nps-border);border-radius:var(--acct-radius);background:var(--acct-panel);color:var(--acct-ink);font:inherit;font-size:var(--acct-small);line-height:1.4}
+.acct-orders-filter input,.acct-orders-filter select {width:100%;min-width:0;height:2.5rem;margin:0;border:1px solid var(--nps-border);border-radius:var(--acct-radius);background:var(--acct-panel);color:var(--acct-ink);font:inherit;font-size:var(--acct-small);line-height:1.4}
 .acct-order-search {position:relative;min-width:0}
 .acct-order-search svg {position:absolute;inset-inline-start:.8rem;top:50%;transform:translateY(-50%);color:var(--acct-muted);pointer-events:none}
 .acct-orders-filter .acct-order-search input {padding:0 .65rem 0 2.25rem}
-.acct-orders-filter select,.acct-order-tools select {padding:0 .5rem}
+.acct-orders-filter select {padding:0 .5rem}
 .acct-order-row {display:grid;grid-template-columns:minmax(13em,1.8fr) minmax(6rem,.82fr) minmax(4rem,.38fr) auto;align-items:center;gap:1rem;padding:1.1rem;border-bottom:1px solid var(--acct-line)}
 .acct-order-identity {display:flex;min-width:0;align-items:center;gap:.8rem}
 .acct-order-identity img {width:4rem;height:4rem;flex:0 0 auto;object-fit:cover;background:var(--nps-soft);border:1px solid var(--acct-line);border-radius:var(--acct-radius)}
 .acct-order-identity > div {min-width:0;overflow-wrap:anywhere}
 .acct-order-identity .acct-order-number {font-size:var(--acct-body);font-weight:var(--np-font-weight-bold);color:var(--acct-ink);text-decoration:none}
-.acct-order-identity .acct-order-number:hover,.acct-order-tools a:hover {text-decoration:underline}
+.acct-order-identity .acct-order-number:hover {text-decoration:underline}
 .acct-order-identity p {margin:.14rem 0;font-size:var(--acct-body);line-height:1.35;color:var(--acct-ink)}
 .acct-order-identity small,.acct-order-total small,.acct-orders-foot {display:block;font-size:var(--acct-small);color:var(--acct-muted)}
 .acct-order-badges {display:flex;flex-direction:column;gap:.3rem;align-items:flex-start}
@@ -40,12 +40,7 @@
 .acct-order-actions .acct-button,.acct-orders-attention .acct-button {padding-inline:calc(var(--np-button-unit) * .65);min-height:var(--np-button-height-compact);font-size:var(--acct-small)}
 .acct-orders-foot {display:flex;align-items:center;justify-content:space-between;flex-wrap:wrap;gap:.6rem;padding:.7rem 1.1rem}
 .acct-orders-foot nav {display:flex;align-items:center;gap:.6rem}
-.acct-order-tools {min-width:0}
-.acct-order-tools[open] {flex:1 1 100%}
-.acct-order-tools summary {cursor:pointer}
-.acct-order-tools > div {display:flex;align-items:end;flex-wrap:wrap;gap:1rem;padding:.7rem 0}
-.acct-order-tools label {display:grid;gap:.25rem}
-.acct-order-tools a,.acct-orders-foot nav a {color:var(--acct-ink);text-decoration:underline}
+.acct-orders-foot nav a {color:var(--acct-ink);text-decoration:underline}
 .acct-order-empty {padding:2rem 1.1rem;text-align:center}
 .acct-order-empty p {margin:.3rem 0 .9rem;color:var(--acct-muted)}
 @media (max-width:1050px) {

@@ -193,7 +193,7 @@ final class DirectInvoiceService
                     $locked->is_remote_area=app(InvoiceDeliveryAreaService::class)->classify($locked->postal_code,$country,$locked->state,$locked->city);
                 }
                 app(DirectInvoiceCustomerProvisioner::class)->linkForIssuance($locked);
-                $bytes = $this->pdf->render($locked);
+                $bytes = $this->pdf->render($locked, issuing: true);
                 $file = 'direct-invoices/'.$locked->id.'/'.strtolower($locked->number).'.pdf';
                 if (! Storage::disk('local')->put($file, $bytes)) {
                     throw ValidationException::withMessages(['invoice' => 'Unable to generate the invoice document. Please retry.']);

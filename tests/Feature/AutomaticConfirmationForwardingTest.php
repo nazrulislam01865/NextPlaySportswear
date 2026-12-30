@@ -68,17 +68,17 @@ class AutomaticConfirmationForwardingTest extends TestCase
 
         app(TransactionalEmailManager::class)->orderPlaced($order);
 
-        Mail::assertSent(TransactionalEmail::class, function (TransactionalEmail $mail) use ($order): bool {
-            $message = $mail->emailMessage;
-            return $message->key === 'admin.confirmation-auto-forward'
-                && $message->recipients === [
-                    ['email' => 'production@example.com'],
-                    ['email' => 'manager@example.com'],
-                ]
-                && str_contains($message->subject, $order->order_number)
-                && collect($message->attachments)->contains(fn (array $file) => str_ends_with($file['name'], '_Invoice.pdf'))
-                && collect($message->attachments)->contains(fn (array $file) => str_ends_with($file['name'], '_Details.txt'));
-        });
+        foreach (['production@example.com', 'manager@example.com'] as $address) {
+            Mail::assertSent(TransactionalEmail::class, function (TransactionalEmail $mail) use ($order, $address): bool {
+                $message = $mail->emailMessage;
+
+                return $message->key === 'admin.confirmation-auto-forward'
+                    && $message->recipients === [['email' => $address]]
+                    && str_contains($message->subject, $order->order_number)
+                    && collect($message->attachments)->contains(fn (array $file) => str_ends_with($file['name'], '_Invoice.pdf'))
+                    && collect($message->attachments)->contains(fn (array $file) => str_ends_with($file['name'], '_Details.txt'));
+            });
+        }
     }
 
     public function test_new_order_from_converted_quote_is_forwarded(): void

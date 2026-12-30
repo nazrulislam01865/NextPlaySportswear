@@ -60,7 +60,7 @@ class SendTransactionalEmail implements ShouldQueue
                     $this->message->recipients
                 ),
                 'exception' => $exception::class,
-                'error' => mb_substr(trim($exception->getMessage()), 0, 500),
+                'error' => $this->message->staffOrder !== null ? 'Order notification delivery failed.' : mb_substr(trim($exception->getMessage()), 0, 500),
             ]
         );
     }

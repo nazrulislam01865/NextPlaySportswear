@@ -39,7 +39,8 @@
 
     $builderConfig = [
         'title' => $product['title'],
-        'currency' => $product['currency'] ?? \App\Support\MarketContext::current(),
+        'product_slug' => $product['slug'],
+        'currency' =>$product['currency'] ?? \App\Support\MarketContext::current(),
         'currency_symbol' => \App\Support\MarketContext::symbol($product['currency'] ?? null),
         'currency_codes' => array_keys(\App\Support\MarketContext::configuredMarkets()),
         'independent_market_book' => (bool) ($product['independent_market_book'] ?? false) || ($product['currency'] ?? \App\Support\MarketContext::current()) !== 'USD',
@@ -215,8 +216,9 @@
 <link rel="stylesheet" href="{{ asset('css/nextplay-design-gallery.css') }}?v={{ filemtime(public_path('css/nextplay-design-gallery.css')) }}">
 <script src="{{ asset('js/nextplay-design-gallery.js') }}?v=20261205-ui8"></script>
 @endif
+<script src="{{ asset('js/storefront-region-restore.js') }}?v={{ filemtime(public_path('js/storefront-region-restore.js')) }}"></script>
 <script>
-window.productBuilderFabricPricing = function (config = {}) {
+window.productBuilderFabricPricing =function (config = {}) {
     const baseFactory = window.productBuilder;
     const builder = baseFactory ? baseFactory(config) : {};
     // Share per-builder decimal formatters across reactive table cells. Intl's
@@ -274,6 +276,7 @@ window.productBuilderFabricPricing = function (config = {}) {
                 this.artworkMode = 'existing';
                 this.sync();
             }
+            if (config.product_slug) window.npRegionRestore?.attach(this, config.product_slug);
         },
         sharedArtworkVisible() {
             return this.artworkMode === 'upload' || (this.artworkMode === 'existing' && (this.chosenDesign || this.artworkFiles.some(file=>file.existing && file.purpose!=='reference' && !file.artwork_field_key)));

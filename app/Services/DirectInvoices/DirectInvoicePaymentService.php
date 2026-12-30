@@ -15,6 +15,7 @@ use App\Payments\Money;
 use App\Payments\StripeIdentity;
 use App\Payments\StripePresentmentCurrencies;
 use App\Services\Artwork\ArtworkProofService;
+use App\Services\Email\StaffOrderNotifications;
 use App\Services\Email\TransactionalEmailManager;
 use App\Services\Integrations\FlowTrack\FlowTrackOrderSyncManager;
 use App\Services\Order\OrderProductSnapshotFactory;
@@ -431,16 +432,20 @@ final class DirectInvoicePaymentService
             ]);
 
             $orderId = $order->id;
-            DB::afterCommit(function () use ($created, $reason, $orderId, $oldStatus, $oldPaymentStatus, $oldFulfillmentStatus): void {
+            $settlingPaymentId = ! $reason && $fullyPaid && $before < $invoice->total_minor ? $payment->order_payment_id : null;
+            DB::afterCommit(function () use ($created, $reason, $orderId, $oldStatus, $oldPaymentStatus, $oldFulfillmentStatus, $settlingPaymentId): void {
                 $fresh = Order::query()->find($orderId);
                 if (! $fresh) {
                     return;
                 }
                 try {
+                    $emails = app(TransactionalEmailManager::class);
                     if ($created) {
-                        app(TransactionalEmailManager::class)->orderPlaced($fresh);
-                    } else {
-                        app(TransactionalEmailManager::class)->orderUpdated($fresh, $oldStatus, $oldPaymentStatus, $oldFulfillmentStatus);
+                        $emails->orderPlaced($fresh);
+                    }
+                    $receiptSelected = $settlingPaymentId !== null && $emails->paymentReceived($fresh, $settlingPaymentId);
+                    if (! $created && ! $receiptSelected) {
+                        $emails->orderUpdated($fresh, $oldStatus, $oldPaymentStatus, $oldFulfillmentStatus);
                     }
                 } catch (Throwable $exception) {
                     Log::warning('Invoice order notification needs retry.', ['order_id' => $orderId, 'type' => class_basename($exception)]);
@@ -467,6 +472,9 @@ final class DirectInvoicePaymentService
                     }
                 }
             });
+            if ($settlingPaymentId !== null) {
+                StaffOrderNotifications::afterCommit($order, $settlingPaymentId);
+            }
         }
         if ($invoice->status !== 'cancelled') {
             $invoice->update(['status' => $after >= $invoice->total_minor ? 'paid' : 'partial']);

@@ -1803,6 +1803,213 @@ class ProductCatalogService
             ->all();
     }
 
+    private const HOMEPAGE_GEAR_INITIAL_SIZE = 8;
+
+    private const HOMEPAGE_GEAR_PAGE_SIZE = 16;
+    // Bound arbitrary public offsets.
+    public const HOMEPAGE_GEAR_MAX_PAGE = 10000;
+
+    /** One requested batch from one selected tab and market, never cumulative. */
+    public function homepageGear(string $tab, int $page = 1): array
+    {
+        $page = max(1, min(self::HOMEPAGE_GEAR_MAX_PAGE, $page));
+        $limit = $page === 1 ? self::HOMEPAGE_GEAR_INITIAL_SIZE : self::HOMEPAGE_GEAR_PAGE_SIZE;
+        $offset = $page === 1 ? 0 : self::HOMEPAGE_GEAR_INITIAL_SIZE + ($page - 2) * self::HOMEPAGE_GEAR_PAGE_SIZE;
+        $query = $this->marketQuery()->published()->select('products.id');
+
+        if ($tab === 'featured') {
+            $query->featured()->orderBy('products.sort_order')->orderByDesc('products.published_at')
+                ->orderByDesc('products.updated_at');
+        } elseif ($tab === 'best-selling') {
+            // Existing best-seller policy: net paid units, then newest picks.
+            // Aggregate the ranking in SQL instead of loading the order history.
+            $net = '(order_items.quantity - order_items.cancelled_quantity - order_items.returned_quantity)';
+            $sales = DB::table('order_items')->join('orders', 'orders.id', '=', 'order_items.order_id')
+                ->whereNotNull('order_items.product_id')->whereNull('orders.deleted_at')
+                ->whereIn('orders.payment_status', ['paid', 'partially_refunded'])
+                ->where('orders.status', '<>', 'cancelled')->groupBy('order_items.product_id')
+                ->select('order_items.product_id')
+                ->selectRaw("SUM(CASE WHEN {$net} > 0 THEN {$net} ELSE 0 END) AS sold_units");
+            $query->leftJoinSub($sales, 'home_sales', 'home_sales.product_id', '=', 'products.id')
+                ->orderByRaw('COALESCE(home_sales.sold_units, 0) DESC')
+                ->orderByRaw('CASE WHEN home_sales.sold_units > 0 THEN products.id ELSE 0 END DESC')
+                ->orderByDesc('products.published_at')->orderByDesc('products.created_at');
+        } else {
+            $query->orderByDesc('products.updated_at')->orderByDesc('products.created_at');
+        }
+
+        // The final unique key breaks ties between identically dated/ordered products.
+        // Query the page on demand: independently cached page snapshots can overlap
+        // when rankings or published catalogue contents change between requests.
+        $ids = $query->orderByDesc('products.id')->offset($offset)->limit($limit + 1)->pluck('products.id');
+        $hasMore = $ids->count() > $limit;
+        $ids = $ids->take($limit);
+        // The sentinel is only an ID. Hydrate no details, relations or images for it.
+        // The second query also checks publication in case eligibility changed meanwhile.
+        $products = $this->homepageCardModels($ids->all(), $tab);
+
+        return [
+            'products' => $this->applySaleCampaignPricingList($ids
+                ->map(fn ($id) => $products->get($id))->filter()
+                ->map(fn (Product $product): array => $this->fromHomepageCardModel($product))->values()->all()),
+            'page' => $page,
+            'nextPage' => $hasMore && $page < self::HOMEPAGE_GEAR_MAX_PAGE ? $page + 1 : null,
+        ];
+    }
+
+    /** Fetch only fields the canonical card, its wishlist payload and the price engine consume. */
+    private function homepageCardModels(array $ids, string $tab): Collection
+    {
+        if ($ids === []) {
+            return collect();
+        }
+
+        $currency = MarketContext::current();
+        $query = $this->marketQuery()->published()->whereIn('products.id', $ids)
+            ->select([
+                'products.id', 'products.category_id', 'products.subcategory_id', 'products.name',
+                'products.slug', 'products.sku', 'products.short_description', 'products.badge_label',
+                'products.badge_color', 'products.currency', 'products.market_default_currency',
+                'products.base_price', 'products.compare_at_price', 'products.minimum_quantity',
+                'products.price_table_highlight_column', 'products.rating_average', 'products.reviews_count',
+                'products.schema_json->aggregateRating->ratingValue as card_schema_rating_value',
+                'products.schema_json->aggregateRating->rating as card_schema_rating',
+                'products.schema_json->ratingValue as card_schema_flat_rating',
+                'products.schema_json->aggregateRating->reviewCount as card_schema_reviews',
+                'products.schema_json->aggregateRating->ratingCount as card_schema_rating_count',
+                'products.schema_json->reviewCount as card_schema_flat_reviews',
+                'products.specifications->SKU as card_specification_sku',
+            ])
+            ->selectRaw('CASE WHEN UPPER(products.currency) = ? THEN products.price_table_rows ELSE NULL END AS price_table_rows', [$currency])
+            // Old products sometimes lack an authored short summary. Match the wishlist's
+            // text fallback without bringing a complete long description onto the homepage.
+            ->selectRaw("CASE WHEN products.short_description IS NULL OR products.short_description IN ('', '0') THEN SUBSTR(products.description_html, 1, 4096) ELSE NULL END AS card_description_prefix");
+
+        // Normal admin saves use a keyed SKU; extracting that single scalar omits the
+        // entire specifications object. Exceptional legacy labelled rows and uncommon
+        // SKU labels need the original parser to retain the exact existing card label.
+        $grammar = $query->getQuery()->getGrammar();
+        $sku = $grammar->wrap('products.specifications->SKU');
+        $specText = match ($query->getConnection()->getDriverName()) {
+            'pgsql' => 'CAST(products.specifications AS TEXT)',
+            default => 'products.specifications',
+        };
+        $query->selectRaw("CASE WHEN (
+            (NULLIF(NULLIF({$sku}, ''), 'null') IS NULL AND (LOWER({$specText}) LIKE ? OR LOWER({$specText}) LIKE ? OR LOWER({$specText}) LIKE ?))
+            OR ((LOWER({$specText}) LIKE ? OR LOWER({$specText}) LIKE ? OR LOWER({$specText}) LIKE ?)
+                AND (LOWER({$specText}) LIKE ? OR LOWER({$specText}) LIKE ? OR LOWER({$specText}) LIKE ?))
+        ) THEN products.specifications ELSE NULL END AS card_legacy_metadata", [
+            '%sku%', '%style no%', '%style number%', '%"label"%', '%"name"%', '%"key"%', '%rating%', '%review%', '%"sku"%',
+        ]);
+
+        if ($tab === 'featured') {
+            $query->featured();
+        }
+
+        return $query->with([
+            // Extract only the authored general price table for this selected
+            // currency. Fabric/size tables, extra charges and other builder data
+            // are never loaded for the gallery.
+            'marketPrices' => fn ($market) => $market->where('currency', $currency)->select([
+                'id', 'product_id', 'currency', 'enabled', 'ready', 'base_price', 'compare_at_price',
+                'minimum_quantity', 'data->general as card_general',
+            ]),
+            'category:id,name',
+            'subcategory:id,name',
+            'categories' => fn ($categories) => $categories->select(['categories.id','categories.name']),
+            'images:id,product_id,path,url,alt_text,is_primary,sort_order',
+            // The native highlighted row and the highest-quantity tier are what
+            // displayUnitPrice/productCardPricing are defined to use. Keep the
+            // compact tier columns (including older tables with tied quantity
+            // bands) to reuse those central rules rather than recalculate prices.
+            'priceTiers' => fn ($tiers) => $tiers->whereHas('product', fn ($product) => $product->whereRaw('UPPER(products.currency) = ?', [$currency]))
+                ->select(['product_id', 'minimum_quantity', 'unit_price', 'compare_at_price']),
+        ])->get()->keyBy('id');
+    }
+
+    /** Use the same market, category, rating and price rules as every existing card. */
+    private function fromHomepageCardModel(Product $product): array
+    {
+        // ProductMarketPricing::apply() is the canonical market projection. Supply
+        // only its general table for this read-only listing; no charge/fabric graph.
+        foreach ($product->marketPrices as $book) {
+            $general = $this->decodeHomepageCardJson($book->card_general);
+            $book->data = $general !== [] ? ['general' => $general] : [];
+        }
+
+        $legacy = $this->decodeHomepageCardJson($product->card_legacy_metadata);
+        $metadata = $legacy !== [] ? $legacy : ['SKU' => $this->homepageCardScalar($product->card_specification_sku)];
+        $product->specifications = $metadata;
+        $product->schema_json = [
+            'aggregateRating' => [
+                'ratingValue' => $this->homepageCardScalar($product->card_schema_rating_value),
+                'rating' => $this->homepageCardScalar($product->card_schema_rating),
+                'reviewCount' => $this->homepageCardScalar($product->card_schema_reviews),
+                'ratingCount' => $this->homepageCardScalar($product->card_schema_rating_count),
+            ],
+            'ratingValue' => $this->homepageCardScalar($product->card_schema_flat_rating),
+            'reviewCount' => $this->homepageCardScalar($product->card_schema_flat_reviews),
+        ];
+        $product = ProductMarketPricing::apply($product, MarketContext::current());
+
+        $gallery = $product->images->map(fn ($image) => [
+            'url' => $image->publicUrl(),
+            'alt' => $image->alt_text ?: $product->name,
+        ])->values();
+        if ($gallery->isEmpty()) {
+            $gallery->push(['url' => asset('images/product-placeholder.svg'), 'alt' => $product->name]);
+        }
+        // Blade needs its primary image and first distinct hover image only.
+        $gallery = $gallery->unique('url')->take(2)->values()->all();
+        $primaryCategory = $product->category ?: $product->subcategory;
+        $primaryCategory ??= $product->categories->firstWhere('pivot.is_primary', true) ?? $product->categories->first();
+        $details = $this->normalizeDetailInformation($metadata);
+        $specSku = trim((string) (($details['SKU'] ?? '') ?: $product->sku));
+        $price = $this->productCardPricing($product, $this->displayUnitPrice($product));
+
+        return [
+            'id' => $product->id, 'slug' => $product->slug,
+            'title' => $product->name,
+            'summary' => $product->short_description ?: str(strip_tags((string) $product->card_description_prefix))->limit(130)->toString(),
+            'sku' => $specSku,
+            'category' => $primaryCategory?->name ?: 'Custom Sportswear',
+            'category_ids' => collect([$product->category_id, $product->subcategory_id])
+                ->merge($product->categories->pluck('id'))->filter()->map(fn ($id): int => (int) $id)->unique()->values()->all(),
+            'currency' => $product->currency,
+            'price' => (($product->market_price_incomplete ?? false) && ! ((float) $price['unit_price'] > 0))
+                ? 'Price unavailable' : $this->formatDisplayPrice($price['unit_price']),
+            'display_unit_price' => $price['unit_price'],
+            'discount_price' => $price['discount_price'],
+            'original_price' => $price['original_price'],
+            'original_price_label' => $price['original_price_label'],
+            'display_compare_at_price' => $price['compare_at_price'],
+            'compare_at_price_label' => $price['compare_at_price_label'],
+            'discount_percentage' => $price['discount_percentage'],
+            'market_price_incomplete' => (bool) ($product->market_price_incomplete ?? false),
+            'market_unpriced' => (bool) ($product->market_unpriced ?? false),
+            'rating' => $this->genuineProductRating($product),
+            'reviews_count' => $this->genuineProductReviewsCount($product),
+            'tag' => $product->badge_label ?: null, 'tag_color' => $product->badge_color ?: 'red',
+            'shopper_activity' => $this->productShopperActivity($product),
+            'image' => $gallery[0]['url'], 'alt' => $gallery[0]['alt'], 'gallery' => $gallery,
+            'url' => route('products.show', $product->slug),
+        ];
+    }
+
+    private function decodeHomepageCardJson(mixed $value): array
+    {
+        if (is_string($value)) {
+            $value = json_decode($value, true);
+        }
+        return is_array($value) ? $value : [];
+    }
+
+    private function homepageCardScalar(mixed $value): mixed
+    {
+        // MySQL may return literal JSON null through a text selector.
+        return $value === 'null' ? null : $value;
+    }
+
     public function featured(?int $limit = 8): array
     {
         $normalizedLimit = $limit === null ? null : max(1, min($limit, 24));

@@ -18,6 +18,32 @@ final class HomepageSectionRegistry
         'bulk_order',
     ];
 
+    /** Active homepage editors, in the prototype's fixed body order. */
+    public const STUDIO_SLOTS = [
+        'slider' => 0, 'hero' => 0, 'shop_by_sport' => 1, 'categories' => 2,
+        'product_gallery' => 3, 'featured_products' => 3, 'latest_products' => 3, 'best_selling_products' => 3,
+        'season_campaign' => 4, 'process' => 5, 'team_identity' => 6, 'best_selling_gear' => 7,
+        'brand_value' => 8, 'faq' => 9, 'newsletter' => 10,
+    ];
+
+    public const CATEGORY_EXPLORER_SPORTS = 'category_explorer_sports';
+
+    public const DISCOVERY_LIMITS = ['shop_by_sport' => null, 'categories' => 9, 'best_selling_gear' => 5, self::CATEGORY_EXPLORER_SPORTS => null];
+
+    public const PROMO_SLOTS = ['drinkware', 'bags', 'compression'];
+
+    /** Text fields stored in the section's existing JSON settings. */
+    public static function copyFields(string $key): array
+    {
+        return match ($key) {
+            'product_gallery' => ['more_label' => 'Show more button label'],
+            'team_identity', 'season_campaign' => ['eyebrow' => 'Small heading'],
+            'process' => ['approval_title' => 'Artwork approval heading', 'approval_text' => 'Artwork approval message'],
+            'newsletter' => ['email_placeholder' => 'Email field placeholder', 'submit_label' => 'Subscribe button label'],
+            default => [],
+        };
+    }
+
     /** @return array<int, string> */
     public static function retiredKeys(): array
     {
@@ -262,6 +288,7 @@ final class HomepageSectionRegistry
                         ['title' => 'Artwork Guidelines', 'description' => 'Prepare your design', 'url' => '/artwork-guidelines', 'icon' => 'artwork', 'enabled' => true],
                         ['title' => 'Track Your Order', 'description' => 'Check your order status', 'url' => '/track-order', 'icon' => 'package', 'enabled' => true],
                         ['title' => 'Contact Us', 'description' => "We're here to help", 'url' => '/contact-us', 'icon' => 'chat', 'enabled' => true],
+                        ['title' => 'Shipping & Delivery', 'description' => 'Delivery information', 'url' => '/shipping-delivery', 'icon' => 'truck', 'enabled' => true],
                     ],
                 ],
                 'fields' => ['text', 'items', 'settings'],
@@ -270,16 +297,100 @@ final class HomepageSectionRegistry
             ],
         ];
 
-        return collect($sections)->keyBy('key')->all();
+        $sections[] = [
+            'key'=>'season_campaign', 'name'=>'Season Campaign', 'component'=>'season_campaign', 'sort_order'=>74,
+            'title'=>'A new season. A new look.', 'description'=>'Personalized football kits, basketball uniforms and more.',
+            'primary_label'=>'Explore Collection', 'primary_url'=>'#sports', 'fields'=>['text','buttons','image'],
+        ];
+        $sections[] = [
+            'key'=>'team_identity', 'name'=>'Built for Teams', 'component'=>'team_identity', 'sort_order'=>85,
+            'title'=>'ONE TEAM. ONE IDENTITY.', 'description'=>'Custom gear for sports teams, schools, clubs, leagues and businesses. Get a quotation for larger orders.',
+            'primary_label'=>'Request a Bulk Quote', 'primary_url'=>'/bulk-quote', 'fields'=>['text','buttons','image','items'],
+            'item_label'=>'Team audiences', 'item_fields'=>['title'],
+            'items'=>array_map(fn ($title)=>['title'=>$title], ['Sports Teams','Schools & Colleges','Clubs & Leagues','Businesses & Events']),
+        ];
+        $sections[] = [
+            'key'=>'brand_value','name'=>'More Than Just Sportswear','component'=>'brand_value','sort_order'=>125,
+            'title'=>'More than just sportswear.', 'primary_label'=>'See how it works','primary_url'=>'#process',
+            'fields'=>['text','buttons','image','items'], 'item_label'=>'Value points', 'item_fields'=>['title','description'],
+            'items'=>[
+                ['title'=>'Made for your identity','description'=>'Custom names, numbers, logos and team colours.'],
+                ['title'=>'Confidence before production','description'=>'Review your artwork before it goes into production.'],
+                ['title'=>'Gear for the whole team','description'=>'Uniforms, performance apparel, headwear, accessories and more.'],
+            ],
+        ];
+
+        $sections[] = [
+            'key' => 'product_gallery', 'name' => 'Your Next Gear', 'component' => 'product_gallery', 'sort_order' => 87,
+            'title' => 'Your next gear.', 'description' => 'Explore our custom products.',
+            'primary_label' => 'View all products', 'primary_url' => '/products',
+            'settings' => ['more_label' => 'Show more products'], 'fields' => ['text', 'primary_button', 'settings'],
+        ];
+        $sections[] = [
+            'key' => 'newsletter', 'name' => 'Stay in the Game', 'component' => 'newsletter', 'sort_order' => 180,
+            'title' => 'Stay in the game.', 'description' => 'Get team offers and kit ideas. Useful updates only.',
+            'settings' => ['email_placeholder' => 'Your email address', 'submit_label' => 'Subscribe'],
+            'fields' => ['text', 'settings'],
+        ];
+        // Reuse the existing editorial table and picker, not a homepage body slot.
+        $sections[] = [
+            'key' => self::CATEGORY_EXPLORER_SPORTS, 'name' => 'Browse Categories — Shop by Sport',
+            'sort_order' => 0, 'fields' => ['items', 'settings'], 'item_label' => 'Sport categories',
+            'item_fields' => ['category_id'], 'items' => [], 'settings' => ['selection_mode' => 'automatic'],
+        ];
+
+        $byKey = array_column($sections, null, 'key');
+        foreach (['shop_by_sport' => ['Find Your Game', 'All Sports', '/categories#sports'],
+                  'categories' => ['Shop by Category', 'All Products', '/products']] as $key => [$name, $label, $url]) {
+            $byKey[$key]['name'] = $name;
+            $byKey[$key]['fields'] = ['text', 'items', 'primary_button', 'settings'];
+            $byKey[$key]['primary_label'] = $label;
+            $byKey[$key]['primary_url'] = $url;
+        }
+        foreach (['featured_products' => 'Featured', 'latest_products' => 'New Arrivals', 'best_selling_products' => 'Best Sellers & Picks'] as $key => $label) {
+            $byKey[$key]['name'] = 'Your Next Gear · '.$label;
+            $byKey[$key]['fields'] = ['tab_title'];
+        }
+        $byKey['best_selling_gear']['name'] = 'Complete Your Kit';
+        $byKey['faq']['name'] = 'Good to Know & Quick Help';
+        $byKey['process']['name'] = 'From Design to Game Day';
+        $byKey['process']['secondary_label'] = 'How to order';
+        $byKey['process']['secondary_url'] = '/how-to-order';
+        $byKey['process']['fields'][] = 'settings';
+        $byKey['process']['settings'] = [
+            'approval_title' => 'Your approval comes first.',
+            'approval_text' => 'Review your artwork before production begins.',
+        ];
+        $byKey['season_campaign']['fields'] = ['text', 'primary_button', 'image', 'promo_slots', 'settings'];
+        $byKey['season_campaign']['item_fields'] = ['category_id', 'title', 'description', 'label', 'url', 'image_url', 'image_alt'];
+        $byKey['season_campaign']['settings'] = ['eyebrow' => 'Get game ready'];
+        $byKey['season_campaign']['items'] = [
+            ['id' => 'drinkware', 'title' => 'Your Drink. Your Style.', 'description' => 'Personalised bottles and drinkware for every occasion.', 'label' => 'Shop Drinkware'],
+            ['id' => 'bags', 'title' => 'Pack Light. Go Further.', 'description' => 'Custom drawstring bags for sports, school and events.', 'label' => 'Shop Bags'],
+            ['id' => 'compression', 'title' => 'Support Every Move.', 'description' => 'Performance compression wear for training and competition.', 'label' => 'Shop Compression'],
+        ];
+        $byKey['team_identity']['fields'] = ['text', 'primary_button', 'image', 'items', 'settings'];
+        $byKey['team_identity']['settings'] = ['eyebrow' => 'BUILT FOR TEAMS'];
+        $byKey['brand_value']['fields'] = ['text', 'primary_button', 'image', 'items'];
+
+        return $byKey;
     }
 
     /** @return array<int, array<string, mixed>> */
     public static function orderedDefinitions(): array
     {
         return collect(self::definitions())
+            ->reject(fn (array $definition) => $definition['key'] === self::CATEGORY_EXPLORER_SPORTS)
             ->sortBy(fn (array $section): int => (int) ($section['sort_order'] ?? 0))
             ->values()
             ->all();
+    }
+
+    /** Only controls that affect the current homepage. Legacy records remain intact. */
+    public static function homepageEditors(): array
+    {
+        $definitions = self::definitions();
+        return array_map(fn (string $key): array => $definitions[$key], array_keys(self::STUDIO_SLOTS));
     }
 
     public static function definition(string $key): ?array
@@ -293,11 +404,13 @@ final class HomepageSectionRegistry
             return;
         }
 
-        HomepageSection::query()
-            ->whereIn('key', self::RETIRED_KEYS)
-            ->delete();
-
+        // Visiting an editor must never delete archived merchant content.
+        $wanted = [...array_keys(self::STUDIO_SLOTS), 'testimonials'];
+        $existing = HomepageSection::query()->whereIn('key', $wanted)->pluck('key')->flip()->all();
         foreach (self::orderedDefinitions() as $definition) {
+            if (isset($existing[$definition['key']]) || !in_array($definition['key'], $wanted, true)) {
+                continue;
+            }
             HomepageSection::query()->firstOrCreate(
                 ['key' => $definition['key']],
                 self::payloadForStorage($definition, $userId)
@@ -366,13 +479,34 @@ final class HomepageSectionRegistry
             $merged[$nullableKey] = $merged[$nullableKey] ?? null;
         }
 
+        $explicit = array_flip($values['settings']['_studio_explicit'] ?? []);
+        foreach (['title','description','primary_label','primary_url','secondary_label','secondary_url'] as $field) {
+            if (isset($explicit[$field]) && array_key_exists($field, $values)) $merged[$field] = $values[$field] ?? '';
+        }
+        if ($key === 'categories' && !isset($explicit['description']) && ($merged['description'] ?? null) === 'Start with an admin-managed category and find the right product faster.') {
+            $merged['description'] = 'From team uniforms to the finishing touches.';
+        }
+        foreach (self::studioCopy()[$key] ?? [] as $field => [$previous, $current]) {
+            if (!isset($explicit[$field]) && ($merged[$field] ?? null) === $previous) $merged[$field] = $current;
+        }
+
         $merged['key'] = $key;
         $merged['name'] = (string) ($merged['name'] ?? Str::of($key)->replace('_', ' ')->title());
+        if (isset(self::STUDIO_SLOTS[$key])) $merged['name'] = $definition['name'];
         $merged['component'] = (string) ($definition['component'] ?? $key);
         $merged['fields'] = $definition['fields'] ?? ['text'];
         $merged['item_fields'] = $definition['item_fields'] ?? ['title', 'description'];
         $merged['item_label'] = $definition['item_label'] ?? 'Items';
         $merged['items'] = is_array($merged['items'] ?? null) ? array_values($merged['items']) : [];
+        if ($key === 'season_campaign') {
+            $stored = $merged['items'];
+            $indexed = collect($stored)->filter(fn ($row) => is_array($row))->keyBy('id');
+            $merged['items'] = array_map(function (array $default, int $index) use ($stored, $indexed): array {
+                $legacy = $stored[$index] ?? [];
+                $row = $indexed->get($default['id'], is_array($legacy) && empty($legacy['id']) ? $legacy : []);
+                return array_replace($default, array_filter($row, static fn ($v) => $v !== null && $v !== ''), ['id' => $default['id']]);
+            }, $definition['items'], array_keys($definition['items']));
+        }
         if (in_array('item_images', $merged['fields'], true)) {
             $merged['items'] = collect($merged['items'])
                 ->map(function ($item, int $index) use ($key): array {
@@ -392,6 +526,28 @@ final class HomepageSectionRegistry
         $defaultSettings = is_array($definition['settings'] ?? null) ? $definition['settings'] : [];
         $storedSettings = is_array($values['settings'] ?? null) ? $values['settings'] : [];
         $merged['settings'] = array_replace($defaultSettings, $storedSettings);
+        if (array_key_exists($key, self::DISCOVERY_LIMITS) && !isset($storedSettings['selection_mode'])) {
+            $merged['settings']['selection_mode'] = collect($merged['items'])->contains(fn ($item) => !empty($item['category_id'])) ? 'manual' : 'automatic';
+        }
+        if ($key === 'faq') {
+            // Preserve visibility, URLs, icons and overrides of all existing cards.
+            $cards = array_values($merged['settings']['quick_help_cards'] ?? []);
+            if (count($cards) === 4 && ! collect($cards)->contains(fn ($row) => ($row['url'] ?? null) === '/shipping-delivery')) {
+                $cards[] = $defaultSettings['quick_help_cards'][4];
+            }
+            foreach ($cards as &$card) {
+                if (isset($explicit['quick_help_cards'])) continue;
+                if (($card['title'] ?? null) === 'Track Your Order' && ($card['url'] ?? '') === '/track-order') {
+                    $card['title'] = 'Track Order';
+                    if (($card['description'] ?? '') === 'Check your order status') $card['description'] = 'Check order status';
+                }
+                if (($card['url'] ?? '') === '/contact-us' && ($card['description'] ?? '') === "We're here to help") $card['description'] = 'We are here to help';
+            }
+            unset($card);
+            $merged['settings']['quick_help_cards'] = $cards;
+            if (!isset($explicit['quick_help_title']) && ($merged['settings']['quick_help_title'] ?? null) === 'Quick Help') $merged['settings']['quick_help_title'] = 'Quick help.';
+            if (!isset($explicit['quick_help_description']) && ($merged['settings']['quick_help_description'] ?? null) === 'Find what you need.') $merged['settings']['quick_help_description'] = '';
+        }
         $merged['is_active'] = (bool) ($merged['is_active'] ?? true);
         $merged['sort_order'] = (int) ($merged['sort_order'] ?? ($definition['sort_order'] ?? 0));
         $merged['image'] = PublicMedia::url($merged['image_path'] ?? null, $merged['image_url'] ?? null, null);
@@ -424,6 +580,22 @@ final class HomepageSectionRegistry
             ->all();
 
         return $merged;
+    }
+
+    private static function studioCopy(): array
+    {
+        return [
+            'featured_products'=>['title'=>['Featured Products','Featured']],
+            'latest_products'=>['title'=>['Latest','New Arrivals']],
+            'best_selling_products'=>['title'=>['Best Selling','Best Sellers & Picks']],
+            'shop_by_sport'=>['title'=>['Shop by Sport','Find your game.']],
+            'categories'=>['title'=>['What Are You Looking For?','Shop by category.'],
+                'description'=>['Start with admin-selected categories, subcategories, or sub-subcategories and find the right product faster.','From team uniforms to the finishing touches.']],
+            'process'=>['title'=>['Simple Ordering Process','From design to game day.'], 'primary_url'=>['#products','#categories']],
+            'best_selling_gear'=>['title'=>['BEST-SELLING TEAM GEAR','Complete your kit.'],
+                'description'=>['Built for teams. Designed to perform.','Find the finishing touches for your team.']],
+            'faq'=>['title'=>['Common Questions','Good to know.']],
+        ];
     }
 
     private static function nullableString(mixed $value): ?string

@@ -1,0 +1,24 @@
+@import './discovery.css';
+@import './merch.css';
+@import './content.css';
+
+/* The studio begins after both existing banners. Its wrappers use .site-container
+   for the actual storefront shell; the full-bleed gallery has an inner container.
+   Never restyle descendants generically: embedded product cards use their own UI. */
+.nps-home-studio {
+    --hm-navy: var(--nps-navy);
+    --hm-orange: var(--nps-orange);
+    --hm-ink: var(--nps-text);
+    --hm-grey: var(--nps-soft);
+    --hm-line: var(--nps-border);
+    --hm-muted: var(--nps-muted);
+    --hm-section-space: 76px;
+    min-width: 0;
+}
+@media (max-width:1000px) { .nps-home-studio { --hm-section-space:60px; } }
+@media (max-width:700px) { .nps-home-studio { --hm-section-space:45px; } }
+
+/* Generic storefront link colors also apply to anchors styled as buttons. */
+.storefront-clean-ui .home-page .nps-home-studio a.nps-type-btn--accent {
+    color: var(--nps-inverse) !important;
+}

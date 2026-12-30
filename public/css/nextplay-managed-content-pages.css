@@ -97,7 +97,7 @@
         /* Sidebar Navigation */
         .np-order-sidebar {
             position: sticky;
-            top: 2rem;
+            top: calc(var(--np-header-offset, 6rem) + 1rem);
         }
 
         .np-sidebar-title {
@@ -576,7 +576,7 @@
         /* Left Sidebar */
         .np-artwork-sidebar {
             position: sticky;
-            top: 2rem;
+            top: calc(var(--np-header-offset, 6rem) + 1rem);
             align-self: start;
         }
 

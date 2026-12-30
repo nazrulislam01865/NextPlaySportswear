@@ -23,18 +23,18 @@ $expect = static function (bool $condition, string $message) use (&$failures): v
 
 $homeWithoutBladeComments = preg_replace('/\{\{--.*?--\}\}/s', '', $home) ?? $home;
 
+// The fixed body no longer uses a generic section switch. Protect the actual
+// outcome (no legacy blocks) rather than testing the wording of Blade comments.
 $expect(
-    str_contains($home, "@case('buyer_paths')")
-        && preg_match('/\{\{--\s*<x-storefront\.home\.buyer-paths\b.*?\/?>\s*--\}\}/s', $home) === 1
-        && ! str_contains($homeWithoutBladeComments, '<x-storefront.home.buyer-paths'),
-    'Buyer paths remains in the homepage switch but its render call is Blade-commented out.'
+    !str_contains($homeWithoutBladeComments, '<x-storefront.home.buyer-paths')
+        && !str_contains($homeWithoutBladeComments, '<x-storefront.home.why-choose')
+        && !str_contains($homeWithoutBladeComments, '<x-storefront.home.testimonials'),
+    'No old buyer, reasons, or testimonial block is rendered on the new homepage.'
 );
-
 $expect(
-    str_contains($home, "@case('why_choose')")
-        && preg_match('/\{\{--\s*<x-storefront\.home\.why-choose\b.*?\/?>\s*--\}\}/s', $home) === 1
-        && ! str_contains($homeWithoutBladeComments, '<x-storefront.home.why-choose'),
-    'Why choose remains in the homepage switch but its render call is Blade-commented out.'
+    str_contains($homeWithoutBladeComments, '<x-storefront.home.studio.team')
+        && str_contains($homeWithoutBladeComments, '<x-storefront.home.studio.value'),
+    'The two separate prototype team and value components remain present.'
 );
 
 $expect(

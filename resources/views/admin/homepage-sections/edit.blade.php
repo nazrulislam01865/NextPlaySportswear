@@ -1,7 +1,11 @@
 @php
+    $explorerSports = $section->key === \App\Support\HomepageSectionRegistry::CATEGORY_EXPLORER_SPORTS;
     $fields = $definition['fields'] ?? [];
     $hasText = in_array('text', $fields, true);
     $hasButtons = in_array('buttons', $fields, true);
+    $primaryOnly = in_array('primary_button', $fields, true);
+    $itemLimit = \App\Support\HomepageSectionRegistry::DISCOVERY_LIMITS[$section->key] ?? null;
+    $customCopyFields = \App\Support\HomepageSectionRegistry::copyFields($section->key);
     $hasImage = in_array('image', $fields, true);
     $hasHeroSlides = in_array('hero_slides', $fields, true);
     $hasItems = in_array('items', $fields, true);
@@ -10,7 +14,7 @@
     $currentImage = \App\Support\PublicMedia::url($section->image_path, $section->image_url, '');
     $currentMobileImage = \App\Support\PublicMedia::url($section->mobile_image_path, $section->mobile_image_url, '');
     $storedItems = is_array($section->items) ? array_values($section->items) : [];
-    $items = old('items', $storedItems ?: ($definition['items'] ?? []));
+    $items = old('items', $viewSection['items'] ?? []);
     $items = is_array($items) ? array_values($items) : [];
     if ($hasItemImages) {
         $storedById = collect($storedItems)->mapWithKeys(function ($item, $index) use ($section): array {
@@ -81,7 +85,7 @@
         'description' => ($section->key === 'faq' ? 'Answer' : ($section->key === 'testimonials' ? 'Customer quote' : 'Description')),
         'url' => 'Link',
         'label' => $section->key === 'testimonials' ? 'Story tag' : 'Link label',
-        'category_id' => 'Category / Subcategory / Sub-subcategory',
+        'category_id' => $explorerSports ? 'Sport category' : 'Category / Subcategory / Sub-subcategory',
         'image_url' => 'Image URL override',
         'image_alt' => 'Image alt text',
     ];
@@ -96,10 +100,10 @@
     @endpush
 @endif
 <x-layouts.admin
-    :title="$section->name"
-    eyebrow="Homepage Section"
-    :subtitle="'Update '.strtolower($section->name).' content.'"
-    :storefront-url="route('home')"
+    :title="$viewSection['name']"
+    :eyebrow="$explorerSports ? 'Browse Categories' : 'Homepage Section'"
+    :subtitle="$explorerSports ? 'Select the sports displayed on Browse Categories, independently from the homepage.' : 'Update '.strtolower($viewSection['name']).' content.'"
+    :storefront-url="$explorerSports ? route('categories.index') : route('home')"
 >
     <form
         method="POST"
@@ -119,6 +123,8 @@
             heroSlideLimit: 12,
             categoryOptions: @js($categoryOptions),
             categoryOptionList: @js($categoryOptionRows),
+            itemLimit: @js($itemLimit),
+            selectionMode: @js(old('settings.selection_mode', data_get($viewSection, 'settings.selection_mode','automatic'))),
             categorySearch: '',
             categoryLevelFilter: 'all',
             selectedCategoryIds: [],
@@ -379,6 +385,11 @@
                         return false;
                     }
 
+                    if (this.itemLimit && this.editingIndex === null && this.items.length + selectedIds.length > this.itemLimit) {
+                        this.itemError = `Choose at most ${this.itemLimit} entries for this section.`;
+                        return false;
+                    }
+                    this.selectionMode = 'manual';
                     const duplicateIds = selectedIds.filter((id) => this.isCategoryAlreadyAdded(id));
                     if (duplicateIds.length > 0) {
                         const names = duplicateIds.map((id) => `“${this.categoryDisplayName(id)}”`).join(', ');
@@ -560,10 +571,10 @@
 
         @if(in_array($section->key, ['hero', 'best_selling_gear'], true))
             <x-admin.editor-guide
-                :heading="$section->key === 'hero' ? 'Edit Hero Banner' : 'Edit Best-Selling Gear'"
+                :heading="$section->key === 'hero' ? 'Edit Hero Banner' : 'Edit Complete Your Kit'"
                 :note="$section->key === 'hero'
                     ? 'Review your headline and buttons, then arrange hero images and supporting highlights before saving.'
-                    : 'Update the heading, background and displayed categories. Image changes are previewed here before saving.'"
+                    : 'Choose and order the categories displayed in Complete Your Kit.'"
                 :items="$section->key === 'hero'
                     ? [
                         ['id' => 'hero-content', 'label' => 'Text'],
@@ -575,7 +586,6 @@
                     ]
                     : [
                         ['id' => 'hero-content', 'label' => 'Text'],
-                        ['id' => 'best-background', 'label' => 'Background'],
                         ['id' => 'best-items', 'label' => 'Categories'],
                         ['id' => 'editor-publishing', 'label' => 'Publishing'],
                     ]"
@@ -583,7 +593,10 @@
         @endif
 
         <div class="flex flex-col gap-3 sm:flex-row sm:items-center sm:justify-between">
-            <a href="{{ route('admin.homepage.sections.index') }}" class="btn btn-white">← All Sections</a>
+            <a href="{{ route('admin.homepage.sections.index') }}" class="btn btn-white">{{ $explorerSports ? '← Home Page Control' : '← All Sections' }}</a>
+            @if($explorerSports)
+                <a class="btn btn-white" href="{{ route('categories.index') }}#sports" target="_blank" rel="noopener">View Browse Categories ↗</a>
+            @endif
             @if($section->key === 'slider' && (auth('admin')->user()?->canAdmin('homepage_slides.view') ?? false))
                 <a href="{{ route('admin.homepage-slides.index') }}" class="btn btn-red">Manage Slider Items</a>
             @endif
@@ -597,40 +610,44 @@
             </x-admin.section-card>
         @endif
 
-        @if($hasText)
+        @if($hasText || in_array('tab_title', $fields, true))
             <x-admin.section-card :id="in_array($section->key, ['hero', 'best_selling_gear'], true) ? 'hero-content' : null" title="Section Text" description="Only the basic text needed for this section.">
                 <div class="grid gap-5">
-                    <label class="admin-label">Title
-                        <input type="text" name="title" value="{{ old('title', $section->title) }}" class="admin-input @error('title') border-red-400 @enderror" maxlength="255" placeholder="Section title">
+                    <label class="admin-label">{{ $hasText ? 'Title' : 'Product tab label' }}
+                        <input type="text" name="title" value="{{ old('title', $viewSection['title']) }}" class="admin-input @error('title') border-red-400 @enderror" maxlength="255" placeholder="Section title">
                         @error('title')<span class="mt-2 block text-xs font-bold text-red-600">{{ $message }}</span>@enderror
                     </label>
+                    @if($hasText)
                     <label class="admin-label">Short Description
-                        <textarea name="description" class="admin-textarea @error('description') border-red-400 @enderror" maxlength="3000" rows="4" placeholder="Short section description">{{ old('description', $section->description) }}</textarea>
+                        <textarea name="description" class="admin-textarea @error('description') border-red-400 @enderror" maxlength="3000" rows="4" placeholder="Short section description">{{ old('description', $viewSection['description']) }}</textarea>
                         @error('description')<span class="mt-2 block text-xs font-bold text-red-600">{{ $message }}</span>@enderror
                     </label>
+                    @endif
                 </div>
             </x-admin.section-card>
         @endif
 
-        @if($hasButtons)
+        @if($hasButtons || $primaryOnly)
             <x-admin.section-card :id="$section->key === 'hero' ? 'hero-buttons' : null" title="Buttons" description="Use internal paths like /products, anchors like #bulk, or secure external URLs.">
                 <div class="grid gap-5 lg:grid-cols-2">
                     <div class="rounded-2xl border border-slate-200 p-5">
                         <h3 class="mb-4 text-sm font-black text-brand-ink">Primary Button</h3>
                         <div class="space-y-4">
-                            <label class="admin-label">Label<input type="text" name="primary_label" value="{{ old('primary_label', $section->primary_label) }}" class="admin-input @error('primary_label') border-red-400 @enderror" maxlength="160"></label>
-                            <label class="admin-label">Destination<input type="text" name="primary_url" value="{{ old('primary_url', $section->primary_url) }}" class="admin-input @error('primary_url') border-red-400 @enderror" maxlength="2048" placeholder="/products or #products"></label>
+                            <label class="admin-label">Label<input type="text" name="primary_label" value="{{ old('primary_label', $viewSection['primary_label']) }}" class="admin-input @error('primary_label') border-red-400 @enderror" maxlength="160"></label>
+                            <label class="admin-label">Destination<input type="text" name="primary_url" value="{{ old('primary_url', $viewSection['primary_url']) }}" class="admin-input @error('primary_url') border-red-400 @enderror" maxlength="2048" placeholder="/products or #products"></label>
                             @error('primary_url')<span class="block text-xs font-bold text-red-600">{{ $message }}</span>@enderror
                         </div>
                     </div>
+                    @if($hasButtons)
                     <div class="rounded-2xl border border-slate-200 p-5">
                         <h3 class="mb-4 text-sm font-black text-brand-ink">Secondary Button</h3>
                         <div class="space-y-4">
-                            <label class="admin-label">Label<input type="text" name="secondary_label" value="{{ old('secondary_label', $section->secondary_label) }}" class="admin-input @error('secondary_label') border-red-400 @enderror" maxlength="160"></label>
-                            <label class="admin-label">Destination<input type="text" name="secondary_url" value="{{ old('secondary_url', $section->secondary_url) }}" class="admin-input @error('secondary_url') border-red-400 @enderror" maxlength="2048" placeholder="/bulk-quote or #bulk"></label>
+                            <label class="admin-label">Label<input type="text" name="secondary_label" value="{{ old('secondary_label', $viewSection['secondary_label']) }}" class="admin-input @error('secondary_label') border-red-400 @enderror" maxlength="160"></label>
+                            <label class="admin-label">Destination<input type="text" name="secondary_url" value="{{ old('secondary_url', $viewSection['secondary_url']) }}" class="admin-input @error('secondary_url') border-red-400 @enderror" maxlength="2048" placeholder="/bulk-quote or #bulk"></label>
                             @error('secondary_url')<span class="block text-xs font-bold text-red-600">{{ $message }}</span>@enderror
                         </div>
                     </div>
+                    @endif
                 </div>
             </x-admin.section-card>
         @endif
@@ -673,6 +690,7 @@
         @endif
 
         @if($hasHeroSlides)
+            <input type="hidden" name="hero_slides_present" value="1">
             <x-admin.section-card id="hero-images" title="Hero Image Slider" description="Upload and order the images shown inside the homepage hero card.">
                 <div class="space-y-5">
                     <div class="admin-hero-slide-guidelines grid gap-3 rounded-2xl border border-blue-200 bg-blue-50 p-4 text-sm leading-6 text-brand-dark">
@@ -739,89 +757,8 @@
             </x-admin.section-card>
         @endif
 
-        @if($section->key === 'best_selling_gear')
-            <x-admin.section-card id="best-background" title="Section Background" description="Use either a background image or a solid color. A selected image takes priority, while the color remains the fallback behind it. Leave both empty to keep the built-in sporty background.">
-                <div class="grid gap-5 lg:grid-cols-[320px_1fr]">
-                    <div class="space-y-3">
-                        <div
-                            class="relative overflow-hidden rounded-2xl border border-slate-200 shadow-sm"
-                            :style="{ backgroundColor: backgroundColor || '#06152C' }"
-                            style="aspect-ratio: 16 / 9;"
-                        >
-                            <template x-if="imagePreview && !removeImage">
-                                <img :src="imagePreview" alt="Current Best-Selling Gear background" class="h-full w-full object-cover">
-                            </template>
-                            <div x-show="!imagePreview || removeImage" class="grid h-full place-items-center p-5 text-center text-sm font-black text-white/90">
-                                Solid background preview
-                            </div>
-                        </div>
-                        <p class="text-xs font-semibold leading-5 text-slate-500">Recommended image: wide landscape, JPG/PNG/WebP/AVIF, up to 10 MB. The storefront displays it centered with <code>cover</code>.</p>
-                    </div>
-
-                    <div class="space-y-5">
-                        <div class="rounded-2xl border border-slate-200 bg-white p-4">
-                            <h3 class="text-sm font-black text-brand-ink">Background image</h3>
-                            <p class="mt-1 text-xs font-semibold leading-5 text-slate-500">Upload an image or use a public image URL. If both an image and a color are configured, the image is shown over the color.</p>
-
-                            <label class="admin-label mt-4">Upload background image
-                                <input type="file" name="image_file" accept="image/jpeg,image/png,image/webp,image/avif" class="admin-input @error('image_file') border-red-400 @enderror" @change="previewFile($event, 'desktop')">
-                            </label>
-                            @error('image_file')<span class="mt-2 block text-xs font-bold text-red-600">{{ $message }}</span>@enderror
-
-                            <label class="admin-label mt-4">Background image URL
-                                <input
-                                    type="text"
-                                    name="image_url"
-                                    value="{{ old('image_url', $section->image_url) }}"
-                                    class="admin-input @error('image_url') border-red-400 @enderror"
-                                    maxlength="2048"
-                                    placeholder="https://... or /storage/..."
-                                    :disabled="removeImage"
-                                    @input="if ($event.target.value.trim()) { imagePreview = $event.target.value.trim(); removeImage = false }"
-                                >
-                            </label>
-                            @error('image_url')<span class="mt-2 block text-xs font-bold text-red-600">{{ $message }}</span>@enderror
-
-                            <label class="mt-4 inline-flex items-center gap-3 rounded-xl border border-red-200 bg-red-50 px-4 py-3 text-sm font-black text-red-700">
-                                <input type="hidden" name="remove_image" value="0">
-                                <input type="checkbox" name="remove_image" value="1" x-model="removeImage" class="h-4 w-4 rounded border-red-300 text-red-600">
-                                Remove current background image
-                            </label>
-                        </div>
-
-                        <div class="rounded-2xl border border-slate-200 bg-white p-4">
-                            <h3 class="text-sm font-black text-brand-ink">Solid background color</h3>
-                            <p class="mt-1 text-xs font-semibold leading-5 text-slate-500">Choose a color or enter a 6-digit hex value. Clear the value to use the built-in sporty background when no image is selected.</p>
-                            <div class="mt-4 grid gap-3 sm:grid-cols-[88px_1fr] sm:items-end">
-                                <label class="admin-label">Picker
-                                    <input
-                                        type="color"
-                                        :value="/^#[0-9A-Fa-f]{6}$/.test(backgroundColor || '') ? backgroundColor : '#06152C'"
-                                        class="h-12 w-full cursor-pointer rounded-xl border border-slate-300 bg-white p-1"
-                                        @input="backgroundColor = $event.target.value.toUpperCase()"
-                                    >
-                                </label>
-                                <label class="admin-label">Hex color
-                                    <input
-                                        type="text"
-                                        name="settings[background_color]"
-                                        x-model="backgroundColor"
-                                        class="admin-input @error('settings.background_color') border-red-400 @enderror"
-                                        maxlength="7"
-                                        placeholder="#06152C"
-                                        @input="backgroundColor = $event.target.value.toUpperCase()"
-                                    >
-                                </label>
-                            </div>
-                            @error('settings.background_color')<span class="mt-2 block text-xs font-bold text-red-600">{{ $message }}</span>@enderror
-                        </div>
-                    </div>
-                </div>
-            </x-admin.section-card>
-        @endif
-
         @if($hasImage)
-            <x-admin.section-card title="Responsive Section Images" description="For the homepage hero banner, use an 8:3 desktop/tablet image such as 2560×960 px and optionally add a separate mobile image such as 1080×1350 px.">
+            <x-admin.section-card title="Responsive Section Images" description="Replace the section photo, with an optional mobile image. Leave images unset to keep the design artwork.">
                 <div class="grid gap-5 lg:grid-cols-[300px_1fr]">
                     <div class="space-y-4">
                         <div class="overflow-hidden rounded-2xl border border-slate-200 bg-slate-100">
@@ -853,7 +790,6 @@
                             @error('mobile_image_file')<span class="block text-xs font-bold text-red-600">{{ $message }}</span>@enderror
                             <label class="admin-label mt-4">Mobile image URL<input type="text" name="mobile_image_url" value="{{ old('mobile_image_url', $section->mobile_image_url) }}" class="admin-input @error('mobile_image_url') border-red-400 @enderror" maxlength="2048" placeholder="https://... or /storage/..."></label>
                             @error('mobile_image_url')<span class="block text-xs font-bold text-red-600">{{ $message }}</span>@enderror
-                            <label class="admin-label mt-4">Mobile alt text<input type="text" name="mobile_image_alt" value="{{ old('mobile_image_alt', $section->mobile_image_alt) }}" class="admin-input" maxlength="255" placeholder="Optional. Defaults to desktop alt text."></label>
                             <label class="mt-4 inline-flex items-center gap-3 rounded-xl border border-red-200 bg-red-50 px-4 py-3 text-sm font-black text-red-700">
                                 <input type="hidden" name="remove_mobile_image" value="0">
                                 <input type="checkbox" name="remove_mobile_image" value="1" x-model="removeMobileImage" class="h-4 w-4 rounded border-red-300 text-red-600">
@@ -865,7 +801,23 @@
             </x-admin.section-card>
         @endif
 
+        @if($customCopyFields)
+            <x-admin.section-card title="Section labels">
+                <div class="grid gap-4 sm:grid-cols-2">
+                    @foreach($customCopyFields as $setting => $caption)
+                        <label class="admin-label">{{ $caption }}
+                            <input class="admin-input" name="settings[{{ $setting }}]" value="{{ old('settings.'.$setting, data_get($viewSection, 'settings.'.$setting)) }}" maxlength="{{ $setting === 'approval_text' ? 255 : 160 }}">
+                            @error('settings.'.$setting)<span class="text-xs font-bold text-red-600">{{ $message }}</span>@enderror
+                        </label>
+                    @endforeach
+                </div>
+            </x-admin.section-card>
+        @endif
+        @if(in_array('promo_slots', $fields, true))
+            @include('admin.homepage-sections.promo-slots')
+        @endif
         @if($hasItems)
+            <input type="hidden" name="items_present" value="1">
             <x-admin.section-card :id="$section->key === 'hero' ? 'hero-items' : ($section->key === 'best_selling_gear' ? 'best-items' : null)" :title="$definition['item_label'] ?? 'Items'" description="Use one form to add or edit an item. Saved items stay in the compact list below instead of opening every item at once.">
                 <div class="space-y-5">
                     @php
@@ -878,7 +830,7 @@
                     @endphp
                     @if($itemErrorMessages->isNotEmpty())
                         <div class="rounded-2xl border border-red-200 bg-red-50 p-4 text-sm text-red-800">
-                            <p class="font-black">Please review the selected homepage items.</p>
+                            <p class="font-black">Please review the selected {{ $explorerSports ? 'sports' : 'homepage items' }}.</p>
                             <ul class="mt-2 list-disc space-y-1 pl-5 text-xs font-bold leading-5">
                                 @foreach($itemErrorMessages as $message)
                                     <li>{{ $message }}</li>
@@ -889,7 +841,22 @@
 
                     @if(in_array('category_id', $itemFields, true))
                         <div class="rounded-2xl border border-blue-200 bg-blue-50 p-4 text-sm font-bold leading-6 text-brand-dark">
-                            Select one or several exact <strong>categories</strong>, <strong>subcategories</strong>, or <strong>sub-subcategories</strong> and add them together. Multi-selection and duplicate protection work for every category-driven homepage section, including What Are You Looking For?, Shop by Sport, and Best-Selling Team Gear. If the list is empty, the section falls back to its automatic catalog selection.
+                            <label class="admin-label">Category selection
+                                <select class="admin-input mt-1" name="settings[selection_mode]" x-model="selectionMode">
+                                    <option value="automatic">{{ $explorerSports ? 'Use Find Your Game' : 'Automatic catalog selection' }}</option>
+                                    <option value="manual">{{ $explorerSports ? 'Manual selection' : 'My selected categories, in this order' }}</option>
+                                </select>
+                            </label>
+                            @if($explorerSports)
+                                <p class="mt-2">By default, or when your custom list is empty, Browse Categories follows the current Find Your Game selection and order. Custom lists can select top-level sports.</p>
+                                <p>Adding a sport switches to your independent ordered list. Following the homepage keeps your custom choices for later. Use the visibility checkbox to hide this section.</p>
+                            @else
+                                <p class="mt-2">Choose categories from any depth. Adding a category switches to your ordered selection. Automatic mode keeps your saved list for later. An empty manual list shows no tiles.</p>
+                            @endif
+                            @if($section->key === 'shop_by_sport')<p>All selected sports appear in Find Your Game, in the order shown below. Add as many available sports as needed.</p>@endif
+                            @if($section->key === 'categories')<p>Choose up to {{ $itemLimit }} tiles. Their position in the list sets their position in the mosaic.</p>@endif
+                            @if($section->key === 'best_selling_gear')<p>Choose up to five tiles. Description and link label customize the preview; a link override goes directly to that destination.</p>@endif
+                            @error('settings.selection_mode')<span class="text-xs font-bold text-red-600">{{ $message }}</span>@enderror
                         </div>
 
                         <div x-show="duplicateCategoryMessages().length > 0" x-cloak class="rounded-2xl border border-amber-300 bg-amber-50 p-4 text-sm text-amber-900">
@@ -907,7 +874,7 @@
                         <div class="mb-4 flex flex-col gap-2 sm:flex-row sm:items-start sm:justify-between">
                             <div>
                                 <p class="text-xs font-black uppercase tracking-[.18em] text-brand-red" x-text="editingIndex === null ? (hasCategoryField() ? 'Select items' : 'Add item') : `Editing item ${editingIndex + 1}`"></p>
-                                <h3 class="mt-1 text-lg font-black text-brand-ink" x-text="editingIndex === null ? (hasCategoryField() ? 'Choose one or more homepage items' : 'Item information') : 'Update item information'"></h3>
+                                <h3 class="mt-1 text-lg font-black text-brand-ink" x-text="editingIndex === null ? (hasCategoryField() ? '{{ $explorerSports ? 'Choose one or more sports' : 'Choose one or more homepage items' }}' : 'Item information') : 'Update item information'"></h3>
                                 <p class="mt-1 text-sm font-medium text-slate-600" x-text="hasCategoryField() && editingIndex === null ? 'Select several values and add them to the list together.' : 'Complete the fields below, then add or update the item.'"></p>
                             </div>
                             <span class="rounded-full bg-white px-3 py-1 text-xs font-black text-slate-500 shadow-sm"><span x-text="items.length"></span> item<span x-text="items.length === 1 ? '' : 's'"></span></span>
@@ -928,18 +895,20 @@
                                     <div class="{{ count($itemFields) === 1 ? 'md:col-span-2' : '' }}">
                                         <div class="flex flex-col gap-1">
                                             <span class="admin-label">{{ $fieldLabels[$field] ?? ucfirst($field) }}</span>
-                                            <p class="text-xs font-semibold text-slate-500" x-text="editingIndex === null ? 'Choose one or more values. Each selected value will become its own homepage item.' : 'Choose one value for the item being edited.'"></p>
+                                            <p class="text-xs font-semibold text-slate-500" x-text="editingIndex === null ? 'Choose one or more values. Each selected value will become its own {{ $explorerSports ? 'sport card' : 'homepage item' }}.' : 'Choose one value for the item being edited.'"></p>
                                         </div>
 
                                         <div class="mt-3 rounded-2xl border border-slate-200 bg-white p-4">
                                             <div class="flex flex-col gap-3 lg:flex-row lg:items-center">
-                                                <input type="search" class="admin-input lg:flex-1" x-model.debounce.150ms="categorySearch" placeholder="Search category, subcategory, or sub-subcategory...">
+                                                <input type="search" class="admin-input lg:flex-1" x-model.debounce.150ms="categorySearch" placeholder="{{ $explorerSports ? 'Search sports...' : 'Search category, subcategory, or sub-subcategory...' }}">
+                                                @unless($explorerSports)
                                                 <div class="flex flex-wrap gap-2">
                                                     <button type="button" class="rounded-full border px-3 py-2 text-xs font-black transition" :class="categoryLevelFilter === 'all' ? 'border-blue-500 bg-blue-50 text-blue-700' : 'border-slate-200 bg-white text-slate-600 hover:bg-slate-50'" @click="categoryLevelFilter = 'all'">All</button>
                                                     <button type="button" class="rounded-full border px-3 py-2 text-xs font-black transition" :class="categoryLevelFilter === 'category' ? 'border-blue-500 bg-blue-50 text-blue-700' : 'border-slate-200 bg-white text-slate-600 hover:bg-slate-50'" @click="categoryLevelFilter = 'category'">Categories</button>
                                                     <button type="button" class="rounded-full border px-3 py-2 text-xs font-black transition" :class="categoryLevelFilter === 'subcategory' ? 'border-blue-500 bg-blue-50 text-blue-700' : 'border-slate-200 bg-white text-slate-600 hover:bg-slate-50'" @click="categoryLevelFilter = 'subcategory'">Subcategories</button>
                                                     <button type="button" class="rounded-full border px-3 py-2 text-xs font-black transition" :class="categoryLevelFilter === 'sub_subcategory' ? 'border-blue-500 bg-blue-50 text-blue-700' : 'border-slate-200 bg-white text-slate-600 hover:bg-slate-50'" @click="categoryLevelFilter = 'sub_subcategory'">Sub-subcategories</button>
                                                 </div>
+                                                @endunless
                                             </div>
 
                                             <div class="mt-3 flex flex-wrap items-center justify-between gap-2 rounded-xl border border-slate-200 bg-slate-50 px-3 py-2">
@@ -1220,7 +1189,7 @@
                 $quickHelpDefaults = data_get($definition, 'settings.quick_help_cards', []);
                 $quickHelpCards = $quickHelp['quick_help_cards'] ?? $quickHelpDefaults;
             @endphp
-            <x-admin.section-card title="Quick Help" description="Manage the four linked cards displayed to the right of Common Questions. The storefront card layout and colors are fixed by the theme.">
+            <x-admin.section-card title="Quick Help" description="Manage the linked cards displayed next to the homepage FAQ. The storefront card layout and colors are fixed by the theme.">
                 <div class="grid gap-4 sm:grid-cols-2">
                     <label class="admin-label">Heading
                         <input class="admin-input" type="text" name="settings[quick_help_title]" value="{{ $quickHelp['quick_help_title'] ?? 'Quick Help' }}" maxlength="120" required>
@@ -1262,7 +1231,7 @@
                                 </label>
                                 <label class="admin-label">Standard icon
                                     <select class="admin-input" name="settings[quick_help_cards][{{ $index }}][icon]">
-                                        @foreach(['ruler' => 'Ruler (Size Guide)', 'artwork' => 'Document & pencil (Artwork)', 'package' => 'Package (Order Tracking)', 'chat' => 'Chat bubble (Contact)'] as $icon => $iconLabel)
+                                        @foreach(['ruler' => 'Ruler (Size Guide)', 'artwork' => 'Document & pencil (Artwork)', 'package' => 'Package (Order Tracking)', 'chat' => 'Chat bubble (Contact)', 'truck' => 'Truck (Shipping)'] as $icon => $iconLabel)
                                             <option value="{{ $icon }}" @selected(($card['icon'] ?? '') === $icon)>{{ $iconLabel }}</option>
                                         @endforeach
                                     </select>
@@ -1328,16 +1297,18 @@
             </div>
         @endif
 
-        <x-admin.section-card :id="in_array($section->key, ['hero', 'best_selling_gear'], true) ? 'editor-publishing' : null" title="Publishing" description="Hide a section without deleting its content. Lower sort order appears first.">
+        <x-admin.section-card :id="in_array($section->key, ['hero', 'best_selling_gear'], true) ? 'editor-publishing' : null" title="Publishing" description="Change visibility without deleting saved content.">
             <div class="grid gap-5 sm:grid-cols-2">
-                <label class="admin-label">Sort order
+                @if(in_array($section->key, ['hero', 'slider'], true))
+                <label class="admin-label">Banner sort order
                     <input type="number" name="sort_order" value="{{ old('sort_order', $section->sort_order ?? 0) }}" class="admin-input @error('sort_order') border-red-400 @enderror" min="0" max="1000000">
                     @error('sort_order')<span class="mt-2 block text-xs font-bold text-red-600">{{ $message }}</span>@enderror
                 </label>
+                @endif
                 <label class="flex items-center gap-3 self-end rounded-xl border border-emerald-200 bg-emerald-50 px-4 py-3 text-sm font-black text-emerald-800">
                     <input type="hidden" name="is_active" value="0">
                     <input type="checkbox" name="is_active" value="1" @checked(old('is_active', $section->is_active)) class="h-5 w-5 rounded border-emerald-300 text-emerald-600">
-                    Show this section on homepage
+                    {{ $explorerSports ? 'Show Shop by Sport on Browse Categories' : ($section->key === 'testimonials' ? 'Enable testimonials' : 'Show on homepage') }}
                 </label>
             </div>
         </x-admin.section-card>

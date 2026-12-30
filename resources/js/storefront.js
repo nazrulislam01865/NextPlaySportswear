@@ -4480,7 +4480,11 @@ const setupCatalogStickyFilterRails = () => {
     const clamp = (number, low, high) => Math.max(low, Math.min(high, number));
     const headerBottom = () => {
         const header = document.querySelector('.storefront-site-header');
-        const bottom = header ? Math.max(0, header.getBoundingClientRect().bottom) : 0;
+        // Prefer the published visible height: the header may be mid-transition
+        // or translated so that only its navigation row is on screen.
+        const published = Number.parseFloat(document.documentElement?.style.getPropertyValue('--np-header-offset'));
+        const bottom = Number.isFinite(published) ? published
+            : (header ? Math.max(0, header.getBoundingClientRect().bottom) : 0);
         return Math.min(window.innerHeight - 48, Math.max(margin, bottom + margin));
     };
     const setOffset = (state, offset) => {
@@ -4509,7 +4513,8 @@ const setupCatalogStickyFilterRails = () => {
             state.minimum = Math.min(top, bottom - height);
             rail.classList.toggle('np-filter-rail--long', state.minimum < top);
             rail.classList.toggle('np-filter-rail--compact', state.minimum === top);
-            setOffset(state, state.offset === null ? top : state.offset);
+            setOffset(state, state.offset === null || state.followHeader ? top : state.offset);
+            state.followHeader = false;
 
             // A short result list must still have enough page length to
             // expose every expanded filter option without an inner scrollbar.
@@ -4594,6 +4599,11 @@ const setupCatalogStickyFilterRails = () => {
     }, { capture: true });
     window.addEventListener('resize', scheduleMeasure, { passive: true });
     window.addEventListener('pageshow', scheduleMeasure, { passive: true });
+    // A rail resting at the top follows the header; a panned one keeps its place.
+    window.addEventListener('np:header-offset', () => {
+        states.forEach((state) => { state.followHeader = state.offset === state.maximum; });
+        scheduleMeasure();
+    });
     if ('ResizeObserver' in window) {
         const observer = new ResizeObserver(scheduleMeasure);
         states.forEach(({ rail }) => observer.observe(rail));
@@ -4671,16 +4681,21 @@ document.addEventListener('click', async (event) => {
     const button = event.target instanceof Element ? event.target.closest('button[data-copy-order-number]') : null;
     if (!button || button.disabled) return;
     const status = button.parentElement?.querySelector('[data-copy-order-status]');
+    // Same feedback as the product page SKU copy: the icon turns into a tick.
+    const showCopied = (copied) => {
+        button.toggleAttribute('data-copied', copied);
+        button.title = copied ? 'Order number copied' : 'Copy order number';
+        button.setAttribute('aria-label', button.title);
+        if (status) status.textContent = copied ? 'Order number copied to clipboard.' : '';
+    };
+    window.clearTimeout(Number(button.dataset.copyTimer));
+    showCopied(false);
     try {
         await writeStorefrontClipboard(button.dataset.copyOrderNumber);
-        if (status) status.textContent = 'Order number copied';
-        button.title = 'Copied';
-        window.showStorefrontToast?.({type: 'success', title: 'Copied', message: 'Order number copied to your clipboard.', key: 'order-number-copied', duration: 3000});
+        showCopied(true);
+        button.dataset.copyTimer = window.setTimeout(() => showCopied(false), 1600);
     } catch {
-        if (status) status.textContent = 'Copy unavailable. Select the order number to copy manually.';
-        window.showStorefrontToast?.({type: 'error', title: 'Copy unavailable', message: 'Select the order number to copy it manually.', key: 'order-number-copied', duration: 3000});
-    } finally {
-        window.setTimeout(() => { button.title = 'Copy order number'; }, 2500);
+        window.showStorefrontToast?.({type: 'error', title: 'Could not copy order number', message: 'Please select and copy the order number manually.', key: 'order-number-copied'});
     }
 });
 
@@ -4767,4 +4782,11 @@ document.addEventListener('click', async (event) => {
         field.select();
         button.textContent = 'Select & Copy';
     }
+});
+
+
+// Reuse the existing, idempotent card setup once a homepage tab appends SSR cards.
+document.addEventListener('nextplay:homepage-cards-rendered', () => {
+    setupProductCardImageLoaders();
+    setupProductCardWishlists();
 });

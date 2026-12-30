@@ -16,6 +16,7 @@ use App\Payments\StripeIdentity;
 use App\Payments\Money;
 use App\Payments\PaymentGatewayManager;
 use App\Services\Rewards\RewardService;
+use App\Services\Email\StaffOrderNotifications;
 use App\Services\Email\TransactionalEmailManager;
 use Illuminate\Database\QueryException;
 use Illuminate\Support\Facades\DB;
@@ -670,20 +671,36 @@ final class PaymentOrchestrator
                 'metadata' => ['order_payment_id' => $lockedPayment->id, 'provider' => 'stripe'],
                 'occurred_at' => now(),
             ]);
-            $this->notifyAfterCommit($order, $oldStatus, $oldPaymentStatus, $oldFulfillmentStatus);
+            $settlingPaymentId = $fullySettled && $before['outstanding_minor'] > 0 ? $lockedPayment->id : null;
+            $this->notifyAfterCommit($order, $oldStatus, $oldPaymentStatus, $oldFulfillmentStatus, $settlingPaymentId);
+            if ($settlingPaymentId !== null) {
+                StaffOrderNotifications::afterCommit($order, $settlingPaymentId);
+            }
         });
     }
 
-    private function notifyAfterCommit(Order $order, string $oldStatus, string $oldPaymentStatus, string $oldFulfillmentStatus): void
-    {
-        if ($oldStatus === $order->status && $oldPaymentStatus === $order->payment_status) {
+    private function notifyAfterCommit(
+        Order $order,
+        string $oldStatus,
+        string $oldPaymentStatus,
+        string $oldFulfillmentStatus,
+        ?int $settlingPaymentId = null,
+    ): void {
+        if ($settlingPaymentId === null && $oldStatus === $order->status && $oldPaymentStatus === $order->payment_status) {
             return;
         }
-        DB::afterCommit(function () use ($order, $oldStatus, $oldPaymentStatus, $oldFulfillmentStatus): void {
+        DB::afterCommit(function () use ($order, $oldStatus, $oldPaymentStatus, $oldFulfillmentStatus, $settlingPaymentId): void {
             try {
-                app(TransactionalEmailManager::class)->orderUpdated(
-                    $order->fresh(), $oldStatus, $oldPaymentStatus, $oldFulfillmentStatus,
-                );
+                $fresh = $order->fresh();
+                if (! $fresh) {
+                    return;
+                }
+
+                $emails = app(TransactionalEmailManager::class);
+                if ($settlingPaymentId !== null && $emails->paymentReceived($fresh, $settlingPaymentId)) {
+                    return;
+                }
+                $emails->orderUpdated($fresh, $oldStatus, $oldPaymentStatus, $oldFulfillmentStatus);
             } catch (Throwable $exception) {
                 report($exception); // Email never rolls back a verified financial event.
             }

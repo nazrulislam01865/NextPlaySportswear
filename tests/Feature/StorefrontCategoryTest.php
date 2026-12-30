@@ -151,16 +151,18 @@ class StorefrontCategoryTest extends TestCase
             ->categories()->attach($child->id);
         app(CategoryTreeService::class)->flushCache();
 
+        $expected = array_column($this->get(route('home'))->assertOk()->viewData('sports'), 'id');
         $this->get(route('categories.index'))
             ->assertOk()
-            ->assertViewHas('explorer', fn (array $explorer): bool =>
-                array_column($explorer['sports'], 'title') === ['Basketball']
-                && $explorer['sports'][0]['category_count'] === 1
-                && $explorer['sports'][0]['children'] === [[
-                    'title' => 'Match Jerseys',
-                    'url' => route('categories.show', $child->slug),
-                ]]
-            )
+            ->assertViewHas('explorer', function (array $explorer) use ($expected, $sport, $child): bool {
+                $basketball = collect($explorer['sports'])->firstWhere('id', $sport->id);
+                return array_column($explorer['sports'], 'id') === $expected
+                    && ($basketball['category_count'] ?? null) === 1
+                    && $basketball['children'] === [[
+                        'title' => 'Match Jerseys',
+                        'url' => route('categories.show', $child->slug),
+                    ]];
+            })
             ->assertSee('Shop by sport')
             ->assertSee(route('categories.show', $child->slug), false)
             ->assertDontSee('Hidden Basketball Branch');
@@ -204,7 +206,7 @@ class StorefrontCategoryTest extends TestCase
             ->assertOk()
             ->assertSee($url, false)
             ->assertSee($last, false)
-            ->assertViewHas('explorer', fn (array $explorer): bool => count($explorer['sports'][0]['children']) === 6);
+            ->assertViewHas('explorer', fn (array $explorer): bool => count(collect($explorer['sports'])->firstWhere('id', $sport->id)['children'] ?? []) === 6);
 
         $this->get($url)
             ->assertOk()

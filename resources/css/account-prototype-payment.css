@@ -1,0 +1,56 @@
+/* Pay for Order / Retry Payment: page body only. Header, footer and account sidebar are shared. */
+.acct-area .np-pay-back svg { transform: rotate(180deg); }
+.acct-area .acct-content:has(.np-pay) .acct-trail a { color: var(--acct-muted); font-weight: var(--np-font-weight-regular); }
+.acct-area .acct-content:has(.np-pay) .acct-trail [aria-current=page] { color: var(--acct-accent); font-weight: var(--np-font-weight-bold); }
+.acct-area .np-pay { display: grid; grid-template-columns: minmax(0, 1.56fr) minmax(0, 1fr); gap: var(--acct-gap); align-items: stretch; }
+.acct-area .np-pay :is(h2, p, dl, dt, dd) { margin: 0; }
+.acct-area .np-pay h2 { color: var(--acct-ink); font: var(--np-font-weight-bold) var(--acct-heading)/1.3 var(--nps-font); letter-spacing: -.02em; text-transform: none; }
+.acct-area .np-pay .np-pay-lead { margin-top: .35rem; color: var(--acct-muted); }
+.acct-area form.np-pay-method { margin: 0; padding: clamp(1rem, 1.5vw, 1.5rem); }
+.acct-area .np-pay .np-pay-note { margin-top: 1rem; padding: .75rem 1rem; border: 1px solid var(--acct-line); border-radius: var(--acct-radius); background: var(--acct-tint); overflow-wrap: anywhere; }
+.acct-area .np-pay .np-pay-note--error { border-left: 3px solid var(--nps-error); }
+
+.acct-area .np-pay-options { display: grid; gap: .75rem; margin-top: 1.25rem; }
+.acct-area label.np-pay-option { display: flex; align-items: center; gap: clamp(.875rem, 1.6vw, 1.6rem); margin: 0; padding: 1.1rem 1.25rem; border: 1px solid var(--acct-line); border-radius: var(--acct-radius); cursor: pointer; }
+.acct-area label.np-pay-option:has(input:checked) { border-color: var(--acct-accent); background: color-mix(in srgb, var(--acct-accent) 7%, var(--acct-panel)); }
+.acct-area label.np-pay-option:has(input:focus-visible) { outline: 2px solid var(--nps-focus); outline-offset: 2px; }
+.acct-area .np-pay-option input[type=radio] { appearance: none; flex: none; width: 1.35rem; height: 1.35rem; margin: 0; padding: 0; border: 2px solid var(--acct-muted); border-radius: 50%; background: var(--acct-panel); box-shadow: none; }
+.acct-area .np-pay-option input[type=radio]:checked { border-color: var(--acct-accent); background: radial-gradient(circle, var(--acct-accent) 0 42%, var(--acct-panel) 48%); }
+.acct-area .np-pay-option-icon { flex: none; color: var(--acct-ink); }
+.acct-area .np-pay-option-text { display: grid; gap: .15rem; min-width: 0; align-self: stretch; align-content: center; padding-left: clamp(.875rem, 1.6vw, 1.6rem); border-left: 1px solid var(--acct-line); color: var(--acct-muted); font-weight: var(--np-font-weight-regular); overflow-wrap: anywhere; }
+.acct-area .np-pay-option-text span { font-weight: var(--np-font-weight-regular); }
+.acct-area .np-pay-option-text strong { color: var(--acct-ink); font-size: var(--acct-body); font-weight: var(--np-font-weight-bold); line-height: 1.35; }
+
+.acct-area .np-pay-secure { display: flex; align-items: center; gap: .9rem; margin-top: 2.25rem; padding-top: 1.5rem; border-top: 1px solid var(--acct-line); }
+.acct-area .np-pay-secure > svg { flex: none; color: var(--nps-success); }
+.acct-area .np-pay-secure strong { display: block; color: var(--acct-ink); font-size: var(--acct-body); line-height: 1.35; }
+.acct-area .np-pay .np-pay-secure p { color: var(--acct-muted); font-size: var(--acct-small); }
+
+.acct-area .np-pay-submit { display: flex; justify-content: flex-end; margin-top: 1.75rem; }
+.acct-area .np-pay-submit button.acct-button { gap: .8rem; min-height: var(--np-button-height); }
+.acct-area .np-pay-submit [data-pay-label] { display: none; }
+.acct-area .np-pay-method:has(input[data-pay-kind=stripe]:checked) [data-pay-label=stripe],
+.acct-area .np-pay-method:has(input[data-pay-kind=redirect]:checked) [data-pay-label=redirect],
+.acct-area .np-pay-method:has(input[data-pay-kind=manual]:checked) [data-pay-label=manual] { display: inline; }
+.acct-area .np-pay-method:not(:has(input[data-pay-kind]:checked)) [data-pay-label=redirect] { display: inline; }
+
+.acct-area .np-pay-summary { padding: clamp(1rem, 1.3vw, 1.35rem); }
+.acct-area .np-pay-summary dt { color: var(--acct-muted); font-weight: var(--np-font-weight-regular); }
+.acct-area .np-pay-summary dd { color: var(--acct-ink); font-weight: var(--np-font-weight-bold); text-align: right; }
+.acct-area .np-pay-summary dt small { color: var(--acct-muted); font-size: var(--acct-small); font-weight: var(--np-font-weight-regular); }
+.acct-area .np-pay-lines { display: grid; gap: .4rem; margin-top: 1rem !important; }
+.acct-area :is(.np-pay-lines > div, .np-pay-total, .np-pay-due, .np-pay-status > div) { display: flex; justify-content: space-between; align-items: center; gap: .75rem; }
+.acct-area .np-pay-total { margin-top: 1rem !important; padding-top: .9rem; border-top: 1px solid var(--acct-line); }
+.acct-area .np-pay-total :is(dt, dd) { color: var(--acct-ink); font-size: var(--acct-heading); font-weight: var(--np-font-weight-bold); }
+.acct-area .np-pay-due { margin-top: .9rem !important; padding: .7rem .8rem; border-radius: var(--acct-radius); background: var(--acct-tint); }
+.acct-area .np-pay-due dt { color: var(--acct-ink); font-weight: var(--np-font-weight-bold); }
+.acct-area .np-pay-due dt small { display: block; }
+.acct-area .np-pay-due dd { font-size: var(--acct-heading); }
+.acct-area .np-pay-status { display: grid; gap: .65rem; margin-top: 1rem !important; padding-top: .9rem; border-top: 1px solid var(--acct-line); }
+
+@media (max-width: 1100px) { .acct-area .np-pay { grid-template-columns: minmax(0, 1fr); } }
+@media (max-width: 520px) {
+    .acct-area label.np-pay-option { flex-wrap: wrap; }
+    .acct-area .np-pay-option-text { flex-basis: 100%; padding: .75rem 0 0; border-left: 0; border-top: 1px solid var(--acct-line); }
+    .acct-area .np-pay-submit button.acct-button { width: 100%; }
+}

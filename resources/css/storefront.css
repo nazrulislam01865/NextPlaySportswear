@@ -10,6 +10,7 @@
 @import "./account-prototype-modal.css";
 @import "./account-prototype-orders.css";
 @import "./account-prototype-order-detail.css";
+@import "./account-prototype-payment.css";
 @import "./account-prototype-settings.css";
 @import "./account-prototype-rewards.css";
 @import "./account-prototype-help-quotes.css";
@@ -19572,7 +19573,7 @@ html.np-catalog-filters-open body { overflow: hidden; }
 
 .storefront-clean-ui .np-custom-order-card {
     position: sticky;
-    top: 7.25rem;
+    top: calc(var(--np-header-offset, 6.25rem) + 1rem);
     overflow: hidden;
     border: 1px solid var(--np-product-card-border);
     border-radius: .5rem;
@@ -20124,7 +20125,7 @@ html.np-product-preview-open body { overflow: hidden; }
 .storefront-clean-ui .np-proto-worldwide-panel strong { color: var(--np-color-primary); font-size: var(--nps-eyebrow); }
 .storefront-clean-ui .np-proto-worldwide-panel p { margin: 3px 0 0; color: var(--np-color-text); font-size: var(--np-type-micro); line-height: 1.45; }
 
-.storefront-clean-ui .np-custom-order-card { position: sticky; top: 7.25rem; width: 300px; overflow: hidden; border: 1px solid #e1e6ec; border-radius: 7px; background: #fff; box-shadow: var(--np-surface-elevation, none); }
+.storefront-clean-ui .np-custom-order-card { position: sticky; top: calc(var(--np-header-offset, 6.25rem) + 1rem); width: 300px; overflow: hidden; border: 1px solid #e1e6ec; border-radius: 7px; background: #fff; box-shadow: var(--np-surface-elevation, none); }
 .storefront-clean-ui .np-custom-order-card__head { min-height: 48px; display: flex; align-items: center; background: var(--np-color-primary); padding: 0 16px; color: #fff; }
 .storefront-clean-ui .np-custom-order-card__head h3 { margin: 0; font-family: var(--np-font-heading); font-size: var(--nps-h6); font-weight: 900; }
 .storefront-clean-ui .np-custom-order-product { display: grid; grid-template-columns: 62px minmax(0, 1fr); gap: 10px; align-items: center; padding: 14px 14px 12px; border-bottom: 1px solid #e7ebf0; }

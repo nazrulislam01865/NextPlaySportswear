@@ -107,6 +107,12 @@ class Category extends Model
     }
 
     /** @param Builder<Category> $query */
+    public function scopeStorefrontSportRoots(Builder $query): Builder
+    {
+        return $query->storefrontReachable()->whereNull('parent_id')->where('category_type', 'sport');
+    }
+
+    /** @param Builder<Category> $query */
     public function scopeLeaf(Builder $query): Builder
     {
         return $query->whereDoesntHave('children');

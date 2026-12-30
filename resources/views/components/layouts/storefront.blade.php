@@ -123,7 +123,7 @@
          so the approved homepage rules work on existing cloud builds too. --}}
     <link rel="stylesheet" href="{{ asset('css/storefront-typography.css') }}?v={{ filemtime(public_path('css/storefront-typography.css')) }}">
     @if($isDirectInvoice)
-        <link rel="stylesheet" href="{{ asset('css/nextplay-direct-invoices.css') }}?v=20261228central2">
+        <link rel="stylesheet" href="{{ asset('css/nextplay-direct-invoices.css') }}?v=20261230header-offset">
         <script defer src="{{ asset('js/nextplay-direct-invoices.js') }}?v=20261228invoice2"></script>
     @endif
     @if(request()->routeIs('contact'))
@@ -139,7 +139,7 @@
         <link rel="stylesheet" href="{{ asset('css/nextplay-select-ui.css') }}?v=d48d21e95e">
     @endif
     @if(request()->routeIs('account.*'))
-        <link rel="stylesheet" href="{{ asset('css/nextplay-account-controls.css') }}?v=b99809030f">
+        <link rel="stylesheet" href="{{ asset('css/nextplay-account-controls.css') }}?v=20261230order-filters">
         <script defer src="{{ asset('js/bulk-quote-selects.js') }}?v=account-modal-native-1"></script>
     @endif
     @if(request()->routeIs('quote.request'))
@@ -155,16 +155,16 @@
     @endif
     {{-- Page-only layout styles. Never override the storefront header/footer or global typography. --}}
     @if(request()->routeIs('about', 'returns', 'contact', 'terms', 'privacy', 'payment-information'))
-        <link rel="stylesheet" href="{{ asset('css/nextplay-content-pages.css') }}?v=d9198c138e">
+        <link rel="stylesheet" href="{{ asset('css/nextplay-content-pages.css') }}?v=20261230header-offset">
     @endif
     @if(request()->routeIs('privacy'))
         <link rel="stylesheet" href="{{ asset('css/nextplay-privacy-prototype.css') }}?v=20261102privacy-terms-width2">
     @endif
     @if(request()->routeIs('shipping'))
-        <link rel="stylesheet" href="{{ asset('css/nextplay-shipping-delivery-new.css') }}?v=b59baaa586">
+        <link rel="stylesheet" href="{{ asset('css/nextplay-shipping-delivery-new.css') }}?v=20261230header-offset">
     @endif
     @if(request()->routeIs('how-to-order', 'artwork-guidelines'))
-        <link rel="stylesheet" href="{{ asset('css/nextplay-managed-content-pages.css') }}?v=54d6fb4dd7">
+        <link rel="stylesheet" href="{{ asset('css/nextplay-managed-content-pages.css') }}?v=20261230header-offset">
     @endif
     @if(request()->routeIs('size-guide', 'artwork-guidelines'))
         <link rel="stylesheet" href="{{ asset('css/nextplay-size-guide.css') }}?v=7cfddff559">
@@ -178,10 +178,10 @@
          loaded after legacy page CSS to avoid competing overrides. --}}
     @if(request()->routeIs('returns', 'payment-information', 'shipping', 'how-to-order', 'size-guide', 'artwork-guidelines'))
         <link rel="stylesheet" href="{{ asset('css/nextplay-content-sidebar-shared.css') }}?v=20261102sidebar-header-offset2">
-        <script defer src="{{ asset('js/nextplay-content-sidebar-offset.js') }}?v=20261102sidebar-header-offset2"></script>
+        <script defer src="{{ asset('js/nextplay-content-sidebar-offset.js') }}?v=20261230header-offset"></script>
     @endif
     @if($isCustomerAccount)
-        <script defer src="{{ asset('js/nextplay-content-sidebar-offset.js') }}?v=20261102sidebar-header-offset2"></script>
+        <script defer src="{{ asset('js/nextplay-content-sidebar-offset.js') }}?v=20261230header-offset"></script>
     @endif
     @if(request()->routeIs('payment-information'))
         <link rel="stylesheet" href="{{ asset('css/nextplay-payment-page.css') }}?v=20261103c">
@@ -191,6 +191,9 @@
          storefront-theme.css; no legacy per-page palettes or CTA geometries. --}}
     @if(request()->routeIs('about', 'returns', 'contact', 'terms', 'privacy', 'shipping', 'how-to-order', 'size-guide', 'artwork-guidelines', 'faq', 'payment-information', 'customization-guide', 'bulk-ordering', 'sustainability'))
         <link rel="stylesheet" href="{{ asset('css/nextplay-content-design-system.css') }}?v=20261102privacy-subject-select1">
+    @endif
+    @if(request()->routeIs('home'))
+        @vite(['resources/css/homepage/studio.css', 'resources/js/homepage/studio.js'])
     @endif
 </head>
 <body
@@ -202,7 +205,7 @@
     <x-storefront.header />
     @if(request()->routeIs('checkout.*', 'quote.request', 'cart.*'))
         <link rel="stylesheet" href="{{ asset('css/nextplay-sticky-summary.css') }}?v=20261031discount-sticky1">
-        <script defer src="{{ asset('js/nextplay-sticky-summary.js') }}?v=20261031discount-sticky1"></script>
+        <script defer src="{{ asset('js/nextplay-sticky-summary.js') }}?v=20261230header-offset"></script>
     @endif
     <x-storefront.toast-center />
 

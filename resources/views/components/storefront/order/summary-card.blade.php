@@ -1,6 +1,6 @@
 @props(['summary'])
 
-<aside class="rounded-[28px] border border-slate-200 bg-white p-5 shadow-card lg:sticky lg:top-32" aria-label="Order summary">
+<aside class="rounded-[28px] border border-slate-200 bg-white p-5 shadow-card lg:sticky lg:top-[calc(var(--np-header-offset,7rem)+1rem)]" aria-label="Order summary">
     <div class="flex items-start justify-between gap-4 border-b border-slate-200 pb-4">
         <div>
             <h2 class="text-xl font-black text-brand-ink">Order Summary</h2>

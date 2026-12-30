@@ -4,7 +4,7 @@
     $marketCurrency = \App\Support\MarketContext::current();
     $availableMarkets = \App\Support\MarketContext::availableCurrencies();
 @endphp
-<form method="POST" action="{{ route('shopping-region.select') }}">
+<form method="POST" action="{{ route('shopping-region.select') }}" data-region-form>
     @csrf
     <input type="hidden" name="page" value="{{ request()->route()?->getName() }}">
     @if(request()->routeIs('products.show', 'products.show.legacy', 'categories.show'))

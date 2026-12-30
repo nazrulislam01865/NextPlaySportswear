@@ -40,7 +40,9 @@ class HomepageSectionRequest extends FormRequest
             'hero_slides.*.image_url' => ['nullable', 'string', 'max:2048', new SafePublicUrl()],
             'hero_slides.*.image_alt' => ['nullable', 'string', 'max:255'],
             'hero_slides.*.image_file' => ['nullable', 'image', 'mimes:jpg,jpeg,png,webp,avif', 'max:10240'],
-            'items' => ['nullable', 'array'],
+            'items' => ['nullable', 'array', 'list'],
+            'items.*' => ['array'],
+            'items_present' => ['sometimes', 'boolean'],
             'items.*.id' => ['nullable', 'string', 'max:100', 'regex:/^[A-Za-z0-9_-]+$/'],
             'items.*.icon' => ['nullable', 'string', 'max:20'],
             'items.*.title' => ['nullable', 'string', 'max:255'],
@@ -56,6 +58,13 @@ class HomepageSectionRequest extends FormRequest
             // the real category names instead of technical array field names.
             'items.*.category_id' => ['nullable', 'integer', 'exists:categories,id'],
             'settings' => ['nullable', 'array'],
+            'settings.selection_mode' => ['sometimes', 'in:automatic,manual'],
+            'settings.more_label' => ['nullable', 'string', 'max:160'],
+            'settings.eyebrow' => ['nullable', 'string', 'max:160'],
+            'settings.approval_title' => ['nullable', 'string', 'max:160'],
+            'settings.approval_text' => ['nullable', 'string', 'max:255'],
+            'settings.email_placeholder' => ['nullable', 'string', 'max:160'],
+            'settings.submit_label' => ['nullable', 'string', 'max:160'],
             'settings.show_statistics' => ['nullable', 'boolean'],
             'settings.show_default_product_ratings' => ['nullable', 'boolean'],
             'settings.trustline' => ['nullable', 'string', 'max:500'],
@@ -68,16 +77,16 @@ class HomepageSectionRequest extends FormRequest
             'settings.show_quick_help' => ['nullable', 'boolean'],
             'settings.quick_help_title' => ['nullable', 'string', 'max:120'],
             'settings.quick_help_description' => ['nullable', 'string', 'max:255'],
-            'settings.quick_help_cards' => ['sometimes', 'array', 'size:4'],
+            'settings.quick_help_cards' => ['sometimes', 'array', 'between:4,5'],
             'settings.quick_help_cards.*.title' => ['required', 'string', 'max:100'],
             'settings.quick_help_cards.*.description' => ['required', 'string', 'max:180'],
             'settings.quick_help_cards.*.url' => ['required', 'string', 'max:2048', new SafePublicUrl()],
-            'settings.quick_help_cards.*.icon' => ['required', 'in:ruler,artwork,package,chat'],
+            'settings.quick_help_cards.*.icon' => ['required', 'in:ruler,artwork,package,chat,truck'],
             'settings.quick_help_cards.*.enabled' => ['required', 'boolean'],
             'settings.quick_help_cards.*.remove_icon' => ['nullable', 'boolean'],
             'settings.quick_help_cards.*.icon_file' => ['nullable', 'image', 'mimes:png,webp,jpg,jpeg', 'max:2048'],
             'is_active' => ['nullable', 'boolean'],
-            'sort_order' => ['required', 'integer', 'min:0', 'max:1000000'],
+            'sort_order' => [in_array($this->route('key'), ['hero', 'slider'], true) ? 'required' : 'sometimes', 'integer', 'min:0', 'max:1000000'],
         ];
     }
 
@@ -103,7 +112,7 @@ class HomepageSectionRequest extends FormRequest
             'items.*.image_file.mimes' => 'Process step images must be JPG, PNG, WebP, or AVIF files.',
             'items.*.image_file.max' => 'Each process step image must be no larger than 10 MB.',
             'settings.background_color.regex' => 'Choose a valid 6-digit hex background color such as #06152C.',
-            'settings.quick_help_cards.size' => 'Exactly four Quick Help cards are required to preserve the homepage design.',
+            'settings.quick_help_cards.between' => 'Enter four or five Quick Help cards.',
             'settings.quick_help_cards.*.url.required' => 'Each Quick Help card needs a destination link.',
             'settings.quick_help_cards.*.icon_file' => 'Choose a PNG, WebP, or JPEG icon under 2 MB.',
         ];
@@ -144,7 +153,6 @@ class HomepageSectionRequest extends FormRequest
     protected function prepareForValidation(): void
     {
         $payload = [
-            'is_active' => $this->boolean('is_active'),
             'remove_image' => $this->boolean('remove_image'),
             'remove_mobile_image' => $this->boolean('remove_mobile_image'),
             'primary_url' => trim((string) $this->input('primary_url', '')) ?: null,
@@ -162,8 +170,6 @@ class HomepageSectionRequest extends FormRequest
             ];
         } elseif ($sectionKey === 'hero' && $this->has('settings')) {
             $payload['settings'] = $this->normalizedHeroSettings();
-        } elseif ($sectionKey === 'best_selling_gear' && $this->has('settings')) {
-            $payload['settings'] = $this->normalizedBestSellingGearSettings();
         } elseif ($sectionKey === 'faq' && $this->has('settings')) {
             $payload['settings'] = $this->normalizedQuickHelpSettings();
         }
@@ -179,7 +185,7 @@ class HomepageSectionRequest extends FormRequest
             $fields = $definition['fields'] ?? [];
             $itemFields = $definition['item_fields'] ?? [];
 
-            if (in_array('buttons', $fields, true)) {
+            if (in_array('buttons', $fields, true) || in_array('primary_button', $fields, true)) {
                 if (filled($this->input('primary_label')) && blank($this->input('primary_url'))) {
                     $validator->errors()->add('primary_url', 'Enter the primary button destination or remove the label.');
                 }
@@ -190,7 +196,8 @@ class HomepageSectionRequest extends FormRequest
             }
 
             if (in_array('category_id', $itemFields, true)) {
-                $this->addDuplicateCategoryErrors($validator);
+                if ($key !== 'season_campaign') $this->addDuplicateCategoryErrors($validator);
+                $this->validateCategoryRows($validator, $key);
             }
         });
     }
@@ -206,28 +213,44 @@ class HomepageSectionRequest extends FormRequest
             }
         }
 
-        $data['items'] = $this->cleanItems((array) $this->input('items', []));
-
         $sectionKey = (string) $this->route('key');
-        $definition = HomepageSectionRegistry::definition($sectionKey);
-        if (in_array('settings', $definition['fields'] ?? [], true) && $this->has('settings')) {
+        $definition = HomepageSectionRegistry::definition($sectionKey) ?? [];
+        $fields = $definition['fields'] ?? [];
+        // PATCH requests (including older clients) must leave unsubmitted controls intact.
+        if ((in_array('items', $fields, true) || in_array('promo_slots', $fields, true)) &&
+            ($this->has('items') || $this->boolean('items_present'))) {
+            $data['items'] = $this->cleanItems((array) ($this->validated('items') ?? []));
+        } else {
+            unset($data['items']);
+        }
+        unset($data['items_present'], $data['settings']);
+        if (in_array('settings', $fields, true) && $this->has('settings')) {
             $data['settings'] = match ($sectionKey) {
                 'hero' => $this->normalizedHeroSettings(),
                 'testimonials' => [
                     'show_statistics' => $this->boolean('settings.show_statistics'),
                     'show_default_product_ratings' => $this->boolean('settings.show_default_product_ratings'),
                 ],
-                'best_selling_gear' => $this->normalizedBestSellingGearSettings(),
                 'faq' => $this->normalizedQuickHelpSettings(),
-                default => [],
+                default => $this->studioSettings($sectionKey),
             };
-        } else {
-            unset($data['settings']);
         }
+        // Only the two legacy banners have a user-sortable position.
+        if (!in_array($sectionKey, ['hero', 'slider', 'testimonials'], true)) unset($data['sort_order']);
+        if ($this->has('is_active')) $data['is_active'] = $this->boolean('is_active');
 
-        $data['is_active'] = $this->boolean('is_active');
-        $data['sort_order'] = (int) $this->input('sort_order', 0);
-
+        if (!in_array('buttons', $fields, true)) {
+            unset($data['secondary_label'], $data['secondary_url']);
+            if (!in_array('primary_button', $fields, true)) unset($data['primary_label'], $data['primary_url']);
+        }
+        if (!in_array('text', $fields, true)) {
+            unset($data['description']);
+            if (!in_array('tab_title', $fields, true)) unset($data['title']);
+        }
+        // prepareForValidation normalizes absent URLs. Do not persist a null
+        // over a stored link on an unrelated settings-only update.
+        if (!$this->has('primary_label') && blank($data['primary_url'] ?? null)) unset($data['primary_url']);
+        if (!$this->has('secondary_label') && blank($data['secondary_url'] ?? null)) unset($data['secondary_url']);
         return $data;
     }
 
@@ -248,12 +271,48 @@ class HomepageSectionRequest extends FormRequest
         })->all();
     }
 
-    /** @return array<string, string> */
-    private function normalizedBestSellingGearSettings(): array
+    private function studioSettings(string $key): array
     {
-        return [
-            'background_color' => strtoupper(trim((string) $this->input('settings.background_color', ''))),
-        ];
+        $settings = [];
+        if (array_key_exists($key, HomepageSectionRegistry::DISCOVERY_LIMITS) && $this->has('settings.selection_mode')) {
+            $settings['selection_mode'] = $this->input('settings.selection_mode');
+        }
+        foreach (HomepageSectionRegistry::copyFields($key) as $field => $label) {
+            if ($this->has('settings.'.$field)) {
+                $settings[$field] = trim(strip_tags((string) $this->input('settings.'.$field)));
+            }
+        }
+        return $settings;
+    }
+
+    private function validateCategoryRows(Validator $validator, string $key): void
+    {
+        if ($validator->errors()->isNotEmpty()) return;
+        $items = (array) $this->input('items', []);
+        $ids = collect($items)->pluck('category_id')->filter()->map(fn ($id) => (int) $id)->values();
+        if ($key === 'season_campaign' && $this->has('items') &&
+            (count($items) !== 3 || array_column($items, 'id') !== HomepageSectionRegistry::PROMO_SLOTS)) {
+            $validator->errors()->add('items', 'Keep the three campaign cards in the original slot order.');
+            return;
+        }
+        $max = HomepageSectionRegistry::DISCOVERY_LIMITS[$key] ?? null;
+        if (!$items) return;
+        $saved = collect(\App\Models\HomepageSection::query()->where('key', $key)->first(['items'])?->items ?? []);
+        $previous = $saved->pluck('category_id')->filter()->map(fn ($id) => (int) $id)->values();
+        if ($max !== null && count($items) > $max && $previous->all() !== $ids->all()) {
+            $validator->errors()->add('items', "Choose at most {$max} entries for this homepage section.");
+        }
+        $newIds = $ids->diff($previous)->unique();
+        if ($newIds->isNotEmpty()) {
+            $onlySports = $key === HomepageSectionRegistry::CATEGORY_EXPLORER_SPORTS;
+            $query = Category::query();
+            $available = $onlySports ? $query->storefrontSportRoots() : $query->storefrontReachable();
+            if ($available->whereKey($newIds->all())->count() !== $newIds->count()) {
+                $validator->errors()->add('items', $onlySports
+                    ? 'Choose only available top-level sport categories.'
+                    : 'Choose categories that are available in the storefront catalogue.');
+            }
+        }
     }
 
     /** @return array<string, mixed> */
@@ -282,7 +341,7 @@ class HomepageSectionRequest extends FormRequest
 
     private function addDuplicateCategoryErrors(Validator $validator): void
     {
-        $positionsByCategory = collect((array) $this->input('items', []))
+        $positionsByCategory = collect((array) $this->input('items', []))->values()
             ->map(function ($item, int $index): ?array {
                 if (! is_array($item)) {
                     return null;
@@ -366,11 +425,15 @@ class HomepageSectionRequest extends FormRequest
     {
         $clean = [];
 
+        $definition = HomepageSectionRegistry::definition((string) $this->route('key')) ?? [];
+        $allowed = array_flip(array_merge($definition['item_fields'] ?? [], ['id'],
+            in_array('item_images', $definition['fields'] ?? [], true) ? ['image_url', 'image_alt'] : []));
         foreach ($items as $item) {
             if (! is_array($item)) {
                 continue;
             }
 
+            $item = array_intersect_key($item, $allowed);
             $row = [];
             $id = trim((string) ($item['id'] ?? ''));
             if ($id !== '') {

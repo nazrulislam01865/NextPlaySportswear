@@ -6,7 +6,11 @@ use App\Contracts\EmailService;
 use App\Data\EmailMessage;
 use App\Jobs\SendTransactionalEmail;
 use App\Mail\TransactionalEmail;
+use App\Models\ArtworkProof;
+use App\Models\Order;
+use App\Models\OrderPayment;
 use Illuminate\Contracts\Mail\Factory as MailFactory;
+use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Log;
 use InvalidArgumentException;
 use Throwable;
@@ -33,6 +37,113 @@ final class CentralEmailService implements EmailService
             return;
         }
 
+        if ($message->staffOrder !== null) {
+            $this->sendStaffOrder($message);
+
+            return;
+        }
+
+        if ($message->key === 'payment.customer-received') {
+            $this->sendPaymentReceipt($message);
+
+            return;
+        }
+
+        if ($message->key === 'artwork.customer-proof-ready' && $message->customerOrder !== null) {
+            $proof = ArtworkProof::query()->find($message->metadata['artwork_proof_id'] ?? null);
+            if (! $proof || $proof->status !== ArtworkProof::PENDING || ! $proof->isCurrentReviewVersion()) {
+                return;
+            }
+        }
+
+        $this->deliver($message);
+    }
+
+    private function sendStaffOrder(EmailMessage $message): void
+    {
+        $order = Order::query()->find($message->metadata['order_id'] ?? null);
+        $address = $this->validRecipients($message);
+        if (! $order || count($address) !== 1 || $address[0]['email'] === strtolower(trim((string) $order->customer_email))) {
+            return;
+        }
+
+        if ($message->key === 'admin.confirmation-forward' && $message->staffOrder['event'] === 'placed') {
+            $this->deliver($message);
+
+            return;
+        }
+
+        if (! in_array($message->key, ['order.internal-placed', 'payment.internal-received', 'admin.confirmation-auto-forward'], true)) {
+            return;
+        }
+
+        $recipient = $address[0]['email'];
+        if ($message->key === 'admin.confirmation-auto-forward') {
+            $settings = app(ForwardingSettings::class);
+            try {
+                $forwarding = $settings->recipients(strtolower((string) ($settings->get()['recipients'] ?? '')));
+                if (! in_array($recipient, array_column($forwarding, 'email'), true)) {
+                    return;
+                }
+            } catch (\RuntimeException) {
+                return;
+            }
+        } elseif ($recipient !== StaffOrderNotifications::teamAddress($order)) {
+            return;
+        }
+
+        $paymentId = $message->metadata['settling_payment_id'] ?? null;
+        $paid = $message->staffOrder['event'] === 'paid';
+        if ($paid !== ($paymentId !== null)) {
+            return;
+        }
+
+        $identity = hash('sha256', implode(':', [$paid ? 'paid' : 'placed', $order->id, $paymentId, $recipient]));
+        DB::transaction(function () use ($message, $order, $paid, $paymentId, $identity): void {
+            if ($paid) {
+                $currentOrder = $order->fresh();
+                $payment = $currentOrder?->payments()->find($paymentId);
+                if (! $payment || app(CustomerOrderEmailData::class)->verifiedReceiptState($currentOrder, $payment) === null) {
+                    return;
+                }
+            }
+
+            if (DB::table('staff_order_mail_deliveries')->insertOrIgnore([
+                'delivery_key' => $identity,
+                'created_at' => now(),
+            ]) === 0) {
+                return;
+            }
+
+            // A provider failure rolls back the claim for this recipient only.
+            $message->deliveryId = $identity;
+            $this->deliver($message);
+        });
+    }
+
+    private function sendPaymentReceipt(EmailMessage $message): void
+    {
+        DB::transaction(function () use ($message): void {
+            $payment = OrderPayment::query()->lockForUpdate()->find($message->metadata['settling_payment_id'] ?? null);
+            if (! $payment || (int) $payment->order_id !== (int) ($message->metadata['order_id'] ?? 0)
+                || data_get($payment->metadata, 'customer_receipt_delivered_at')
+                || ! $payment->order
+                || app(CustomerOrderEmailData::class)->verifiedReceiptState($payment->order, $payment) === null) {
+                return;
+            }
+
+            // Serialize retries on the same verified settlement. A failed send
+            // rolls back the marker. E2a also receives the stable transport key.
+            $this->deliver($message);
+            $payment->update(['metadata' => [
+                ...($payment->metadata ?? []),
+                'customer_receipt_delivered_at' => now()->toIso8601String(),
+            ]]);
+        });
+    }
+
+    private function deliver(EmailMessage $message): void
+    {
         $recipients = $this->validRecipients($message);
 
         if ($recipients === []) {
@@ -74,7 +185,8 @@ final class CentralEmailService implements EmailService
                     'mailer' => $mailerName,
                     'recipient_count' => count($recipients),
                     'exception' => $exception::class,
-                    'error' => $message->key === 'invoice.customer-proforma' ? 'Direct invoice delivery failed.' : $this->safeErrorMessage($exception),
+                    'error' => $message->staffOrder !== null ? 'Order notification delivery failed.'
+                        : ($message->key === 'invoice.customer-proforma' ? 'Direct invoice delivery failed.' : $this->safeErrorMessage($exception)),
                 ]
             );
 
@@ -136,7 +248,7 @@ final class CentralEmailService implements EmailService
                     Log::warning('Transactional email failed after response.', [
                         'email_key' => $message->key,
                         'exception' => $exception::class,
-                        'error' => $this->safeErrorMessage($exception),
+                        'error' => $message->staffOrder !== null ? 'Order notification delivery failed.' : $this->safeErrorMessage($exception),
                     ]);
                 }
             });
@@ -210,11 +322,13 @@ final class CentralEmailService implements EmailService
                         $message->recipients
                     ),
                     'exception' => $exception::class,
-                    'error' => $this->safeErrorMessage($exception),
+                    'error' => $message->staffOrder !== null ? 'Order notification delivery failed.' : $this->safeErrorMessage($exception),
                 ]
             );
 
-            report($exception);
+            if ($message->staffOrder === null) {
+                report($exception);
+            }
 
             return false;
         }

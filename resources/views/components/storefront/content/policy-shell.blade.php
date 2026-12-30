@@ -13,7 +13,7 @@
 
 <section class="section-padding">
     <div class="site-container grid gap-8 lg:grid-cols-[250px_1fr] lg:items-start">
-        <aside class="np-content-policy-nav rounded-2xl border border-slate-200 bg-slate-50 p-5 lg:sticky lg:top-36">
+        <aside class="np-content-policy-nav rounded-2xl border border-slate-200 bg-slate-50 p-5 lg:sticky lg:top-[calc(var(--np-header-offset,8rem)+1rem)]">
             <p class="text-xs font-black uppercase tracking-[.16em] text-brand-red">On this page</p>
             <nav class="mt-4 grid gap-1 text-sm font-bold text-slate-600" aria-label="Page contents">
                 @foreach($sections as $section)

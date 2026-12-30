@@ -18,6 +18,20 @@ export function setupSmartStorefrontHeader() {
     let expandedHeight = header.getBoundingClientRect().height;
     let compactReserve = 0;
     let directionAnchor = lastY;
+    const navOnly = 'is-nav-only';
+    const navRow = header.querySelector('[data-nph-nav]');
+    let publishedOffset = null;
+    // How much of the header is on screen. Sticky sidebars and summaries sit
+    // below this, so hiding the upper rows never leaves a blank band above them.
+    const publishHeaderOffset = () => {
+        const height = header.getBoundingClientRect().height;
+        const hidden = header.classList.contains(navOnly) ? Math.floor(navRow.offsetTop) : 0;
+        const offset = Math.max(0, Math.ceil(height - hidden));
+        if (offset === publishedOffset) return;
+        publishedOffset = offset;
+        document.documentElement.style.setProperty('--np-header-offset', offset + 'px');
+        if (typeof CustomEvent === 'function') window.dispatchEvent?.(new CustomEvent('np:header-offset', { detail: { offset } }));
+    };
     const syncHeaderHeight = () => {
         const height = header.getBoundingClientRect().height;
         if (header.classList.contains(compact)) {
@@ -34,6 +48,7 @@ export function setupSmartStorefrontHeader() {
             reserve.style.blockSize = '';
         }
         document.documentElement.style.setProperty('--np-header-actual-height', Math.ceil(height) + 'px');
+        publishHeaderOffset();
     };
     syncHeaderHeight();
     if ('ResizeObserver' in window) new ResizeObserver(syncHeaderHeight).observe(header);
@@ -51,8 +66,6 @@ export function setupSmartStorefrontHeader() {
     // Desktop: hide the announcement + logo/search rows on scroll down and keep only the
     // navigation row stuck. The header keeps its in-flow height (it is translated, not
     // resized), so the page below never jumps.
-    const navOnly = 'is-nav-only';
-    const navRow = header.querySelector('[data-nph-nav]');
     const hideableRows = () => [...header.children].filter(el => navRow && el !== navRow && !el.contains(navRow) && el.matches('.np-utility-bar, .np-head-row'));
     const setNavOnly = value => {
         value = Boolean(value && desktop.matches && navRow);
@@ -61,6 +74,7 @@ export function setupSmartStorefrontHeader() {
             header.style.setProperty('--np-header-hide-offset', Math.floor(navRow.offsetTop) + 'px');
         }
         header.classList.toggle(navOnly, value);
+        publishHeaderOffset();
         hideableRows().forEach(el => { if (value) el.setAttribute('inert', ''); else el.removeAttribute('inert'); });
     };
     const setCompact = value => {

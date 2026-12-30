@@ -8,7 +8,8 @@
   let frame = 0;
   const sync = () => {
     frame = 0;
-    const height = Math.ceil(header.getBoundingClientRect().height);
+    const published = Number.parseFloat(document.documentElement.style.getPropertyValue('--np-header-offset'));
+    const height = Math.ceil(Number.isFinite(published) ? published : header.getBoundingClientRect().height);
     if (height > 0) {
       document.documentElement.style.setProperty('--np-content-sticky-top', `${height + 16}px`);
     }
@@ -20,6 +21,7 @@
   requestSync();
   window.addEventListener('load', requestSync, { once: true });
   window.addEventListener('resize', requestSync, { passive: true });
+  window.addEventListener('np:header-offset', requestSync);
   if (typeof ResizeObserver !== 'undefined') {
     new ResizeObserver(requestSync).observe(header);
   }

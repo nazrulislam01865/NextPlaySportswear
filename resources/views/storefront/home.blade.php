@@ -1,66 +1,44 @@
 <x-layouts.storefront :seo="$seo" :structured-data="$structuredData ?? []">
     <div class="home-page">
-        @foreach($homeSections ?? [] as $section)
-            @switch($section['component'] ?? $section['key'] ?? '')
-                @case('slider')
-                    <x-storefront.homepage-slider :slides="$slides" />
-                    @break
-
-                @case('hero')
-                    <x-storefront.home.hero :section="$section" />
-                    @break
-
-                @case('categories')
-                    <x-storefront.home.category-section :categories="$categories" :section="$section" />
-                    @break
-
-                @case('buyer_paths')
-                    {{-- Temporarily hidden; keep this component available for re-enabling later. --}}
-                    {{-- <x-storefront.home.buyer-paths :buyer-paths="$section['items'] ?? $buyerPaths ?? []" :section="$section" /> --}}
-                    @break
-
-
-
-                @case('process')
-                    <x-storefront.home.process :steps="$section['items'] ?? $processSteps" :section="$section" />
-                    @break
-
-                @case('featured_products')
-                    <x-storefront.home.featured-products :products="$featuredProducts" :section="$section" />
-                    @break
-
-                @case('latest_products')
-                    <x-storefront.home.latest-products :products="$latestProducts ?? []" :section="$section" :signature="$latestProductsSignature ?? ''" />
-                    @break
-
-                @case('best_selling_products')
-                    <x-storefront.home.best-selling-products :products="$bestSellingProducts ?? []" :section="$section" />
-                    @break
-
-                @case('best_selling_gear')
-                    <x-storefront.home.best-selling-gear :categories="$bestSellingGearCategories ?? $categories" :section="$section" />
-                    @break
-
-                @case('shop_by_sport')
-                    <x-storefront.home.shop-by-sport :sports="$sports" :section="$section" />
-                    @break
-
-
-                @case('why_choose')
-                    {{-- Temporarily hidden; keep this component available for re-enabling later. --}}
-                    {{-- <x-storefront.home.why-choose :section="$section" /> --}}
-                    @break
-
-                @case('testimonials')
-                    <x-storefront.home.testimonials :section="$section" />
-                    @break
-
-                @case('faq')
-                    <x-storefront.home.faq :faqs="$faqs" :section="$section" />
-                    @break
-            @endswitch
+        {{-- Preserve the original two banner components and their relative admin order. --}}
+        @foreach($sections as $key => $section)
+            @if($key === 'slider')
+                <x-storefront.homepage-slider :slides="$slides" />
+            @elseif($key === 'hero')
+                <x-storefront.home.hero :section="$section" />
+            @endif
         @endforeach
-
-        <x-storefront.home.newsletter-signup />
+        <div class="nps-home-studio">
+            @isset($sections['shop_by_sport'])
+                <x-storefront.home.studio.sports :sports="$sports" :section="$sections['shop_by_sport']" />
+            @endisset
+            @isset($sections['categories'])
+                <x-storefront.home.studio.categories :categories="$categories" :section="$sections['categories']" />
+            @endisset
+            @if($gear['tabs'])
+                <x-storefront.home.studio.gear :section="$sections['product_gallery']" :tabs="$gear['tabs']" :active="$gear['active']" :products="$gear['products']" :page="$gear['page']" :next-page="$gear['nextPage']" />
+            @endif
+            @isset($sections['season_campaign'])
+                <x-storefront.home.studio.campaign :cards="$campaignCards" :market-region="$marketRegion" :section="$sections['season_campaign']" />
+            @endisset
+            @isset($sections['process'])
+                <x-storefront.home.studio.process :steps="$sections['process']['items']" :section="$sections['process']" />
+            @endisset
+            @isset($sections['team_identity'])
+                <x-storefront.home.studio.team :section="$sections['team_identity']" />
+            @endisset
+            @isset($sections['best_selling_gear'])
+                <x-storefront.home.studio.kit :categories="$kitCategories" :section="$sections['best_selling_gear']" />
+            @endisset
+            @isset($sections['brand_value'])
+                <x-storefront.home.studio.value :section="$sections['brand_value']" />
+            @endisset
+            @isset($sections['faq'])
+                <x-storefront.home.studio.faq :faqs="$faqs" :section="$sections['faq']" />
+            @endisset
+            @isset($sections['newsletter'])
+                <x-storefront.home.studio.newsletter :section="$sections['newsletter']" />
+            @endisset
+        </div>
     </div>
 </x-layouts.storefront>

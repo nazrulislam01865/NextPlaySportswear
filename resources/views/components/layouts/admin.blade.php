@@ -477,11 +477,11 @@
                         <x-admin.sidebar-sub-link :href="route('admin.sustainability-page.edit')" :active="request()->routeIs('admin.sustainability-page.*')">Sustainability Page</x-admin.sidebar-sub-link>
                     @endif
                     @if($canAdmin('homepage_sections.view'))
-                        @php($homepageDefinitions = \App\Support\HomepageSectionRegistry::orderedDefinitions())
+                        @php($homepageDefinitions = \App\Support\HomepageSectionRegistry::homepageEditors())
                         <x-admin.sidebar-group
                             label="Home Page Control"
                             icon="▧"
-                            :active="request()->routeIs('admin.homepage.*') || request()->routeIs('admin.homepage-slides.*')"
+                            :active="(request()->routeIs('admin.homepage.*') || request()->routeIs('admin.homepage-slides.*')) && request()->route('key') !== \App\Support\HomepageSectionRegistry::CATEGORY_EXPLORER_SPORTS"
                         >
                             <x-admin.sidebar-sub-link
                                 :href="route('admin.homepage.sections.index')"
@@ -490,7 +490,7 @@
                             <x-admin.sidebar-sub-link
                                 :href="route('admin.homepage.sections.edit', 'testimonials').'#storefront-display-controls'"
                                 :active="false"
-                            >Display Controls</x-admin.sidebar-sub-link>
+                            >Testimonials &amp; Display Controls</x-admin.sidebar-sub-link>
                             @foreach($homepageDefinitions as $homepageDefinition)
                                 <x-admin.sidebar-sub-link
                                     :href="route('admin.homepage.sections.edit', $homepageDefinition['key'])"
@@ -498,6 +498,10 @@
                                 >{{ $homepageDefinition['name'] }}</x-admin.sidebar-sub-link>
                             @endforeach
                         </x-admin.sidebar-group>
+                        <x-admin.sidebar-sub-link
+                            :href="route('admin.homepage.sections.edit', \App\Support\HomepageSectionRegistry::CATEGORY_EXPLORER_SPORTS)"
+                            :active="request()->routeIs('admin.homepage.sections.edit', 'admin.homepage.sections.update') && request()->route('key') === \App\Support\HomepageSectionRegistry::CATEGORY_EXPLORER_SPORTS"
+                        >Browse Categories — Shop by Sport</x-admin.sidebar-sub-link>
                     @elseif($canAdmin('homepage_slides.view'))
                         <x-admin.sidebar-sub-link :href="route('admin.homepage-slides.index')" :active="request()->routeIs('admin.homepage-slides.*')">Homepage Slider</x-admin.sidebar-sub-link>
                     @endif

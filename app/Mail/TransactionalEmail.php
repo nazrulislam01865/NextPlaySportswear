@@ -43,6 +43,16 @@ class TransactionalEmail extends Mailable
 
     public function content(): Content
     {
+        if ($this->emailMessage->staffOrder !== null && in_array($this->emailMessage->key, [
+            'order.internal-placed', 'payment.internal-received', 'admin.confirmation-auto-forward', 'admin.confirmation-forward',
+        ], true)) {
+            return new Content(
+                view: 'emails.admin.order-lifecycle.message',
+                text: 'emails.admin.order-lifecycle.text',
+                with: ['emailMessage' => $this->emailMessage],
+            );
+        }
+
         return new Content(
             view: match ($this->emailMessage->key) {
                 'admin.confirmation-auto-forward', 'admin.confirmation-forward' => 'emails.forwarded-request',
@@ -60,6 +70,7 @@ class TransactionalEmail extends Mailable
                 'customer.email-verification' => 'emails.customer.email-verification',
                 'customer.welcome' => 'emails.customer.welcome',
                 'order.customer-placed' => 'emails.customer.order-received',
+                'payment.customer-received' => 'emails.customer.payment-received',
                 'order.customer-status-updated' => 'emails.customer.order-status-changed',
                 'shipment.customer-status-updated' => (
                     ($this->emailMessage->metadata['shipment_notification'] ?? null) === 'preparing'

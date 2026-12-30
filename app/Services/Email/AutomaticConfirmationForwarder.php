@@ -5,6 +5,7 @@ namespace App\Services\Email;
 use App\Models\BulkQuoteRequest;
 use App\Models\ContactMessage;
 use App\Models\Order;
+use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Log;
 use Throwable;
 
@@ -13,9 +14,38 @@ final class AutomaticConfirmationForwarder
 {
     public function __construct(private readonly ForwardingSettings $settings) {}
 
-    public function orderCreated(Order $order): void
+    public function orderCreated(Order $order, ?string $excludeTeam = null): void
     {
-        $this->schedule($order);
+        DB::afterCommit(fn () => $this->scheduleOrder($order, null, $excludeTeam));
+    }
+
+    public function orderPaid(Order $order, int $paymentId, ?string $excludeTeam): void
+    {
+        $this->scheduleOrder($order, $paymentId, $excludeTeam);
+    }
+
+    private function scheduleOrder(Order $order, ?int $paymentId, ?string $excludeTeam): void
+    {
+        $send = function () use ($order, $paymentId, $excludeTeam): void {
+            try {
+                $defaults = $this->settings->get();
+                $recipients = trim((string) ($defaults['recipients'] ?? ''));
+                if ($recipients !== '') {
+                    app(ConfirmationForwarder::class)->order(
+                        $order, $recipients, trim((string) ($defaults['message'] ?? '')),
+                        automatic: true, settlementId: $paymentId, excludeTeam: $excludeTeam,
+                    );
+                }
+            } catch (Throwable $exception) {
+                Log::warning('Automatic order forwarding failed.', ['order_id' => $order->id, 'exception' => $exception::class]);
+            }
+        };
+
+        if (app()->runningInConsole()) {
+            $send();
+        } else {
+            app()->terminating($send);
+        }
     }
 
     public function quoteCreated(BulkQuoteRequest $quote): void
@@ -28,13 +58,9 @@ final class AutomaticConfirmationForwarder
         $this->schedule($contact);
     }
 
-    private function schedule(Order|BulkQuoteRequest|ContactMessage $record): void
+    private function schedule(BulkQuoteRequest|ContactMessage $record): void
     {
-        $type = match (true) {
-            $record instanceof Order => 'order',
-            $record instanceof BulkQuoteRequest => 'quote',
-            default => 'contact',
-        };
+        $type = $record instanceof BulkQuoteRequest ? 'quote' : 'contact';
         $id = $record->getKey();
         try {
             $defaults = $this->settings->get();
@@ -47,9 +73,7 @@ final class AutomaticConfirmationForwarder
             $send = static function () use ($type, $id, $record, $recipients, $note): void {
                 try {
                     $forwarder = app(ConfirmationForwarder::class);
-                    if ($type === 'order') {
-                        $forwarder->order($record, $recipients, $note, automatic: true);
-                    } elseif ($type === 'quote') {
+                    if ($type === 'quote') {
                         $forwarder->quote($record, $recipients, $note, automatic: true);
                     } else {
                         $forwarder->contact($record, $recipients, $note, automatic: true);

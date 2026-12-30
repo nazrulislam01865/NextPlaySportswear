@@ -619,7 +619,7 @@
 .storefront-clean-ui .np-order-confirmation__primary:hover {color:#fff;background:var(--nps-orange-hover);border-color:var(--nps-orange-hover);}
 .storefront-clean-ui .np-order-confirmation__secondary {color:var(--nps-navy);background:#fff;border-color:var(--nps-border);}
 .storefront-clean-ui .np-order-confirmation__secondary:hover {background:var(--nps-soft);color:var(--nps-navy);}
-.storefront-clean-ui .np-order-confirmation__payment {position:sticky;top:12px;padding:22px 20px;}
+.storefront-clean-ui .np-order-confirmation__payment {position:sticky;top:calc(var(--np-header-offset, 0px) + 12px);padding:22px 20px;}
 .storefront-clean-ui .np-order-confirmation__payment-heading {display:flex;align-items:center;gap:12px;margin-bottom:20px;}
 .storefront-clean-ui .np-order-confirmation__payment-heading svg {height:26px;width:26px;color:#256dcb;}
 .storefront-clean-ui .np-order-confirmation__payment-heading h2 {font:700 var(--nps-h4)/1.4 var(--nps-font);color:var(--nps-navy);margin:0;}

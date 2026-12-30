@@ -6,6 +6,10 @@ final class EmailMessage
 {
     public string $deliveryId = '';
 
+    public ?array $customerOrder = null;
+
+    public ?array $staffOrder = null;
+
     /**
      * @param array<int, array{email: string, name?: string|null}> $recipients
      * @param array<int, string> $introLines

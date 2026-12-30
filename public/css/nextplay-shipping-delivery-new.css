@@ -98,7 +98,7 @@
     /* Sidebar Navigation */
     .np-shipping-sidebar {
         position: sticky;
-        top: 2rem;
+        top: calc(var(--np-header-offset, 6rem) + 1rem);
     }
 
     .np-sidebar-title {

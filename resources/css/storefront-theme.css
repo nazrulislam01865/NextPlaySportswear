@@ -90,6 +90,12 @@
     /* Semantic action colors. */
     --np-color-action-primary: var(--np-color-primary);
     --np-color-action-secondary: var(--np-color-secondary);
+    /* A dark ink over the unmodified secondary fill meets AA for small CTA
+       labels, where full-strength navy on this accent is only 4.14:1. */
+    --np-color-on-action-secondary: color-mix(in srgb, var(--np-color-primary) 45%, black);
+    /* Flat secondary CTA hover: preserve the same dark label contrast
+       throughout the transition instead of swapping the text to white. */
+    --np-color-action-secondary-soft-hover: color-mix(in srgb, var(--np-color-action-secondary) 92%, var(--np-color-page));
     --np-color-link: #a43e20;
     --np-color-link-hover: var(--np-color-primary);
     --np-color-focus: #2164c5;
@@ -287,6 +293,17 @@
     --np-button-border-width: 1px;
     --np-button-gap: calc(var(--np-button-unit) * 0.5);
     --np-button-icon-size: var(--np-button-unit);
+    /* Editorial discovery card geometry scales within the existing site-container. */
+    --np-home-discovery-category-gap: 15px;
+    --np-home-discovery-sport-gap: 16px;
+    --np-home-discovery-caption-min-height: 78px;
+    --np-home-discovery-first-support-caption-min-height: var(--np-home-discovery-caption-min-height);
+    --np-home-discovery-lead-footer-space: 85px;
+    --np-home-discovery-lead-photo-min-height: 380px;
+    /* Opt-in image interactions. Other storefront surfaces retain their existing motion. */
+    --np-interactive-media-hover-scale: 1.04;
+    --np-interactive-media-hover-scale-subtle: 1.025;
+    --np-interactive-media-transition: .35s;
     --np-button-transition-duration: .18s;
     --np-button-transition-easing: ease;
     --np-button-hover-translate: -1px;
@@ -302,4 +319,31 @@
     --np-button-secondary-shadow: var(--np-surface-elevation, none);
     --np-button-product-shadow: var(--np-surface-elevation, none);
     --np-button-product-shadow-hover: var(--np-surface-elevation, none);
+}
+
+
+/* Responsive discovery media and caption geometry, within the shared page shell. */
+@media (max-width: 1000px) {
+    :root {
+        --np-home-discovery-lead-photo-min-height: 300px;
+    }
+}
+/* Match the reference's reserved second line in the first supporting row.
+   These are minimum track reservations, not font sizes or line-height overrides. */
+@media (min-width: 701px) and (max-width: 939px) {
+    :root {
+        --np-home-discovery-first-support-caption-min-height: 102.5px;
+    }
+}
+@media (max-width: 700px) {
+    :root {
+        --np-home-discovery-category-gap: 10px;
+        --np-home-discovery-sport-gap: 10px;
+        --np-home-discovery-caption-min-height: 65.5px;
+    }
+}
+@media (max-width: 374px) {
+    :root {
+        --np-home-discovery-first-support-caption-min-height: 85.8px;
+    }
 }

@@ -67,10 +67,10 @@ class ForwardedEmailLayoutTest extends TestCase
             $html = view($content->view, ['emailMessage' => $message])->render();
             $txt = collect($message->attachments)->first(fn (array $file): bool => str_ends_with($file['name'], '_Details.txt'));
 
-            return $content->view === 'emails.forwarded-request'
-                && $content->text === 'emails.forwarded-request-text'
-                && str_contains($html, 'Customer &amp; addresses')
-                && str_contains($html, 'Shipping &amp; payment')
+            return $content->view === 'emails.admin.order-lifecycle.message'
+                && $content->text === 'emails.admin.order-lifecycle.text'
+                && str_contains($html, 'Customer information')
+                && str_contains($html, 'Shipping &amp; fulfilment')
                 && str_contains($html, 'Custom Jersey')
                 && str_contains($html, '12 Main Street')
                 && str_contains($html, 'Standard Shipping')
@@ -78,7 +78,7 @@ class ForwardedEmailLayoutTest extends TestCase
                 && str_contains($html, '&lt;script&gt;alert(1)&lt;/script&gt;')
                 && ! str_contains($html, '{&quot;first_name&quot;')
                 && is_array($txt)
-                && str_contains($txt['data'], 'First Name: Morgan')
+                && str_contains($txt['data'], 'Morgan, 12 Main Street, 01234')
                 && str_contains($txt['data'], 'SKU: NP-JERSEY')
                 && ! str_contains($txt['data'], '{"')
                 && collect($message->attachments)->contains(fn (array $file): bool => str_ends_with($file['name'], '_Invoice.pdf'));

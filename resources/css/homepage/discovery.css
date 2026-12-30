@@ -1,0 +1,128 @@
+/* Reference: NPS Home, Shop by Sports → Shop by Category.
+   These selectors are deliberately limited to the post-banner homepage body. */
+.home-page .nps-home-studio section.np-discovery {
+    /* Use the same existing .site-container width and gutters as the project. */
+    margin-block: 76px 0;
+    padding: 0;
+    color: var(--nps-text);
+    font-family: var(--nps-font);
+    box-sizing: border-box;
+}
+.nps-home-studio .np-discovery__head { display:flex; align-items:flex-end; justify-content:space-between; gap:20px; margin:0 0 25px; text-align:start; }
+.nps-home-studio .np-discovery__link { color:var(--nps-navy); white-space:nowrap; font-size:var(--np-button-font-size-sm); font-weight:var(--np-font-weight-bold); line-height:var(--nps-body-line-height); text-decoration:none; border-bottom:2px solid var(--nps-orange); padding:8px 0; }
+/* The card stays exactly one third of the desktop grid regardless of count.
+   New sports create rows rather than widening existing or final partial rows. */
+.nps-home-studio .np-discovery__sports-grid { display:grid; grid-template-columns:repeat(3,minmax(0,1fr)); gap:var(--np-home-discovery-sport-gap); }
+.nps-home-studio .np-discovery__sport, .nps-home-studio .np-discovery__category { display:block; min-width:0; overflow:hidden; border:0; border-radius:var(--np-inner-card-radius); box-shadow:none; text-decoration:none; }
+.nps-home-studio .np-discovery__sport { position:relative; aspect-ratio:1.16; background:var(--nps-navy); isolation:isolate; }
+.nps-home-studio .np-discovery__sport-media { position:absolute; inset:0; display:block; overflow:hidden; }
+.nps-home-studio .np-discovery__sport-media img, .nps-home-studio .np-discovery__category-media img { display:block; width:100%; height:100%; object-fit:cover; }
+.nps-home-studio .np-discovery__sport-media img { object-position:center 35%; transition:transform var(--np-interactive-media-transition) var(--np-button-transition-easing); }
+.nps-home-studio .np-discovery__sport::after { content:''; position:absolute; inset:0; background:linear-gradient(0deg, color-mix(in srgb,var(--nps-navy) 91%,transparent),transparent 65%); pointer-events:none; }
+.nps-home-studio .np-discovery__sport-copy { position:absolute; z-index:1; left:25px; bottom:22px; right:15px; color:var(--nps-inverse); }
+.nps-home-studio .np-discovery__sport-name { display:block; color:inherit; font:var(--np-font-weight-bold) var(--nps-h1)/var(--np-section-heading-line-height) var(--nps-font); overflow-wrap:anywhere; text-transform:uppercase; }
+.nps-home-studio .np-discovery__explore { display:block; margin-top:8px; font-size:var(--nps-caption); font-weight:var(--np-font-weight-bold); line-height:1.45; }
+.nps-home-studio .np-discovery__categories { display:grid; grid-template-columns:repeat(4,minmax(0,1fr)); gap:var(--np-home-discovery-category-gap); }
+.nps-home-studio .np-discovery__category { position:relative; background:var(--nps-soft); }
+.nps-home-studio .np-discovery__category-media { display:block; overflow:hidden; aspect-ratio:1.32; }
+.nps-home-studio .np-discovery__category-media img { transition:transform var(--np-interactive-media-transition) var(--np-button-transition-easing); }
+.nps-home-studio .np-discovery__category-copy { display:block; font-size:var(--nps-body); line-height:1.45; padding:15px 17px; min-height:var(--np-home-discovery-caption-min-height); box-sizing:border-box; }
+.nps-home-studio .np-discovery__category-title { display:block; color:var(--nps-navy); font-size:var(--nps-category-card-title); font-weight:var(--nps-category-card-title-weight); line-height:var(--nps-category-card-title-line-height); overflow-wrap:anywhere; }
+.nps-home-studio .np-discovery__count { color:var(--nps-muted); font-size:var(--nps-category-card-count); line-height:var(--nps-body-line-height); }
+/* Desktop editorial list: 1 feature, 4 supporting cards, 2 panoramic cards.
+   For 8–9 categories, extend that exact seven-card mosaic with a full row or
+   a pair of panoramic cards. Counts are genuine; never add empty cards. */
+@media(min-width:701px) {
+    .nps-home-studio .np-discovery__categories--1 { grid-template-columns:1fr; }
+    .nps-home-studio .np-discovery__categories--1 .np-discovery__category-media { aspect-ratio:2.5; }
+    .nps-home-studio .np-discovery__categories--2 { grid-template-columns:minmax(0,2fr) minmax(0,1fr); }
+    .nps-home-studio .np-discovery__categories--2 .np-discovery__category:first-child .np-discovery__category-media { aspect-ratio:2.15; }
+    .nps-home-studio .np-discovery__categories--2 .np-discovery__category:last-child .np-discovery__category-media { aspect-ratio:1.075; }
+    .nps-home-studio .np-discovery__categories--3 { grid-template-columns:minmax(0,2fr) minmax(0,1fr); }
+    .nps-home-studio .np-discovery__categories--3 .np-discovery__category:first-child { grid-row:span 2; }
+    .nps-home-studio :is(.np-discovery__categories--4,.np-discovery__categories--5,.np-discovery__categories--6,.np-discovery__categories--7,.np-discovery__categories--8,.np-discovery__categories--9) .np-discovery__category:first-child { grid-column:span 2; grid-row:span 2; }
+    .nps-home-studio .np-discovery__categories:not(.np-discovery__categories--1,.np-discovery__categories--2) .np-discovery__category:first-child .np-discovery__category-media {
+        aspect-ratio:auto; min-height:clamp(300px, 32vw, 380px); height:calc(100% - 85px);
+    }
+    .nps-home-studio :is(.np-discovery__categories--7,.np-discovery__categories--8,.np-discovery__categories--9) .np-discovery__category:first-child {
+        display:flex;
+        flex-direction:column;
+    }
+    /* Match the prototype's intrinsic square lead contribution while allowing
+       the two supporting rows to grow. Once the grid has resolved its height,
+       reserve the reference footer clearance; do not force a fixed image ratio. */
+    .nps-home-studio .np-discovery__categories:is(.np-discovery__categories--7,.np-discovery__categories--8,.np-discovery__categories--9) .np-discovery__category:first-child .np-discovery__category-media {
+        aspect-ratio:1;
+        width:100%;
+        flex:0 1 auto;
+        height:calc(100% - var(--np-home-discovery-lead-footer-space));
+        min-height:var(--np-home-discovery-lead-photo-min-height);
+    }
+    .nps-home-studio :is(.np-discovery__categories--7,.np-discovery__categories--8,.np-discovery__categories--9) .np-discovery__category:first-child .np-discovery__category-copy {
+        min-height:var(--np-home-discovery-caption-min-height);
+        flex-shrink:0;
+    }
+    .nps-home-studio :is(.np-discovery__categories--7,.np-discovery__categories--8,.np-discovery__categories--9) .np-discovery__category:nth-child(2) .np-discovery__category-copy {
+        min-height:var(--np-home-discovery-first-support-caption-min-height);
+    }
+    .nps-home-studio .np-discovery__categories--4 .np-discovery__category:last-child,
+    .nps-home-studio :is(.np-discovery__categories--7,.np-discovery__categories--8,.np-discovery__categories--9) .np-discovery__category:nth-child(n+6) { grid-column:span 2; }
+    .nps-home-studio :is(.np-discovery__categories--6,.np-discovery__categories--8) .np-discovery__category:last-child { grid-column:1 / -1; }
+    .nps-home-studio .np-discovery__categories--4 .np-discovery__category:last-child .np-discovery__category-media,
+    .nps-home-studio :is(.np-discovery__categories--7,.np-discovery__categories--8,.np-discovery__categories--9) .np-discovery__category:nth-child(n+6) .np-discovery__category-media { aspect-ratio:2.5; }
+    .nps-home-studio :is(.np-discovery__categories--6,.np-discovery__categories--8) .np-discovery__category:last-child .np-discovery__category-media { aspect-ratio:4.5; }
+}
+.nps-home-studio .np-discovery__empty { color:var(--nps-muted); margin:0; }
+@media(hover:hover) {
+    .nps-home-studio .np-discovery__sport:hover img { transform:scale(var(--np-interactive-media-hover-scale)); }
+    .nps-home-studio .np-discovery__link:hover { color:var(--np-color-link-hover); border-color:currentColor; }
+    .nps-home-studio .np-discovery__category:hover img { transform:scale(var(--np-interactive-media-hover-scale-subtle)); }
+}
+.nps-home-studio .np-discovery__dialog { inset:0; margin:auto; padding:22px; width:min(680px,calc(100% - 30px)); max-height:90vh; max-height:90dvh; overflow-y:auto; overscroll-behavior:contain; box-sizing:border-box; border:1px solid var(--nps-border); border-radius:var(--nps-radius); background:var(--nps-surface); color:var(--nps-text); font-family:var(--nps-font); text-align:left; }
+.nps-home-studio .np-discovery__dialog:not([open]) { display:none; }
+.nps-home-studio .np-discovery__dialog::backdrop { background:color-mix(in srgb,var(--nps-navy) 60%,transparent); }
+.nps-home-studio .np-discovery__dialog-head { display:flex; position:static; align-items:center; justify-content:space-between; gap:10px; border-bottom:1px solid var(--nps-border); padding:0 0 15px; margin:0 0 18px; }
+.nps-home-studio .np-discovery__dialog-head h2 { font:var(--np-font-weight-bold) var(--nps-h3)/var(--np-section-heading-line-height) var(--np-font-heading); color:var(--nps-navy); margin:0; }
+.nps-home-studio .np-discovery__close { display:inline-grid; place-items:center; flex-shrink:0; width:var(--np-button-height-compact); height:var(--np-button-height-compact); padding:0; border:0; border-radius:50%; cursor:pointer; color:var(--nps-navy); background:var(--nps-soft); }
+.nps-home-studio .np-discovery__list { display:flex; flex-direction:column; gap:10px; }
+.nps-home-studio .np-discovery__row { display:flex; align-items:center; gap:12px; padding:9px; color:var(--nps-navy); background:var(--nps-surface); border:1px solid var(--nps-border); border-radius:var(--np-inner-card-radius); text-decoration:none; font-size:var(--nps-body); text-align:left; }
+.nps-home-studio .np-discovery__row img { width:70px; height:70px; flex:none; object-fit:cover; border-radius:var(--np-inner-card-radius); }
+.nps-home-studio .np-discovery__row small { display:block; color:var(--nps-muted); font-size:var(--nps-caption); }
+.nps-home-studio .np-discovery__row:hover { border-color:var(--nps-navy); }
+.nps-home-studio .np-discovery__description { margin:0 0 15px; color:var(--nps-muted); }
+.nps-home-studio .np-discovery__status { margin:0 0 8px; color:var(--nps-muted); }
+.nps-home-studio .np-discovery__browse { display:inline-flex; align-items:center; justify-content:center; margin-top:12px; padding:var(--np-button-padding-y-lg) var(--np-button-padding-x-lg); min-height:var(--nps-control); background:var(--nps-navy); color:var(--nps-inverse); text-decoration:none; border-radius:var(--np-inner-card-radius); }
+.nps-home-studio .np-discovery :is(a,button):focus-visible { outline:var(--np-button-focus-ring-width) solid var(--np-button-focus-ring-color); outline-offset:var(--np-button-focus-ring-offset); }
+@media(max-width:1000px) {
+    .home-page .nps-home-studio section.np-discovery { margin-top:60px; }
+}
+@media(max-width:700px) {
+    .home-page .nps-home-studio section.np-discovery { margin-top:45px; }
+    .nps-home-studio .np-discovery__head { gap:10px; margin-bottom:17px; }
+    .nps-home-studio .np-discovery__link { font-size:var(--nps-eyebrow); }
+    .nps-home-studio .np-discovery__sports-grid { display:flex; overflow-x:auto; scroll-snap-type:x mandatory; gap:var(--np-home-discovery-sport-gap); padding-bottom:6px; }
+    .nps-home-studio .np-discovery__sport { flex:0 0 72%; aspect-ratio:1.05; scroll-snap-align:start; }
+    .nps-home-studio .np-discovery__sport-copy { left:16px; bottom:15px; }
+    .nps-home-studio .np-discovery .np-discovery__categories { grid-template-columns:repeat(2,minmax(0,1fr)); gap:var(--np-home-discovery-category-gap); }
+    .nps-home-studio .np-discovery__category .np-discovery__category-media { aspect-ratio:1.15; }
+    .nps-home-studio .np-discovery__categories .np-discovery__category:last-child:nth-child(odd) { grid-column:span 2; }
+    .nps-home-studio .np-discovery__categories .np-discovery__category:last-child:nth-child(odd) .np-discovery__category-media { aspect-ratio:2.5; }
+    .nps-home-studio .np-discovery__category-copy { padding:11px; }
+    .nps-home-studio :is(.np-discovery__categories--7,.np-discovery__categories--8,.np-discovery__categories--9) .np-discovery__category:nth-child(2) .np-discovery__category-copy {
+        min-height:var(--np-home-discovery-first-support-caption-min-height);
+    }
+    .nps-home-studio .np-discovery__sport-name { font-size:var(--nps-h1-mobile); }
+}
+@media(prefers-reduced-motion:reduce) {
+    .nps-home-studio :is(.np-discovery__sport,.np-discovery__category) img { transition:none!important; transform:none!important; }
+}
+
+.nps-home-studio .np-discovery__product { display:grid; grid-template-columns:repeat(2,minmax(0,1fr)); gap:20px; align-items:start; }
+.nps-home-studio .np-discovery__product img { width:100%; height:auto; aspect-ratio:1; object-fit:cover; border-radius:var(--np-inner-card-radius); }
+.nps-home-studio .np-discovery__details h3 { margin:0; color:var(--nps-navy); font-size:var(--nps-h4); font-weight:var(--np-font-weight-bold); line-height:1.3; }
+.nps-home-studio .np-discovery__details p { margin:9px 0; color:var(--nps-muted); }
+.nps-home-studio .np-discovery__details strong { display:block; font-size:var(--nps-h4); color:var(--nps-navy); }
+.nps-home-studio .np-discovery__details .np-discovery__browse,.nps-home-studio .np-discovery__save { width:100%; }
+.nps-home-studio .np-discovery__save { display:flex; align-items:center; justify-content:center; margin-top:9px; min-height:var(--nps-control); border:1px solid var(--nps-border); border-radius:var(--np-inner-card-radius); background:var(--nps-surface); color:var(--nps-navy); cursor:pointer; }
+.nps-home-studio .np-discovery__save[aria-pressed="true"] .np-discovery__save-add, .nps-home-studio .np-discovery__save:not([aria-pressed="true"]) .np-discovery__save-remove { display:none; }
+@media(max-width:700px) { .nps-home-studio .np-discovery__product { grid-template-columns:minmax(0,1fr); } }

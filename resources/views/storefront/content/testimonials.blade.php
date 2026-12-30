@@ -160,7 +160,7 @@
         .np-featured-actions { display: flex; flex-direction: column; gap: 12px; min-width: 210px; }
 
         .np-reviews-section { padding: 34px 0 82px; }
-        .np-filter-panel { position: sticky; top: 88px; z-index: 20; display: flex; gap: 12px; flex-wrap: wrap; align-items: center; padding: 16px; border: 1px solid var(--np-line); border-radius: 22px; background: rgba(255, 255, 255, .94); backdrop-filter: blur(12px); box-shadow: var(--np-surface-elevation, none); }
+        .np-filter-panel { position: sticky; top: calc(var(--np-header-offset, 72px) + 16px); z-index: 20; display: flex; gap: 12px; flex-wrap: wrap; align-items: center; padding: 16px; border: 1px solid var(--np-line); border-radius: 22px; background: rgba(255, 255, 255, .94); backdrop-filter: blur(12px); box-shadow: var(--np-surface-elevation, none); }
         .np-review-search { flex: 1; min-width: 230px; position: relative; }
         .np-review-search svg { position: absolute; left: 14px; top: 50%; width: 18px; height: 18px; color: #94a3b8; transform: translateY(-50%); pointer-events: none; }
         .np-review-search input, .np-filter-panel select { width: 100%; min-height: 48px; border: 1px solid var(--np-line); border-radius: 15px; background: white; color: var(--np-ink); outline: none; padding: 12px 14px; font-weight: 700; }
