@@ -162,15 +162,16 @@ final class HomepageAdminStudioControlTest extends TestCase
             fn (array $value) => array_column($value['items'], 'category_id') === $ids && $value['settings']['selection_mode'] === 'manual');
     }
 
-    public function test_browse_categories_sport_editor_is_independent_ordered_and_root_only(): void
+    public function test_browse_categories_sport_editor_accepts_exact_ordered_choices_at_any_depth(): void
     {
         $basketball = $this->category('ExplorerBasketball', true, ['category_type'=>'sport']);
         $football = $this->category('ExplorerFootball', true, ['category_type'=>'sport']);
         $rugby = $this->category('ExplorerRugby', true, ['category_type'=>'sport']);
         $child = $this->category('ExplorerBasketballFan', true, ['category_type'=>'sport','parent_id'=>$basketball->id]);
         $standard = $this->category('ExplorerJerseys');
+        $deep = $this->category('Soccer Kits', true, ['category_type'=>'standard','parent_id'=>$child->id]);
         $hidden = $this->category('ExplorerHiddenSport', false, ['category_type'=>'sport']);
-        foreach ([$basketball, $football, $rugby, $child, $standard] as $category) {
+        foreach ([$basketball, $football, $rugby, $child, $standard, $deep] as $category) {
             $product = Product::query()->create([
                 'category_id'=>$category->id, 'name'=>$category->name.' Product',
                 'slug'=>$category->slug.'-product', 'sku'=>'EXPLORER-'.$category->id,
@@ -191,7 +192,7 @@ final class HomepageAdminStudioControlTest extends TestCase
         $browse = route('categories.index');
         $homeSports = array_column($this->get($home)->assertOk()->viewData('sports'), 'id');
         $this->get($browse)->assertOk()->assertViewHas('explorer',
-            fn (array $value) => array_column($value['sports'], 'id') === [$basketball->id]);
+            fn (array $value) => array_column($value['sports'], 'id') === [$child->id,$basketball->id,$standard->id]);
 
         $this->get(route('admin.homepage.sections.index'))->assertOk()
             ->assertSee('Browse Categories — Shop by Sport')
@@ -199,11 +200,13 @@ final class HomepageAdminStudioControlTest extends TestCase
         $this->get($edit)->assertOk()->assertSee('Show Shop by Sport on Browse Categories')
             ->assertSee('Use Find Your Game')->assertDontSee('An empty manual list shows no tiles.')
             ->assertViewHas('viewSection', fn ($value) => $value['items'] === [] && $value['settings']['selection_mode'] === 'automatic')
-            ->assertViewHas('categoryOptions', fn ($options) => array_diff([$basketball->id,$football->id,$rugby->id], array_column($options,'id')) === []
-                && !array_intersect([$child->id,$standard->id,$hidden->id], array_column($options,'id')));
+            ->assertSee('Search category, subcategory, or sub-subcategory...')
+            ->assertSee('Sub-subcategories')
+            ->assertViewHas('categoryOptions', fn ($options) => array_diff([$basketball->id,$football->id,$rugby->id,$child->id,$standard->id,$deep->id], array_column($options,'id')) === []
+                && !in_array($hidden->id, array_column($options,'id')));
         $this->assertFalse(HomepageSection::query()->where('key',$key)->exists(), 'Opening the editor must not publish a new configuration.');
 
-        $order = [$rugby->id,$football->id];
+        $order = [$rugby->id,$deep->id,$standard->id,$football->id];
         $this->patch($save,['items'=>$entries($order),'settings'=>['selection_mode'=>'manual'],'is_active'=>1])
             ->assertSessionHasNoErrors()->assertRedirect($edit);
         $row = HomepageSection::where('key',$key)->firstOrFail();
@@ -217,7 +220,7 @@ final class HomepageAdminStudioControlTest extends TestCase
             'settings'=>['selection_mode'=>'manual'], 'items'=>$entries($changedHomepage),
         ])->assertSessionHasNoErrors();
         $this->get($browse)->assertOk()->assertViewHas('explorer', fn ($value) => array_column($value['sports'],'id') === $order);
-        foreach ([$child->id,$standard->id,$hidden->id,$rugby->id] as $invalid) {
+        foreach ([$hidden->id,$rugby->id] as $invalid) {
             $this->patch($save, ['items'=>$entries([...$order,$invalid])])->assertSessionHasErrors('items');
         }
         $this->assertSame($order,array_column($row->fresh()->items,'category_id'));
@@ -232,12 +235,32 @@ final class HomepageAdminStudioControlTest extends TestCase
         $this->patch($save,['settings'=>['selection_mode'=>'manual'],'items_present'=>1])->assertSessionHasNoErrors();
         $this->get($browse)->assertOk()->assertViewHas('explorer',fn ($value) => array_column($value['sports'],'id') === $changedHomepage);
         $this->assertSame([], $row->fresh()->items);
-        $latestHomepage = [$football->id,$rugby->id,$basketball->id];
+        $latestHomepage = [$football->id,$child->id,$rugby->id,$standard->id,$basketball->id];
         $this->patch(route('admin.homepage.sections.update','shop_by_sport'),[
             'settings'=>['selection_mode'=>'manual'], 'items'=>$entries($latestHomepage),
         ])->assertSessionHasNoErrors();
-        $this->get($browse)->assertOk()->assertViewHas('explorer',fn ($value) => array_column($value['sports'],'id') === $latestHomepage);
+        $this->get($browse)->assertOk()->assertViewHas('explorer',
+            fn ($value) => array_column($value['sports'],'id') === $latestHomepage);
+        $this->get($home)->assertOk()->assertViewHas('sports', fn ($value) => array_column($value,'id') === $latestHomepage);
         $this->assertSame([], $row->fresh()->items, 'Inheritance must not snapshot homepage choices.');
+
+        // A single nested homepage selection is inherited exactly.
+        $this->patch(route('admin.homepage.sections.update','shop_by_sport'),[
+            'settings'=>['selection_mode'=>'manual'], 'items'=>$entries([$deep->id]),
+        ])->assertSessionHasNoErrors();
+        $this->get($home)->assertOk()->assertViewHas('sports', fn ($value) => array_column($value,'id') === [$deep->id]);
+        $this->get($browse)->assertOk()->assertViewHas('explorer', fn ($value) => array_column($value['sports'],'id') === [$deep->id]);
+
+        // Nonempty explicit selections must never silently turn into inherited
+        // homepage picks when those categories are subsequently hidden.
+        $this->patch($save,['items'=>$entries([$child->id]),'settings'=>['selection_mode'=>'manual']])->assertSessionHasNoErrors();
+        $this->get($browse)->assertOk()->assertViewHas('explorer', fn ($value) => array_column($value['sports'],'id') === [$child->id]);
+        $this->patch(route('admin.homepage.sections.update','shop_by_sport'),[
+            'settings'=>['selection_mode'=>'manual'], 'items'=>$entries([$football->id]),
+        ])->assertSessionHasNoErrors();
+        $child->update(['is_visible_in_catalog'=>false]);
+        $this->get($browse)->assertOk()->assertViewHas('explorer', fn ($value) => $value['sports'] === []);
+        $this->assertSame([$child->id], array_column($row->fresh()->items,'category_id'));
     }
 
     public function test_both_banner_settings_still_save_without_reseting_an_unsubmitted_hero_slider(): void

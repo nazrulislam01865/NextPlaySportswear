@@ -23,41 +23,49 @@ final class CategoryExplorerIndependentSportsTest extends TestCase
         Cache::flush();
     }
 
-    public function test_explorer_inherits_visible_homepage_selections_until_explicitly_configured(): void
+    public function test_explorer_inherits_only_the_visible_homepage_picks_until_explicitly_configured(): void
     {
         $basket = $this->category('basketball-root', ['category_type'=>'sport']);
         $baseball = $this->category('baseball-root', ['category_type'=>'sport']);
-        $fan = $this->category('basketball-fan-jerseys', ['category_type'=>'sport', 'parent_id'=>$basket->id]);
+        $fan = $this->category('basketball-fan-jerseys', ['name'=>'Basketball Fan Jerseys', 'category_type'=>'sport', 'parent_id'=>$basket->id]);
+        $this->product($fan);
         $normal = $this->category('training-wear');
         $hidden = $this->category('hidden-root', ['category_type'=>'sport', 'is_visible_in_catalog'=>false]);
-        $legacy = $this->save('shop_by_sport', [$fan->id,$baseball->id,$normal->id,$hidden->id,$basket->id]);
+        $legacy = $this->save('shop_by_sport', [$baseball->id,$normal->id,$hidden->id,$basket->id]);
         $initial = $legacy->items;
 
-        $overview = $this->get(route('categories.index'))->assertOk()->viewData('explorer');
-        $this->assertSame([$fan->id,$baseball->id,$normal->id,$basket->id],array_column($overview['sports'],'id'));
-        $this->assertSame([0,0,0,0],array_column($overview['sports'],'category_count'));
+        $page = $this->get(route('categories.index'))->assertOk();
+        $sports = $page->viewData('explorer')['sports'];
+        $this->assertSame([$baseball->id,$normal->id,$basket->id], array_column($sports,'id'));
+        $this->assertSame([0,0,1], array_column($sports,'category_count'));
+        $this->assertSame([['title'=>$fan->name, 'url'=>route('categories.show',$fan->slug)]], $sports[2]['children']);
+        $page->assertSee('href="'.route('categories.show',$fan->slug).'"', false)
+            ->assertDontSee('aria-label="Browse Basketball Fan Jerseys categories"', false)
+            ->assertDontSee('href="'.route('categories.directory',$fan->slug).'"', false);
         $this->assertDatabaseMissing('homepage_sections',['key'=>HomepageSectionRegistry::CATEGORY_EXPLORER_SPORTS]);
         $this->assertSame($initial,$legacy->fresh()->items);
 
         $saved = $this->save(HomepageSectionRegistry::CATEGORY_EXPLORER_SPORTS, [$basket->id,$fan->id,$normal->id,$hidden->id]);
         $overview = $this->get(route('categories.index'))->assertOk()->viewData('explorer');
-        $this->assertSame([$basket->id],array_column($overview['sports'],'id'));
+        $this->assertSame([$basket->id,$fan->id,$normal->id],array_column($overview['sports'],'id'));
         $this->assertSame($initial,$legacy->fresh()->items);
 
         // Independent nonempty choices stay fixed while the homepage changes.
         $this->save('shop_by_sport', [$baseball->id]);
-        $this->assertSame([$basket->id], array_column($this->get(route('categories.index'))->assertOk()->viewData('explorer')['sports'], 'id'));
+        $this->assertSame([$basket->id,$fan->id,$normal->id], array_column($this->get(route('categories.index'))->assertOk()->viewData('explorer')['sports'], 'id'));
         // Removing selections is intentionally a dynamic homepage fallback.
         $saved->update(['items'=>[]]);
         $this->assertSame([$baseball->id], array_column($this->get(route('categories.index'))->assertOk()->viewData('explorer')['sports'], 'id'));
         $this->save('shop_by_sport', [$basket->id,$fan->id,$baseball->id]);
         $this->assertSame([$basket->id,$fan->id,$baseball->id], array_column($this->get(route('categories.index'))->assertOk()->viewData('explorer')['sports'], 'id'));
-        // Inherit mode ignores dormant saved choices; invalid-only manual choices
-        // also mean no eligible override. Only explicit disable hides the slot.
+        // Inherit mode ignores dormant saved choices. A nonempty manual list
+        // remains authoritative even when its saved categories become unavailable.
         $saved->update(['items'=>[['category_id'=>$baseball->id]],'settings'=>['selection_mode'=>'automatic']]);
         $this->assertSame([$basket->id,$fan->id,$baseball->id], array_column($this->get(route('categories.index'))->assertOk()->viewData('explorer')['sports'], 'id'));
         $saved->update(['items'=>[['category_id'=>$fan->id]],'settings'=>['selection_mode'=>'manual']]);
-        $this->assertSame([$basket->id,$fan->id,$baseball->id], array_column($this->get(route('categories.index'))->assertOk()->viewData('explorer')['sports'], 'id'));
+        $this->assertSame([$fan->id], array_column($this->get(route('categories.index'))->assertOk()->viewData('explorer')['sports'], 'id'));
+        $saved->update(['items'=>[['category_id'=>$hidden->id]]]);
+        $this->assertSame([], $this->get(route('categories.index'))->assertOk()->viewData('explorer')['sports']);
         $saved->update(['items'=>[['category_id'=>$baseball->id]],'is_active'=>false]);
         $this->assertSame([], $this->get(route('categories.index'))->assertOk()->viewData('explorer')['sports']);
 
@@ -73,7 +81,7 @@ final class CategoryExplorerIndependentSportsTest extends TestCase
         $this->assertSame([], $this->get(route('categories.index'))->assertOk()->viewData('explorer')['sports']);
     }
 
-    public function test_more_than_forty_eight_manual_sports_render_in_order_without_loading_dormant_or_non_root_entries(): void
+    public function test_more_than_forty_eight_manual_picks_include_explicitly_selected_children_in_order(): void
     {
         $roots = [];
         foreach (range(1, 52) as $i) {
@@ -85,28 +93,34 @@ final class CategoryExplorerIndependentSportsTest extends TestCase
         $expected = array_reverse($roots);
         $picks = $expected;
         array_splice($picks, 10, 0, [$child->id,$hidden->id,9999999,$expected[5]]);
+        array_splice($expected, 10, 0, [$child->id]);
         $this->save(HomepageSectionRegistry::CATEGORY_EXPLORER_SPORTS, $picks);
 
         $response = $this->get(route('categories.index'))->assertOk();
         $sports = $response->viewData('explorer')['sports'];
         $this->assertSame($expected,array_column($sports,'id'));
         $this->assertNotContains($unused->id,array_column($sports,'id'));
-        $this->assertSame(52,substr_count($response->getContent(),'class="explorer-sport-card np-sport-card-interaction"'));
-        $this->assertSame(route('categories.directory','selectable-sport-1'),$sports[51]['url']);
-        $this->assertSame('/images/sport-1.webp',$sports[51]['image']);
+        $this->assertSame(53,substr_count($response->getContent(),'class="explorer-sport-card np-sport-card-interaction"'));
+        $this->assertSame(route('categories.directory','selectable-sport-1'),$sports[52]['url']);
+        $this->assertSame('/images/sport-1.webp',$sports[52]['image']);
     }
 
-    public function test_automatic_home_roots_and_all_real_direct_product_terms_keep_directory_policy(): void
+    public function test_single_child_and_automatic_home_picks_keep_directory_policy(): void
     {
-        $sport = $this->category('real-basketball',['category_type'=>'sport','sort_order'=>5]);
-        $sportChild = $this->category('real-match-jerseys',['category_type'=>'sport','parent_id'=>$sport->id]);
+        $sport = $this->category('soccer',['category_type'=>'sport','sort_order'=>5]);
+        $sportChild = $this->category('soccer-kits',['name'=>'Soccer Kits','category_type'=>'standard','parent_id'=>$sport->id]);
         $emptySport = $this->category('empty-sport',['category_type'=>'sport']);
         $otherSport = $this->category('select-baseball',['category_type'=>'sport','sort_order'=>10]);
         $this->product($sportChild);
         $this->product($otherSport);
-        // A single child selected on the homepage also gets its own explorer card.
+        // Merchant-selected Soccer Kits is a category beneath Soccer. It
+        // must appear exactly once, rather than vanish or add its parent.
         $home = $this->save('shop_by_sport', [$sportChild->id]);
-        $this->assertSame([$sportChild->id], array_column( $this->get(route('categories.index'))->assertOk()->viewData('explorer')['sports'], 'id'));
+        $page = $this->get(route('categories.index'))->assertOk();
+        $this->assertSame([$sportChild->id], array_column($page->viewData('explorer')['sports'], 'id'));
+        $page->assertSee('aria-label="Browse Soccer Kits categories"', false)
+            ->assertDontSee('aria-label="Browse Soccer categories"', false);
+        $this->assertSame([$sportChild->id], array_column($this->get(route('home'))->assertOk()->viewData('sports'), 'id'));
         $home->update(['settings'=>['selection_mode'=>'automatic']]);
         app(HomepageSectionService::class)->flushCache();
         $root = $this->category('product-root',['category_type'=>'collection','sort_order'=>1,'thumbnail_url'=>'/images/actual-root.webp']);
@@ -129,8 +143,8 @@ final class CategoryExplorerIndependentSportsTest extends TestCase
         $expected = array_column($this->get(route('home'))->assertOk()->viewData('sports'), 'id');
         $this->assertSame($expected,array_column($explorer['sports'],'id'));
         $this->assertContains($emptySport->id,$expected);
-        $basketball = collect($explorer['sports'])->firstWhere('id',$sport->id);
-        $this->assertSame([['title'=>$sportChild->name,'url'=>route('categories.show',$sportChild->slug)]],$basketball['children']);
+        $soccer = collect($explorer['sports'])->firstWhere('id',$sport->id);
+        $this->assertSame([['title'=>$sportChild->name,'url'=>route('categories.show',$sportChild->slug)]],$soccer['children']);
         $this->assertSame([$root->id,$direct->id],array_column($explorer['products'],'id'));
         $this->assertSame($terms,$explorer['products'][0]['terms']);
         $this->assertSame(7,$explorer['products'][0]['category_count']);

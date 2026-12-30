@@ -54,7 +54,7 @@ class HomepageSectionController extends Controller
             'definition' => $definition,
             'viewSection' => HomepageSectionRegistry::mergeForView((string) $homepageSection->key, $homepageSection),
             'categoryOptions' => in_array('category_id', $definition['item_fields'] ?? [], true)
-                ? $this->categoryOptions($key === HomepageSectionRegistry::CATEGORY_EXPLORER_SPORTS)
+                ? $this->categoryOptions()
                 : [],
         ]);
     }
@@ -114,10 +114,9 @@ class HomepageSectionController extends Controller
 
 
     /** @return array<int, array{id:int,label:string,display_label:string,level:string,level_label:string,type:string,parent_id:int|null,depth:int}> */
-    private function categoryOptions(bool $sportRootsOnly = false): array
+    private function categoryOptions(): array
     {
-        $query = Category::query();
-        $categories = ($sportRootsOnly ? $query->storefrontSportRoots() : $query->storefrontReachable())->orderBy('tree_path')->ordered()
+        $categories = Category::query()->storefrontReachable()->orderBy('tree_path')->ordered()
             ->get(['id', 'parent_id', 'name', 'short_title', 'depth', 'tree_path', 'sort_order']);
         $byId = $categories->keyBy('id');
         return $categories

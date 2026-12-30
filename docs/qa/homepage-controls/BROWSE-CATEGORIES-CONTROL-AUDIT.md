@@ -1,5 +1,7 @@
 # Browse Categories: Shop by Sport control and root taxonomy
 
+> **Historical (superseded):** The root-only sports policy in this earlier audit is no longer the current requirement. The administrator may intentionally select any reachable category, including nested categories. See `EXACT-ADMIN-SPORTS-SELECTION-AUDIT.md` for the latest verified selection and fallback behavior. The previous QA observations describe that earlier version only.
+
 ## Administrator control
 
 Go to **Store → Storefront Settings → Browse Categories — Shop by Sport**. It is independent of Home Page Control. The existing category picker, shared controls, ordered list, validation and Update Section action are reused.

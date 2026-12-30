@@ -85,7 +85,7 @@
         'description' => ($section->key === 'faq' ? 'Answer' : ($section->key === 'testimonials' ? 'Customer quote' : 'Description')),
         'url' => 'Link',
         'label' => $section->key === 'testimonials' ? 'Story tag' : 'Link label',
-        'category_id' => $explorerSports ? 'Sport category' : 'Category / Subcategory / Sub-subcategory',
+        'category_id' => 'Category / Subcategory / Sub-subcategory',
         'image_url' => 'Image URL override',
         'image_alt' => 'Image alt text',
     ];
@@ -848,8 +848,8 @@
                                 </select>
                             </label>
                             @if($explorerSports)
-                                <p class="mt-2">By default, or when your custom list is empty, Browse Categories follows the current Find Your Game selection and order. Custom lists can select top-level sports.</p>
-                                <p>Adding a sport switches to your independent ordered list. Following the homepage keeps your custom choices for later. Use the visibility checkbox to hide this section.</p>
+                                <p class="mt-2">By default, or when your custom list is empty, Browse Categories follows the current Find Your Game list in the same order. A custom list may choose any available category or subcategory and overrides that selection.</p>
+                                <p>Adding a category switches to your independent ordered list. Following the homepage keeps your custom choices for later. Use the visibility checkbox to hide this section.</p>
                             @else
                                 <p class="mt-2">Choose categories from any depth. Adding a category switches to your ordered selection. Automatic mode keeps your saved list for later. An empty manual list shows no tiles.</p>
                             @endif
@@ -874,7 +874,7 @@
                         <div class="mb-4 flex flex-col gap-2 sm:flex-row sm:items-start sm:justify-between">
                             <div>
                                 <p class="text-xs font-black uppercase tracking-[.18em] text-brand-red" x-text="editingIndex === null ? (hasCategoryField() ? 'Select items' : 'Add item') : `Editing item ${editingIndex + 1}`"></p>
-                                <h3 class="mt-1 text-lg font-black text-brand-ink" x-text="editingIndex === null ? (hasCategoryField() ? '{{ $explorerSports ? 'Choose one or more sports' : 'Choose one or more homepage items' }}' : 'Item information') : 'Update item information'"></h3>
+                                <h3 class="mt-1 text-lg font-black text-brand-ink" x-text="editingIndex === null ? (hasCategoryField() ? '{{ $explorerSports ? 'Choose one or more categories' : 'Choose one or more homepage items' }}' : 'Item information') : 'Update item information'"></h3>
                                 <p class="mt-1 text-sm font-medium text-slate-600" x-text="hasCategoryField() && editingIndex === null ? 'Select several values and add them to the list together.' : 'Complete the fields below, then add or update the item.'"></p>
                             </div>
                             <span class="rounded-full bg-white px-3 py-1 text-xs font-black text-slate-500 shadow-sm"><span x-text="items.length"></span> item<span x-text="items.length === 1 ? '' : 's'"></span></span>
@@ -900,15 +900,13 @@
 
                                         <div class="mt-3 rounded-2xl border border-slate-200 bg-white p-4">
                                             <div class="flex flex-col gap-3 lg:flex-row lg:items-center">
-                                                <input type="search" class="admin-input lg:flex-1" x-model.debounce.150ms="categorySearch" placeholder="{{ $explorerSports ? 'Search sports...' : 'Search category, subcategory, or sub-subcategory...' }}">
-                                                @unless($explorerSports)
+                                                <input type="search" class="admin-input lg:flex-1" x-model.debounce.150ms="categorySearch" placeholder="Search category, subcategory, or sub-subcategory...">
                                                 <div class="flex flex-wrap gap-2">
                                                     <button type="button" class="rounded-full border px-3 py-2 text-xs font-black transition" :class="categoryLevelFilter === 'all' ? 'border-blue-500 bg-blue-50 text-blue-700' : 'border-slate-200 bg-white text-slate-600 hover:bg-slate-50'" @click="categoryLevelFilter = 'all'">All</button>
                                                     <button type="button" class="rounded-full border px-3 py-2 text-xs font-black transition" :class="categoryLevelFilter === 'category' ? 'border-blue-500 bg-blue-50 text-blue-700' : 'border-slate-200 bg-white text-slate-600 hover:bg-slate-50'" @click="categoryLevelFilter = 'category'">Categories</button>
                                                     <button type="button" class="rounded-full border px-3 py-2 text-xs font-black transition" :class="categoryLevelFilter === 'subcategory' ? 'border-blue-500 bg-blue-50 text-blue-700' : 'border-slate-200 bg-white text-slate-600 hover:bg-slate-50'" @click="categoryLevelFilter = 'subcategory'">Subcategories</button>
                                                     <button type="button" class="rounded-full border px-3 py-2 text-xs font-black transition" :class="categoryLevelFilter === 'sub_subcategory' ? 'border-blue-500 bg-blue-50 text-blue-700' : 'border-slate-200 bg-white text-slate-600 hover:bg-slate-50'" @click="categoryLevelFilter = 'sub_subcategory'">Sub-subcategories</button>
                                                 </div>
-                                                @endunless
                                             </div>
 
                                             <div class="mt-3 flex flex-wrap items-center justify-between gap-2 rounded-xl border border-slate-200 bg-slate-50 px-3 py-2">

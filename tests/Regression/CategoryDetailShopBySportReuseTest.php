@@ -107,8 +107,8 @@ $expect(
         && str_contains($controller, '$sports = $this->shopBySport->explorerCategories(true);')
         && str_contains($controller, '$this->shopBySport->explorerCategories(false)')
         && str_contains($shopBySportService, 'HomepageSectionRegistry::CATEGORY_EXPLORER_SPORTS')
-        && str_contains($shopBySportService, 'explorerSports($ids, $withCardMedia, true)')
-        && str_contains($shopBySportService, 'explorerSports($this->homepageIds($home), $withCardMedia, true, rootsOnly: false)')
+        && str_contains($shopBySportService, 'explorerSports($ids, $withCardMedia)')
+        && str_contains($shopBySportService, 'explorerSports($this->homepageIds($home), $withCardMedia)')
         && str_contains($controller, "'sports' => \$this->shopBySport->categories()")
         && ! str_contains($controller, "'sports' => \$this->catalog->sports()")
         && ! str_contains($controller, "'relatedCategories' => \$this->catalog->relatedCategories(\$category)"),

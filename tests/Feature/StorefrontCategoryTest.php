@@ -165,6 +165,7 @@ class StorefrontCategoryTest extends TestCase
             })
             ->assertSee('Shop by sport')
             ->assertSee(route('categories.show', $child->slug), false)
+            ->assertDontSee('aria-label="Browse Basketball Match Jerseys categories"', false)
             ->assertDontSee('Hidden Basketball Branch');
     }
 

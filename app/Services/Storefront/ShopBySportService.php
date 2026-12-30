@@ -94,7 +94,7 @@ class ShopBySportService
         return in_array($region, ['UK','GB'], true);
     }
 
-    /** Independent manual roots override; an enabled empty slot inherits Find Your Game. */
+    /** Independent manual picks override; an enabled empty slot inherits Find Your Game. */
     public function explorerCategories(bool $withCardMedia): array
     {
         try {
@@ -111,13 +111,12 @@ class ShopBySportService
             'manual' => true, 'automatic' => false, default => $ids !== [],
         };
         if ($manual && $ids) {
-            $selected = $this->catalog->explorerSports($ids, $withCardMedia, true);
-            if ($selected) return $selected;
+            return $this->catalog->explorerSports($ids, $withCardMedia);
         }
 
         $home = collect($this->homepageSections->sections())->firstWhere('key', 'shop_by_sport');
         if (! is_array($home)) return [];
-        return $this->catalog->explorerSports($this->homepageIds($home), $withCardMedia, true, rootsOnly: false);
+        return $this->catalog->explorerSports($this->homepageIds($home), $withCardMedia);
     }
 
     /** @return list<int> */

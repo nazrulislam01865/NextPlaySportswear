@@ -304,13 +304,8 @@ class HomepageSectionRequest extends FormRequest
         }
         $newIds = $ids->diff($previous)->unique();
         if ($newIds->isNotEmpty()) {
-            $onlySports = $key === HomepageSectionRegistry::CATEGORY_EXPLORER_SPORTS;
-            $query = Category::query();
-            $available = $onlySports ? $query->storefrontSportRoots() : $query->storefrontReachable();
-            if ($available->whereKey($newIds->all())->count() !== $newIds->count()) {
-                $validator->errors()->add('items', $onlySports
-                    ? 'Choose only available top-level sport categories.'
-                    : 'Choose categories that are available in the storefront catalogue.');
+            if (Category::query()->storefrontReachable()->whereKey($newIds->all())->count() !== $newIds->count()) {
+                $validator->errors()->add('items', 'Choose categories that are available in the storefront catalogue.');
             }
         }
     }

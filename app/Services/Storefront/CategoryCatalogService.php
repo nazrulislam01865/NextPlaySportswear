@@ -234,8 +234,7 @@ class CategoryCatalogService
         foreach ($sports as $sport) {
             $branch = $branches[$sport['id']] ?? null;
 
-            // Automatic discovery retains the existing stocked-catalogue
-            // policy. A real manually selected root may legitimately be empty.
+            // A selected category may legitimately have no visible products yet.
             if ($branch === null && ! ($sport['allow_empty'] ?? false)) {
                 continue;
             }
@@ -343,30 +342,22 @@ class CategoryCatalogService
         ])->all();
     }
 
-    /**
-     * Custom explorer selections use sport roots. Inherited selections can
-     * include any reachable category that appears in Find Your Game.
-     */
-    public function explorerSports(array $configuredIds, bool $withCardMedia, ?bool $manual = null, bool $rootsOnly = true): array
+    /** Resolve the exact ordered category picks, regardless of depth or type. Do not expand or auto-fill the list. */
+    public function explorerSports(array $configuredIds, bool $withCardMedia): array
     {
         $fields = $withCardMedia
             ? array_merge(self::EXPLORER_TREE_FIELDS, self::CARD_MEDIA_FIELDS)
             : self::EXPLORER_TREE_FIELDS;
         $ids = collect($configuredIds)->map(fn ($id) => (int) $id)->filter(fn ($id) => $id > 0)->unique()->values()->all();
-        $manual ??= $ids !== [];
-        if ($manual) {
-            $byId = collect();
-            foreach (array_chunk($ids, 200) as $batch) {
-                $query = $rootsOnly ? Category::query()->storefrontSportRoots() : Category::query()->storefrontReachable();
-                $byId = $byId->union($query->whereIn('id', $batch)->get($fields)->keyBy('id'));
-            }
-            $categories = collect($ids)->map(fn ($id) => $byId->get($id))->filter()->values();
-        } else {
-            $categories = Category::query()->storefrontSportRoots()->ordered()->orderBy('id')->get($fields);
+        $byId = collect();
+        foreach (array_chunk($ids, 200) as $batch) {
+            $byId = $byId->union(Category::query()->storefrontReachable()
+                ->whereIn('id', $batch)->get($fields)->keyBy('id'));
         }
+        $categories = collect($ids)->map(fn ($id) => $byId->get($id))->filter()->values();
 
-        return $categories->map(function (Category $category) use ($withCardMedia, $manual): array {
-            $item = ['id' => (int) $category->id, 'title' => $category->name, 'slug' => $category->slug, 'allow_empty' => $manual];
+        return $categories->map(function (Category $category) use ($withCardMedia): array {
+            $item = ['id' => (int) $category->id, 'title' => $category->name, 'slug' => $category->slug, 'allow_empty' => true];
             if ($withCardMedia) {
                 $item += ['image' => $category->thumbnailUrl(), 'alt' => $category->thumbnail_alt ?: $category->image_alt ?: $category->name];
             }
