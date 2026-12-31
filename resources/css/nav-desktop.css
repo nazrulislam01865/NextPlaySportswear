@@ -217,3 +217,31 @@
 .nph-menu__sport-grid .nph-menu__media.nph-category-media:has(> img:not([hidden])) {
     width: min(100%, 10.5rem);
 }
+
+/* Subtle hover-in/hover-out transition for desktop mega-menu labels and links.
+   Colours and underline thickness/offset come from the rules above. Underlines
+   cannot animate their line, so links rest on a transparent underline that the
+   existing :hover rules (text-decoration: underline) turn to currentcolor.
+   Reduced-motion users keep the instant behaviour; forced-colors users never
+   get the resting underline. */
+@media (prefers-reduced-motion: no-preference) {
+    .nph-nav__trigger {
+        transition:
+            color var(--np-button-transition-duration, .18s) var(--np-button-transition-easing, ease),
+            border-bottom-color var(--np-button-transition-duration, .18s) var(--np-button-transition-easing, ease);
+    }
+}
+@media (prefers-reduced-motion: no-preference) and (forced-colors: none) {
+    .nph-menu__title,
+    .nph-menu__group-label,
+    .nph-menu__links a,
+    .nph-menu__foot a,
+    .nph-menu__more,
+    .nph-menu__sport-heading a {
+        text-decoration-line: underline;
+        text-decoration-color: transparent;
+        transition:
+            color var(--np-button-transition-duration, .18s) var(--np-button-transition-easing, ease),
+            text-decoration-color var(--np-button-transition-duration, .18s) var(--np-button-transition-easing, ease);
+    }
+}
