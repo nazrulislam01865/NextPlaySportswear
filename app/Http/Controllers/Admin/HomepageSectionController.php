@@ -54,7 +54,7 @@ class HomepageSectionController extends Controller
             'definition' => $definition,
             'viewSection' => HomepageSectionRegistry::mergeForView((string) $homepageSection->key, $homepageSection),
             'categoryOptions' => in_array('category_id', $definition['item_fields'] ?? [], true)
-                ? $this->categoryOptions()
+                ? $this->categoryOptions(collect($homepageSection->items ?? [])->pluck('category_id')->map(fn ($id) => (int) $id)->filter()->values()->all())
                 : [],
         ]);
     }
@@ -113,37 +113,61 @@ class HomepageSectionController extends Controller
     }
 
 
-    /** @return array<int, array{id:int,label:string,display_label:string,level:string,level_label:string,type:string,parent_id:int|null,depth:int}> */
-    private function categoryOptions(): array
+    /**
+     * Pickable options are storefront-reachable categories. Saved picks that are
+     * currently hidden (inactive, catalog off, scheduled) are appended with their
+     * live name so the editor never falls back to "Item 2 / #74"; they are marked
+     * not selectable and stay hidden on the storefront.
+     *
+     * @param list<int> $savedIds
+     * @return array<int, array{id:int,label:string,display_label:string,level:string,level_label:string,type:string,parent_id:int|null,depth:int,selectable:bool}>
+     */
+    private function categoryOptions(array $savedIds = []): array
     {
-        $categories = Category::query()->storefrontReachable()->orderBy('tree_path')->ordered()
-            ->get(['id', 'parent_id', 'name', 'short_title', 'depth', 'tree_path', 'sort_order']);
+        $columns = ['id', 'parent_id', 'name', 'short_title', 'depth', 'tree_path', 'sort_order'];
+        $categories = Category::query()->storefrontReachable()->orderBy('tree_path')->ordered()->get($columns);
         $byId = $categories->keyBy('id');
-        return $categories
-            ->map(function (Category $category) use ($byId): array {
-                $depth = max(0, (int) ($category->depth ?? ($category->parent_id ? 1 : 0)));
-                $level = $depth === 0 ? 'category' : ($depth === 1 ? 'subcategory' : 'sub_subcategory');
-                $levelLabel = $depth === 0 ? 'Category' : ($depth === 1 ? 'Subcategory' : 'Sub-subcategory');
-                $name = (string) ($category->short_title ?: $category->name);
-                $prefix = str_repeat('— ', min($depth, 5));
-                $chain = [];
-                for ($node = $category; $node && !isset($chain[$node->id]); $node = $byId->get($node->parent_id)) {
-                    $chain[$node->id] = $node->short_title ?: $node->name;
-                }
-                $path = implode(' › ', array_reverse($chain));
+        $missing = array_values(array_diff(array_unique(array_map('intval', $savedIds)), $byId->keys()->map(fn ($id) => (int) $id)->all()));
+        $hidden = $missing ? Category::query()->whereIn('id', $missing)->orderBy('tree_path')->ordered()->get($columns) : collect();
+        // Hidden picks may sit under hidden parents; load just those ancestors for the path.
+        $lookup = $byId->union($hidden->keyBy('id'));
+        for ($guard = 0, $pending = $hidden->pluck('parent_id'); $guard < 8; $guard++) {
+            $pending = $pending->filter()->map(fn ($id) => (int) $id)->unique()->reject(fn ($id) => $lookup->has($id))->values();
+            if ($pending->isEmpty()) break;
+            $parents = Category::query()->whereIn('id', $pending->all())->get($columns);
+            $lookup = $lookup->union($parents->keyBy('id'));
+            $pending = $parents->pluck('parent_id');
+        }
 
-                return [
-                    'id' => (int) $category->id,
-                    'parent_id' => $category->parent_id ? (int) $category->parent_id : null,
-                    'label' => $prefix.$name,
-                    'display_label' => $name,
-                    'path' => $path,
-                    'level' => $level,
-                    'level_label' => $levelLabel,
-                    'type' => $levelLabel,
-                    'depth' => $depth,
-                ];
-            })
+        $describe = function (Category $category, bool $selectable) use ($lookup): array {
+            $depth = max(0, (int) ($category->depth ?? ($category->parent_id ? 1 : 0)));
+            $level = $depth === 0 ? 'category' : ($depth === 1 ? 'subcategory' : 'sub_subcategory');
+            $levelLabel = $depth === 0 ? 'Category' : ($depth === 1 ? 'Subcategory' : 'Sub-subcategory');
+            $name = (string) ($category->short_title ?: $category->name);
+            $prefix = str_repeat('— ', min($depth, 5));
+            $chain = [];
+            for ($node = $category; $node && !isset($chain[$node->id]); $node = $lookup->get($node->parent_id)) {
+                $chain[$node->id] = $node->short_title ?: $node->name;
+            }
+            $path = implode(' › ', array_reverse($chain));
+            $levelLabel = $selectable ? $levelLabel : $levelLabel.' · hidden on storefront';
+
+            return [
+                'id' => (int) $category->id,
+                'parent_id' => $category->parent_id ? (int) $category->parent_id : null,
+                'label' => $prefix.$name,
+                'display_label' => $name,
+                'path' => $path,
+                'level' => $level,
+                'level_label' => $levelLabel,
+                'type' => $levelLabel,
+                'depth' => $depth,
+                'selectable' => $selectable,
+            ];
+        };
+
+        return $categories->map(fn (Category $category) => $describe($category, true))
+            ->concat($hidden->map(fn (Category $category) => $describe($category, false)))
             ->values()
             ->all();
     }

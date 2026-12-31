@@ -138,8 +138,12 @@ export function setupSmartStorefrontHeader() {
         if (!desktop.matches && event.target.closest('[data-np-drawer], [data-np-drawer-toggle]')) return;
         setCompact(false); setNavOnly(false);
     });
-    document.addEventListener('np:header-surface', () => {
-        if (desktop.matches && openSurface()) setNavOnly(false);
+    document.addEventListener('np:header-surface', event => {
+        // A desktop mega menu hangs from the navigation row (--nph-menu-top),
+        // which is already visible in nav-only mode. Expanding the header here
+        // moved the row away from the pointer and closed the menu. Surfaces
+        // that live in the hidden rows still reveal the full header.
+        if (desktop.matches && event?.detail?.surface !== 'menu' && openSurface()) setNavOnly(false);
         else resetDirection();
     });
 }

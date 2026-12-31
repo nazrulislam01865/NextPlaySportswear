@@ -29,7 +29,7 @@
 
 @layer base {
     html {
-        scroll-behavior: smooth;
+        scroll-behavior: auto;
         overflow-x: hidden;
         overflow-x: clip;
     }
@@ -15556,9 +15556,13 @@ html body.storefront-clean-ui .home-page .home-product-section .home-product-sli
     transition: opacity .28s ease, visibility .28s ease;
 }
 
+/* Every user of this keyframe is a 60%-wide bar parked at left:-75% of its media box.
+   Sweeping to left:125% is 200% of the box = 333.333% of the bar, so a compositor-only
+   translateX gives the identical path without per-frame layout (many of these loop
+   at once on a cold load while lazy images are still pending). */
 @keyframes np-category-card-shimmer {
-    from { left: -75%; }
-    to { left: 125%; }
+    from { transform: translateX(0); }
+    to { transform: translateX(333.3333%); }
 }
 
 .storefront-clean-ui .np-all-categories-grid .np-category-square-media.is-loading .np-category-square-image {

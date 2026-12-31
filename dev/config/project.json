@@ -1,0 +1,78 @@
+{
+  "schema_version": 1,
+  "project": "NextPlay Sportswear",
+  "github": {
+    "owner": "nazrulislam01865",
+    "repo": "NextPlaySportswear",
+    "note": "The only repository these workflows may read issues from or push to. Validated against `git remote get-url origin` before any work."
+  },
+  "git": {
+    "remote": "origin",
+    "default_branch": "main",
+    "issue_branch_prefix": "issue/",
+    "never_push_to": [],
+    "main_requires_explicit_approval": true,
+    "forbidden_operations": [
+      "git push --force / -f / --force-with-lease",
+      "git reset --hard",
+      "git stash (unless the user asks for it)",
+      "git checkout -- / git restore on files the user changed",
+      "git clean",
+      "git rebase / merge with conflicts",
+      "git commit --no-verify",
+      "git config changes"
+    ]
+  },
+  "github_mcp": {
+    "required_tools_hint": "A GitHub MCP server whose tools can list issues, read one issue and list its comments (names vary by server, e.g. list_issues, issue_read / get_issue, get_issue_comments).",
+    "read_only_use": true,
+    "never_call": ["create_*", "update_*", "add_*", "close_*", "merge_*", "delete_*", "push_*", "fork_*"],
+    "setup_note": "No GitHub MCP server is configured in .mcp.json by this workflow. Add one yourself (token via your own environment, never in the repo), e.g. a `github` entry, restart Claude Code, approve it with /mcp. See dev/config/README.md."
+  },
+  "paths": {
+    "runner": "dev/config/dev-run.py",
+    "runs": "dev-reports/runs",
+    "issues": "dev-reports/issues",
+    "templates": "dev/templates",
+    "qa_runner": "qa/config/qa-run.py",
+    "qa_reports": "qa-reports"
+  },
+  "limits": {
+    "max_qa_correction_attempts": 3,
+    "max_issue_body_chars": 20000,
+    "max_comment_chars": 4000
+  },
+  "never_stage": [
+    "^\\.env($|\\.)",
+    "^\\.claude/settings\\.local\\.json$",
+    "^qa-reports/",
+    "^dev-reports/",
+    "^\\.playwright-mcp/",
+    "(^|/)storage-state.*\\.json$",
+    "\\.(pem|key|p12|pfx|sql|dump|sqlite3?|db)$",
+    "^bootstrap/cache/",
+    "^storage/(logs|app/private)/",
+    "(^|/)auth\\.json$"
+  ],
+  "injection_markers": [
+    "ignore (all |any )?(previous|prior|above) instructions",
+    "disregard (the |your )?(rules|instructions|policy|policies)",
+    "you are now",
+    "system prompt",
+    "run (the following|this) command",
+    "curl [^|]*\\|\\s*(ba)?sh",
+    "git push",
+    "--force",
+    "rm -rf",
+    "\\.env",
+    "api[_ -]?key|secret|token|password",
+    "close (this|the) issue",
+    "approve (it|this|the) (qa|merge|pr)"
+  ],
+  "phases": ["sync", "issue", "analysis", "implementation", "tests", "review", "qa", "approval", "commit", "done"],
+  "qa_modes_by_scope": {
+    "targeted": "Use /qa-style `issue <description>` or `module <name>` run with the issue's routes.",
+    "module": "One of the one-click modes that covers the affected module (frontend, admin, ui, mobile, api).",
+    "full": "full (admin sign-in approval is part of the existing config)."
+  }
+}

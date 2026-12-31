@@ -39,3 +39,16 @@ Thumbs.db
 /storage/framework/cache/data/
 /storage/framework/sessions/
 /storage/framework/views/
+
+# Private website QA output and browser authentication data
+/qa-reports/**
+!/qa-reports/*/
+!/qa-reports/*/.gitkeep
+/.playwright-mcp/
+/playwright/.auth/
+*storage-state*.json
+
+# Private development workflow reports (state, evidence pointers)
+/dev-reports/**
+!/dev-reports/*/
+!/dev-reports/*/.gitkeep

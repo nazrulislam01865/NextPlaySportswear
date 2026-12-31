@@ -1,0 +1,183 @@
+{
+  "schema_version": 1,
+  "project": "NextPlay Sportswear",
+  "base_url": "http://127.0.0.1:8000",
+  "allowed_hosts": ["127.0.0.1", "localhost"],
+  "allowed_ports": [8000],
+  "admin_login_path": "/admin/login",
+
+  "paths": {
+    "agent": ".claude/agents/website-qa.md",
+    "skill": ".claude/skills/qa/SKILL.md",
+    "guard": "qa/config/qa-guard.py",
+    "runner": "qa/config/qa-run.py",
+    "checklist": "qa/checklists/master-checklist.md",
+    "issue_template": "qa/templates/issue-template.md",
+    "report_template": "qa/templates/report-template.md",
+    "runs": "qa-reports/runs",
+    "evidence": "qa-reports/evidence",
+    "issues": "qa-reports/issues",
+    "authorization": "qa-reports/runs/ACTIVE.json",
+    "confirmation": "qa-reports/runs/CONFIRMATION.json",
+    "register_json": "qa-reports/issues/register.json",
+    "register_md": "qa-reports/issues/register.md"
+  },
+
+  "authorization": {
+    "max_hours": 4,
+    "required_true": [
+      "database_is_local_non_production",
+      "mail_and_sms_cannot_reach_real_recipients",
+      "payments_disabled_or_test_mode",
+      "integrations_disabled_or_isolated",
+      "passive_page_load_writes_accepted"
+    ],
+    "production_asset_requests_values": ["accepted", "blocked"],
+    "production_asset_requests_decision": {
+      "value": "accepted",
+      "decided_by": "user",
+      "decided_on": "2026-12-31",
+      "scope": "Existing catalogue images that local pages load from nextplaysportswear.com, for visual testing only. No navigation to, or other requests to, any production endpoint. Temporary: the user may withdraw it."
+    }
+  },
+
+  "menu_runs": {
+    "note": "One-click nextplay-qa-* skills. They need a standing confirmation from the user, given through /qa.",
+    "modes": ["full", "smoke", "frontend", "admin", "mobile", "ui", "api", "performance", "security", "regression"],
+    "confirmation_days": [1, 7, 30],
+    "approvals": { "admin": ["login"], "full": ["login"] },
+    "approvals_decision": "On 2026-12-31 the user approved login for the admin and full commands only: they sign in to the admin panel themselves, in the Playwright window."
+  },
+
+  "approval_categories": {
+    "login": "Sign in as a test customer or admin. Writes a session and last_login_at, claims the guest cart, and (admin) syncs default RBAC records.",
+    "cart": "Add, change or remove items in the QA browser's own cart; apply or remove coupons and rewards.",
+    "wishlist": "Add or remove wishlist items for the test customer.",
+    "account": "Change the test customer's profile, addresses or default payment method; open links that change account state.",
+    "forms": "Submit contact, newsletter, bulk-quote, support, registration, password-reset or email-code forms. Creates records and generates mail.",
+    "checkout": "Submit checkout steps before place-order, and open pages that prepare a payment.",
+    "order": "Place an order using an offline (manual) method, or submit order requests. Never an online payment.",
+    "admin-write": "Create, update or delete the named admin records.",
+    "admin-rbac-sync": "Open /admin/users or /admin/role-matrix, whose GET handlers write default RBAC records."
+  },
+
+  "always_prohibited": [
+    "Submitting any online payment, or interacting with a Stripe-hosted page",
+    "Sending email or SMS to a real recipient, including admin send-test, forward and resend actions",
+    "Google OAuth redirects",
+    "Any site other than the local base URL",
+    "Migrations, seeders, artisan commands, database clients",
+    "Exporting or downloading customer data",
+    "Load testing, brute force, fuzzing or exhausting rate limits"
+  ],
+
+  "guarded_paths": [
+    { "pattern": "^/payments/[^/]+/return", "approval": null, "reason": "GET reconciles a pending payment with Stripe" },
+    { "pattern": "^/direct-invoices/(return|link/)", "approval": null, "reason": "GET reconciles an invoice payment or consumes a private token" },
+    { "pattern": "^/auth/google(/|$)", "approval": null, "reason": "leaves the site for Google" },
+    { "pattern": "^/admin/newsletter-subscribers/export", "approval": null, "reason": "exports personal data" },
+    { "pattern": "^/admin/orders/[^/]+/export/", "approval": null, "reason": "exports customer order data" },
+    { "pattern": "^/admin/(users|role-matrix)/?$", "approval": "admin-rbac-sync", "reason": "GET runs AdminRbac::syncDefaults()" },
+    { "pattern": "^/email/verify/[^/]+/", "approval": "account", "reason": "GET verifies an email address" },
+    { "pattern": "^/referral/", "approval": "account", "reason": "GET activates a referral offer" },
+    { "pattern": "^/account/order-downloads/[^/]+", "approval": "account", "reason": "GET increments download_count" },
+    { "pattern": "^/account/orders/[^/]+/(pay|retry-payment)", "approval": "checkout", "reason": "GET may create an installment record when installments are enabled" }
+  ],
+
+  "guarded_click_words": [
+    { "pattern": "\\b(pay now|pay securely|continue to payment|pay with|make payment|stripe|google|whatsapp)\\b", "approvals": [] },
+    { "pattern": "\\b(send test|resend|forward|export|retry sync)\\b", "approvals": [] },
+    { "pattern": "\\b(place order|submit order|cancel order|request return|request exchange)\\b", "approvals": ["order"] },
+    { "pattern": "\\badd to (cart|basket)\\b", "approvals": ["cart"] },
+    { "pattern": "\\b(sign in|log in|login)\\b", "approvals": ["login"] },
+    { "pattern": "\\b(subscribe|send message|submit|create account|register|request quote)\\b", "approvals": ["forms", "account", "checkout", "order", "admin-write"] },
+    { "pattern": "\\b(delete|remove|save|update|publish|issue|approve|reject|suspend|reactivate|refund|import|duplicate)\\b", "approvals": ["cart", "wishlist", "account", "admin-write"] }
+  ],
+
+  "automatic_page_load_effects": [
+    {
+      "trigger": "Any page that renders product cards (home, category, listing, sale, wishlist) and any product page",
+      "request": "POST /products/visitor-activity on load, then every 60 seconds while the tab is visible",
+      "effect": "Deletes product_view_sessions rows older than 90 days (or 30 days without a detail view). On a product page it also inserts or updates one visit row for this browser. Sets the np_visitor_id cookie.",
+      "source": "app/Http/Controllers/Storefront/ProductActivityController.php"
+    },
+    {
+      "trigger": "GET /cart when the browser already has a stored cart",
+      "request": "the page itself",
+      "effect": "Reprices and saves cart rows; can delete rows whose product is unavailable",
+      "source": "app/Services/Cart/CartService.php"
+    },
+    {
+      "trigger": "Admin sign-in, GET /admin/users, GET /admin/role-matrix",
+      "request": "the page itself",
+      "effect": "AdminRbac::syncDefaults() writes default roles and permissions",
+      "source": "app/Support/AdminRbac.php"
+    },
+    {
+      "trigger": "Pages with [data-live-product-section]",
+      "request": "GET polling every 3 seconds or more",
+      "effect": "No write found; adds network noise that is not a defect",
+      "source": "resources/js/storefront.js"
+    },
+    {
+      "trigger": "Any request",
+      "request": "the page itself",
+      "effect": "Session and cache writes",
+      "source": "framework"
+    }
+  ],
+
+  "known_external_asset_hosts": [
+    { "host": "nextplaysportswear.com", "production": true, "note": "Catalogue images; the browser requests them on page load. Redirects to www." },
+    { "host": "www.nextplaysportswear.com", "production": true, "note": "Target of the redirect above" },
+    { "host": "images.unsplash.com", "production": false, "note": "Placeholder photography" }
+  ],
+
+  "viewports": {
+    "desktop": [1440, 900],
+    "laptop": [1280, 800],
+    "tablet_landscape": [1024, 768],
+    "tablet": [768, 1024],
+    "mobile_large": [430, 932],
+    "mobile": [390, 844],
+    "mobile_small": [360, 740]
+  },
+  "css_breakpoints_to_probe": [420, 640, 767, 900, 1023, 1024, 1180, 1280],
+
+  "performance_budgets": {
+    "note": "Local dev-server measurements are indicative only. Exceeding one is a lead to investigate, not a confirmed defect.",
+    "ttfb_ms": 1500,
+    "lcp_ms": 4000,
+    "cls": 0.1,
+    "single_image_kb": 500,
+    "page_requests": 120
+  },
+
+  "modes": {
+    "smoke": { "modules": ["HOME", "NAV", "CAT", "PLP", "PDP", "CART", "AUTH", "ERR"], "depth": "checks marked [S] only" },
+    "frontend": { "modules": ["HOME", "NAV", "CAT", "PLP", "PDP", "CUST", "FAB", "QTY", "MKT", "CART", "CHK", "PAY", "AUTH", "ACC", "WISH", "ERR"], "depth": "all checks" },
+    "admin": { "modules": ["ADM", "RBAC", "ORD", "MAIL"], "depth": "all checks" },
+    "ui": { "modules": ["HOME", "NAV", "CAT", "PLP", "PDP", "CART", "AUTH", "ACC", "WISH", "ERR"], "depth": "visual consistency at desktop, tablet and mobile" },
+    "mobile": { "modules": ["RESP"], "depth": "all viewports, on the key page of each storefront module" },
+    "api": { "modules": ["API", "DB"], "depth": "all checks" },
+    "security": { "modules": ["SEC", "RBAC"], "depth": "non-destructive checks only" },
+    "performance": { "modules": ["PERF"], "depth": "all checks" },
+    "regression": { "modules": [], "depth": "every issue in the register that is open or awaiting retest" },
+    "full": { "modules": ["*"], "depth": "all checks" },
+    "module": { "modules": ["<argument>"], "depth": "all checks for the named module" },
+    "issue": { "modules": ["<derived from description>"], "depth": "reproduce and diagnose one issue" }
+  },
+
+  "severity": {
+    "critical": "Payment, order or pricing is wrong; private data is exposed; or a core purchase path is unusable with no workaround",
+    "high": "A main feature fails or misleads customers; any workaround is awkward",
+    "medium": "A secondary feature fails, or a main feature is degraded but usable",
+    "low": "Cosmetic, copy or minor accessibility defect"
+  },
+  "confidence": {
+    "high": "Reproduced at least twice from a clean page state, and the cause is identified in source",
+    "medium": "Reproduced at least twice; the cause is inferred",
+    "low": "Seen once or intermittent. Record as suspected, not confirmed"
+  },
+  "issue_statuses": ["open", "fixed-pending-retest", "verified-fixed", "wont-fix", "not-reproducible"]
+}

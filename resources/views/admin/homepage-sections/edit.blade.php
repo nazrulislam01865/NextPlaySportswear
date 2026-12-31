@@ -76,6 +76,7 @@
         'level' => (string) ($option['level'] ?? 'category'),
         'level_label' => (string) ($option['level_label'] ?? $option['type'] ?? 'Category'),
         'depth' => (int) ($option['depth'] ?? 0),
+        'selectable' => (bool) ($option['selectable'] ?? true),
     ])->filter(fn ($option) => $option['id'] !== '' && $option['display_label'] !== '')->values()->all();
     $categoryOptions = collect($categoryOptionRows)->mapWithKeys(fn ($option) => [$option['id'] => $option['display_label']])->all();
     $fieldLabels = [
@@ -276,6 +277,7 @@
             filteredCategoryOptions() {
                 const search = String(this.categorySearch ?? '').trim().toLowerCase();
                 return this.categoryOptionList
+                    .filter((option) => option.selectable !== false)
                     .filter((option) => this.categoryLevelFilter === 'all' || option.level === this.categoryLevelFilter)
                     .filter((option) => {
                         if (!search) return true;

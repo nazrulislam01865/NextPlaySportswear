@@ -226,7 +226,7 @@ class CategoryController extends Controller
     {
         DB::transaction(function () use ($request, $category): void {
             $oldSlug = $category->slug;
-            $payload = $this->payload($request, $category);
+            $payload = $this->withRenamedNameCopies($this->payload($request, $category), $category);
             $this->treeService->assertValidParent($category, $payload['parent_id'] ?? null);
             $category->update($payload);
             $this->mediaService->sync($category, $request);
@@ -408,6 +408,38 @@ class CategoryController extends Controller
         }
         $payload['created_by'] = $category?->created_by ?? auth()->id();
         $payload['updated_by'] = auth()->id();
+
+        return $payload;
+    }
+
+    /**
+     * Display fields that were only a copy of the old name (stored defaults
+     * such as alt text, or a short title typed the same as the name) follow a
+     * rename. A value the merchant actually customised is left untouched.
+     */
+    private function withRenamedNameCopies(array $payload, Category $category): array
+    {
+        $oldName = trim((string) $category->name);
+        $newName = trim((string) ($payload['name'] ?? ''));
+        if ($oldName === '' || $newName === '' || $oldName === $newName) {
+            return $payload;
+        }
+
+        $copies = [
+            'short_title' => $oldName, 'menu_label' => $oldName, 'image_alt' => $oldName,
+            'thumbnail_alt' => $oldName, 'banner_alt' => $oldName, 'mobile_banner_alt' => $oldName,
+            'icon_alt' => $oldName.' icon',
+        ];
+        foreach ($copies as $field => $oldCopy) {
+            if (! array_key_exists($field, $payload)) {
+                continue;
+            }
+            $submitted = trim((string) $payload[$field]);
+            // Only when the field still holds the stored copy, i.e. it was not edited in this save.
+            if ($submitted === $oldCopy && trim((string) $category->getOriginal($field)) === $oldCopy) {
+                $payload[$field] = $field === 'icon_alt' ? $newName.' icon' : $newName;
+            }
+        }
 
         return $payload;
     }

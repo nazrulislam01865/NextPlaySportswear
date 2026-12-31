@@ -118,8 +118,14 @@ final class HomepageDiscoveryService
 
     private function selectedRows(?array $section, ?int $limit): Collection
     {
+        // Copy that mirrors the category (its name, description, alt text) comes
+        // from the live category unless this section lets the merchant edit it.
+        // Older saves kept such hidden copies, which froze renamed categories.
+        $exposed = $section['item_fields'] ?? HomepageSectionRegistry::definition((string) ($section['key'] ?? ''))['item_fields'] ?? [];
+        $stale = array_diff(['title', 'description', 'image_alt'], $exposed);
         $rows = collect($section['items'] ?? [])->filter(fn ($row) => is_array($row) && (int) ($row['category_id'] ?? 0) > 0)
-            ->unique(fn ($row) => (int) $row['category_id']);
+            ->unique(fn ($row) => (int) $row['category_id'])
+            ->map(fn (array $row) => array_diff_key($row, array_flip($stale)));
         return ($limit === null ? $rows : $rows->take($limit))->values();
     }
 
