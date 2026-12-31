@@ -280,7 +280,9 @@ class NavigationService
                     unset($visited[$id]);
 
                     return [
-                        'label' => (string) $item->label,
+                        'label' => $item->link_type === 'category'
+                            ? (string) ($reachableCategories->get((int) $item->category_id)['label'] ?? $item->label)
+                            : (string) $item->label,
                         'link_type' => (string) $item->link_type,
                         'category_slug' => $item->category_id !== null
                             ? ($reachableCategories->get((int) $item->category_id)['slug'] ?? null)
@@ -379,7 +381,7 @@ class NavigationService
                 'id' => (int) $category->id,
                 'parent_id' => $category->parent_id === null ? null : (int) $category->parent_id,
                 'slug' => (string) $category->slug,
-                'label' => $category->displayLabel(),
+                'label' => (string) $category->name,
                 'category_type' => (string) $category->category_type,
                 'icon_url' => $this->publicImage($category->icon_path, $category->icon_url),
                 'image_url' => $this->publicImage($category->thumbnail_path, $category->thumbnail_url)

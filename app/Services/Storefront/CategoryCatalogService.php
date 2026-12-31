@@ -221,7 +221,7 @@ class CategoryCatalogService
                     'image' => $media?->thumbnailUrl() ?: asset('images/category-placeholder.svg'),
                     'alt' => $media?->thumbnail_alt ?: $media?->image_alt ?: $root->name,
                     'terms' => array_map(fn (Category $child): array => [
-                        'title' => $child->short_title ?: $child->name,
+                        'title' => $child->name,
                         'url' => route($branches[$child->id]['children'] ? 'categories.directory' : 'categories.show', $child->slug),
                     ], $branch['children']),
                 ];
@@ -251,7 +251,7 @@ class CategoryCatalogService
                     'image' => $sport['image'],
                     'alt' => $sport['alt'],
                     'children' => array_map(fn (Category $child): array => [
-                        'title' => $child->short_title ?: $child->name,
+                        'title' => $child->name,
                         'url' => route('categories.show', $child->slug),
                     ], $branch['children'] === [] ? [] : $branch['entries']),
                 ];
@@ -552,7 +552,7 @@ class CategoryCatalogService
             'tags' => array_values(array_unique(array_filter([$category->category_type, $category->display_type]))),
             'eyebrow' => $category->eyebrow ?: 'Custom sportswear',
             'title' => $category->name,
-            'short_title' => $category->short_title ?: $category->name,
+            'short_title' => $category->name,
             'description' => $category->short_description ?: $category->description,
             'description_html' => $category->description_html,
             'best_for' => $category->best_for,

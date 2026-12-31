@@ -175,7 +175,6 @@ final class HomepageDiscoveryService
 
     private function sports(array $section): array
     {
-        $uk = $this->shopBySport->isUkMarket();
         $manual = $this->isManual($section);
         $selections = $manual ? $this->selectedRows($section, HomepageSectionRegistry::DISCOVERY_LIMITS['shop_by_sport'])->keyBy('category_id') : collect();
         $ids = $this->shopBySport->homepageIds($section);
@@ -185,13 +184,9 @@ final class HomepageDiscoveryService
         foreach (array_chunk($ids, self::CARD_BATCH) as $batch) {
             $ordered = $ordered->concat($this->catalog->homepageCards($batch, self::CARD_BATCH));
         }
-        return $ordered->map(function ($record) use ($uk, $manual, $selections) {
+        return $ordered->map(function ($record) use ($manual, $selections) {
             $record = $this->present($record, $manual ? $selections->get($record['id'], []) : null);
-            $record['display_title'] ??= $manual ? ($record['short_title'] ?: $record['title']) : match ($this->canonical($record['slug'])) {
-                'soccer-uniforms','soccer' => $uk ? 'Football' : 'Soccer',
-                'basketball-uniforms' => 'Basketball', 'baseball-uniforms' => 'Baseball',
-                default => $record['short_title'] ?: $record['title'],
-            };
+            $record['display_title'] ??= $record['title'];
             // Child collections are fetched only when the shopper opens a
             // sport's chooser. An explicit merchant href is still a direct link.
             $record['sport_preview_url'] = $record['preview_url']

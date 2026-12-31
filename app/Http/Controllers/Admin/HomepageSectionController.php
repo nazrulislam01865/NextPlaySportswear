@@ -49,12 +49,26 @@ class HomepageSectionController extends Controller
 
         abort_unless($definition !== null, 404);
 
+        $viewSection = HomepageSectionRegistry::mergeForView(
+            (string) $homepageSection->key, $homepageSection
+        );
+
+        $savedIds = collect($homepageSection->items ?? [])
+            ->concat($viewSection['items'] ?? [])
+            ->concat((array) old('items', []))
+            ->pluck('category_id')
+            ->filter(fn ($id) => is_numeric($id) && (int) $id > 0)
+            ->map(fn ($id) => (int) $id)
+            ->unique()
+            ->values()
+            ->all();
+
         return view('admin.homepage-sections.edit', [
             'section' => $homepageSection,
             'definition' => $definition,
-            'viewSection' => HomepageSectionRegistry::mergeForView((string) $homepageSection->key, $homepageSection),
+            'viewSection' => $viewSection,
             'categoryOptions' => in_array('category_id', $definition['item_fields'] ?? [], true)
-                ? $this->categoryOptions(collect($homepageSection->items ?? [])->pluck('category_id')->map(fn ($id) => (int) $id)->filter()->values()->all())
+                ? $this->categoryOptions($savedIds)
                 : [],
         ]);
     }
@@ -124,17 +138,17 @@ class HomepageSectionController extends Controller
      */
     private function categoryOptions(array $savedIds = []): array
     {
-        $columns = ['id', 'parent_id', 'name', 'short_title', 'depth', 'tree_path', 'sort_order'];
+        $columns = ['id', 'parent_id', 'name', 'short_title', 'depth', 'tree_path', 'sort_order', 'deleted_at'];
         $categories = Category::query()->storefrontReachable()->orderBy('tree_path')->ordered()->get($columns);
         $byId = $categories->keyBy('id');
         $missing = array_values(array_diff(array_unique(array_map('intval', $savedIds)), $byId->keys()->map(fn ($id) => (int) $id)->all()));
-        $hidden = $missing ? Category::query()->whereIn('id', $missing)->orderBy('tree_path')->ordered()->get($columns) : collect();
+        $hidden = $missing ? Category::withTrashed()->whereIn('id', $missing)->orderBy('tree_path')->ordered()->get($columns) : collect();
         // Hidden picks may sit under hidden parents; load just those ancestors for the path.
         $lookup = $byId->union($hidden->keyBy('id'));
         for ($guard = 0, $pending = $hidden->pluck('parent_id'); $guard < 8; $guard++) {
             $pending = $pending->filter()->map(fn ($id) => (int) $id)->unique()->reject(fn ($id) => $lookup->has($id))->values();
             if ($pending->isEmpty()) break;
-            $parents = Category::query()->whereIn('id', $pending->all())->get($columns);
+            $parents = Category::withTrashed()->whereIn('id', $pending->all())->get($columns);
             $lookup = $lookup->union($parents->keyBy('id'));
             $pending = $parents->pluck('parent_id');
         }
@@ -143,14 +157,18 @@ class HomepageSectionController extends Controller
             $depth = max(0, (int) ($category->depth ?? ($category->parent_id ? 1 : 0)));
             $level = $depth === 0 ? 'category' : ($depth === 1 ? 'subcategory' : 'sub_subcategory');
             $levelLabel = $depth === 0 ? 'Category' : ($depth === 1 ? 'Subcategory' : 'Sub-subcategory');
-            $name = (string) ($category->short_title ?: $category->name);
+            $name = (string) ($category->name ?: 'Category #'.$category->id);
             $prefix = str_repeat('— ', min($depth, 5));
             $chain = [];
             for ($node = $category; $node && !isset($chain[$node->id]); $node = $lookup->get($node->parent_id)) {
-                $chain[$node->id] = $node->short_title ?: $node->name;
+                $chain[$node->id] = $node->name ?: 'Category #'.$node->id;
             }
             $path = implode(' › ', array_reverse($chain));
-            $levelLabel = $selectable ? $levelLabel : $levelLabel.' · hidden on storefront';
+            $levelLabel = $selectable
+                ? $levelLabel
+                : $levelLabel.($category->trashed()
+                    ? ' · deleted category (saved reference)'
+                    : ' · hidden on storefront');
 
             return [
                 'id' => (int) $category->id,
@@ -168,6 +186,20 @@ class HomepageSectionController extends Controller
 
         return $categories->map(fn (Category $category) => $describe($category, true))
             ->concat($hidden->map(fn (Category $category) => $describe($category, false)))
+            ->concat(collect(array_values(array_diff(
+                $missing, $hidden->pluck('id')->all()
+            )))->map(fn (int $id): array => [
+                'id' => $id,
+                'parent_id' => null,
+                'label' => 'Unavailable category #'.$id,
+                'display_label' => 'Unavailable category #'.$id,
+                'path' => 'Category #'.$id.' not found',
+                'level' => 'category',
+                'level_label' => 'Missing from catalog',
+                'type' => 'Missing from catalog',
+                'depth' => 0,
+                'selectable' => false,
+            ]))
             ->values()
             ->all();
     }

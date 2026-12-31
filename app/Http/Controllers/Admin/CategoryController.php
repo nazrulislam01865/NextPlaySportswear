@@ -257,6 +257,9 @@ class CategoryController extends Controller
             $this->navigationService->flushCache();
         });
 
+        $this->treeService->flushCache();
+        app(\App\Services\Storefront\HomepageSectionService::class)->flushCache();
+
         $normalizedProducts = $this->leafAssignmentService->enforce();
 
         $message = $normalizedProducts > 0
