@@ -3,6 +3,8 @@
 
   start <mode>      Authorize a run. Called by a skill before its agent starts;
                     a non-zero exit cancels the skill, so nothing runs.
+  start-dev FILE    Authorize a development-triggered run from a record written by
+                    dev-run.py qa-authorize (single use, bound to issue, scope, fingerprint).
   finish            Close the run and check its reports. Called by the
                     website-qa agent's Stop hook.
   status            Show the standing confirmation and any active run.
@@ -143,6 +145,97 @@ def start(mode: str) -> None:
         print(f"- Issues to retest: {', '.join(pending)}")
 
 
+DEV_SCOPE_MODE = {"issue": "issue", "module": "module", "multi-module": "module", "regression": "regression", "full": "full"}
+
+
+def start_dev(auth_file: str) -> None:
+    """Authorize a QA run for the development workflow, from a record the orchestrator wrote with
+    `dev-run.py qa-authorize` after the user chose the scope. Single use; bound to run, issue, scope and
+    implementation fingerprint. Standing isolation confirmation is still required. The existing
+    `start` modes and the /qa skill are untouched."""
+    path = (ROOT / auth_file).resolve()
+    dev_runs = (ROOT / "dev-reports/runs").resolve()
+    if dev_runs not in path.parents or not path.name.startswith("qa-auth-") or not path.is_file():
+        stop("That is not a development QA authorization record.")
+    dev = load(path)
+    try:
+        expired = dt.datetime.now(UTC) >= when(dev["expires_at"])
+        scope, modules = dev["scope"], dev["modules"]
+        approvals = dev.get("approvals", [])
+        mode = DEV_SCOPE_MODE[scope]
+    except (KeyError, ValueError):
+        stop("The development QA authorization record is malformed.")
+    if dev.get("status") != "authorized" or dev.get("consumed_by"):
+        stop("That development QA authorization was already used or replaced. Ask the orchestrator to authorize again.")
+    if expired:
+        stop("That development QA authorization has expired. Ask the orchestrator to authorize again.")
+    if dev.get("repository") != "nazrulislam01865/NextPlaySportswear":
+        stop("The authorization names another repository.")
+    state = load(path.parent / "state.json") or {}
+    if state.get("status") in ("blocked", "done", "abandoned", "rejected_local_only"):
+        stop(f"The development run is {state.get('status')}.")
+    fingerprint = subprocess.run([sys.executable, str(ROOT / "dev/config/dev-run.py"), "fingerprint"], cwd=ROOT,
+                                 capture_output=True, text=True, timeout=120).stdout.strip()
+    if not fingerprint or fingerprint != dev.get("fingerprint"):
+        stop("The code changed after QA was authorized. The orchestrator must authorize QA again for the current implementation.")
+    if is_active(load(PATHS["authorization"])):
+        stop("Another QA run is active. Wait for it to finish.")
+    confirmation = load(PATHS["confirmation"])
+    problem = confirmation_problem(confirmation)
+    if problem:
+        stop(f"{problem} Run /qa and confirm it there, then ask the orchestrator to start QA again.")
+    if mode == "regression":
+        register = load(PATHS["register_json"]) or {}
+        if not any(i.get("status") in ("open", "fixed-pending-retest") for i in register.get("issues", [])):
+            stop("The issue register has nothing to retest.")
+    try:
+        with urllib.request.urlopen(CONFIG["base_url"] + "/up", timeout=15) as response:
+            healthy = response.status == 200
+    except OSError:
+        healthy = False
+    if not healthy:
+        stop(f"The local site at {CONFIG['base_url']} is not responding. Start your local server first.")
+
+    now = dt.datetime.now(UTC)
+    run_id = f"QA-{now.astimezone():%Y%m%d-%H%M%S}-dev-{scope}"
+    suffix = 1
+    while (PATHS["runs"] / run_id).exists():  # two authorizations in one second must not share a folder
+        suffix += 1
+        run_id = f"QA-{now.astimezone():%Y%m%d-%H%M%S}-dev-{scope}-{suffix}"
+    tree = tree_state()
+    for key in ("runs", "evidence"):
+        (PATHS[key] / run_id).mkdir(parents=True)
+    save(PATHS["authorization"], {
+        "run_id": run_id, "status": "active", "authorized_at": stamp(now), "mode": mode,
+        "argument": dev.get("description", ""), "modules": modules, "environment": confirmation["environment"],
+        "approvals": approvals, "dev_run": dev["run_id"], "dev_issue": dev["issue"], "dev_scope": scope,
+        "dev_fingerprint": fingerprint, "dev_authorization": dev["id"],
+        "approval_notes": f"Development-triggered. User chose scope '{scope}' for issue #{dev['issue']}: {dev.get('user_decision', '')}",
+        "tree": tree,
+    })
+    dev["status"], dev["consumed_by"], dev["consumed_at"] = "consumed", run_id, stamp(now)
+    save(path, dev)
+    state_path = path.parent / "state.json"
+    if state_path.is_file():
+        record = load(state_path)
+        for item in record["qa"]["authorizations"]:
+            if item["id"] == dev["id"]:
+                item.update(status="consumed", consumed_by=run_id)
+        save(state_path, record)
+    print("QA RUN AUTHORIZED")
+    print(f"- Run ID: {run_id}")
+    print(f"- Development run: {dev['run_id']}, GitHub issue #{dev['issue']}. Scope: {scope}. "
+          f"Modules: {', '.join(modules) or 'from the issue register' if mode == 'regression' else ', '.join(modules) or 'derived from the issue'}.")
+    print(f"- Run directory: {CONFIG['paths']['runs']}/{run_id}/ (exists)")
+    print(f"- Evidence directory: {CONFIG['paths']['evidence']}/{run_id}/ (exists)")
+    print(f"- Implementation fingerprint: {fingerprint[:16]}. Git commit: "
+          f"{tree['commit'] + (' with uncommitted changes' if tree['files'] else '') if tree else 'not recorded'}")
+    print(f"- Isolation: standing confirmation by the user on {confirmation['confirmed_at']}, "
+          f"valid until {confirmation['expires_at']}. Not independently verified.")
+    print("- Approvals: login, admin panel only; the user signs in personally." if "login" in approvals
+          else "- Approvals: none. Read-only run as a guest.")
+
+
 def report_problems(run_id: str) -> list[str]:
     folder = PATHS["runs"] / run_id
     missing = [name for name in ("report.md", "report.json", "inventory.json") if not (folder / name).is_file()]
@@ -222,12 +315,15 @@ def main() -> None:
     parser = argparse.ArgumentParser(description="NextPlay QA run control")
     commands = parser.add_subparsers(dest="command", required=True)
     commands.add_parser("start").add_argument("mode")
+    commands.add_parser("start-dev").add_argument("auth_file")
     commands.add_parser("confirm").add_argument("--days", type=int, required=True)
     for name in ("finish", "status", "withdraw", "close"):
         commands.add_parser(name)
     args = parser.parse_args()
     if args.command == "start":
         start(args.mode)
+    elif args.command == "start-dev":
+        start_dev(args.auth_file)
     elif args.command == "confirm":
         confirm(args.days)
     elif args.command == "withdraw":

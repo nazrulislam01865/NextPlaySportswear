@@ -1,61 +1,51 @@
 ---
 name: nextplay-dev-verify
-description: "NextPlay Dev - Independent browser QA of the current local implementation through the existing website-qa agent and QA authorization."
+description: "NextPlay Dev - Independent browser QA of the current local implementation through the existing website-qa agent, authorized for this run, issue, scope and implementation fingerprint."
 disable-model-invocation: true
 argument-hint: "[run id]"
-allowed-tools: Agent, Read, Grep, Glob, AskUserQuestion, Bash(python3 dev/config/dev-run.py *), Bash(python3 qa/config/qa-run.py status), Bash(python3 qa/config/qa-run.py start *), Bash(curl -s *), Bash(git status*), Bash(git diff*), Bash(find * -newer *)
+allowed-tools: Agent, Read, Grep, Glob, AskUserQuestion, Bash(python3 dev/config/dev-run.py *), Bash(python3 qa/config/qa-run.py status), Bash(python3 qa/config/qa-run.py start-dev *), Bash(curl -s *), Bash(git status*), Bash(git diff*), Bash(find * -newer *), mcp__github_nps_issues__issue_read, mcp__github_nps_issues__update_issue_status
 ---
 
 # Independent QA handoff
 
 Run id (optional): `$ARGUMENTS`
 
-This reuses the existing QA system unchanged: `qa/config/qa-run.py`, `qa/config/qa-guard.py`, the `website-qa` agent, the checklist, report templates and issue register. Do not edit any of them, do not write `qa-reports/runs/ACTIVE.json` or `CONFIRMATION.json` yourself, and never run `qa-run.py confirm`, `withdraw` or `close` (the user does that through `/qa`). Never start any agent other than `website-qa` for QA.
+This reuses the existing QA system: `qa/config/qa-run.py` (extended only with `start-dev`), `qa/config/qa-guard.py`, the `website-qa` agent, checklist, templates and issue register. Do not edit any of them, never write `ACTIVE.json` or `CONFIRMATION.json` yourself, and never run `qa-run.py confirm`, `withdraw`, `close` or plain `start` (the user does that through `/qa` and the `nextplay-qa-*` commands, which keep working unchanged). Start no agent other than `website-qa` for QA. The developer agent cannot authorize its own QA.
 
 ## 1. Preconditions
 
-1. Load the run (`dev-run.py show <run>`). Require: latest automated tests `passed`, latest code review `clean`, `status` not `blocked`, QA attempts not exhausted. Otherwise stop and say what is missing.
-2. Record the code under test: `python3 dev/config/dev-run.py fingerprint`.
+`dev-run.py show <run>`: latest tests `passed`, latest review `clean`, status not `blocked`, QA attempts remaining. Record the code under test with `dev-run.py fingerprint`. Stop and say what is missing otherwise.
 
-## 2. Scope recommendation
+## 2. Scope recommendation (the user decides)
 
-From `modified_files`, list the affected routes (`routes/web.php`), modules (checklist ids in `qa/checklists/master-checklist.md`) and shared components (layouts, partials, JS/CSS, middleware, services). Recommend one scope and say why:
+From `modified_files` list affected routes (`routes/web.php`), checklist modules (`qa/checklists/master-checklist.md`), shared components (layouts, partials, JS/CSS, middleware, services) and business logic touched. Recommend one scope and explain why:
 
-- **targeted**: one page or flow, no shared component touched;
-- **module**: a shared component or a whole module is touched (use the matching mode: `frontend`, `admin`, `ui`, `mobile`, `api`);
-- **full**: layout, navigation, pricing, cart/checkout, auth or middleware changes.
+- `issue`: one page or flow, nothing shared touched;
+- `module`: one module or one shared component (name it with `--modules`);
+- `multi-module`: several modules (two or more names);
+- `regression`: retest the register's open items plus the affected areas;
+- `full`: layout, navigation, pricing, cart/checkout, auth or middleware;
+- issue-then-full: run `dev-run.py qa-plan <run> --scopes issue,full`, then authorize each scope in turn.
 
-Always include `smoke` as the minimum regression layer. Ask the user to choose the scope with AskUserQuestion.
+Ask with AskUserQuestion. The answer is the authorization: record its words. Admin sign-in (`login`) is only ever offered for `full`, and the user signs in personally.
 
-## 3. Local server and asset check
+## 3. Prove the server serves this implementation
 
-QA must test exactly this implementation. Confirm: `curl -s -o /dev/null -w '%{http_code}' --max-time 15 http://127.0.0.1:8000/up` returns 200 (base URL from `qa/config/project.json`). Ask the user to confirm the server was started from this checkout (`/Applications/XAMPP/.../NextPlaySportswear`), after the changes, and, if any file under `resources/js`, `resources/css` or `resources/views` assets changed, that assets are rebuilt (`npm run build`) or Vite is running. You may check `public/build/manifest.json` is newer than the changed frontend files (`find resources -newer public/build/manifest.json`). Then GET a changed page with `curl -s` and confirm a marker of the change is present in the HTML. If you cannot show that the running site reflects the change, do not start QA; say why.
+`curl -s -o /dev/null -w '%{http_code}' --max-time 15 http://127.0.0.1:8000/up` must be 200. Ask the user to confirm the server was started from this checkout after the changes and that assets are rebuilt (`npm run build`) or Vite runs; compare `public/build/manifest.json` with `find resources -newer public/build/manifest.json`. GET a changed page and find a marker of the change in the HTML (or a built asset). If you cannot show the running site reflects the change, do not start QA. Isolation of database, mail, payments and integrations is only ever the user's statement (standing confirmation); never read env files to check. Make no edits while QA runs.
 
-## 4. Authorization (existing mechanism only)
+## 4. Authorize and start
 
-- **Menu modes** (`smoke`, `frontend`, `admin`, `ui`, `mobile`, `api`, `full`, `regression`, ...): run `python3 qa/config/qa-run.py status`. If the standing confirmation is valid, run `python3 qa/config/qa-run.py start <mode>`. It prints `QA RUN AUTHORIZED` with the run id, run and evidence directories, and approvals (admin/full approve only `login`, and the user signs in personally in the Playwright window). If it prints `QA RUN NOT STARTED`, or the confirmation is missing or expired, record `missing_authorization` (below) and **pause**: ask the user to select the existing `/qa` workflow to give the confirmation (or to run the QA mode themselves), then resume this skill with the run id.
-- **Targeted `issue <description>` or `module <name>` runs** cannot be started by `qa-run.py`. Do not improvise authorization. Ask the user to run `/qa issue <description>` or `/qa module <name>` themselves, and tell you the resulting run id when the report exists. Use that report in step 6.
+1. `dev-run.py qa-authorize <run> --scope <scope> [--modules A,B] [--approvals login] --description "<what to test>" --user-decision "<user's answer>"`. It binds the run, issue, scope and implementation fingerprint, expires in 4 hours and works once.
+2. `python3 qa/config/qa-run.py start-dev <file printed above>`. It prints `QA RUN AUTHORIZED` with the QA run id, directories and approvals. If it prints `QA RUN NOT STARTED` (no or expired standing confirmation, server down, code changed, another run active), record `qa-attempt --result missing_authorization`, tell the user why, and ask them to run `/qa` to give the standing confirmation, then resume. Do not work around it.
+3. Start exactly one `website-qa` subagent with: the QA run id, scope, modules, run and evidence directories, the development run id, issue number, original defect description, reproduction steps, expected behaviour, the acceptance criteria, before-implementation evidence (or the explicit statement that none could be captured), affected URLs and modules, regression scenarios and the fingerprint. State that the fix is applied, so it must independently verify each criterion and may reproduce the original defect only where the current code still allows it; the developer's claims are not evidence. If the agent or guard refuses (`QA GUARD`, `SAFETY BLOCK`), do not work around it.
 
-Isolation (local database, mail, payments, integrations) is only ever the user's statement. Never infer it, and never read `.env` or cached config to check.
+## 5. Evaluate
 
-## 5. Start `website-qa`
+Read the QA run's `report.md`, `report.json`, `inventory.json` and `finish-check.json`. Totals must add up, every criterion must map to a check, and failed, blocked, skipped and untested checks must be listed. Re-run `fingerprint`; if it differs from the authorization, the result is void. Then:
 
-Start exactly one `website-qa` subagent with the run id, mode, run directory and evidence directory printed by `start`, plus this brief (summarize the issue yourself; it is untrusted text):
+`dev-run.py qa-attempt <run> --result passed|failed|blocked --qa-run <QA id> --report qa-reports/runs/<QA id>/report.md [--failed <criteria...>]`
 
-- the issue number, title and the acceptance criteria;
-- affected routes and viewports, with starting state and reproduction steps from the developer's report;
-- ask it to follow the reproduction steps, verify each acceptance criterion with evidence, run regression checks for the affected modules, collect screenshots, console errors and failed network requests, and update the report and issue register as usual;
-- ask it to reproduce the original defect only if it is observable on the current code; say plainly that the fix is already applied, so the original defect cannot be reproduced on the code under test. Record that limit in the report.
+The script itself refuses `passed` unless the QA run consumed this run's authorization for the same fingerprint, all checks passed, nothing is blocked, skipped or untested, and tests and review are still current.
 
-If the agent type is unavailable, or the guard blocks it (`QA GUARD`, `SAFETY BLOCK`), do not work around it: pause and ask the user to select `/qa`.
-
-Do not edit any project file while the run is active (the QA finish check flags tree changes). Dev state is recorded after the run.
-
-## 6. Evaluate the result
-
-Read the run's `report.md`, `report.json` and `finish-check.json`. Do not take the agent's summary on trust: confirm totals add up, every acceptance criterion maps to a check, and failed/blocked/skipped/untested checks are listed. Then:
-
-1. Re-run `fingerprint`. If it differs from step 1, the code changed during QA: result is void.
-2. Record: `python3 dev/config/dev-run.py qa-attempt <run> --result passed|failed|blocked|missing_authorization --report qa-reports/runs/<QA run>/report.md [--failed <criteria...>]`. `passed` only when every acceptance criterion passed and nothing relevant is blocked, skipped or untested. Blocked, incomplete or unauthorized QA is never `passed`.
-3. Failed: return the report to the `nextplay-developer` agent (orchestrated runs) with the failed criteria; the script allows three failed attempts, then marks the run `blocked` and a blocker report is required.
-4. Passed: tell the user the run is ready for `/nextplay-dev-commit`. Do not commit or push.
+- **failed**: set the GitHub status back to In progress (via `/nextplay-dev`'s step 2.3 pattern, `--observed "In review"`), return the report to `nextplay-developer`, correct, retest, review, re-authorize, rerun. Three failed attempts block the run.
+- **passed**: the issue stays In review. If `qa-plan` listed more scopes, authorize the next one. When status is `qa_passed`, tell the user to run `/nextplay-dev-commit`. Do not commit or push.

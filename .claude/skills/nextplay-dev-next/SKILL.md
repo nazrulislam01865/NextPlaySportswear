@@ -3,7 +3,7 @@ name: nextplay-dev-next
 description: "NextPlay Dev - List open GitHub issues for this repository and pick the next one to work on. Read-only."
 disable-model-invocation: true
 argument-hint: "[issue number]"
-allowed-tools: Bash(python3 dev/config/dev-run.py sanitize-issue), Bash(python3 dev/config/dev-run.py list*), Bash(git remote get-url origin)
+allowed-tools: mcp__github__list_issues, mcp__github__issue_read, mcp__github_nps_issues__issue_read, Bash(python3 dev/config/dev-run.py sanitize-issue), Bash(python3 dev/config/dev-run.py list*), Bash(git remote get-url origin)
 ---
 
 # Select a GitHub issue

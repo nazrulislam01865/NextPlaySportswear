@@ -3,7 +3,7 @@ name: nextplay-dev-status
 description: "NextPlay Dev - Show development runs, where each stopped, and repository state. Read-only."
 disable-model-invocation: true
 argument-hint: "[run id]"
-allowed-tools: Bash(python3 dev/config/dev-run.py list*), Bash(python3 dev/config/dev-run.py show *), Bash(python3 dev/config/dev-run.py resume), Bash(python3 dev/config/dev-run.py sync-check), Bash(python3 qa/config/qa-run.py status), Bash(git status*), Bash(git log*)
+allowed-tools: mcp__github__issue_read, Bash(python3 dev/config/dev-run.py list*), Bash(python3 dev/config/dev-run.py show *), Bash(python3 dev/config/dev-run.py resume), Bash(python3 dev/config/dev-run.py sync-check), Bash(python3 qa/config/qa-run.py status), Bash(git status*), Bash(git log*)
 ---
 
 # Development status

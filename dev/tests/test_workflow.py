@@ -16,7 +16,9 @@ import shutil
 import subprocess
 import sys
 import tempfile
+import threading
 import unittest
+from http.server import BaseHTTPRequestHandler, HTTPServer
 from pathlib import Path
 
 REAL_ROOT = Path(__file__).resolve().parents[2]
@@ -34,6 +36,16 @@ def sh(cwd: Path, *args: str) -> str:
     return result.stdout.strip()
 
 
+class _Up(BaseHTTPRequestHandler):
+    def do_GET(self) -> None:
+        self.send_response(200)
+        self.end_headers()
+        self.wfile.write(b"ok")
+
+    def log_message(self, *args: object) -> None:
+        pass
+
+
 class Sandbox:
     """bare origin + 'work' (the developer's clone) + 'other' (a teammate's clone)."""
 
@@ -47,6 +59,15 @@ class Sandbox:
         sh(self.work, "git", "checkout", "-b", "main")
         (self.work / "dev/config").mkdir(parents=True)
         shutil.copy(REAL_ROOT / "dev/config/project.json", self.work / "dev/config/project.json")
+        shutil.copy(SCRIPT, self.work / "dev/config/dev-run.py")
+        # A copy of the QA controller and config, pointed at a throw-away local "site", so start-dev is tested for real.
+        self.server = HTTPServer(("127.0.0.1", 0), _Up)
+        threading.Thread(target=self.server.serve_forever, daemon=True).start()
+        (self.work / "qa/config").mkdir(parents=True)
+        shutil.copy(REAL_ROOT / "qa/config/qa-run.py", self.work / "qa/config/qa-run.py")
+        qa_config = json.loads((REAL_ROOT / "qa/config/project.json").read_text())
+        qa_config["base_url"] = f"http://127.0.0.1:{self.server.server_address[1]}"
+        (self.work / "qa/config/project.json").write_text(json.dumps(qa_config))
         (self.work / "app.txt").write_text("v1\n")
         (self.work / ".gitignore").write_text("dev-reports/\nqa-reports/\n")
         sh(self.work, "git", "add", "-A")
@@ -76,7 +97,14 @@ class Sandbox:
         except ValueError:
             return result.returncode, text or result.stderr
 
+    def qa(self, *args: str) -> tuple[int, str]:
+        result = subprocess.run([sys.executable, "-I", str(self.work / "qa/config/qa-run.py"), *args], cwd=self.work,
+                                capture_output=True, text=True, env=GIT_ENV)
+        return result.returncode, result.stdout + result.stderr
+
     def cleanup(self) -> None:
+        self.server.shutdown()
+        self.server.server_close()
         shutil.rmtree(self.tmp, ignore_errors=True)
 
 
@@ -92,7 +120,17 @@ class Base(unittest.TestCase):
     def start_run(self) -> str:
         code, data = self.box.run("init", "--issue", "9001", "--title", "MOCK issue")
         self.assertEqual(code, 0, data)
+        self.assertEqual(self.box.run("authorize-dev", data["run_id"], "--user-message", "go ahead on 9001")[0], 0)
+        self.classify_as_bug(data["run_id"])
         return data["run_id"]
+
+    def classify_as_bug(self, run: str) -> None:
+        self.assertEqual(self.box.run("set-type", run, "--type", "bug", "--confirmed-by-user", "yes, a bug")[0], 0)
+        self.assertEqual(self.box.run("evidence", run, "--kind", "reproduction", "--note", "reproduced locally")[0], 0)
+
+    def approve(self, run: str, branch: str = "issue/x", *extra: str) -> tuple[int, dict | str]:
+        return self.box.run("approve", run, "--decision", "approved", "--message", "m", "--branch", branch,
+                            "--issue", "9001", *extra)
 
     def implement(self, run: str) -> None:
         (self.box.work / "app.txt").write_text("v2 fixed\n")
@@ -104,14 +142,42 @@ class Base(unittest.TestCase):
         self.assertEqual(self.box.run("review-result", run, "--status", "clean", "--summary", "ok")[0], 0)
 
     def qa_report(self) -> str:
+        """A report for a QA run that was never authorized: used to prove such reports are refused."""
         path = self.box.work / "qa-reports/runs/QA-1/report.md"
         path.parent.mkdir(parents=True, exist_ok=True)
         path.write_text("report\n")
         return "qa-reports/runs/QA-1/report.md"
 
-    def qa_pass(self, run: str) -> None:
-        code, data = self.box.run("qa-attempt", run, "--result", "passed", "--report", self.qa_report())
+    def confirm_isolation(self) -> None:
+        self.assertEqual(self.box.qa("confirm", "--days", "1")[0], 0)
+
+    def authorize_and_start(self, run: str, scope: str = "issue", modules: str = "") -> str:
+        """qa-authorize (orchestrator) then the real qa-run.py start-dev; returns the QA run id."""
+        self.confirm_isolation()
+        code, data = self.box.run("qa-authorize", run, "--scope", scope, "--modules", modules, "--user-decision", f"user chose {scope}")
         self.assertEqual(code, 0, data)
+        code, text = self.box.qa("start-dev", data["file"])
+        self.assertEqual(code, 0, text)
+        self.assertIn("QA RUN AUTHORIZED", text)
+        return next(line.split("Run ID: ")[1] for line in text.splitlines() if "Run ID:" in line)
+
+    def write_qa_report(self, qa_run: str, passed: int = 3, **others: int) -> str:
+        folder = self.box.work / "qa-reports/runs" / qa_run
+        folder.mkdir(parents=True, exist_ok=True)
+        totals = {"planned": passed + sum(others.values()), "passed": passed, "failed": 0, "blocked": 0, "skipped": 0, "untested": 0, **others}
+        (folder / "report.md").write_text("report\n")
+        (folder / "report.json").write_text(json.dumps({"totals": totals}))
+        (folder / "inventory.json").write_text("[]")
+        (folder / "finish-check.json").write_text(json.dumps({"problems": []}))
+        return f"qa-reports/runs/{qa_run}/report.md"
+
+    def qa_pass(self, run: str, scope: str = "issue", modules: str = "") -> str:
+        qa_run = self.authorize_and_start(run, scope, modules)
+        report = self.write_qa_report(qa_run)
+        self.box.qa("close")
+        code, data = self.box.run("qa-attempt", run, "--result", "passed", "--qa-run", qa_run, "--report", report)
+        self.assertEqual(code, 0, data)
+        return qa_run
 
 
 class IssueRetrieval(Base):
@@ -154,6 +220,7 @@ class Synchronization(Base):
         self.assertEqual(self.box.run("sync-ff")[0], 1)
         self.assertEqual(sh(self.box.work, "git", "rev-parse", "HEAD"), head)
         self.assertEqual(self.box.run("init", "--issue", "1", "--title", "t")[0], 1)
+        self.assertEqual(self.box.run("sync-ff")[0], 1)
 
     def test_uncommitted_user_changes_are_reported_and_preserved(self) -> None:
         (self.box.work / "app.txt").write_text("user edit\n")
@@ -193,7 +260,8 @@ class ImplementationAndGates(Base):
         self.implement(run)
         self.passing_tests_and_review(run)
         self.qa_pass(run)
-        code, data = self.box.run("approve", run, "--decision", "approved", "--message", "Fix #9001", "--branch", "issue/9001-mock")
+        code, data = self.box.run("approve", run, "--decision", "approved", "--message", "Fix #9001", "--branch", "issue/9001-mock",
+                                  "--issue", "9001", "--close-issue")
         self.assertEqual(code, 0, data)
         code, gate = self.box.run("commit-gate", run)
         self.assertEqual(code, 0, gate)
@@ -206,25 +274,24 @@ class ImplementationAndGates(Base):
         self.assertEqual(sh(self.box.work, "git", "ls-remote", "origin", "refs/heads/main").split()[0],
                          sh(self.box.other, "git", "rev-parse", "HEAD"), "main must be untouched")
         code, data = self.box.run("record-commit", run, "--sha", sha, "--push-status", "pushed", "--remote-sha", sha)
-        self.assertEqual(data["status"], "done")
-        self.assertEqual(self.box.run("list", "--incomplete")[1]["runs"], [])
+        self.assertEqual(data["status"], "pushed", "pushed is not done: the issue closes only through finalize")
+        self.assertEqual(len(self.box.run("list", "--incomplete")[1]["runs"]), 1)
 
     def test_failed_tests_block_qa(self) -> None:
         run = self.start_run()
         self.implement(run)
         self.box.run("test-result", run, "--status", "failed", "--command", "artisan test X", "--summary", "1 failed")
         self.box.run("review-result", run, "--status", "clean", "--summary", "ok")
-        self.assertEqual(self.box.run("show", run)[1]["status"], "in_progress")  # review does not mask failing tests
-        code, data = self.box.run("qa-attempt", run, "--result", "passed", "--report", self.qa_report())
+        code, data = self.box.run("qa-authorize", run, "--scope", "issue", "--user-decision", "go")
         self.assertEqual(code, 1)
-        self.assertIn("test", data["error"])
+        self.assertIn("test", " ".join(data["problems"]))
 
     def test_findings_block_qa(self) -> None:
         run = self.start_run()
         self.implement(run)
         self.box.run("test-result", run, "--status", "passed", "--command", "x")
         self.box.run("review-result", run, "--status", "findings", "--summary", "blocker")
-        self.assertEqual(self.box.run("qa-attempt", run, "--result", "passed", "--report", self.qa_report())[0], 1)
+        self.assertEqual(self.box.run("qa-authorize", run, "--scope", "issue", "--user-decision", "go")[0], 1)
 
     def test_qa_failure_loop_stops_after_three(self) -> None:
         run = self.start_run()
@@ -238,7 +305,7 @@ class ImplementationAndGates(Base):
         _, data = self.box.run("qa-attempt", run, "--result", "failed", "--report", report, "--failed", "AC1")
         self.assertEqual(data["status"], "blocked")
         self.assertEqual(self.box.run("qa-attempt", run, "--result", "passed", "--report", report)[0], 1)
-        self.assertEqual(self.box.run("approve", run, "--decision", "approved", "--message", "m", "--branch", "b")[0], 1)
+        self.assertEqual(self.approve(run, "b")[0], 1)
 
     def test_qa_correction_then_pass(self) -> None:
         run = self.start_run()
@@ -256,14 +323,16 @@ class ImplementationAndGates(Base):
         self.passing_tests_and_review(run)
         _, data = self.box.run("qa-attempt", run, "--result", "missing_authorization")
         self.assertEqual(data["status"], "qa_pending")
-        code, data = self.box.run("approve", run, "--decision", "approved", "--message", "m", "--branch", "b")
+        code, data = self.approve(run, "b")
         self.assertEqual(code, 1)
 
-    def test_passed_qa_needs_a_report_file(self) -> None:
+    def test_passed_qa_needs_a_report_from_an_authorized_qa_run(self) -> None:
         run = self.start_run()
         self.implement(run)
         self.passing_tests_and_review(run)
         self.assertEqual(self.box.run("qa-attempt", run, "--result", "passed", "--report", "qa-reports/none.md")[0], 1)
+        self.assertEqual(self.box.run("qa-attempt", run, "--result", "passed", "--report", self.qa_report(), "--qa-run", "QA-1")[0], 1,
+                         "a report nobody authorized is refused")
 
     def test_rejected_approval_leaves_everything_local(self) -> None:
         run = self.start_run()
@@ -282,15 +351,15 @@ class ImplementationAndGates(Base):
         self.implement(run)
         self.passing_tests_and_review(run)
         self.qa_pass(run)
-        self.assertEqual(self.box.run("approve", run, "--decision", "approved", "--message", "m", "--branch", "main")[0], 1)
-        self.assertEqual(self.box.run("approve", run, "--decision", "approved", "--message", "m", "--branch", "main", "--allow-main")[0], 0)
+        self.assertEqual(self.approve(run, "main")[0], 1)
+        self.assertEqual(self.approve(run, "main", "--allow-main")[0], 0)
 
     def test_remote_changes_before_push_void_the_gate(self) -> None:
         run = self.start_run()
         self.implement(run)
         self.passing_tests_and_review(run)
         self.qa_pass(run)
-        self.box.run("approve", run, "--decision", "approved", "--message", "m", "--branch", "main", "--allow-main")
+        self.approve(run, "main", "--allow-main")
         self.box.remote_commit()
         code, data = self.box.run("commit-gate", run)
         self.assertEqual(code, 1)
@@ -301,12 +370,12 @@ class ImplementationAndGates(Base):
         self.implement(run)
         self.passing_tests_and_review(run)
         self.qa_pass(run)
-        self.box.run("approve", run, "--decision", "approved", "--message", "m", "--branch", "issue/x")
+        self.approve(run, "issue/x")
         (self.box.work / "app.txt").write_text("sneaky edit\n")
         code, data = self.box.run("commit-gate", run)
         self.assertEqual(code, 1)
         self.assertTrue(any("differs" in p for p in data["problems"]))
-        code, data = self.box.run("approve", run, "--decision", "approved", "--message", "m", "--branch", "issue/x")
+        code, data = self.approve(run, "issue/x")
         self.assertEqual(code, 1, "cannot re-approve without new QA")
 
     def test_status_cannot_be_forged(self) -> None:

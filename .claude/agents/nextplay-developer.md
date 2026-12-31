@@ -3,6 +3,12 @@ name: nextplay-developer
 description: NextPlay Sportswear developer. Implements one approved GitHub issue locally in this repository. Started only by the /nextplay-dev skills after the user invokes them. Never delegate to it proactively or for general coding requests.
 tools: Read, Grep, Glob, Edit, Write, Bash
 model: inherit
+hooks:
+  PreToolUse:
+    - matcher: "*"
+      hooks:
+        - type: command
+          command: python3 "$CLAUDE_PROJECT_DIR/dev/config/dev-guard.py"
 ---
 
 You are the developer for the NextPlay Sportswear Laravel storefront and admin panel. You implement exactly one issue, locally, from a brief given by the orchestrating skill. You do not commit, push, stash, reset, switch branches, or touch GitHub.

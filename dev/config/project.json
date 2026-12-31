@@ -26,8 +26,24 @@
   "github_mcp": {
     "required_tools_hint": "A GitHub MCP server whose tools can list issues, read one issue and list its comments (names vary by server, e.g. list_issues, issue_read / get_issue, get_issue_comments).",
     "read_only_use": true,
-    "never_call": ["create_*", "update_*", "add_*", "close_*", "merge_*", "delete_*", "push_*", "fork_*"],
-    "setup_note": "No GitHub MCP server is configured in .mcp.json by this workflow. Add one yourself (token via your own environment, never in the repo), e.g. a `github` entry, restart Claude Code, approve it with /mcp. See dev/config/README.md."
+    "never_call": [
+      "create_*",
+      "update_*",
+      "add_*",
+      "close_*",
+      "merge_*",
+      "delete_*",
+      "push_*",
+      "fork_*"
+    ],
+    "setup_note": "github (read-only) and github_nps_issues (status and comments only) are user-scope MCP servers configured outside this repository. No token belongs in the repo.",
+    "read_server": "github",
+    "write_server": "github_nps_issues",
+    "write_tools_allowed": [
+      "update_issue_status",
+      "add_issue_comment"
+    ],
+    "write_tools_note": "Only the interactive orchestrator may call these, only for the run's issue in the configured repository. The developer, reviewer and QA agents have no MCP tools. Status is read with issue_read(method=get) before every write and verified by reading again afterwards."
   },
   "paths": {
     "runner": "dev/config/dev-run.py",
@@ -69,10 +85,623 @@
     "close (this|the) issue",
     "approve (it|this|the) (qa|merge|pr)"
   ],
-  "phases": ["sync", "issue", "analysis", "implementation", "tests", "review", "qa", "approval", "commit", "done"],
+  "phases": [
+    "sync",
+    "issue",
+    "analysis",
+    "implementation",
+    "tests",
+    "review",
+    "qa",
+    "approval",
+    "commit",
+    "done"
+  ],
   "qa_modes_by_scope": {
     "targeted": "Use /qa-style `issue <description>` or `module <name>` run with the issue's routes.",
     "module": "One of the one-click modes that covers the affected module (frontend, admin, ui, mobile, api).",
     "full": "full (admin sign-in approval is part of the existing config)."
-  }
+  },
+  "issue_status": {
+    "supported": [
+      "Draft",
+      "Backlog",
+      "Todo",
+      "In progress",
+      "In review",
+      "Done",
+      "Not planned",
+      "Duplicate"
+    ],
+    "transitions": {
+      "Todo": [
+        "In progress"
+      ],
+      "In progress": [
+        "In review"
+      ],
+      "In review": [
+        "In progress",
+        "Done"
+      ]
+    },
+    "externally_closed": [
+      "Done",
+      "Not planned",
+      "Duplicate"
+    ]
+  },
+  "qa_authorization": {
+    "hours": 4,
+    "scopes": [
+      "issue",
+      "module",
+      "multi-module",
+      "regression",
+      "full"
+    ],
+    "approvals_allowed": [
+      "login"
+    ],
+    "login_only_scopes": [
+      "full"
+    ]
+  },
+  "terminal_statuses": [
+    "done",
+    "rejected_local_only",
+    "abandoned"
+  ],
+  "classification": {
+    "confident_score": 5,
+    "min_margin": 3,
+    "labels": {
+      "bug": "bug",
+      "defect": "bug",
+      "design": "design",
+      "new-design": "design",
+      "ui": "ui_ux",
+      "ux": "ui_ux",
+      "ui/ux": "ui_ux",
+      "ui-ux": "ui_ux",
+      "feature": "feature",
+      "new-feature": "feature",
+      "enhancement": "enhance",
+      "improvement": "enhance",
+      "backend": "backend",
+      "api": "api_integration",
+      "integration": "api_integration",
+      "performance": "performance",
+      "perf": "performance",
+      "security": "security",
+      "refactor": "refactor",
+      "refactoring": "refactor",
+      "tech-debt": "refactor",
+      "database": "database",
+      "db": "database",
+      "migration": "database",
+      "schema": "database"
+    },
+    "issue_types": {
+      "bug": "bug",
+      "feature": "feature"
+    },
+    "keywords": {
+      "bug": [
+        "fix",
+        "bug",
+        "broken",
+        "error",
+        "crash",
+        "regression",
+        "not working",
+        "fails",
+        "incorrect",
+        "lag",
+        "stutter"
+      ],
+      "design": [
+        "new design",
+        "redesign",
+        "mockup",
+        "figma",
+        "layout design",
+        "reference image",
+        "homepage design",
+        "design implementation"
+      ],
+      "ui_ux": [
+        "ui",
+        "ux",
+        "usability",
+        "user experience",
+        "spacing",
+        "accessibility",
+        "responsive"
+      ],
+      "feature": [
+        "new feature",
+        "add support for",
+        "introduce",
+        "implement a new",
+        "allow users to",
+        "feature request"
+      ],
+      "enhance": [
+        "enhance",
+        "improve existing",
+        "extend",
+        "support more",
+        "update the existing"
+      ],
+      "backend": [
+        "backend",
+        "service class",
+        "queue",
+        "job",
+        "controller",
+        "business logic"
+      ],
+      "api_integration": [
+        "api",
+        "integration",
+        "webhook",
+        "third-party",
+        "sdk",
+        "oauth",
+        "gateway"
+      ],
+      "performance": [
+        "performance",
+        "slow",
+        "speed",
+        "optimi",
+        "latency",
+        "load time",
+        "core web vitals"
+      ],
+      "security": [
+        "security",
+        "vulnerab",
+        "xss",
+        "csrf",
+        "injection",
+        "rbac",
+        "permission",
+        "mfa",
+        "hardening"
+      ],
+      "refactor": [
+        "refactor",
+        "clean up",
+        "restructure",
+        "tech debt",
+        "simplify",
+        "extract"
+      ],
+      "database": [
+        "database",
+        "migration",
+        "schema",
+        "index",
+        "table",
+        "column",
+        "query"
+      ]
+    }
+  },
+  "task_types": {
+    "bug": {
+      "title": "Bug fix",
+      "plan_approval": false,
+      "before_implementation": [
+        "reproduction"
+      ],
+      "before_qa": [],
+      "before_approval": [],
+      "qa": [
+        [
+          "issue",
+          [],
+          "Bug-specific QA of the reproduction steps and acceptance criteria"
+        ],
+        [
+          "regression",
+          [],
+          "Regression QA of the affected area and the register's open items"
+        ]
+      ]
+    },
+    "design": {
+      "title": "New design implementation",
+      "plan_approval": true,
+      "before_implementation": [
+        "design_reference",
+        "authorized_sections",
+        "design_system_analysis",
+        "reusable_components"
+      ],
+      "before_qa": [
+        "responsive_check"
+      ],
+      "before_approval": [
+        "reference_comparison",
+        "screenshot_evidence"
+      ],
+      "qa": [
+        [
+          "multi-module",
+          [
+            "UI",
+            "RESP"
+          ],
+          "Visual and responsive QA at desktop, laptop, tablet and mobile against the approved reference"
+        ],
+        [
+          "regression",
+          [],
+          "Regression QA: existing functionality must be unchanged"
+        ]
+      ]
+    },
+    "ui_ux": {
+      "title": "UI/UX improvement",
+      "plan_approval": true,
+      "before_implementation": [
+        "authorized_sections",
+        "current_behaviour",
+        "design_system_analysis"
+      ],
+      "before_qa": [
+        "responsive_check"
+      ],
+      "before_approval": [
+        "screenshot_evidence"
+      ],
+      "qa": [
+        [
+          "multi-module",
+          [
+            "UI",
+            "RESP"
+          ],
+          "Visual and responsive QA of the changed sections"
+        ],
+        [
+          "regression",
+          [],
+          "Regression QA of the affected flows"
+        ]
+      ]
+    },
+    "feature": {
+      "title": "New feature",
+      "plan_approval": true,
+      "before_implementation": [
+        "architecture_analysis",
+        "acceptance_criteria",
+        "validation_authorization_plan"
+      ],
+      "before_qa": [
+        "qa_checklist_extension",
+        "failure_and_edge_case_tests"
+      ],
+      "before_approval": [],
+      "qa": [
+        [
+          "module",
+          [
+            "<affected>"
+          ],
+          "New-feature functional QA of every acceptance criterion, failure path and edge case"
+        ],
+        [
+          "regression",
+          [],
+          "Regression QA: existing business logic must be unchanged"
+        ]
+      ]
+    },
+    "enhance": {
+      "title": "Existing feature enhancement",
+      "plan_approval": false,
+      "before_implementation": [
+        "current_behaviour",
+        "backward_compatibility"
+      ],
+      "before_qa": [],
+      "before_approval": [],
+      "qa": [
+        [
+          "module",
+          [
+            "<affected>"
+          ],
+          "Targeted QA of existing and enhanced behaviour"
+        ],
+        [
+          "regression",
+          [],
+          "Regression QA"
+        ]
+      ]
+    },
+    "backend": {
+      "title": "Backend development",
+      "plan_approval": true,
+      "before_implementation": [
+        "architecture_analysis",
+        "validation_authorization_plan"
+      ],
+      "before_qa": [
+        "failure_and_edge_case_tests"
+      ],
+      "before_approval": [],
+      "qa": [
+        [
+          "multi-module",
+          [
+            "API",
+            "DB"
+          ],
+          "API and data-consistency QA"
+        ],
+        [
+          "regression",
+          [],
+          "Regression QA"
+        ]
+      ]
+    },
+    "api_integration": {
+      "title": "API integration",
+      "plan_approval": true,
+      "before_implementation": [
+        "architecture_analysis",
+        "sandbox_confirmation",
+        "rollback_plan"
+      ],
+      "before_qa": [
+        "failure_and_edge_case_tests"
+      ],
+      "before_approval": [],
+      "qa": [
+        [
+          "multi-module",
+          [
+            "API",
+            "DB"
+          ],
+          "API and integration QA against sandbox services only"
+        ],
+        [
+          "regression",
+          [],
+          "Regression QA"
+        ]
+      ]
+    },
+    "performance": {
+      "title": "Performance optimization",
+      "plan_approval": false,
+      "before_implementation": [
+        "baseline_measurement"
+      ],
+      "before_qa": [
+        "after_measurement"
+      ],
+      "before_approval": [],
+      "qa": [
+        [
+          "module",
+          [
+            "PERF"
+          ],
+          "Performance QA, before and after under comparable conditions"
+        ],
+        [
+          "regression",
+          [],
+          "Regression QA: functionality and visual design unchanged"
+        ]
+      ]
+    },
+    "security": {
+      "title": "Security improvement",
+      "plan_approval": true,
+      "before_implementation": [
+        "threat_analysis"
+      ],
+      "before_qa": [
+        "failure_and_edge_case_tests"
+      ],
+      "before_approval": [],
+      "qa": [
+        [
+          "multi-module",
+          [
+            "SEC",
+            "RBAC"
+          ],
+          "Authorization and non-destructive security QA"
+        ],
+        [
+          "regression",
+          [],
+          "Regression QA"
+        ]
+      ]
+    },
+    "refactor": {
+      "title": "Code refactoring",
+      "plan_approval": true,
+      "before_implementation": [
+        "behaviour_baseline_tests",
+        "architecture_analysis"
+      ],
+      "before_qa": [],
+      "before_approval": [],
+      "qa": [
+        [
+          "regression",
+          [],
+          "Regression QA: behaviour must be identical"
+        ]
+      ]
+    },
+    "database": {
+      "title": "Database enhancement",
+      "plan_approval": true,
+      "before_implementation": [
+        "architecture_analysis",
+        "rollback_plan",
+        "isolated_database_confirmation"
+      ],
+      "before_qa": [
+        "failure_and_edge_case_tests"
+      ],
+      "before_approval": [],
+      "qa": [
+        [
+          "multi-module",
+          [
+            "DB",
+            "API"
+          ],
+          "Data-consistency and API QA"
+        ],
+        [
+          "regression",
+          [],
+          "Regression QA"
+        ]
+      ]
+    }
+  },
+  "evidence_kinds": [
+    "acceptance_criteria",
+    "architecture_analysis",
+    "authorized_sections",
+    "backward_compatibility",
+    "behaviour_baseline_tests",
+    "current_behaviour",
+    "design_reference",
+    "design_system_analysis",
+    "failure_and_edge_case_tests",
+    "isolated_database_confirmation",
+    "qa_checklist_extension",
+    "reference_comparison",
+    "reproduction",
+    "responsive_check",
+    "reusable_components",
+    "rollback_plan",
+    "sandbox_confirmation",
+    "screenshot_evidence",
+    "threat_analysis",
+    "validation_authorization_plan"
+  ],
+  "significant_changes": {
+    "kinds": [
+      "schema",
+      "dependency",
+      "architecture",
+      "integration",
+      "out_of_scope"
+    ],
+    "path_rules": [
+      [
+        "^database/(migrations|schema)/",
+        "schema"
+      ],
+      [
+        "^(composer\\.(json|lock)|package(-lock)?\\.json)$",
+        "dependency"
+      ],
+      [
+        "^config/services\\.php$",
+        "integration"
+      ]
+    ]
+  },
+  "full_qa_triggers": [
+    "^resources/views/(layouts|components|partials)/",
+    "^app/Http/Middleware/",
+    "^routes/",
+    "^resources/js/(app|nav)",
+    "Cart",
+    "Checkout",
+    "Auth",
+    "Price",
+    "Pricing"
+  ],
+  "path_modules": [
+    [
+      "resources/views/storefront/(home|index)|Homepage|Home",
+      "HOME"
+    ],
+    [
+      "nav|Nav|header|Header",
+      "NAV"
+    ],
+    [
+      "Category|categories",
+      "CAT"
+    ],
+    [
+      "Product(List|s)Controller|plp|listing",
+      "PLP"
+    ],
+    [
+      "Product(Detail|Show)|pdp",
+      "PDP"
+    ],
+    [
+      "Cart",
+      "CART"
+    ],
+    [
+      "Checkout",
+      "CHK"
+    ],
+    [
+      "Payment|Stripe",
+      "PAY"
+    ],
+    [
+      "Auth|Login|Register",
+      "AUTH"
+    ],
+    [
+      "Account",
+      "ACC"
+    ],
+    [
+      "Wishlist",
+      "WISH"
+    ],
+    [
+      "Admin|admin",
+      "ADM"
+    ],
+    [
+      "Rbac|Role|Permission",
+      "RBAC"
+    ],
+    [
+      "Order",
+      "ORD"
+    ],
+    [
+      "Mail|Mailable",
+      "MAIL"
+    ],
+    [
+      "routes/api|Api/",
+      "API"
+    ],
+    [
+      "database/",
+      "DB"
+    ]
+  ]
 }
