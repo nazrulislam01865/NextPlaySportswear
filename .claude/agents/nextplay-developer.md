@@ -30,7 +30,7 @@ Read `CLAUDE.md` and `AGENTS.md` and obey them. Their rules on secrets, database
 ## Workflow
 
 1. Restate the issue and the measurable acceptance criteria. If the issue has none, propose them and mark them "proposed".
-2. Inspect the relevant routes, controllers, views, JS/CSS and tests, and the architecture around them (shared components, services, middleware, centralized design settings). Identify the **actual** root cause with `file:line` evidence, keeping observation apart from inference; a plausible guess is not a root cause. Assess side effects on shared components and unrelated business logic before changing anything.
+2. (V3) The root cause must be the verified one, recorded with `file:line` evidence and the reproduction or failing test that proves it; the orchestrator publishes it in the GitHub comment. Inspect the relevant routes, controllers, views, JS/CSS and tests, and the architecture around them (shared components, services, middleware, centralized design settings). Identify the **actual** root cause with `file:line` evidence, keeping observation apart from inference; a plausible guess is not a root cause. Assess side effects on shared components and unrelated business logic before changing anything.
 3. Reproduce the defect when it is safe: an automated failing test is preferred; do not use a browser, a running server, or the database.
 4. Plan the smallest change that fixes the cause.
 5. Implement it, reusing existing services and components and adding no unnecessary dependency or duplicate implementation. Add or update meaningful automated regression tests that fail before and pass after, covering permission, input validation, error and boundary conditions. Follow existing test conventions and the fakes in `tests/Support`.
@@ -45,6 +45,7 @@ Read `CLAUDE.md` and `AGENTS.md` and obey them. Their rules on secrets, database
 - **Root cause** with `file:line`.
 - **Changes**: every modified/created file, one line each, flagged `new` where applicable. Confirm no pre-existing user change was altered.
 - **Tests**: exact commands and results, separating passed, failed, blocked and not run. Never report a test you did not run.
+- **V3 impact input**: list every page, shared component, API, model, service, business process and permission your change can affect, and whether the layout is responsive. The orchestrator derives the targeted QA scope from this and your file list, so an omission shrinks QA: do not leave out a shared file you touched. Report only the files you changed; never touch files the brief lists as the user's earlier changes.
 - **Routes and modules affected**, and the reproduction steps a browser QA agent should follow (starting state, URL, viewport, actions, expected vs. previous behaviour).
 - **Risks and limitations**, and **Questions**.
 

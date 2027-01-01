@@ -34,6 +34,10 @@ Commands (all print JSON unless noted):
   stage-check RUN FILE...     Refuse files that must never be staged.
   record-commit RUN --sha S --push-status pushed|failed [--remote-sha S]
   sanitize-issue              Read a GitHub issue JSON on stdin; flag risky text.
+
+V3 (dev/config/dev-v3.py): auth-config show|check|set|revoke, preflight, next-issue, impact RUN, evidence-autoselect RUN,
+  publish-check RUN, approve --standing, push-gate RUN, publish-next RUN, publish-fail RUN, status-report [RUN];
+  qa-authorize --from-impact (targeted QA; full website QA only with --explicit-full).
 """
 
 from __future__ import annotations
@@ -73,6 +77,23 @@ def _load_v2():
 
 
 V2 = _load_v2()
+
+
+def _load_v3():
+    """Standing authorization, targeted-QA impact analysis and publication-state gates (dev/config/dev-v3.py)."""
+    path = ROOT / "dev/config/dev-v3.py"
+    if not path.is_file():
+        print(json.dumps({"ok": False, "error": "dev/config/dev-v3.py is missing; the workflow refuses to run without its V3 gates"}))
+        sys.exit(2)
+    sys.dont_write_bytecode = True
+    spec = importlib.util.spec_from_file_location("dev_v3", path)
+    module = importlib.util.module_from_spec(spec)
+    spec.loader.exec_module(module)
+    module.bind(sys.modules[__name__])
+    return module
+
+
+V3 = _load_v3()
 
 
 def out(data: object, code: int = 0) -> None:
@@ -207,6 +228,8 @@ def load(run: str) -> dict:
     state.setdefault("repro", None)
     state.setdefault("evidence_manifest", None)
     state.setdefault("measurements", [])
+    state.setdefault("impact", None)
+    state.setdefault("publication", {})
     state.setdefault("plan_approval", None)
     state.setdefault("change_approvals", [])
     state["qa"].setdefault("required_scopes", [])
@@ -274,7 +297,7 @@ def cmd_set(args: argparse.Namespace) -> None:
         key, _, raw = pair.partition("=")
         if key in ("run_id", "approval", "commit", "push", "qa", "baseline", "dev_authorization", "issue_status", "completion",
                    "task_type", "evidence", "measurements", "plan_approval", "change_approvals", "repro", "evidence_manifest",
-                   "evidence_selection", "upload", "lifecycle"):
+                   "evidence_selection", "upload", "lifecycle", "impact", "publication"):
             out({"ok": False, "error": f"{key} can only change through its own command"}, 2)
         if key == "status" and raw.strip('"') in ("qa_passed", "qa_partial", "approved", "pushed", "done", "abandoned"):
             out({"ok": False, "error": "that status is set only by qa-attempt, approve or record-commit"}, 2)
@@ -341,6 +364,7 @@ def qa_report_problems(qa_run: str, state: dict | None = None) -> list[str]:
         problems.append(f"report unreadable ({type(error).__name__})")
     if state is not None:
         problems += V2.case_problems(state, qa_run)
+        problems += V3.case_problems(state, qa_run)
     return problems
 
 
@@ -406,6 +430,9 @@ def cmd_qa_plan(args: argparse.Namespace) -> None:
     allowed = CONFIG["qa_authorization"]["scopes"]
     if not scopes or any(x not in allowed for x in scopes):
         out({"ok": False, "error": f"scopes must be from {allowed}"}, 1)
+    refusal = V3.full_qa_problem(scopes, args.explicit_full)
+    if refusal:
+        out({"ok": False, "error": refusal}, 1)
     state["qa"]["required_scopes"] = scopes
     save(state)
     out({"ok": True, "required_scopes": scopes})
@@ -416,6 +443,13 @@ def cmd_qa_authorize(args: argparse.Namespace) -> None:
     state = load(args.run)
     cfg = CONFIG["qa_authorization"]
     problems = []
+    if args.from_impact:
+        V3.apply_impact(state, args)
+    elif not args.scope:
+        problems.append("--scope is required (or --from-impact for the targeted plan)")
+    refusal = V3.full_qa_problem([args.scope], args.explicit_full)
+    if refusal:
+        problems.append(refusal)
     if state["status"] in ("blocked",) + TERMINAL:
         problems.append(f"run is {state['status']}")
     if not state.get("dev_authorization"):
@@ -474,6 +508,7 @@ def cmd_approve(args: argparse.Namespace) -> None:
     main = CONFIG["git"]["default_branch"]
     if not args.branch:
         out({"ok": False, "error": "destination branch is required"}, 1)
+    standing = V3.approve_standing(state, args) if args.standing else None
     if args.branch in CONFIG["git"]["never_push_to"] or (args.branch == main and not args.allow_main):
         out({"ok": False, "error": f"pushing to {args.branch} needs the user's explicit approval of that destination"}, 1)
     if args.issue != state["issue"]["number"]:
@@ -483,7 +518,7 @@ def cmd_approve(args: argparse.Namespace) -> None:
         out({"ok": False, "error": "evidence required before approval is missing", "problems": lacking}, 1)
     binding = V2.approval_binding(state, args.message, args.branch, args.dashboard_sha)
     state["approval"] = {"at": now(), "decision": "approved", "message": args.message, "binding": binding, "destination_branch": args.branch,
-                         "issue": args.issue, "repository": SLUG,
+                         "issue": args.issue, "repository": SLUG, **V3.approval_extra(standing),
                          "closure": {"approved": bool(args.close_issue), "completion_branch": args.completion_branch,
                                      "feature_branch_closure": bool(args.allow_feature_close)},
                          "fingerprint": state["qa"]["verified_fingerprint"], "allow_main": bool(args.allow_main),
@@ -510,6 +545,7 @@ def cmd_commit_gate(args: argparse.Namespace) -> None:
     if branch and now_sha != approval.get("remote_sha_at_approval"):
         problems.append(f"remote branch {branch} changed since approval; re-sync, re-test, re-run QA, ask again")
     problems += V2.commit_problems(state)
+    problems += V3.commit_problems(state)
     base = state["baseline"]
     upstream_now = git("rev-parse", base["upstream"], check=False) if base.get("upstream") else None
     if upstream_now and upstream_now != base.get("upstream_sha"):
@@ -539,16 +575,24 @@ def cmd_record_commit(args: argparse.Namespace) -> None:
     state = load(args.run)
     if (state.get("approval") or {}).get("decision") != "approved":
         out({"ok": False, "error": "no approval recorded for this run"}, 1)
-    state["commit"] = {"sha": args.sha, "at": now()}
+    existing = state.get("commit")
+    if V3.enabled() and existing:
+        if existing["sha"] != args.sha:
+            out({"ok": False, "error": f"a different commit ({existing['sha'][:12]}) is already recorded for this run; never create a second commit"}, 1)
+        if (state.get("push") or {}).get("status") == "pushed":
+            out({"ok": True, "status": state["status"], "note": "this commit and verified push are already recorded (duplicate ignored)"})
+    state["commit"] = {"sha": args.sha, "at": (existing or {}).get("at") or now()}
     verified = args.push_status == "pushed" and bool(args.remote_sha) and args.remote_sha == args.sha
+    pending = args.push_status == "pending"
     state["push"] = {"status": args.push_status if (args.push_status != "pushed" or verified) else "unverified",
                      "remote_sha": args.remote_sha, "at": now()}
     state["phase"] = "commit"
-    state["status"] = "pushed" if verified else "push_failed"
+    state["status"] = "pushed" if verified else "approved" if pending else "push_failed"
     save(state)
-    ok = verified or args.push_status == "failed"
+    ok = verified or args.push_status in ("failed", "pending")
     out({"ok": ok, "status": state["status"],
-         "note": "pushed; the issue stays In review until finalize-check passes" if verified else "commit kept locally; issue stays open"},
+         "note": "pushed; the issue stays In review until finalize-check passes" if verified else
+                 "commit recorded; push it next (push-gate), never commit again" if pending else "commit kept locally; issue stays open"},
         0 if ok else 1)
 
 
@@ -574,6 +618,7 @@ def cmd_resume(args: argparse.Namespace) -> None:
         if verified and verified != fingerprint():
             notes.append("code changed since QA passed: QA and approval are void")
         notes += V2.resume_notes(state)
+        notes += V3.resume_notes(state)
         if state["status"] == "pushed":
             notes.append("pushed but not finalized: run finalize-check, then complete the GitHub steps (resumable)")
         result.append({"run_id": state["run_id"], "issue": state["issue"]["number"], "phase": state["phase"],
@@ -645,6 +690,7 @@ def implement_problems(state: dict, files: list[str]) -> list[str]:
             problems.append(f"{kind} change needs the user's explicit approval first ({', '.join(names)})")
     if not state.get("dev_authorization"):
         problems.append("development was not authorized by the user")
+    problems += V3.overlap_problems(state, files)
     return problems
 
 
@@ -796,10 +842,14 @@ def cmd_qa_recommend(args: argparse.Namespace) -> None:
             chosen = fixed
         plan.append({"scope": scope, "modules": chosen, "reason": reason})
     triggers = [n for n in state["modified_files"] if any(re.search(t, n) for t in CONFIG["full_qa_triggers"])]
-    if triggers:
+    note = None
+    if triggers and V3.enabled() and CONFIG["v3"].get("block_auto_full_qa"):
+        note = ("shared code changed (" + ", ".join(triggers[:5]) + "): targeted QA still applies; full website QA is not added to a development "
+                "run. Run /nextplay-qa-full separately if you want it.")
+    elif triggers:
         plan.append({"scope": "full", "modules": [], "reason": "shared layout, routing, middleware, auth, cart, checkout or pricing code changed: " + ", ".join(triggers[:5])})
     scopes = list(dict.fromkeys(item["scope"] for item in plan))
-    out({"type": state["task_type"], "detected_modules": modules, "plan": plan,
+    out({"type": state["task_type"], "detected_modules": modules, "plan": plan, "full_qa_note": note,
          "suggested_qa_plan_command": f"qa-plan {state['run_id']} --scopes {','.join(scopes)}",
          "ask_user": "Present this plan and let the user choose; the choice is the QA authorization (qa-authorize)."})
 
@@ -1048,10 +1098,13 @@ def main() -> None:
     cr = sub.add_parser("completion-record"); cr.add_argument("run"); cr.add_argument("--comment-url", required=True)
     cn = sub.add_parser("cancel"); cn.add_argument("run"); cn.add_argument("--reason", required=True)
     qp = sub.add_parser("qa-plan"); qp.add_argument("run"); qp.add_argument("--scopes", required=True)
+    qp.add_argument("--explicit-full", default="")
     V2.register(sub)
-    qz = sub.add_parser("qa-authorize"); qz.add_argument("run"); qz.add_argument("--scope", required=True)
+    V3.register(sub)
+    qz = sub.add_parser("qa-authorize"); qz.add_argument("run"); qz.add_argument("--scope", default="")
     qz.add_argument("--modules", default=""); qz.add_argument("--approvals", default=""); qz.add_argument("--description", default="")
-    qz.add_argument("--user-decision", required=True); qz.add_argument("--scope-reason", default="")
+    qz.add_argument("--user-decision", default=""); qz.add_argument("--scope-reason", default="")
+    qz.add_argument("--from-impact", action="store_true"); qz.add_argument("--explicit-full", default="")
     qa = sub.add_parser("qa-attempt"); qa.add_argument("run")
     qa.add_argument("--qa-run", default="")
     qa.add_argument("--result", choices=["passed", "failed", "blocked", "missing_authorization"], required=True)
@@ -1060,10 +1113,10 @@ def main() -> None:
     app.add_argument("--message", default=""); app.add_argument("--branch", default=""); app.add_argument("--allow-main", action="store_true")
     app.add_argument("--issue", type=int, default=-1); app.add_argument("--close-issue", action="store_true")
     app.add_argument("--completion-branch", default=CONFIG["git"]["default_branch"]); app.add_argument("--allow-feature-close", action="store_true")
-    app.add_argument("--dashboard-sha", default="")
+    app.add_argument("--dashboard-sha", default=""); app.add_argument("--standing", action="store_true")
     stage = sub.add_parser("stage-check"); stage.add_argument("run"); stage.add_argument("files", nargs="+")
     rec = sub.add_parser("record-commit"); rec.add_argument("run"); rec.add_argument("--sha", required=True)
-    rec.add_argument("--push-status", choices=["pushed", "failed"], required=True); rec.add_argument("--remote-sha")
+    rec.add_argument("--push-status", choices=["pushed", "failed", "pending"], required=True); rec.add_argument("--remote-sha")
     args = parser.parse_args()
     try:
         if args.command == "sync-check":
@@ -1084,7 +1137,7 @@ def main() -> None:
              "qa-plan": cmd_qa_plan, "qa-authorize": cmd_qa_authorize,
              "classify": cmd_classify, "set-type": cmd_set_type, "profile": cmd_profile, "implement-gate": cmd_implement_gate,
              "evidence": cmd_evidence, "measure": cmd_measure, "plan-approve": cmd_plan_approve,
-             "change-approval": cmd_change_approval, "qa-recommend": cmd_qa_recommend, **V2.COMMANDS}[args.command](args)
+             "change-approval": cmd_change_approval, "qa-recommend": cmd_qa_recommend, **V2.COMMANDS, **V3.COMMANDS}[args.command](args)
     except RuntimeError as error:
         out({"ok": False, "error": str(error)}, 1)
 

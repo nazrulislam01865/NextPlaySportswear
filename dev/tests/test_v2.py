@@ -159,7 +159,7 @@ class QaCaseResults(V2Base):
 
     def test_successful_full_qa(self) -> None:
         run = self.ready_visual(responsive=True)
-        self.assertEqual(self.box.run("qa-plan", run, "--scopes", "full")[0], 0)
+        self.assertEqual(self.box.run("qa-plan", run, "--scopes", "full", "--explicit-full", "the user explicitly asked for full QA")[0], 0)
         code, data, _ = self.verify(run, self.GOOD_CASES, self.GOOD_SHOTS, scope="full")
         self.assertEqual(code, 0, data)
         self.assertEqual(self.box.run("show", run)[1]["qa"]["attempts"][0]["scope"], "full")

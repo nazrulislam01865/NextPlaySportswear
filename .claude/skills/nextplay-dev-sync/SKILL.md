@@ -2,7 +2,7 @@
 name: nextplay-dev-sync
 description: "NextPlay Dev - Verify the repository and synchronize it with origin (fetch, fast-forward only). Never discards changes."
 disable-model-invocation: true
-allowed-tools: Bash(python3 dev/config/dev-run.py sync-check*), Bash(python3 dev/config/dev-run.py sync-ff), Bash(git status*), Bash(git branch*), Bash(git log*), Bash(git remote*), Bash(git rev-parse*)
+allowed-tools: Bash(python3 dev/config/dev-run.py sync-check*), Bash(python3 dev/config/dev-run.py preflight*), Bash(python3 dev/config/dev-run.py sync-ff), Bash(git status*), Bash(git branch*), Bash(git log*), Bash(git remote*), Bash(git rev-parse*)
 ---
 
 # Repository synchronization
@@ -10,7 +10,7 @@ allowed-tools: Bash(python3 dev/config/dev-run.py sync-check*), Bash(python3 dev
 Run from the main conversation. This skill changes nothing except a fast-forward of a clean, strictly-behind branch.
 
 1. Verify the project root is the NextPlay Sportswear repository: `git rev-parse --show-toplevel` must be the working directory, and it must contain `dev/config/project.json`.
-2. Run `python3 dev/config/dev-run.py sync-check --fetch`. It validates that `origin` is the repository in `dev/config/project.json`, that an upstream on `origin` exists, runs `git fetch origin`, and classifies the branch. Report: branch, origin (credentials are already redacted), upstream, ahead/behind, tracked and untracked changes, and which of those are the user's existing work.
+2. Run `python3 dev/config/dev-run.py preflight --fetch` (V3: the same classification with an explicit action `proceed`, `fast_forward` or `stop`, the existing local changes that will be preserved, and the stop reason) or `sync-check --fetch`. It validates that `origin` is the repository in `dev/config/project.json`, that an upstream on `origin` exists, runs `git fetch origin`, and classifies the branch. Report: branch, origin (credentials are already redacted), upstream, ahead/behind, tracked and untracked changes, and which of those are the user's existing work.
 3. Act on `verdict`:
    - `up_to_date`: nothing to do.
    - `ahead`: tell the user there are unpushed local commits. Do not push.

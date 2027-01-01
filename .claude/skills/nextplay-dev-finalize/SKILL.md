@@ -1,6 +1,6 @@
 ---
 name: nextplay-dev-finalize
-description: "NextPlay Dev - After a verified push: post the approved completion comment once and set the issue to Done, only if every closure gate passes. Otherwise keeps it In review."
+description: "NextPlay Dev V3 - Resume or complete publication after the commit: push the recorded commit, screenshot hand-off, completion comment once, closure with read-back. Only if every gate passes; otherwise the issue stays In review."
 disable-model-invocation: true
 argument-hint: "[run id]"
 allowed-tools: Read, AskUserQuestion, mcp__github__issue_read, mcp__github_nps_issues__issue_read, mcp__github_nps_issues__update_issue_status, mcp__github_nps_issues__add_issue_comment, Bash(python3 dev/config/dev-run.py *), Bash(git fetch origin*), Bash(git ls-remote origin *), Bash(git rev-parse*), Bash(git merge-base*), Bash(git log*)
@@ -11,6 +11,10 @@ allowed-tools: Read, AskUserQuestion, mcp__github__issue_read, mcp__github_nps_i
 Run id (optional): `$ARGUMENTS` (default: the one unfinished run with status `pushed`).
 
 Only the orchestrator (this conversation) writes to GitHub, only through `github_nps_issues`, only for `nazrulislam01865/NextPlaySportswear` and the run's issue. Never fabricate a result: read the issue back after every write.
+
+## 0. Where are we? (V3 resume)
+
+`python3 dev/config/dev-run.py publish-next <run>` derives the next step from the recorded state (`authorize-publication`, `commit`, `push`, `evidence-build`, `evidence-autoselect`, `upload`, `comment`, `close`, `complete`, `stop`). Continue from exactly that step; never repeat a recorded commit, push, comment or status change. If the step is `push`: `push-gate <run>`, push only the recorded commit (`git push origin HEAD:<branch>`, never force), read it back with `git ls-remote`, then `record-commit <run> --sha <recorded sha> --push-status pushed --remote-sha <sha>`. A second commit is refused. On any failed step: `publish-fail <run> --step <step> --reason "..."`, keep the issue open and stop. Under a standing authorization the comment and closure below run without asking when the authorization includes them (`auth-config check`); otherwise ask the user.
 
 ## 1. Gate
 

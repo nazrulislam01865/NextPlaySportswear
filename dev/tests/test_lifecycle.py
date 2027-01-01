@@ -125,7 +125,9 @@ class Lifecycle(tw.Base):
                      ("--scope", "multi-module", "--modules", "A"), ("--scope", "issue", "--approvals", "login"),
                      ("--scope", "full", "--approvals", "payments")):
             self.assertEqual(self.box.run("qa-authorize", run, *args, "--user-decision", "go")[0], 1, args)
-        self.assertEqual(self.box.run("qa-authorize", run, "--scope", "full", "--approvals", "login", "--user-decision", "go")[0], 0)
+        self.assertEqual(self.box.run("qa-authorize", run, "--scope", "full", "--approvals", "login", "--user-decision", "go", "--explicit-full", "the user explicitly asked for full QA")[0], 0)
+        self.assertEqual(self.box.run("qa-authorize", run, "--scope", "full", "--approvals", "login", "--user-decision", "go")[0], 1,
+                         "V3: full website QA only on the user's explicit request")
 
     def test_qa_cannot_be_authorized_without_user_decision_or_dev_authorization(self) -> None:
         code, data = self.box.run("init", "--issue", "9001", "--title", "t")
@@ -228,7 +230,7 @@ class Lifecycle(tw.Base):
     def test_targeted_then_full_needs_both(self) -> None:
         run = self.start_run()
         self.ready_for_review(run)
-        self.assertEqual(self.box.run("qa-plan", run, "--scopes", "issue,full")[0], 0)
+        self.assertEqual(self.box.run("qa-plan", run, "--scopes", "issue,full", "--explicit-full", "the user explicitly asked for full QA")[0], 0)
         self.qa_pass(run, "issue")
         self.assertEqual(self.box.run("show", run)[1]["status"], "qa_partial")
         self.assertEqual(self.approve(run)[0], 1, "targeted QA alone is not enough for a targeted-then-full plan")

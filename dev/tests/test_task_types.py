@@ -258,9 +258,10 @@ class Gates(tw.Base):
         bug = self.recommend("bug", "app/Services/X.php")
         self.assertEqual([p["scope"] for p in bug["plan"]], ["issue", "regression"])
 
-    def test_shared_code_recommends_full_qa(self) -> None:
+    def test_shared_code_never_adds_full_qa_to_a_development_run(self) -> None:
         data = self.recommend("enhance", "resources/views/layouts/app.blade.php")
-        self.assertIn("full", [p["scope"] for p in data["plan"]])
+        self.assertNotIn("full", [p["scope"] for p in data["plan"]], "V3: full website QA is only ever run on request")
+        self.assertIn("/nextplay-qa-full", data["full_qa_note"])
         self.assertIn("qa-plan", data["suggested_qa_plan_command"])
 
     # ----- end to end completion for a non-bug type

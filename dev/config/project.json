@@ -710,5 +710,451 @@
     "desktop_min_width": 1024,
     "mobile_max_width": 480,
     "note": "strict: per-criterion QA case results, hashed evidence manifest, dashboard-bound approval and verified screenshot attachment are mandatory."
+  },
+  "v3": {
+    "enabled": true,
+    "note": "V3: automatic issue resolution with targeted QA and standing-authorization publication. Full website QA is never part of a development run.",
+    "authorization_file": "dev-reports/config/standing-authorization.json",
+    "authorization_default_days": 30,
+    "block_auto_full_qa": true,
+    "auto_start_next_issue": false,
+    "upload_tool": null,
+    "upload_tool_note": "No GitHub tool available to this workflow can upload files. If you add an authenticated attachment-upload MCP tool, put its full tool name here so /nextplay-dev-finalize may use it; its returned URLs still have to match the GitHub attachment URL pattern.",
+    "closing_keyword_pattern": "\\b(close[sd]?|fix(e[sd])?|resolve[sd]?)\\b\\s*:?\\s*(#|https?://\\S*/issues/)\\d+",
+    "skip_labels": [
+      "blocked",
+      "on hold",
+      "wontfix",
+      "duplicate",
+      "invalid",
+      "question",
+      "needs info",
+      "discussion"
+    ],
+    "priority_labels": [
+      "priority: critical",
+      "priority: high",
+      "priority: medium",
+      "priority: low"
+    ],
+    "manual_conditions": {
+      "schema_change": {
+        "description": "database migrations or schema files change",
+        "path": "^database/(migrations|schema)/"
+      },
+      "dependency_change": {
+        "description": "composer/npm dependencies change",
+        "path": "^(composer\\.(json|lock)|package(-lock)?\\.json)$"
+      },
+      "integration_change": {
+        "description": "external integrations, CI or deployment files change",
+        "path": "^(config/services\\.php|\\.github/|deploy/|Dockerfile|docker-compose)"
+      },
+      "payment_checkout": {
+        "description": "payment, checkout, order or pricing code changes",
+        "path": "(?i)(payment|stripe|checkout|order|invoice|pricing|currency)"
+      },
+      "auth_security": {
+        "description": "authentication, authorization, session or middleware code changes",
+        "path": "(?i)(^app/Http/Middleware/|auth|rbac|permission|guard|password)",
+        "task_types": [
+          "security"
+        ]
+      },
+      "high_risk_change": {
+        "description": "the impact analysis classifies the change as high risk",
+        "risk": "high"
+      },
+      "large_change": {
+        "description": "more files than the limit change",
+        "max_files": 25
+      }
+    },
+    "impact_rules": [
+      {
+        "name": "category_display",
+        "path": "(?i)categor",
+        "words": [
+          "category image",
+          "category page",
+          "categories"
+        ],
+        "risk": "normal",
+        "responsive": true,
+        "pages": [
+          "/categories",
+          "/category/{slug}",
+          "homepage category section"
+        ],
+        "components": [
+          "category card / image",
+          "category grid",
+          "category links"
+        ],
+        "checks": [
+          {
+            "title": "Category image dimensions and aspect ratio at desktop, tablet and mobile",
+            "mandatory": true,
+            "kind": "functional"
+          },
+          {
+            "title": "Category navigation and links resolve to the right pages",
+            "mandatory": true,
+            "kind": "functional"
+          },
+          {
+            "title": "Missing-image fallback renders without layout shift",
+            "mandatory": true,
+            "kind": "functional"
+          },
+          {
+            "title": "Neighbouring components (product grid, header) are visually unchanged",
+            "mandatory": false,
+            "kind": "regression"
+          }
+        ]
+      },
+      {
+        "name": "navigation",
+        "path": "(?i)(nav|header|mega.?menu)",
+        "words": [
+          "menu",
+          "mega-menu",
+          "navigation",
+          "header"
+        ],
+        "risk": "normal",
+        "responsive": true,
+        "pages": [
+          "every page using the shared header"
+        ],
+        "components": [
+          "header",
+          "mega-menu",
+          "mobile navigation"
+        ],
+        "checks": [
+          {
+            "title": "Header and mega-menu hover and focus interactions",
+            "mandatory": true,
+            "kind": "functional"
+          },
+          {
+            "title": "Mobile navigation opens, closes and links work",
+            "mandatory": true,
+            "kind": "functional"
+          },
+          {
+            "title": "Shared header behaviour is unchanged on the homepage and a listing page",
+            "mandatory": false,
+            "kind": "regression"
+          }
+        ]
+      },
+      {
+        "name": "pricing_currency",
+        "path": "(?i)(currency|region|pricing|price|shipping|vat|exchange)",
+        "words": [
+          "currency",
+          "pricing",
+          "price",
+          "shipping",
+          "regional"
+        ],
+        "risk": "high",
+        "responsive": false,
+        "authorization": false,
+        "pages": [
+          "product pages",
+          "cart",
+          "checkout"
+        ],
+        "components": [
+          "price display",
+          "regional selector"
+        ],
+        "processes": [
+          "pricing",
+          "cart",
+          "checkout",
+          "payment",
+          "orders",
+          "invoicing"
+        ],
+        "models": [],
+        "services": [
+          "pricing / currency service"
+        ],
+        "checks": [
+          {
+            "title": "UK and US regional pricing shows the correct currency and amounts",
+            "mandatory": true,
+            "kind": "functional"
+          },
+          {
+            "title": "Regional carts keep their region's prices and totals",
+            "mandatory": true,
+            "kind": "functional"
+          },
+          {
+            "title": "Checkout totals, taxes and shipping charges are correct per region",
+            "mandatory": true,
+            "kind": "functional"
+          },
+          {
+            "title": "Stripe test-mode payment succeeds (test keys and test cards only)",
+            "mandatory": true,
+            "kind": "functional"
+          },
+          {
+            "title": "Order records store the right currency and totals",
+            "mandatory": true,
+            "kind": "functional"
+          },
+          {
+            "title": "Invoices and receipts show the right currency and totals",
+            "mandatory": true,
+            "kind": "functional"
+          }
+        ]
+      },
+      {
+        "name": "checkout_payment",
+        "path": "(?i)(checkout|payment|stripe|order|invoice|receipt|cart)",
+        "words": [
+          "checkout",
+          "payment",
+          "stripe",
+          "cart",
+          "order"
+        ],
+        "risk": "high",
+        "responsive": false,
+        "pages": [
+          "cart",
+          "checkout",
+          "order confirmation"
+        ],
+        "components": [
+          "cart",
+          "checkout form",
+          "payment form"
+        ],
+        "processes": [
+          "cart",
+          "checkout",
+          "payment",
+          "orders"
+        ],
+        "checks": [
+          {
+            "title": "Cart totals and line items are correct",
+            "mandatory": true,
+            "kind": "functional"
+          },
+          {
+            "title": "Checkout succeeds and fails gracefully (validation, declined test card)",
+            "mandatory": true,
+            "kind": "functional"
+          },
+          {
+            "title": "Stripe test-mode payment only (no real transaction)",
+            "mandatory": true,
+            "kind": "functional"
+          },
+          {
+            "title": "Order record integrity after checkout",
+            "mandatory": true,
+            "kind": "functional"
+          }
+        ]
+      },
+      {
+        "name": "auth_access",
+        "path": "(?i)(auth|login|register|rbac|permission|middleware|session|password|guard)",
+        "words": [
+          "login",
+          "authentication",
+          "authorization",
+          "permission",
+          "password",
+          "session",
+          "rbac"
+        ],
+        "risk": "high",
+        "responsive": false,
+        "authorization": true,
+        "pages": [
+          "login",
+          "registration",
+          "account"
+        ],
+        "components": [
+          "auth forms",
+          "middleware"
+        ],
+        "processes": [
+          "authentication",
+          "authorization",
+          "session handling"
+        ],
+        "checks": [
+          {
+            "title": "Customer (web) and admin guards stay separate",
+            "mandatory": true,
+            "kind": "functional"
+          },
+          {
+            "title": "Unauthorized and unauthenticated access is denied",
+            "mandatory": true,
+            "kind": "functional"
+          },
+          {
+            "title": "Login, logout and session behaviour unchanged for valid users",
+            "mandatory": true,
+            "kind": "functional"
+          }
+        ]
+      },
+      {
+        "name": "database_change",
+        "path": "^database/",
+        "words": [
+          "migration",
+          "database",
+          "schema"
+        ],
+        "risk": "high",
+        "responsive": false,
+        "checks": [
+          {
+            "title": "Data integrity of the affected tables after the change",
+            "mandatory": true,
+            "kind": "functional"
+          },
+          {
+            "title": "Related models and queries still work",
+            "mandatory": true,
+            "kind": "functional"
+          }
+        ]
+      },
+      {
+        "name": "backend_api",
+        "path": "^(app/(Http/(Controllers|Requests|Resources)|Services|Models|Policies|Jobs|Listeners|Mail)/|routes/)",
+        "words": [
+          "api",
+          "endpoint",
+          "backend"
+        ],
+        "risk": "normal",
+        "responsive": false,
+        "authorization": true,
+        "checks": [
+          {
+            "title": "Affected endpoints and services return the expected results",
+            "mandatory": true,
+            "kind": "functional"
+          },
+          {
+            "title": "Input validation rejects invalid data",
+            "mandatory": true,
+            "kind": "functional"
+          },
+          {
+            "title": "Authorization is enforced on the affected endpoints",
+            "mandatory": true,
+            "kind": "functional"
+          },
+          {
+            "title": "Data integrity of the affected records",
+            "mandatory": true,
+            "kind": "functional"
+          },
+          {
+            "title": "Related business logic is unchanged",
+            "mandatory": false,
+            "kind": "regression"
+          }
+        ]
+      },
+      {
+        "name": "shared_layout",
+        "path": "^resources/views/(layouts|components|partials)/",
+        "words": [],
+        "risk": "normal",
+        "responsive": true,
+        "pages": [
+          "homepage",
+          "one listing page",
+          "one product page"
+        ],
+        "components": [
+          "shared layout / partial"
+        ],
+        "checks": [
+          {
+            "title": "Representative pages that include the shared component render unchanged",
+            "mandatory": true,
+            "kind": "regression"
+          }
+        ]
+      },
+      {
+        "name": "frontend_assets",
+        "path": "\\.(css|scss|js)$|\\.blade\\.php$",
+        "words": [
+          "layout",
+          "responsive",
+          "design",
+          "style"
+        ],
+        "risk": "normal",
+        "responsive": true,
+        "checks": [
+          {
+            "title": "Desktop, tablet and mobile layouts of the changed views",
+            "mandatory": true,
+            "kind": "functional"
+          }
+        ]
+      },
+      {
+        "name": "admin_area",
+        "path": "(?i)admin",
+        "words": [
+          "admin"
+        ],
+        "risk": "normal",
+        "responsive": false,
+        "authorization": true,
+        "pages": [
+          "admin panel pages that use the change"
+        ],
+        "checks": [
+          {
+            "title": "Admin role permissions for the changed feature",
+            "mandatory": true,
+            "kind": "functional"
+          }
+        ]
+      },
+      {
+        "name": "mail",
+        "path": "(?i)(mail|notification)",
+        "words": [
+          "email"
+        ],
+        "risk": "normal",
+        "responsive": false,
+        "checks": [
+          {
+            "title": "Mail content renders correctly using the fake mailer (no real email)",
+            "mandatory": true,
+            "kind": "functional"
+          }
+        ]
+      }
+    ]
   }
 }

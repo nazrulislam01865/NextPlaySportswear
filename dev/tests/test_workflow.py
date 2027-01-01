@@ -61,6 +61,7 @@ class Sandbox:
         shutil.copy(REAL_ROOT / "dev/config/project.json", self.work / "dev/config/project.json")
         shutil.copy(SCRIPT, self.work / "dev/config/dev-run.py")
         shutil.copy(REAL_ROOT / "dev/config/dev-v2.py", self.work / "dev/config/dev-v2.py")
+        shutil.copy(REAL_ROOT / "dev/config/dev-v3.py", self.work / "dev/config/dev-v3.py")
         # A copy of the QA controller and config, pointed at a throw-away local "site", so start-dev is tested for real.
         self.server = HTTPServer(("127.0.0.1", 0), _Up)
         threading.Thread(target=self.server.serve_forever, daemon=True).start()
@@ -181,7 +182,8 @@ class Base(unittest.TestCase):
     def authorize_and_start(self, run: str, scope: str = "issue", modules: str = "") -> str:
         """qa-authorize (orchestrator) then the real qa-run.py start-dev; returns the QA run id."""
         self.confirm_isolation()
-        code, data = self.box.run("qa-authorize", run, "--scope", scope, "--modules", modules, "--user-decision", f"user chose {scope}")
+        full = ["--explicit-full", "the user explicitly asked for full QA"] if scope == "full" else []
+        code, data = self.box.run("qa-authorize", run, "--scope", scope, "--modules", modules, "--user-decision", f"user chose {scope}", *full)
         self.assertEqual(code, 0, data)
         code, text = self.box.qa("start-dev", data["file"])
         self.assertEqual(code, 0, text)

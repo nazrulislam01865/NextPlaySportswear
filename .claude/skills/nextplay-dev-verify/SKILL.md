@@ -1,6 +1,6 @@
 ---
 name: nextplay-dev-verify
-description: "NextPlay Dev - Independent browser QA of the current local implementation through the existing website-qa agent, authorized for this run, issue, scope and implementation fingerprint."
+description: "NextPlay Dev V3 - Independent TARGETED browser QA of the current local implementation through the existing website-qa agent, scoped by the impact analysis. Full website QA only when the user explicitly asks."
 disable-model-invocation: true
 argument-hint: "[run id]"
 allowed-tools: Agent, Read, Grep, Glob, AskUserQuestion, Bash(python3 dev/config/dev-run.py *), Bash(python3 qa/config/qa-run.py status), Bash(python3 qa/config/qa-run.py start-dev *), Bash(curl -s *), Bash(git status*), Bash(git diff*), Bash(find * -newer *), mcp__github_nps_issues__issue_read, mcp__github_nps_issues__update_issue_status
@@ -16,7 +16,11 @@ This reuses the existing QA system: `qa/config/qa-run.py` (extended only with `s
 
 `dev-run.py show <run>`: latest tests `passed`, latest review `clean`, status not `blocked`, QA attempts remaining. Record the code under test with `dev-run.py fingerprint`. Stop and say what is missing otherwise.
 
-## 2. Scope recommendation (the user decides)
+## 2. V3: targeted scope from the impact analysis
+
+`dev-run.py impact <run>` computes the scope (changed files, pages, shared components, APIs, models, services, business processes, authorization, responsive layouts, regression areas) and the required checks `RC-n` / `REG-n`; high-risk changes (pricing/currency, checkout/payment, authentication/authorization, database) automatically include every directly affected business process and can never downgrade mandatory checks. Then `qa-authorize <run> --from-impact` (no question needed when `/nextplay-dev` started the run) and give `website-qa` the printed `qa_brief`. Full website QA is **never** part of a development run: use `/nextplay-qa-full` separately, or authorize it here only when the user explicitly asks for it (`qa-authorize --scope full --explicit-full "<the user's words>"`). Every `AC-n`, `RC-n` and `REG-n` needs its own result; a blocked or unexecuted mandatory check is never PASS.
+
+## 2b. Manual scope selection (only when the user asks to choose)
 
 From `modified_files` list affected routes (`routes/web.php`), checklist modules (`qa/checklists/master-checklist.md`), shared components (layouts, partials, JS/CSS, middleware, services) and business logic touched. Recommend one scope and explain why:
 

@@ -1,15 +1,16 @@
 # NextPlay development workflow
 
-Manual slash commands (Claude Code desktop, Slash commands menu). Everything happens locally first; nothing is committed, pushed or closed without your explicit approval.
+Manual slash commands (Claude Code desktop, Slash commands menu). **V3:** `/nextplay-dev <n>` resolves one issue end to end (investigate, fix, review, automatic *targeted* QA, evidence) and publishes (commit, push, comment, closure) **only under the standing authorization you configure once with `/nextplay-dev-config`**. Without a valid authorization, or when a manual-approval condition applies, everything stays local until you approve with `/nextplay-dev-commit`. See [V3](#v3-automatic-issue-resolution-with-targeted-qa).
 
 | Command | Purpose |
 |---|---|
-| `/nextplay-dev [issue#]` | Full orchestrated run: sync, issue, In progress, implement, test, review, In review, QA, approval, commit/push |
-| `/nextplay-dev-next` | List open GitHub issues and pick one |
+| `/nextplay-dev [issue#]` | V3 end-to-end run: safe sync, In progress, root cause, implement, test, independent review, automatic targeted QA, correction loop, evidence, automatic publication under the standing authorization; then stops |
+| `/nextplay-dev-config` | Show, set (ask once) or revoke the standing publication authorization |
+| `/nextplay-dev-next` | Suggest the next issue (`next-issue`); never starts it |
 | `/nextplay-dev-sync` | Verify and synchronize the repository (fetch, fast-forward only) |
 | `/nextplay-dev-review` | Independent code review of the current changes |
 | `/nextplay-dev-verify` | Choose a QA scope, authorize it, and run the existing `website-qa` agent |
-| `/nextplay-dev-commit` | Final approval, commit and push for a QA-passed run |
+| `/nextplay-dev-commit` | Manual approval, commit and push (when no standing authorization covers the run or a manual-approval condition applies) |
 | `/nextplay-dev-evidence` | Baseline (before) evidence, verified screenshot manifest, screenshot selection and the approval dashboard |
 | `/nextplay-dev-finalize` | After a verified push: screenshot attachment hand-off, completion comment once, then Done, only if every gate passes; resumes interrupted publication |
 | `/nextplay-dev-bug` / `-design` / `-feature` / `-enhance` / `-optimize` | The same orchestrator with the task type preselected (bug; design and UI/UX; feature, backend, API, security, database; enhancement and refactor; performance) |
@@ -19,6 +20,49 @@ Manual slash commands (Claude Code desktop, Slash commands menu). Everything hap
 | `/nextplay-dev-issue-status` | Show or move an issue between In progress and In review |
 
 Agents: `nextplay-developer`, `nextplay-code-reviewer` (both guarded by `dev/config/dev-guard.py`), and the existing `website-qa`. The orchestrator is the interactive session that runs the skill; it alone writes to GitHub.
+
+## V3: automatic issue resolution with targeted QA
+
+### Workflow
+
+```
+/nextplay-dev <n>
+  preflight (fetch, fast-forward only a clean behind branch; stop on divergence / conflicts)
+  -> issue + classify -> In progress -> reproduce + baseline + verified root cause
+  -> nextplay-developer implements -> tests -> nextplay-code-reviewer (read-only, independent)
+  -> In review -> impact analysis -> qa-authorize --from-impact -> website-qa (targeted) -> qa-attempt
+       | failed: In progress -> fix -> tests -> review -> impact -> QA again (3 failed attempts = blocked, nothing published)
+  -> evidence (3-6 real screenshots, hashes, manifest; backend-only: test/API evidence)
+  -> publish-check (13 gates + standing authorization) -> approve --standing
+  -> commit-gate -> git commit -> record-commit (pending) -> push-gate -> push -> verify remote SHA
+  -> screenshots attached (manual hand-off) -> completion comment (once) -> Done + read-back -> final report -> STOP
+```
+
+### Targeted QA selection
+
+`dev-run.py impact <run>` maps the changed files and the issue text to pages, shared components, APIs, models, services, business processes, authorization and responsive layouts (`impact_rules` in `project.json`) and produces the required checks: `RC-n` (functional) and `REG-n` (regression), each mandatory or planned. The scope is `issue`, `module` or `multi-module`, never `full`. Examples: a category image change tests category pages, menus that show categories, and the regression areas around them; currency work is high risk and adds the UK/US pricing, cart, checkout, shipping, Stripe test mode, order and invoice processes; backend changes test the affected APIs, models and services. Mandatory checks can be PASS, FAIL or BLOCKED but never NOT APPLICABLE; payment, security, data-integrity and authorization checks are never downgraded; a blocked or unexecuted mandatory check is never PASS. `cases.json` records `AC-n`, `RC-n` and `REG-n` with test ID, requirement, expected, actual, status, evidence. Code changes after QA void QA, evidence and approval (`impact` goes stale).
+
+### Publication safety controls
+
+- Standing authorization: sealed (sha256), expiring, revocable, git-ignored, local only; repository, destination branches, commit, push, comment, closure and manual-approval conditions; `main` needs `--allow-main` plus the user's acknowledgement of deployment consequences. A hand edit invalidates it.
+- `publish-check` gates: issue matches, classified, tests passed, review clean, targeted QA passed with every required check, evidence verified, implementation unchanged since QA, remote branch compatible, only the issue's files staged and no overlap with earlier user changes, no protected files, commit message references the issue with no closing keyword, valid authorization, destination authorized, commit and push authorized, no manual-approval condition (schema, dependency, integration, payment/checkout, auth/security, high risk, large change).
+- Never force-push, stash, reset, rebase or merge; never deploy; never stage `-A`; a second commit is refused (retries push the recorded SHA); comment and status are never duplicated; every write is read back.
+- Failures (`publish-fail`): push, upload, comment or closure failures keep the issue open and are recorded, and `publish-next` / `/nextplay-dev-finalize` resume from the first missing step.
+- GitHub has no file-upload tool here, so screenshots need one manual attachment step (`EVIDENCE_UPLOAD_PENDING`); the issue stays open until then. "Verified" maps to GitHub's "In review"; Draft, Backlog, Todo, In progress, In review, Done, Not planned and Duplicate are the only statuses used.
+
+### Enable automatic publication (one time)
+
+1. Run `/nextplay-dev-config` and answer the questions (repository, destination branches such as `issue/*`, commit, push, comment, closure, manual-approval conditions, days). Nothing is configured for you; `main` needs your explicit acknowledgement.
+2. Give the standing QA isolation confirmation once through `/qa` (database, mail, payments isolated).
+3. Run `/nextplay-dev <issue number>`. Revoke any time with `/nextplay-dev-config revoke`.
+
+### Targeted development vs. full QA
+
+`/nextplay-dev <n>` runs only the impact-based targeted QA. Full website QA never runs automatically: start it yourself with `/nextplay-qa-full` (or the other `/nextplay-qa-*` commands, which are unchanged), or pass your explicit words to `qa-authorize --scope full --explicit-full "..."`.
+
+### Limitations
+
+The seal is tamper-evident, not cryptographic; screenshot upload is manual; closure needs the commit on `main` unless feature-branch closure is authorized; QA needs the `/qa` isolation confirmation; the repository tracks three Python bytecode files (`__pycache__`) that change when scripts run without `-B`; `.claude/settings.json` and hooks were deliberately not modified.
 
 ## Task types
 
@@ -51,6 +95,8 @@ Todo → **In progress** (after your authorization and a clean sync) → **In re
 python3 -I dev/tests/test_workflow.py     # git sync, gates, recovery (throw-away repos)
 python3 -I dev/tests/test_lifecycle.py    # status lifecycle, QA authorization, closure, guards, skills
 python3 -I dev/tests/test_task_types.py   # classification, per-type gates, approvals, QA scope, performance evidence
+python3 -I dev/tests/test_v2.py           # baseline, per-criterion QA, evidence, dashboard approval, comment
+python3 -I dev/tests/test_v3.py           # standing authorization, impact/targeted QA, automatic publication, recovery
 ```
 
 They use temp directories and a throw-away local HTTP server, never this repository's database, GitHub or the real QA history.
