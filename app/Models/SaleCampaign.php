@@ -19,6 +19,7 @@ class SaleCampaign extends Model
         'status',
         'discount_type',
         'discount_value',
+        'market_terms',
         'maximum_discount',
         'starts_at',
         'ends_at',
@@ -45,6 +46,7 @@ class SaleCampaign extends Model
     {
         return [
             'discount_value' => 'decimal:2',
+            'market_terms' => 'array',
             'maximum_discount' => 'decimal:2',
             'starts_at' => 'datetime',
             'ends_at' => 'datetime',
@@ -55,6 +57,24 @@ class SaleCampaign extends Model
             'priority' => 'integer',
             'banner_placements' => 'array',
         ];
+    }
+
+    /** A missing regional row is ineligible, not an invitation to convert a different amount. */
+    public function termsForCurrency(string $currency): ?array
+    {
+        if ($this->getRawOriginal('market_terms') !== null || $this->market_terms !== null) {
+            $terms = $this->market_terms[$currency] ?? null;
+
+            return is_array($terms) && is_numeric($terms['discount_value'] ?? null) ? $terms : null;
+        }
+
+        // Before regional authoring, fixed amounts and monetary caps were USD only.
+        // An uncapped percentage is dimensionless and retains its existing reach.
+        if ($currency !== 'USD' && ($this->discount_type === 'fixed' || (float) $this->maximum_discount > 0)) {
+            return null;
+        }
+
+        return ['discount_value' => $this->discount_value, 'maximum_discount' => $this->maximum_discount];
     }
 
     public function categories(): BelongsToMany

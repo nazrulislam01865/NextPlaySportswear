@@ -1,4 +1,5 @@
 .np-category-explorer-page {
+    container-type: inline-size;
     --explorer-border: color-mix(in srgb, var(--nps-border) 48%, var(--nps-surface));
     --explorer-tint: color-mix(in srgb, var(--np-color-on-dark-muted) 36%, var(--nps-surface));
     padding-block: var(--np-content-space-lg) var(--np-content-space-xl);
@@ -152,8 +153,10 @@
 }
 
 .np-category-explorer-page .explorer-sports {
-    grid-template-columns: repeat(3, minmax(0, 1fr));
-    column-gap: calc(var(--np-content-space-sm) + 2px);
+    /* Measure against the full page shell, not just the space left by the sidebar. */
+    --gear-track: calc((100cqi + var(--np-gear-grid-gap)) / var(--np-gear-grid-columns) - var(--np-gear-grid-gap));
+    grid-template-columns: repeat(auto-fill, min(100%, var(--gear-track)));
+    gap: var(--np-gear-grid-gap);
 }
 
 .np-category-explorer-page :is(.explorer-sport-card, .explorer-product-card) {
@@ -173,7 +176,7 @@
     display: flex;
     isolation: isolate;
     align-items: end;
-    aspect-ratio: 5 / 3;
+    aspect-ratio: 1;
     border-radius: calc(var(--np-card-radius) - 1px) calc(var(--np-card-radius) - 1px) 0 0;
     padding: var(--np-content-space-sm);
     overflow: hidden;
@@ -484,7 +487,7 @@
 
 @media (max-width: 767px) {
     .np-category-explorer-page .explorer-intro,
-    .np-category-explorer-page :is(.explorer-sports, .explorer-products, .explorer-directory-entries) {
+    .np-category-explorer-page :is(.explorer-products, .explorer-directory-entries) {
         grid-template-columns: minmax(0, 1fr);
     }
 

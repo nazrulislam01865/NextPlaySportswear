@@ -6,7 +6,7 @@ use Illuminate\Database\Eloquent\Attributes\Fillable;
 use Illuminate\Database\Eloquent\Model;
 use Illuminate\Database\Eloquent\Relations\BelongsTo;
 
-#[Fillable(['user_id', 'progress_amount', 'progress_target_override', 'reward_amount_override', 'updated_by'])]
+#[Fillable(['currency', 'user_id', 'progress_amount', 'progress_target_override', 'reward_amount_override', 'updated_by'])]
 class CustomerRewardProfile extends Model
 {
     public function user(): BelongsTo

@@ -703,5 +703,12 @@
       "database/",
       "DB"
     ]
-  ]
+  ],
+  "v2": {
+    "strict": true,
+    "max_selected_screenshots": 6,
+    "desktop_min_width": 1024,
+    "mobile_max_width": 480,
+    "note": "strict: per-criterion QA case results, hashed evidence manifest, dashboard-bound approval and verified screenshot attachment are mandatory."
+  }
 }

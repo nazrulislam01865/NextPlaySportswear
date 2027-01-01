@@ -71,7 +71,7 @@ class CartService
         $shippingQuote = OrderShippingCharges::forCart($items, $currencySymbols);
         $items = $shippingQuote['items'];
         $legacyBenefits = MarketContext::current() === 'USD';
-        $couponCode = $preview ? 'TEAM10' : ($legacyBenefits ? $this->couponCode() : null);
+        $couponCode = $preview ? 'TEAM10' : $this->couponCode();
 
         $subtotal = (float) collect($items)->sum('line_subtotal');
         // Customization contains only genuine product customization and production
@@ -83,13 +83,13 @@ class CartService
             ? $this->coupons->validateForCart($couponCode, (float) $merchandiseTotal, $quantity, $this->currentUser())
             : null;
         $couponDiscount = $couponValidation['valid'] ?? false ? (float) $couponValidation['discount'] : 0.00;
-        $referralOffer = ! $legacyBenefits ? [] : $this->referrals->cartAdjustment(
+        $referralOffer = $this->referrals->cartAdjustment(
             $merchandiseTotal,
             (bool) ($couponValidation['valid'] ?? false),
             $this->currentUser()
         );
         $referralDiscount = (float) ($referralOffer['amount'] ?? 0.00);
-        $reward = ! $legacyBenefits ? [] : $this->rewards->cartAdjustment(
+        $reward = $this->rewards->cartAdjustment(
             max(0, $merchandiseTotal - $couponDiscount - $referralDiscount),
             $this->currentUser()
         );
@@ -502,9 +502,6 @@ class CartService
 
     public function applyCoupon(?string $code): array
     {
-        if (MarketContext::current() !== 'USD') {
-            return array_replace($this->summary(), ['coupon_error' => 'Promo codes are not available for this shopping region.']);
-        }
         $code = $this->coupons->normalizeCode($code);
         $items = $this->items();
         $subtotal = (float) collect($items)->sum('line_subtotal');
@@ -567,7 +564,7 @@ class CartService
 
     public function appliedCouponValidation(?string $customerEmail = null, ?User $user = null): ?array
     {
-        $code = MarketContext::current() === 'USD' ? $this->couponCode() : null;
+        $code = $this->couponCode();
 
         if (! $code) {
             return null;
@@ -592,6 +589,8 @@ class CartService
         );
         if (! ($current['valid'] ?? false)
             || ($current['coupon_id'] ?? null) !== ($quoted['coupon_id'] ?? null)
+            || ($current['snapshot']['currency'] ?? null) !== ($cart['currency'] ?? MarketContext::current())
+            || (isset($quoted['snapshot']['currency']) && $quoted['snapshot']['currency'] !== $current['snapshot']['currency'])
             || round((float) ($current['discount'] ?? 0), 2) !== round((float) ($cart['coupon_discount'] ?? 0), 2)) {
             throw \Illuminate\Validation\ValidationException::withMessages([
                 'coupon_code' => 'The promo code has changed or is no longer available. Review the updated total before placing the order.',
@@ -1119,7 +1118,7 @@ class CartService
         }
 
         $coupon = Str::upper(trim((string) session($this->couponKey(), '')));
-        if ($coupon !== '' && MarketContext::current() === 'USD') {
+        if ($coupon !== '') {
             $items = $cart->items()->get()->map(fn (ShoppingCartItem $item): array => $this->cartItemArray($item))->filter()->values();
             $merchandiseTotal = (float) $items->sum(fn (array $item) => ($item['line_subtotal'] ?? 0) + ($item['customization_total'] ?? 0));
             $quantity = (int) $items->sum('quantity');
@@ -1314,7 +1313,7 @@ class CartService
         if (is_numeric($nativeOffer) && (float) $nativeOffer > 0 && (float) $nativeOffer < $unitPrice) {
             $unitPrice = round((float) $nativeOffer, 2);
         }
-        $campaignPricing = MarketContext::current() === 'USD' ? $this->saleCampaigns->pricingForProduct($product, $originalUnitPrice) : null;
+        $campaignPricing = $this->saleCampaigns->pricingForProduct($product, $originalUnitPrice);
         if (is_array($campaignPricing) && (float) ($campaignPricing['sale_price'] ?? $originalUnitPrice) < $unitPrice) {
             $unitPrice = max(0, (float) $campaignPricing['sale_price']);
         }

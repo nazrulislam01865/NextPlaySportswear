@@ -15,4 +15,5 @@ Read-only; change nothing.
 1. Run `python3 dev/config/dev-run.py resume`. For each open run show: issue, phase, status, blockers and the `notes` (branch changed, code changed since QA passed).
 2. If a run id was given, run `show <id>` and summarize: baseline SHA, sync status, root cause, modified files, tests, review rounds, QA attempts (`used / max`), approval, commit and push.
 3. Run `python3 dev/config/dev-run.py sync-check` (no fetch) and `python3 qa/config/qa-run.py status`; report the repository state and whether a QA run or standing QA confirmation is active.
-4. For each open run state the next action: `needs_fix` → return to the developer; `qa_pending` → run `/nextplay-dev-verify`; `qa_passed` → `/nextplay-dev-commit`; `blocked` → blocker report; `push_failed` → report, never retry with force. Resuming is done with `/nextplay-dev resume <run id>`.
+4. Include the evidence state: baseline recorded, manifest verified, selected screenshots, upload status (`EVIDENCE_UPLOAD_PENDING`), dashboard approved, comment id, issue closure result.
+5. For each open run state the next action: `needs_fix` → return to the developer; `qa_pending` → run `/nextplay-dev-verify`; `qa_passed` → `/nextplay-dev-commit`; `blocked` → blocker report; `push_failed` → report, never retry with force. Resuming is done with `/nextplay-dev resume <run id>`.

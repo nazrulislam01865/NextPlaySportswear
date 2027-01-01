@@ -37,6 +37,12 @@
         })
         ->all();
 
+    $designGalleryAvailable = \App\Support\ExistingDesigns::hasAvailable($product['existing_designs'] ?? []);
+    // Saved private artwork belongs to the cart item and survives later gallery edits.
+    $retainedDesign = $isEditing && collect($existingArtwork)->contains(
+        fn ($file) => $file['purpose'] === 'artwork' && empty($file['artwork_field_key'])
+            && (!empty($file['gallery_design_id']) || ($editConfiguration['artwork_help']['mode'] ?? null) === 'existing')
+    );
     $builderConfig = [
         'title' => $product['title'],
         'product_slug' => $product['slug'],
@@ -59,9 +65,9 @@
         'artwork_reference_file_limit' => \App\Support\ArtworkFieldSettings::MAX_REFERENCE_FILES,
         'old_shared_artwork_values' => (array) data_get(json_decode((string) old('configuration_json', '{}'), true), 'shared_artwork_values', []),
         'artwork_preferences' => $product['artwork_preferences'] ?? [],
-        'existing_design_enabled' => (bool) ($product['existing_design_enabled'] ?? true),
-        'existing_design_has_groups' => !empty($product['existing_designs']['groups']),
-        'existing_design_url' => ($product['existing_design_enabled'] ?? true) && !empty($product['artwork_upload']['enabled']) && \App\Support\ExistingDesigns::hasAssignments($product['existing_designs'] ?? []) ? route('products.existing-designs', $product['slug']) : null,
+        'existing_design_enabled' => $designGalleryAvailable || $retainedDesign,
+        'existing_design_has_groups' => $designGalleryAvailable && !empty($product['existing_designs']['groups']),
+        'existing_design_url' => $designGalleryAvailable ? route('products.existing-designs', $product['slug']) : null,
         'production_methods_enabled' => (bool) ($product['production_methods_enabled'] ?? false),
         'production_speeds' => $product['production_speeds'] ?? [],
         'shipping_methods' => $product['shipping_methods'] ?? [],
@@ -252,7 +258,7 @@ window.productBuilderFabricPricing =function (config = {}) {
     const baseSyncRosterRows = builder.syncRosterRows;
 
     return Object.assign(builder, {
-        // Open the first visible artwork tab, even when the design library is empty.
+        // Open only the first available artwork option.
         artworkMode: (config.existing_design_enabled ?? Boolean(config.existing_design_url)) ? 'existing' : 'upload',
         sharedArtworkValues: initialArtworkValues,
         sharedArtworkFiles: [],
@@ -367,7 +373,7 @@ window.productBuilderFabricPricing =function (config = {}) {
             return this.artworkFiles.filter(file=>file.existing && file.purpose!=='reference' && !file.artwork_field_key && !(file.gallery_design_id && this.designPager?.rows.some(item=>Number(item.id)===Number(file.gallery_design_id))));
         },
         chooseExistingDesign(item) {
-            if (config.existing_design_enabled === false) return;
+            if (config.existing_design_enabled === false || config.existing_design_url === null) return;
             const deselect = !item || this.isExistingDesignSelected(item);
             // Drop only retained gallery artwork; leave other uploaded artwork untouched.
             this.artworkFiles = this.artworkFiles.filter(file=>!file.gallery_design_id);
@@ -1281,6 +1287,11 @@ window.productBuilderFabricPricing =function (config = {}) {
             return Math.max(0, Number(this.totalPrice?.() || 0) + this.remoteAreaSurchargeAmount());
         },
         sync() {
+            if (config.existing_design_enabled === false && this.artworkMode === 'existing') {
+                this.artworkMode = 'upload';
+                this.chosenDesign = null;
+            }
+            if (config.existing_design_url === null) this.chosenDesign = null;
             baseSync.call(this);
             // Keep a table preview when changing fabric or other options.
             // Reset it only when actual size quantities change.
@@ -1770,7 +1781,7 @@ window.productBuilderFabricPricing =function (config = {}) {
                                         <template x-for="n in (designPager.loading ? 3 : 0)" :key="n"><div class="np-image-loading np-design-skeleton" aria-hidden="true"></div></template>
                                     </div>
                                     <p class="np-design-error" x-show="designPager.error" x-text="designPager.error" role="alert"></p>
-                                    <p class="np-design-empty" x-show="designLoaded&&!designPager.loading&&!designPager.rows.length&&!designPager.error">No available designs found.</p>
+                                    <p class="np-design-empty" x-show="designLoaded&&!designPager.loading&&!designPager.rows.length&&!designPager.next&&!designPager.error">No available designs found.</p>
                                     <div class="np-design-load-more" x-show="designPager.next||designPager.error"><button type="button" class="btn btn-white" :disabled="designPager.loading" @click="loadExistingDesigns(!!designPager.next)" x-text="designPager.error?'Retry':'Load more'"></button></div>
 
                                 @endif
@@ -1786,7 +1797,6 @@ window.productBuilderFabricPricing =function (config = {}) {
                                         </div>
                                     </template>
                                 </div>
-                                <div class="np-proto-empty-state" x-show="!config.existing_design_url && !sharedArtworkVisible()"><strong>No available designs found.</strong><span>Choose another artwork option to continue.</span></div>
                             </div>
 
                             @endif

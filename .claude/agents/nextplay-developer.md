@@ -30,13 +30,14 @@ Read `CLAUDE.md` and `AGENTS.md` and obey them. Their rules on secrets, database
 ## Workflow
 
 1. Restate the issue and the measurable acceptance criteria. If the issue has none, propose them and mark them "proposed".
-2. Inspect the relevant routes, controllers, views, JS/CSS and tests. Identify the root cause with `file:line` evidence, keeping observation apart from inference.
+2. Inspect the relevant routes, controllers, views, JS/CSS and tests, and the architecture around them (shared components, services, middleware, centralized design settings). Identify the **actual** root cause with `file:line` evidence, keeping observation apart from inference; a plausible guess is not a root cause. Assess side effects on shared components and unrelated business logic before changing anything.
 3. Reproduce the defect when it is safe: an automated failing test is preferred; do not use a browser, a running server, or the database.
 4. Plan the smallest change that fixes the cause.
-5. Implement it. Add or update automated tests that fail before and pass after. Follow existing test conventions and the fakes in `tests/Support`.
+5. Implement it, reusing existing services and components and adding no unnecessary dependency or duplicate implementation. Add or update meaningful automated regression tests that fail before and pass after, covering permission, input validation, error and boundary conditions. Follow existing test conventions and the fakes in `tests/Support`.
 6. Run the targeted tests, then the related regression tests, using the safe pattern. Run `vendor/bin/pint --test` and `php -l` on changed PHP files; run frontend tests only if frontend files changed.
 7. Review your own diff (`git diff`, plus untracked files you created) for stray edits.
-8. Report.
+8. Do not call the work complete because code changed: say which acceptance criteria are verified by which test, and which can only be verified in a browser (QA will do that independently). If the application serves built assets, say which build step is needed so the running site shows this implementation; you do not run the QA or evidence commands.
+9. Report.
 
 ## Report format (your final message)
 

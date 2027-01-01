@@ -379,11 +379,11 @@ def load_manifest(state: dict):
     return read_json(path), []
 
 
-def evidence_problems(state: dict) -> list[str]:
+def evidence_problems(state: dict, check_fingerprint: bool = True) -> list[str]:
     manifest, problems = load_manifest(state)
     if problems:
         return problems
-    if manifest["working_tree_fingerprint"] != H.fingerprint():
+    if check_fingerprint and manifest["working_tree_fingerprint"] != H.fingerprint():
         problems.append("code changed after the evidence was recorded: tested implementation differs from the working tree")
     root = evidence_root(state)
     for entry in manifest["entries"]:
@@ -629,7 +629,7 @@ def cmd_comment_draft(args) -> None:
 
 def cmd_upload_bundle(args) -> None:
     state = H.load(args.run)
-    problems = evidence_problems(state)
+    problems = evidence_problems(state, check_fingerprint=False)  # usually run after the commit, which changes HEAD
     if problems or not selected(state):
         H.out({"ok": False, "problems": problems or ["no selected screenshots"]}, 1)
     folder = H.RUNS / state["run_id"] / "upload-bundle"
@@ -716,7 +716,8 @@ def finalize_problems(state: dict) -> list[str]:
     """Extra closure conditions: verified evidence, attached screenshots, a checked comment."""
     if not strict():
         return []
-    problems = [f"evidence: {p}" for p in evidence_problems(state)] + upload_problems(state)
+    # the commit itself changes HEAD, so the tree fingerprint is no longer comparable here; hashes still are
+    problems = [f"evidence: {p}" for p in evidence_problems(state, check_fingerprint=False)] + upload_problems(state)
     if not (state["completion"].get("body_checked")):
         problems.append("the completion comment was not verified (comment-check or comment-verify)")
     return problems

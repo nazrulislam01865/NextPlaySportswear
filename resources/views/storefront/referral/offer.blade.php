@@ -3,7 +3,7 @@
     $minimum = (float) ($offer['minimum_order'] ?? 0);
     $rewardLabel = number_format($reward, $reward == floor($reward) ? 0 : 2);
     $minimumLabel = number_format($minimum, $minimum == floor($minimum) ? 0 : 2);
-    $currencySymbol = \App\Support\MarketContext::symbol();
+    $currencySymbol = \App\Support\MarketContext::symbol($offer['currency']);
 @endphp
 <x-layouts.storefront :seo="$seo">
     <section class="np-referral-offer-page">

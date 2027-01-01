@@ -77,37 +77,37 @@
                                     class="flex min-h-12 items-center justify-center gap-2 px-4 text-sm font-bold transition"
                                     :class="discountType === 'fixed' ? 'bg-brand-dark text-white' : 'bg-white text-brand-ink hover:bg-slate-50'"
                                     @click="discountType = 'fixed'"
-                                ><span class="text-lg">£</span><span>Fixed amount discount</span></button>
+                                ><span class="text-lg">#</span><span>Fixed amount discount</span></button>
                             </div>
 
-                            <div class="mt-5 grid gap-5 sm:grid-cols-2">
-                                <label class="admin-label">
-                                    Discount value <span class="text-brand-red">*</span>
-                                    <div class="np-sale-number-control">
-                                        <span x-show="discountType === 'fixed'" x-cloak class="np-sale-number-addon np-sale-number-addon--prefix">£</span>
-                                        <input
-                                            type="number"
-                                            name="discount_value"
-                                            min="0.01"
-                                            :max="discountType === 'percentage' ? 100 : null"
-                                            step="0.01"
-                                            inputmode="decimal"
-                                            x-model.number="discountValue"
-                                            class="np-sale-number-input"
-                                            required
-                                        >
-                                        <span x-show="discountType === 'percentage'" class="np-sale-number-addon np-sale-number-addon--suffix">%</span>
+                            <p class="mt-4 text-sm text-slate-500">Select the shopping markets for this sale. Enter each market's own values (no conversion).</p>
+                            @foreach ($markets as $code => $market)
+                                <fieldset class="mt-3 rounded-xl border border-slate-200 px-4 pb-4">
+                                    <legend class="px-1">
+                                        <label class="inline-flex items-center gap-2 text-sm font-bold">
+                                            <input type="hidden" name="market_terms[{{ $code }}][enabled]" value="0">
+                                            <input type="checkbox" name="market_terms[{{ $code }}][enabled]" value="1"
+                                                x-model="marketTerms['{{ $code }}'].enabled">
+                                            {{ $market['label'] }} ({{ $code }})
+                                        </label>
+                                    </legend>
+                                    <div class="mt-2 grid gap-4 sm:grid-cols-2" x-show="marketTerms['{{ $code }}'].enabled" x-cloak>
+                                        <label class="admin-label">
+                                            <span x-text="discountType === 'percentage' ? 'Discount (%)' : 'Discount ({{ $code }})'"></span>
+                                            <input type="number" class="admin-input" name="market_terms[{{ $code }}][discount_value]"
+                                                min="0.01" step="0.01" inputmode="decimal" :max="discountType === 'percentage' ? 100 : null"
+                                                :disabled="!marketTerms['{{ $code }}'].enabled" :required="marketTerms['{{ $code }}'].enabled"
+                                                x-model="marketTerms['{{ $code }}'].discount_value">
+                                        </label>
+                                        <label class="admin-label">
+                                            Maximum discount ({{ $code }}) <span class="text-xs font-normal text-slate-500">Optional</span>
+                                            <input type="number" class="admin-input" name="market_terms[{{ $code }}][maximum_discount]"
+                                                min="0.01" step="0.01" inputmode="decimal" :disabled="!marketTerms['{{ $code }}'].enabled"
+                                                x-model="marketTerms['{{ $code }}'].maximum_discount">
+                                        </label>
                                     </div>
-                                </label>
-
-                                <label class="admin-label">
-                                    Maximum discount <span class="text-xs font-semibold text-slate-400">(optional)</span>
-                                    <div class="np-sale-number-control">
-                                        <span class="np-sale-number-addon np-sale-number-addon--prefix">£</span>
-                                        <input type="number" name="maximum_discount" min="0.01" step="0.01" inputmode="decimal" x-model="maximumDiscount" class="np-sale-number-input" placeholder="20.00">
-                                    </div>
-                                </label>
-                            </div>
+                                </fieldset>
+                            @endforeach
                         </div>
 
                         <div class="rounded-2xl border border-slate-200 bg-slate-50 p-4">
@@ -116,14 +116,24 @@
                                 <span class="text-xs font-semibold text-slate-400" x-show="previewProduct" x-text="previewProduct ? previewProduct.name : ''"></span>
                             </div>
 
+                            <label class="admin-label mt-3" x-show="enabledCurrencies.length">
+                                Preview market
+                                <select class="admin-input" x-model="selectedPreviewCurrency">
+                                    <template x-for="currency in enabledCurrencies" :key="currency">
+                                        <option :value="currency" :selected="currency === previewCurrency" x-text="currency"></option>
+                                    </template>
+                                </select>
+                            </label>
+                            <p x-show="previewProduct && previewCurrency && previewPrice === null" x-cloak class="mt-3 text-sm text-slate-500">No ready price for this product in the selected market.</p>
+
                             <div x-show="!previewProduct" class="mt-4 rounded-xl border border-dashed border-slate-300 bg-white px-4 py-5 text-sm font-medium leading-6 text-slate-500">
                                 Select a specific product to preview its sale price.
                             </div>
 
-                            <dl x-show="previewProduct" x-cloak class="mt-4 space-y-3 text-sm">
-                                <div class="flex items-center justify-between gap-3"><dt class="text-slate-500">Original price</dt><dd class="font-bold text-brand-ink" x-text="money(previewPrice, previewProduct)"></dd></div>
-                                <div class="flex items-center justify-between gap-3"><dt class="text-slate-500">Discount</dt><dd class="font-bold text-brand-red" x-text="`- ${money(previewDiscount, previewProduct)}`"></dd></div>
-                                <div class="flex items-center justify-between gap-3 border-t border-slate-200 pt-3"><dt class="font-black text-brand-ink">Sale price</dt><dd class="text-lg font-black text-brand-ink" x-text="money(previewSalePrice, previewProduct)"></dd></div>
+                            <dl x-show="previewProduct && previewPrice !== null" x-cloak class="mt-4 space-y-3 text-sm">
+                                <div class="flex items-center justify-between gap-3"><dt class="text-slate-500">Original price</dt><dd class="font-bold text-brand-ink" x-text="money(previewPrice)"></dd></div>
+                                <div class="flex items-center justify-between gap-3"><dt class="text-slate-500">Discount</dt><dd class="font-bold text-brand-red" x-text="`- ${money(previewDiscount)}`"></dd></div>
+                                <div class="flex items-center justify-between gap-3 border-t border-slate-200 pt-3"><dt class="font-black text-brand-ink">Sale price</dt><dd class="text-lg font-black text-brand-ink" x-text="money(previewSalePrice)"></dd></div>
                             </dl>
                         </div>
                     </div>
@@ -393,9 +403,9 @@
                                 <div class="flex min-w-0 flex-col justify-center p-4">
                                     <strong class="text-sm font-black leading-5 text-brand-ink" x-text="previewProduct ? previewProduct.name : ''"></strong>
                                     <span class="mt-1 text-xs font-medium text-slate-500" x-show="previewProduct && previewProduct.sku" x-text="previewProduct ? `SKU: ${previewProduct.sku}` : ''"></span>
-                                    <div class="mt-3 flex flex-wrap items-baseline gap-2">
-                                        <del class="text-sm font-semibold text-slate-500" x-text="previewProduct ? money(previewPrice, previewProduct) : ''"></del>
-                                        <b class="text-lg font-black text-brand-red" x-text="previewProduct ? money(previewSalePrice, previewProduct) : ''"></b>
+                                    <div class="mt-3 flex flex-wrap items-baseline gap-2" x-show="previewPrice !== null">
+                                        <del class="text-sm font-semibold text-slate-500" x-text="previewProduct ? money(previewPrice) : ''"></del>
+                                        <b class="text-lg font-black text-brand-red" x-text="previewProduct ? money(previewSalePrice) : ''"></b>
                                     </div>
                                     <span class="mt-3 inline-flex w-fit rounded-lg bg-red-50 px-2.5 py-1.5 text-xs font-black text-brand-red" x-text="discountBadge"></span>
                                 </div>

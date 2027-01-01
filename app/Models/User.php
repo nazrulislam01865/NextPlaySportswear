@@ -102,7 +102,7 @@ class User extends Authenticatable implements MustVerifyEmail
 
     public function rewardProfile(): HasOne
     {
-        return $this->hasOne(CustomerRewardProfile::class);
+        return $this->hasOne(CustomerRewardProfile::class)->where('currency', RewardProgramSetting::LEGACY_CURRENCY);
     }
 
     public function referredBy(): BelongsTo

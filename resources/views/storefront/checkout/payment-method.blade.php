@@ -1,5 +1,6 @@
 @php
-    $marketPaymentUnavailable = \App\Support\MarketContext::current() !== 'USD' && ! collect($paymentOptions ?? [])->contains(fn ($method) => ($method['provider'] ?? null) === 'stripe');
+    $marketPaymentUnavailable = ! collect($paymentOptions ?? [])->contains(fn ($method) => ($method['provider'] ?? null) === 'stripe'
+        && ($method['requires_provider_redirect'] ?? false));
     $bill = ($state['billing_address']['same_as_shipping'] ?? true)
         ? ($state['shipping_address']['address'] ?? [])
         : ($state['billing_address']['address'] ?? []);

@@ -2,6 +2,8 @@
 
 namespace App\Http\Requests\Admin;
 
+use App\Support\MarketContext;
+use App\Support\PromotionMarketTerms;
 use Illuminate\Foundation\Http\FormRequest;
 use Illuminate\Validation\Rule;
 
@@ -16,7 +18,7 @@ class CouponRequest extends FormRequest
     {
         $couponId = $this->route('coupon')?->id;
 
-        return [
+        $rules = [
             'name' => ['required', 'string', 'max:160'],
             'code' => [
                 'required',
@@ -36,6 +38,13 @@ class CouponRequest extends FormRequest
             'expires_at' => ['nullable', 'date', 'after_or_equal:starts_at'],
             'is_active' => ['nullable', 'boolean'],
         ];
+        if ($this->has('market_terms') || $this->route('coupon')?->market_terms !== null) {
+            foreach (['discount_value', 'minimum_subtotal', 'maximum_discount'] as $key) {
+                unset($rules[$key]);
+            }
+            $rules += PromotionMarketTerms::rules(array_keys(MarketContext::configuredMarkets()), (string) $this->input('discount_type'), true);
+        }
+        return $rules;
     }
 
     public function messages(): array
@@ -55,6 +64,10 @@ class CouponRequest extends FormRequest
             return $data;
         }
 
+        if (isset($data['market_terms'])) {
+            $data['market_terms'] = PromotionMarketTerms::normalize($data);
+            $data = array_replace($data, PromotionMarketTerms::legacyColumns($data['market_terms'], true));
+        }
         $data['code'] = strtoupper(trim((string) $data['code']));
         $data['minimum_subtotal'] = $data['minimum_subtotal'] ?? 0;
         $data['maximum_discount'] = $data['maximum_discount'] ?? null;

@@ -18,7 +18,7 @@ final readonly class GoogleAuthenticationFlow
 
     private const REGISTER = 'register';
 
-    private function __construct(public bool $mayRegister) {}
+    private function __construct(public bool $mayRegister, public ?array $referralContext = null) {}
 
     /** Clearing any of the three values switches Google authentication off. */
     public static function enabled(): bool
@@ -34,7 +34,7 @@ final readonly class GoogleAuthenticationFlow
     }
 
     /** Call only after the Terms and Privacy Policy acceptance was validated. */
-    public static function startRegistration(Session $session): void
+    public static function startRegistration(Session $session, ?array $referralContext = null): void
     {
         $now = now()->getTimestamp();
 
@@ -42,6 +42,7 @@ final readonly class GoogleAuthenticationFlow
             'intent' => self::REGISTER,
             'started_at' => $now,
             'terms_accepted_at' => $now,
+            ...($referralContext !== null ? ['referral_context' => $referralContext] : []),
         ]);
     }
 
@@ -56,7 +57,7 @@ final readonly class GoogleAuthenticationFlow
 
         return match ($flow['intent'] ?? null) {
             self::LOGIN => new self(mayRegister: false),
-            self::REGISTER => self::isRecent($flow['terms_accepted_at'] ?? null) ? new self(mayRegister: true) : null,
+            self::REGISTER => self::isRecent($flow['terms_accepted_at'] ?? null) ? new self(mayRegister: true, referralContext: $flow['referral_context'] ?? null) : null,
             default => null,
         };
     }

@@ -10,6 +10,7 @@ use App\Services\Auth\GoogleAuthenticationFlow;
 use App\Services\Auth\GoogleCustomerAuthenticationService;
 use App\Services\Auth\GoogleIdentity;
 use App\Support\StorefrontRedirect;
+use App\Services\Referrals\ReferralOfferService;
 use Illuminate\Auth\Events\Verified;
 use Illuminate\Database\QueryException;
 use Illuminate\Http\RedirectResponse;
@@ -49,7 +50,7 @@ class GoogleAuthenticationController extends Controller
         }
 
         StorefrontRedirect::capture($request);
-        GoogleAuthenticationFlow::startRegistration($request->session());
+        GoogleAuthenticationFlow::startRegistration($request->session(), $this->referralContext());
 
         // The production CSP is form-action 'self', which browsers also apply to
         // redirects that follow a form submission. Leave through a page instead
@@ -68,6 +69,9 @@ class GoogleAuthenticationController extends Controller
 
         try {
             $identity = GoogleIdentity::fromSocialite($this->googleUser($request, $flow));
+            if ($flow->mayRegister && $flow->referralContext !== $this->referralContext()) {
+                throw ValidationException::withMessages(['referral' => 'Your referral or shopping region changed. Start registration again in the intended region.']);
+            }
             $customer = $google->resolve($identity, $flow->mayRegister);
         } catch (GoogleAuthenticationException $exception) {
             return $this->failed($exception, $flow?->mayRegister ? 'register' : 'login');
@@ -83,6 +87,13 @@ class GoogleAuthenticationController extends Controller
         }
 
         return $this->signIn($request, $customer);
+    }
+
+    /** Bind this registration attempt to the offer the customer saw before leaving for Google. */
+    private function referralContext(): ?array
+    {
+        $offer = app(ReferralOfferService::class)->current();
+        return $offer ? [(int) $offer['referrer_id'], $offer['currency']] : null;
     }
 
     private function signIn(Request $request, User $customer): RedirectResponse

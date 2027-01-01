@@ -5,6 +5,7 @@ use App\Models\MediaLibraryImage;
 use App\Models\MediaDesignGroup;
 use Illuminate\Database\Eloquent\Builder;
 use Illuminate\Support\Facades\Validator;
+use Illuminate\Support\Facades\Storage;
 use Illuminate\Support\Str;
 use Illuminate\Validation\ValidationException;
 
@@ -56,6 +57,31 @@ final class ExistingDesigns
                     MediaDesignGroup::query()->select('id')->where('published',true)->whereIn('id',$groups));
             });
     }
+    // Keep the availability probe scoped to this product and stop on the first
+    // selectable original. No thumbnail download or entire gallery hydration.
+    public static function hasAvailable(array $assignments): bool
+    {
+        if (!self::hasAssignments($assignments)) return false;
+        foreach (self::available($assignments)->select('id', 'path')->lazyById(50) as $image) {
+            if (self::hasStoredOriginal($image)) return true;
+        }
+        return false;
+    }
+
+    public static function hasStoredOriginal(MediaLibraryImage $image): bool
+    {
+        $path = PublicMedia::normalizePath((string) $image->path);
+        if ($path === '' || str_contains($path, 'product-placeholder.svg')) return false;
+        try {
+            $disk = Storage::disk('public');
+            if (!$disk->exists($path)) return false;
+            $size = $disk->size($path);
+            return $size > 0 && $size <= 20 * 1024 * 1024;
+        } catch (\League\Flysystem\FilesystemException $exception) {
+            return false;
+        }
+    }
+
     public static function payload(MediaLibraryImage $image): array
     {
         return ['id'=>$image->id,'filename'=>$image->filename(),'size_label'=>$image->sizeLabel(),'type_label'=>strtoupper(pathinfo($image->filename(),PATHINFO_EXTENSION)),'name'=>$image->name,'description'=>$image->description,'alt_text'=>$image->alt_text,'caption'=>$image->caption,

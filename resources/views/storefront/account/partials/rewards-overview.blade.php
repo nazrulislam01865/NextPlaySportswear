@@ -1,6 +1,5 @@
 @php
-    // Reward amounts are shown with the shopper's current region symbol (no conversion).
-    $symbol = \App\Support\MarketContext::symbol();
+    $symbol = \App\Support\MarketContext::symbol($rewards['currency']);
     $money = static fn ($amount, bool $compact = false) => $symbol.number_format((float) $amount, $compact && (float) $amount == floor((float) $amount) ? 0 : 2);
     $checkoutOpen = (bool) config('storefront.checkout_enabled');
 @endphp
@@ -10,8 +9,12 @@
         <section class="acct-panel acct-rewards__balance" aria-labelledby="reward-balance-label">
             <p id="reward-balance-label">Available rewards</p>
             <strong class="acct-rewards__amount">{{ $money($rewards['available_rewards']) }}</strong>
-            <progress aria-label="Progress towards your next reward" max="100" value="{{ $rewards['progress_percent'] }}">{{ $rewards['progress_percent'] }}%</progress>
-            <p class="acct-rewards__detail">{{ $money($rewards['spent'], true) }} of {{ $money($rewards['target'], true) }} spent · {{ $money($rewards['remaining'], true) }} to next {{ $money($rewards['reward_value'], true) }} reward</p>
+            @if ($rewards['progress_configured'])
+                <progress aria-label="Progress towards your next reward" max="100" value="{{ $rewards['progress_percent'] }}">{{ $rewards['progress_percent'] }}%</progress>
+                <p class="acct-rewards__detail">{{ $money($rewards['spent'], true) }} of {{ $money($rewards['target'], true) }} spent · {{ $money($rewards['remaining'], true) }} to next {{ $money($rewards['reward_value'], true) }} reward</p>
+            @else
+                <p class="acct-rewards__detail">No progress target is configured for {{ $rewards['currency'] }}.</p>
+            @endif
             <div class="acct-rewards__checkout">
                 <p>{{ ! $rewards['programme_active'] ? 'The rewards programme is paused.' : (! $checkoutOpen ? 'Checkout is currently paused.' : 'Apply credit on an eligible future order') }}</p>
                 @if ($rewards['programme_active'] && $checkoutOpen)
@@ -80,7 +83,7 @@
         @else
             <ul class="acct-rewards__list" aria-label="Discounts on your orders">
                 @forelse ($discounts as $order)
-                    <li><div><a href="{{ route('account.orders.show', $order) }}"><strong>Order {{ $order->order_number }}</strong></a><small>{{ $order->created_at?->format('d M Y') }}</small></div><div class="acct-rewards__status"><b>−{{ $order->currency === 'USD' ? $money($order->discount_total) : number_format((float) $order->discount_total, 2).' '.$order->currency }}</b><span class="acct-rewards__pill">Order discount</span></div></li>
+                    <li><div><a href="{{ route('account.orders.show', $order) }}"><strong>Order {{ $order->order_number }}</strong></a><small>{{ $order->created_at?->format('d M Y') }}</small></div><div class="acct-rewards__status"><b>−{{ \App\Support\MarketContext::format($order->discount_total, $order->currency) }}</b><span class="acct-rewards__pill">Order discount</span></div></li>
                 @empty
                     <li class="acct-rewards__empty">No discounts on your orders yet.</li>
                 @endforelse

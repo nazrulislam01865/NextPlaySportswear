@@ -1,24 +1,27 @@
 @props([
     'variant' => 'rewards',
     'actionHref' => null,
-    'friendReward' => 5,
-    'referrerReward' => 5,
-    'minimumOrder' => 50,
+    'currency' => null,
+    'friendReward' => null,
+    'referrerReward' => null,
+    'minimumOrder' => null,
 ])
 
 @php
+    $currency ??= \App\Support\MarketContext::current();
     $isReferralPage = $variant === 'referral';
     $give = number_format((float) $friendReward, ((float) $friendReward == floor((float) $friendReward)) ? 0 : 2);
     $get = number_format((float) $referrerReward, ((float) $referrerReward == floor((float) $referrerReward)) ? 0 : 2);
     $minimum = number_format((float) $minimumOrder, ((float) $minimumOrder == floor((float) $minimumOrder)) ? 0 : 2);
     $firstLine = $isReferralPage
-        ? "Your friend gets USD {$give} off their first eligible order of USD {$minimum} or more."
-        : "Your friend gets USD {$give} off their first eligible USD {$minimum} order.";
+        ? "Your friend gets {$currency} {$give} off their first eligible order of {$currency} {$minimum} or more."
+        : "Your friend gets {$currency} {$give} off their first eligible {$currency} {$minimum} order.";
     $secondLine = $isReferralPage
-        ? "You get USD {$get} off a future eligible order after theirs is complete."
-        : "You get USD {$get} when their order is complete.";
+        ? "You get {$currency} {$get} off a future eligible order after theirs is complete."
+        : "You get {$currency} {$get} when their order is complete.";
 @endphp
 
+@if($friendReward !== null && $referrerReward !== null && $minimumOrder !== null)
 <section class="np-rewards-referral-banner">
     <div class="np-rewards-referral-banner__lead">
         <div class="np-rewards-referral-banner__icon" aria-hidden="true">
@@ -27,9 +30,9 @@
         </div>
         <div>
             @if ($isReferralPage)
-                <h2>Give USD {{ $give }}. Get USD {{ $get }}.</h2>
+                <h2>Give {{ $currency }} {{ $give }}. Get {{ $currency }} {{ $get }}.</h2>
             @else
-                <h2>GIVE USD {{ $give }}. GET USD {{ $get }}.</h2>
+                <h2>GIVE {{ $currency }} {{ $give }}. GET {{ $currency }} {{ $get }}.</h2>
             @endif
             <p>{{ $firstLine }}</p>
             <p>{{ $secondLine }}</p>
@@ -43,3 +46,4 @@
         </a>
     @endif
 </section>
+@endif

@@ -78,7 +78,7 @@
 .nps-home-studio .hm-promo h3 { margin: 0; color: var(--nps-inverse); font-family: var(--nps-font); font-size: var(--nps-h3); font-weight: var(--np-font-weight-bold); line-height: var(--np-title-3-line-height); }
 .nps-home-studio .hm-promo p { margin: 4px 0 9px; color: var(--nps-inverse); font-size: var(--nps-caption); line-height: 1.45; }
 .nps-home-studio .hm-promo span { color: var(--nps-inverse); font-size: var(--nps-caption); font-weight: var(--np-font-weight-bold); text-decoration: underline; text-underline-offset: 4px; }
-.nps-home-studio .hm-kit-grid { display: grid; grid-template-columns: repeat(5, minmax(0,1fr)); gap: 15px; }
+.nps-home-studio .hm-kit-grid { display: grid; grid-template-columns: repeat(var(--np-gear-grid-columns), minmax(0,1fr)); gap: var(--np-gear-grid-gap); }
 .nps-home-studio .hm-kit-card { min-width: 0; background: var(--hm-grey); overflow: hidden; border-radius: var(--np-card-radius); text-decoration: none; }
 .nps-home-studio .hm-kit-media { display:block; width:100%; position:relative; overflow:hidden; aspect-ratio:1.2; }
 .nps-home-studio .hm-kit-card img { display: block; width: 100%; height: auto; aspect-ratio: 1.2; object-fit: cover; }
@@ -95,7 +95,7 @@
     .nps-home-studio .hm-text-link { font-size: var(--nps-small); }
     .nps-home-studio .hm-tabs { gap: 5px; margin-bottom: 14px; }
     .nps-home-studio .hm-tab { padding-inline: var(--np-button-padding-x-sm); font-size: var(--nps-small); }
-    .nps-home-studio .hm-grid, .nps-home-studio .hm-kit-grid { grid-template-columns: repeat(2,minmax(0,1fr)); gap: 9px; }
+    .nps-home-studio .hm-grid { grid-template-columns: repeat(2,minmax(0,1fr)); gap: 9px; }
     .nps-home-studio .hm-kit-card h3 { padding: 10px 12px; }
     .nps-home-studio .hm-season { min-height: 280px; }
     .nps-home-studio .hm-season-copy { max-width: 86%; padding: 25px; }

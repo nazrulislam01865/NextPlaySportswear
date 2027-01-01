@@ -48,9 +48,8 @@
                             $targetCount = $campaign->applies_to === 'products'
                                 ? $campaign->products_count
                                 : ($campaign->applies_to === 'all' ? null : $campaign->categories_count);
-                            $discountLabel = $campaign->discount_type === 'fixed'
-                                ? '£'.number_format((float) $campaign->discount_value, 2).' off'
-                                : rtrim(rtrim(number_format((float) $campaign->discount_value, 2), '0'), '.').'% off';
+                            $legacyRate = $campaign->market_terms === null && $campaign->discount_type === 'percentage' && ! ((float) $campaign->maximum_discount > 0);
+                            $displayTerms = $campaign->market_terms ?? ['USD' => $campaign->termsForCurrency('USD')];
                         @endphp
                         <tr>
                             <td class="px-5 py-4">
@@ -67,10 +66,17 @@
                                 </div>
                             </td>
                             <td class="px-5 py-4">
-                                <strong class="text-brand-ink">{{ $discountLabel }}</strong>
-                                @if($campaign->maximum_discount)
-                                    <span class="block text-xs text-slate-500">Max £{{ number_format((float) $campaign->maximum_discount, 2) }}</span>
-                                @endif
+                                @foreach($displayTerms as $code => $terms)
+                                    <div>
+                                        <strong class="text-brand-ink">
+                                            {{ $legacyRate ? 'All markets' : $code }}:
+                                            {{ $campaign->discount_type === 'fixed' ? \App\Support\MarketContext::format($terms['discount_value'], $code) : rtrim(rtrim(number_format((float) $terms['discount_value'], 2), '0'), '.').'%' }} off
+                                        </strong>
+                                        @if(($terms['maximum_discount'] ?? null) > 0)
+                                            <span class="block text-xs text-slate-500">Max {{ \App\Support\MarketContext::format($terms['maximum_discount'], $code) }}</span>
+                                        @endif
+                                    </div>
+                                @endforeach
                             </td>
                             <td class="px-5 py-4">
                                 <strong class="block text-brand-ink">{{ str($campaign->applies_to)->replace('_', ' ')->headline() }}</strong>

@@ -7,7 +7,7 @@ use Illuminate\Database\Eloquent\Model;
 use Illuminate\Database\Eloquent\Relations\BelongsTo;
 
 #[Fillable([
-    'referrer_id', 'referred_user_id', 'order_id', 'status', 'friend_reward_amount',
+    'currency', 'referrer_id', 'referred_user_id', 'order_id', 'status', 'friend_reward_amount',
     'referrer_reward_amount', 'minimum_order', 'completed_at', 'rewarded_at',
 ])]
 class CustomerReferral extends Model

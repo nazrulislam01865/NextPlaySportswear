@@ -42,12 +42,19 @@
                                 <span class="mt-1 inline-flex rounded-full bg-slate-100 px-2.5 py-1 text-xs font-black uppercase tracking-wide text-slate-700">{{ $coupon->code }}</span>
                             </td>
                             <td class="px-5 py-4">
-                                <strong class="text-brand-ink">{{ $coupon->discountLabel() }}</strong>
-                                @if($coupon->maximum_discount)
-                                    <span class="block text-xs text-slate-500">Max ${{ number_format((float) $coupon->maximum_discount, 2) }}</span>
-                                @endif
+                                @foreach($coupon->marketRules() as $code => $terms)
+                                    <div><strong>{{ $code }}: {{ $coupon->discountLabel($code) }}</strong>
+                                        @if(isset($terms['maximum_discount']))
+                                            <small>(max {{ \App\Support\MarketContext::format($terms['maximum_discount'], $code) }})</small>
+                                        @endif
+                                    </div>
+                                @endforeach
                             </td>
-                            <td class="px-5 py-4">${{ number_format((float) $coupon->minimum_subtotal, 2) }}</td>
+                            <td class="px-5 py-4">
+                                @foreach($coupon->marketRules() as $code => $terms)
+                                    <div>{{ $code }}: {{ \App\Support\MarketContext::format($terms['minimum_subtotal'] ?? 0, $code) }}</div>
+                                @endforeach
+                            </td>
                             <td class="px-5 py-4">
                                 <strong class="text-brand-ink">{{ $coupon->redemptions_count }} used</strong>
                                 <span class="block text-xs text-slate-500">Limit: {{ $coupon->usage_limit ?: 'Unlimited' }}</span>

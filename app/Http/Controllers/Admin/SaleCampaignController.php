@@ -10,6 +10,8 @@ use App\Models\SaleCampaign;
 use App\Models\TimeZone;
 use App\Services\Promotions\PromotionScheduleService;
 use App\Services\Promotions\SaleCampaignCodeGenerator;
+use App\Support\MarketContext;
+use App\Support\PromotionMarketTerms;
 use App\Support\PromotionBannerPlacement;
 use App\Support\PublicMedia;
 use Carbon\CarbonImmutable;
@@ -80,7 +82,7 @@ class SaleCampaignController extends Controller
         if (in_array($type, ['products', 'excluded_products'], true)) {
             $products = Product::query()
                 ->published()
-                ->with(['images', 'categories.ancestors'])
+                ->with(['images', 'categories.ancestors', 'marketPrices:id,product_id,currency,base_price,ready,enabled'])
                 ->when($queryText !== '', function ($query) use ($queryText): void {
                     $query->where(function ($search) use ($queryText): void {
                         $search->where('name', 'like', '%'.$queryText.'%')
@@ -168,13 +170,29 @@ class SaleCampaignController extends Controller
             ? array_values((array) old('banner_placements', []))
             : array_values((array) ($campaign?->banner_placements ?? [PromotionBannerPlacement::SALE_TOP]));
 
+        $markets = MarketContext::configuredMarkets();
+        $oldTerms = old('market_terms');
+        $marketTerms = [];
+        foreach ($markets as $currency => $market) {
+            $terms = $campaign?->termsForCurrency($currency);
+            $enabled = $campaign ? $terms !== null : $currency === MarketContext::defaultCurrency();
+            if (is_array($oldTerms)) {
+                $terms = is_array($oldTerms[$currency] ?? null) ? $oldTerms[$currency] : [];
+                $enabled = in_array($terms['enabled'] ?? null, [true, 1, '1'], true);
+            }
+            $marketTerms[$currency] = [
+                'enabled' => $enabled,
+                'discount_value' => $terms['discount_value'] ?? (! $campaign && $enabled && ! is_array($oldTerms) ? '15' : ''),
+                'maximum_discount' => $terms['maximum_discount'] ?? '',
+            ];
+        }
+
         $initialCampaign = [
             'campaignName' => (string) old('campaign_name', $campaign?->name ?? ''),
             'internalCode' => (string) ($campaign?->internal_code ?? ''),
             'status' => (string) old('status', $campaign?->status ?? 'draft'),
             'discountType' => (string) old('discount_type', $campaign?->discount_type ?? 'percentage'),
-            'discountValue' => (float) old('discount_value', $campaign?->discount_value ?? 15),
-            'maximumDiscount' => old('maximum_discount', $campaign?->maximum_discount ?? ''),
+            'marketTerms' => $marketTerms,
             'startDate' => (string) old('start_date', $campaignStart?->format('Y-m-d') ?? $now->format('Y-m-d')),
             'startTime' => (string) old('start_time', $campaignStart?->format('H:i') ?? '00:00'),
             'endDate' => (string) old('end_date', $campaignEnd?->format('Y-m-d') ?? $now->addMonth()->format('Y-m-d')),
@@ -212,12 +230,17 @@ class SaleCampaignController extends Controller
             'initialCampaign' => $initialCampaign,
             'timeZones' => $timeZones,
             'editingCampaign' => $campaign,
+            'markets' => $markets,
         ]);
     }
 
     private function persist(StoreSaleCampaignRequest $request, SaleCampaign $campaign, bool $creating): RedirectResponse
     {
         $data = $request->validated();
+        if (isset($data['market_terms'])) {
+            $data['market_terms'] = PromotionMarketTerms::normalize($data);
+            $data = array_replace($data, PromotionMarketTerms::legacyColumns($data['market_terms'], false));
+        }
         $timezone = (string) $data['timezone'];
         $startsAt = CarbonImmutable::createFromFormat(
             'Y-m-d H:i',
@@ -282,7 +305,8 @@ class SaleCampaignController extends Controller
                     'status' => $status,
                     'discount_type' => $data['discount_type'],
                     'discount_value' => $data['discount_value'],
-                    'maximum_discount' => $data['maximum_discount'] ?: null,
+                    'maximum_discount' => ($data['maximum_discount'] ?? null) ?: null,
+                    'market_terms' => $data['market_terms'] ?? null,
                     'starts_at' => $startsAt,
                     'ends_at' => $endsAt,
                     'timezone' => $data['timezone'],
@@ -384,7 +408,7 @@ class SaleCampaignController extends Controller
 
         return Product::query()
             ->whereIn('id', $ids)
-            ->with(['images', 'categories.ancestors'])
+            ->with(['images', 'categories.ancestors', 'marketPrices:id,product_id,currency,base_price,ready,enabled'])
             ->get()
             ->sortBy(fn (Product $product): int => array_search($product->id, $ids, true))
             ->map(fn (Product $product): array => $this->productOption($product))
@@ -423,8 +447,10 @@ class SaleCampaignController extends Controller
             'path' => trim($categoryPath.($categoryPath !== '' ? ' > ' : '').$product->name),
             'type' => 'product',
             'sku' => (string) ($product->sku ?? ''),
-            'price' => (float) ($product->base_price ?? 0),
-            'currency' => (string) ($product->currency ?: 'USD'),
+            'prices' => $product->market_default_currency === null
+                ? ($product->currency && $product->base_price !== null ? [$product->currency => (float) $product->base_price] : [])
+                : $product->marketPrices->where('enabled', true)->where('ready', true)
+                    ->whereNotNull('base_price')->pluck('base_price', 'currency')->all(),
             'imageUrl' => $image?->publicUrl(),
         ];
     }

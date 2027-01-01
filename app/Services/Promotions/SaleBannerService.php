@@ -4,6 +4,7 @@ namespace App\Services\Promotions;
 
 use App\Models\SaleBanner;
 use App\Models\SaleCampaign;
+use App\Support\MarketContext;
 use App\Support\PublicMedia;
 use App\Support\PublicUrl;
 use Carbon\CarbonImmutable;
@@ -137,6 +138,8 @@ class SaleBannerService
             return collect();
         }
 
+        $currency = MarketContext::current();
+
         return SaleBanner::query()
             ->where('is_active', true)
             ->whereNotNull('desktop_image_path')
@@ -146,7 +149,8 @@ class SaleBannerService
             ->orderBy('sort_order')
             ->orderBy('id')
             ->get()
-            ->filter(fn (SaleBanner $banner): bool => $this->schedule->bannerIsActive($banner))
+            ->filter(fn (SaleBanner $banner): bool => $this->schedule->bannerIsActive($banner)
+                && ($banner->sale_campaign_id === null || $banner->campaign?->termsForCurrency($currency) !== null))
             ->values();
     }
 

@@ -3,6 +3,8 @@
 namespace App\Http\Controllers\Admin;
 
 use App\Http\Controllers\Controller;
+use App\Models\CustomerRewardProfile;
+use App\Models\RewardProgramSetting;
 use App\Models\User;
 use App\Services\Rewards\RewardService;
 use Illuminate\Http\RedirectResponse;
@@ -78,7 +80,7 @@ class CustomerController extends Controller
         ]);
     }
 
-    public function show(User $customer): View
+    public function show(Request $request, User $customer): View
     {
         abort_unless($customer->role === 'customer', 404);
 
@@ -130,15 +132,21 @@ class CustomerController extends Controller
 
         $admin = auth('admin')->user();
 
-        $rewardProfile = $this->rewards->profile($customer);
-        $rewardSettings = $this->rewards->settings();
-        $rewardTransactions = $customer->rewardTransactions()->with('order:id,order_number')->limit(25)->get();
+        $rewardCurrency = $request->query('reward_currency', RewardProgramSetting::LEGACY_CURRENCY);
+        abort_unless(in_array($rewardCurrency, ['GBP', 'USD'], true), 404);
+        // Viewing another market must not create or modify a customer ledger/profile.
+        $rewardProfile = CustomerRewardProfile::firstOrNew([
+            'user_id' => $customer->id, 'currency' => $rewardCurrency,
+        ], ['progress_amount' => 0]);
+        $rewardSettings = $this->rewards->settings()->forCurrency($rewardCurrency);
+        $rewardTransactions = $customer->rewardTransactions()->where('currency', $rewardCurrency)->with('order:id,order_number')->limit(25)->get();
 
         return view('admin.customers.show', [
             'customer' => $customer,
+            'rewardCurrency' => $rewardCurrency,
             'rewardProfile' => $rewardProfile,
             'rewardSettings' => $rewardSettings,
-            'rewardBalance' => max(0, $this->rewards->availableBalance($customer)),
+            'rewardBalance' => max(0, $this->rewards->availableBalance($customer, $rewardCurrency)),
             'rewardTransactions' => $rewardTransactions,
             'orders' => $orders,
             'addresses' => $addresses,

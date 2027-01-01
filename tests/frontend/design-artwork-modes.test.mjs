@@ -33,6 +33,20 @@ test('existing-design availability and selection use product settings; other two
   assert.equal(b.estimatedOrderTotal(),before);
 });
 
+test('stale region restore cannot select an unavailable gallery or change a private saved artwork copy',()=>{
+  const {b}=make({existing_design_enabled:false,existing_design_url:null});
+  b.artworkMode='existing'; b.chosenDesign={id:123,name:'Unavailable'}; b.sync();
+  assert.equal(b.artworkMode,'upload');
+  assert.equal(JSON.parse(b.configurationJson).existing_design_id,undefined);
+  const {b:saved}=make({existing_design_enabled:true,existing_design_url:null});
+  saved.artworkMode='existing'; saved.artworkFiles=[{existing:true,gallery_design_id:22,purpose:'artwork',path:'private/saved.webp'}];
+  saved.chosenDesign={id:123,name:'Unavailable'}; saved.sync();
+  assert.equal(saved.artworkFiles.length,1); assert.equal(saved.artworkMode,'existing');
+  assert.equal(JSON.parse(saved.configurationJson).existing_design_id,undefined);
+  saved.chooseExistingDesign({id:456,name:'Forged'});
+  assert.equal(saved.chosenDesign,null); assert.equal(saved.artworkFiles.length,1);
+});
+
 test('merchant-defined shared field label, requirement and value are retained for Upload and not required in Help',()=>{
   const {b}=make({existing_design_enabled:false,artwork_template:{id:9, fields:[{key:'team_note',label:'Club print instructions',type:'text',max_length:40,required:true}]}});
   assert.match(b.sharedArtworkIssue().message,/Club print instructions/);

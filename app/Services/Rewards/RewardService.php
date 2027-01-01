@@ -8,6 +8,7 @@ use App\Models\Order;
 use App\Models\RewardProgramSetting;
 use App\Models\RewardTransaction;
 use App\Models\User;
+use App\Support\MarketContext;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Str;
 use Illuminate\Validation\ValidationException;
@@ -21,17 +22,18 @@ final class RewardService
         return RewardProgramSetting::current();
     }
 
-    public function profile(User $user): CustomerRewardProfile
+    public function profile(User $user, ?string $currency = null): CustomerRewardProfile
     {
-        return $user->rewardProfile()->firstOrCreate([], [
+        return CustomerRewardProfile::query()->firstOrCreate(['user_id' => $user->id, 'currency' => $currency ?? MarketContext::current()], [
             'progress_amount' => 0,
         ]);
     }
 
-    public function availableBalance(User $user): float
+    public function availableBalance(User $user, ?string $currency = null): float
     {
         return round((float) RewardTransaction::query()
             ->where('user_id', $user->id)
+            ->where('currency', $currency ?? MarketContext::current())
             ->whereIn('status', ['posted', 'reserved', 'redeemed'])
             ->sum('amount'), 2);
     }
@@ -40,15 +42,18 @@ final class RewardService
     public function pageData(User $user): array
     {
         $settings = $this->settings();
-        $profile = $this->profile($user);
-        $target = max(0.01, (float) ($profile->progress_target_override ?? $settings->default_progress_target));
-        $rewardAmount = max(0, (float) ($profile->reward_amount_override ?? $settings->default_reward_amount));
-        $spent = max(0, (float) $profile->progress_amount);
+        $currency = MarketContext::current();
+        $amounts = $settings->forCurrency($currency);
+        $profile = CustomerRewardProfile::where('user_id', $user->id)->where('currency', $currency)->first();
+        $target = max(0, (float) ($profile?->progress_target_override ?? $amounts['default_progress_target'] ?? 0));
+        $rewardAmount = max(0, (float) ($profile?->reward_amount_override ?? $amounts['default_reward_amount'] ?? 0));
+        $spent = max(0, (float) $profile?->progress_amount);
         $remaining = max(0, $target - $spent);
-        $progressPercent = (int) round(min(100, max(0, ($spent / $target) * 100)));
+        $progressPercent = $target > 0 ? (int) round(min(100, max(0, ($spent / $target) * 100))) : 0;
 
         $activity = RewardTransaction::query()
             ->where('user_id', $user->id)
+            ->where('currency', $currency)
             ->latest('id')
             ->limit(50)
             ->get()
@@ -74,6 +79,8 @@ final class RewardService
             ->all();
 
         return [
+            'currency' => $currency,
+            'progress_configured' => $target > 0,
             'is_example' => false,
             'spent' => $spent,
             'target' => $target,
@@ -95,7 +102,7 @@ final class RewardService
 
         $settings = $this->settings();
         $available = $settings->is_active ? max(0, $this->availableBalance($user)) : 0.0;
-        $requested = (bool) session(self::SESSION_USE_REWARDS, false);
+        $requested = (bool) session($this->redemptionKey(), false);
         $amount = $requested ? min($available, max(0, round($eligibleAmount, 2))) : 0.0;
 
         return [
@@ -116,12 +123,19 @@ final class RewardService
             throw ValidationException::withMessages(['rewards' => 'You do not currently have an available reward balance.']);
         }
 
-        session()->put(self::SESSION_USE_REWARDS, true);
+        session()->put($this->redemptionKey(), true);
     }
 
-    public function clearCartRedemption(): void
+    public function clearCartRedemption(?string $currency = null): void
     {
-        session()->forget(self::SESSION_USE_REWARDS);
+        session()->forget($this->redemptionKey($currency));
+    }
+
+    private function redemptionKey(?string $currency = null): string
+    {
+        $currency ??= MarketContext::current();
+        return $currency === RewardProgramSetting::LEGACY_CURRENCY
+            ? self::SESSION_USE_REWARDS : 'nextplay_rewards.markets.'.$currency.'.use_balance';
     }
 
     public function reserveForOrder(Order $order, User $user, float $amount): ?RewardTransaction
@@ -131,14 +145,17 @@ final class RewardService
             return null;
         }
 
+        if ((int) $order->user_id !== (int) $user->id) {
+            throw ValidationException::withMessages(['rewards' => 'This reward belongs to a different customer.']);
+        }
         $sourceKey = 'order:'.$order->id.':reward-redemption';
+        User::query()->whereKey($user->id)->lockForUpdate()->firstOrFail();
         $existing = RewardTransaction::query()->where('source_key', $sourceKey)->first();
         if ($existing instanceof RewardTransaction) {
             return $existing;
         }
 
-        User::query()->whereKey($user->id)->lockForUpdate()->firstOrFail();
-        $available = $this->availableBalance($user);
+        $available = $this->availableBalance($user, $order->currency);
         if ($available + 0.00001 < $amount) {
             throw ValidationException::withMessages([
                 'rewards' => 'Your available reward balance changed before the order was placed. Review the updated total and try again.',
@@ -148,6 +165,7 @@ final class RewardService
         return RewardTransaction::create([
             'user_id' => $user->id,
             'order_id' => $order->id,
+            'currency' => $order->currency,
             'type' => 'order_redemption',
             'status' => 'reserved',
             'amount' => -$amount,
@@ -160,6 +178,7 @@ final class RewardService
     {
         RewardTransaction::query()
             ->where('order_id', $order->id)
+            ->where('currency', $order->currency)
             ->where('type', 'order_redemption')
             ->where('status', 'reserved')
             ->update(['status' => 'redeemed', 'updated_at' => now()]);
@@ -169,14 +188,18 @@ final class RewardService
     {
         RewardTransaction::query()
             ->where('order_id', $order->id)
+            ->where('currency', $order->currency)
             ->where('type', 'order_redemption')
             ->whereIn('status', ['reserved', 'redeemed'])
             ->update(['status' => 'void', 'updated_at' => now()]);
     }
 
-    public function grant(User $user, float $amount, User $admin, string $reason): RewardTransaction
+    public function grant(User $user, float $amount, User $admin, string $reason, string $currency = RewardProgramSetting::LEGACY_CURRENCY): RewardTransaction
     {
         $amount = round($amount, 2);
+        if (! isset(MarketContext::configuredMarkets()[$currency])) {
+            throw ValidationException::withMessages(['currency' => 'Select a configured reward currency.']);
+        }
         if ($amount <= 0) {
             throw ValidationException::withMessages(['amount' => 'Reward amount must be greater than zero.']);
         }
@@ -184,6 +207,7 @@ final class RewardService
         return RewardTransaction::create([
             'user_id' => $user->id,
             'admin_id' => $admin->id,
+            'currency' => $currency,
             'type' => 'admin_grant',
             'status' => 'posted',
             'amount' => $amount,
@@ -192,9 +216,9 @@ final class RewardService
         ]);
     }
 
-    public function updateProfile(User $user, array $data, User $admin): CustomerRewardProfile
+    public function updateProfile(User $user, array $data, User $admin, string $currency = RewardProgramSetting::LEGACY_CURRENCY): CustomerRewardProfile
     {
-        $profile = $this->profile($user);
+        $profile = $this->profile($user, $currency);
         $profile->update([
             'progress_amount' => round((float) $data['progress_amount'], 2),
             'progress_target_override' => filled($data['progress_target_override'] ?? null) ? round((float) $data['progress_target_override'], 2) : null,
@@ -218,6 +242,10 @@ final class RewardService
             return $existingForOrder;
         }
 
+        $currency = $offer['currency'] ?? RewardProgramSetting::LEGACY_CURRENCY;
+        if ($currency !== $order->currency || ($user->referred_currency ?? RewardProgramSetting::LEGACY_CURRENCY) !== $currency) {
+            throw ValidationException::withMessages(['referral' => 'The referral currency must match this order and the original invitation.']);
+        }
         $referrerId = (int) ($offer['referrer_id'] ?? 0);
         $referrer = User::query()
             ->whereKey($referrerId)
@@ -254,6 +282,7 @@ final class RewardService
             'order_id' => $order->id,
             'referrer_id' => $referrerId,
             'referred_user_id' => $user->id,
+            'currency' => $order->currency,
             'status' => 'pending',
             'friend_reward_amount' => round((float) ($offer['amount'] ?? 0), 2),
             'referrer_reward_amount' => round((float) ($offer['referrer_reward_amount'] ?? 0), 2),
@@ -275,6 +304,7 @@ final class RewardService
             $referral = CustomerReferral::query()->where('order_id', $order->id)->lockForUpdate()->first();
             if (
                 ! $referral instanceof CustomerReferral
+                || $referral->currency !== $order->currency
                 || $referral->rewarded_at
                 || $referral->status === 'cancelled'
                 || $order->payment_status !== 'paid'
@@ -298,6 +328,7 @@ final class RewardService
                         'user_id' => $referral->referrer_id,
                         'customer_referral_id' => $referral->id,
                         'order_id' => $order->id,
+                        'currency' => $referral->currency,
                         'type' => 'referral_reward',
                         'status' => 'posted',
                         'amount' => $amount,

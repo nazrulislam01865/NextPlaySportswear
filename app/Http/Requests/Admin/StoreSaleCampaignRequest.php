@@ -4,6 +4,8 @@ namespace App\Http\Requests\Admin;
 
 use App\Models\Category;
 use App\Models\Product;
+use App\Support\MarketContext;
+use App\Support\PromotionMarketTerms;
 use App\Support\PromotionBannerPlacement;
 use App\Support\PublicUrl;
 use DateTimeZone;
@@ -48,13 +50,15 @@ class StoreSaleCampaignRequest extends FormRequest
 
     public function rules(): array
     {
+        $regional = $this->has('market_terms') || $this->route('saleCampaign')?->market_terms !== null;
+
         return [
             'campaign_name' => ['required', 'string', 'max:255'],
             'status' => ['required', Rule::in(['draft', 'live'])],
             'submit_action' => ['nullable', Rule::in(['draft', 'publish'])],
             'discount_type' => ['required', Rule::in(['percentage', 'fixed'])],
-            'discount_value' => ['required', 'numeric', 'gt:0'],
-            'maximum_discount' => ['nullable', 'numeric', 'gt:0'],
+            'discount_value' => $regional ? ['exclude'] : ['required', 'numeric', 'gt:0'],
+            'maximum_discount' => $regional ? ['exclude'] : ['nullable', 'numeric', 'gt:0'],
             'start_date' => ['required', 'date_format:Y-m-d'],
             'start_time' => ['required', 'date_format:H:i'],
             'end_date' => ['required', 'date_format:Y-m-d'],
@@ -91,14 +95,16 @@ class StoreSaleCampaignRequest extends FormRequest
                     }
                 },
             ],
-        ];
+        ] + ($regional ? PromotionMarketTerms::rules(
+            array_keys(MarketContext::configuredMarkets()), (string) $this->input('discount_type'), false
+        ) : []);
     }
 
     public function after(): array
     {
         return [
             function (Validator $validator): void {
-                if ($this->input('discount_type') === 'percentage' && (float) $this->input('discount_value') > 100) {
+                if (! $this->has('market_terms') && $this->input('discount_type') === 'percentage' && (float) $this->input('discount_value') > 100) {
                     $validator->errors()->add('discount_value', 'Percentage discount cannot exceed 100%.');
                 }
 

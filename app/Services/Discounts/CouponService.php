@@ -7,6 +7,7 @@ use App\Models\CouponRedemption;
 use App\Models\Order;
 use App\Models\ShoppingCart;
 use App\Models\User;
+use App\Support\MarketContext;
 use Illuminate\Support\Arr;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Schema;
@@ -26,8 +27,10 @@ class CouponService
             return $this->invalid('Add at least one product before applying a promo code.', $code);
         }
 
+        $currency = MarketContext::current();
         if (! Schema::hasTable('coupons')) {
-            return $this->validateLegacyCoupon($code, $merchandiseTotal);
+            return $currency === 'USD' ? $this->validateLegacyCoupon($code, $merchandiseTotal)
+                : $this->invalid('This promo code is not available in this shopping currency.', $code);
         }
 
         $query = Coupon::query()->where('code', $code);
@@ -38,6 +41,11 @@ class CouponService
 
         if (! $coupon instanceof Coupon) {
             return $this->invalid('This promo code does not exist. Please check the code and try again.', $code);
+        }
+
+        $terms = $coupon->marketRules()[$currency] ?? null;
+        if ($terms === null) {
+            return $this->invalid('This promo code is not available in this shopping currency.', $code);
         }
 
         if (! $coupon->is_active) {
@@ -52,9 +60,10 @@ class CouponService
             return $this->invalid('This promo code has expired.', $code, $coupon);
         }
 
-        if ((float) $coupon->minimum_subtotal > 0 && $merchandiseTotal < (float) $coupon->minimum_subtotal) {
+        $minimum = (float) ($terms['minimum_subtotal'] ?? 0);
+        if ($merchandiseTotal < $minimum) {
             return $this->invalid(
-                'This promo code requires a merchandise subtotal of at least $'.number_format((float) $coupon->minimum_subtotal, 2).'.',
+                'This promo code requires a merchandise subtotal of at least '.MarketContext::format($minimum, $currency).'.',
                 $code,
                 $coupon
             );
@@ -71,7 +80,7 @@ class CouponService
             }
         }
 
-        $discount = $this->calculateDiscount($coupon, $merchandiseTotal);
+        $discount = $this->calculateDiscount($coupon->discount_type, $terms, $merchandiseTotal);
 
         if ($discount <= 0) {
             return $this->invalid('This promo code does not reduce the current cart total.', $code, $coupon);
@@ -105,6 +114,7 @@ class CouponService
                     'shopping_cart_id' => $cart?->id,
                     'customer_email' => Str::lower((string) $order->customer_email),
                     'coupon_code' => $coupon->code,
+                    'currency' => $order->currency,
                     'cart_subtotal' => round($merchandiseTotal, 2),
                     'discount_amount' => round($discountAmount, 2),
                     'redeemed_at' => now(),
@@ -124,33 +134,33 @@ class CouponService
 
     public function snapshot(Coupon $coupon): array
     {
+        $currency = MarketContext::current();
+        $terms = $coupon->marketRules()[$currency] ?? [];
+
         return Arr::only($coupon->toArray(), [
             'id',
             'name',
             'code',
             'description',
             'discount_type',
-            'discount_value',
-            'minimum_subtotal',
-            'maximum_discount',
             'usage_limit',
             'usage_limit_per_customer',
             'starts_at',
             'expires_at',
             'is_active',
-        ]);
+        ]) + ['currency' => $currency] + $terms;
     }
 
-    private function calculateDiscount(Coupon $coupon, float $merchandiseTotal): float
+    private function calculateDiscount(string $type, array $terms, float $merchandiseTotal): float
     {
-        if ($coupon->discount_type === 'percentage') {
-            $discount = $merchandiseTotal * ((float) $coupon->discount_value / 100);
+        if ($type === 'percentage') {
+            $discount = $merchandiseTotal * ((float) $terms['discount_value'] / 100);
         } else {
-            $discount = (float) $coupon->discount_value;
+            $discount = (float) $terms['discount_value'];
         }
 
-        if ($coupon->maximum_discount !== null) {
-            $discount = min($discount, (float) $coupon->maximum_discount);
+        if (isset($terms['maximum_discount'])) {
+            $discount = min($discount, (float) $terms['maximum_discount']);
         }
 
         return round(min($merchandiseTotal, max(0, $discount)), 2);
@@ -205,6 +215,7 @@ class CouponService
             'coupon_id' => null,
             'snapshot' => [
                 'code' => $code,
+                'currency' => 'USD',
                 'discount_type' => $legacy['type'],
                 'discount_value' => $legacy['value'],
                 'minimum_subtotal' => $legacy['minimum'],

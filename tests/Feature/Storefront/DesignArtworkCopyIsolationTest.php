@@ -8,6 +8,7 @@ use App\Models\ProductDetailUiSetting;
 use App\Models\User;
 use App\Support\ProductStorefrontUi;
 use Illuminate\Foundation\Testing\RefreshDatabase;
+use Illuminate\Support\Facades\Storage;
 use Tests\TestCase;
 
 final class DesignArtworkCopyIsolationTest extends TestCase
@@ -16,7 +17,9 @@ final class DesignArtworkCopyIsolationTest extends TestCase
 
     private function product(bool $existing = true): Product
     {
-        $design = MediaLibraryImage::create(['name' => 'Custom game jersey', 'path' => 'media-library/test/jersey.png', 'is_design' => true, 'design_published' => true]);
+        Storage::fake('public');
+        $design = MediaLibraryImage::create(['name' => 'Custom game jersey', 'path' => 'media-library/test/jersey.png', 'mime_type'=>'image/png', 'is_design' => true, 'design_published' => true]);
+        Storage::disk('public')->put($design->path,'test design bytes');
         return Product::create([
             'currency' => 'USD',
             'name' => 'Game jersey', 'slug' => 'artwork-copy-jersey', 'sku' => 'QA-ART-COPY',
@@ -24,7 +27,7 @@ final class DesignArtworkCopyIsolationTest extends TestCase
             'artwork_upload_enabled' => true, 'artwork_upload_required' => false,
             'artwork_upload_title' => 'Print-ready image', 'artwork_upload_description' => 'Our artwork team accepts a PDF.',
             'artwork_upload_max_files' => 2, 'artwork_upload_max_file_size_mb' => 4, 'artwork_upload_accepted_types' => 'pdf',
-            'existing_design_enabled' => $existing, 'existing_designs' => ['images' => [$design->id], 'groups' => []],
+            'existing_design_enabled' => false, 'existing_designs' => ['images' => $existing ? [$design->id] : [], 'groups' => []],
         ]);
     }
 
@@ -93,7 +96,7 @@ final class DesignArtworkCopyIsolationTest extends TestCase
         }
     }
 
-    public function test_disabling_existing_design_still_removes_the_tab_and_gallery(): void
+    public function test_no_assigned_design_removes_the_tab_and_gallery(): void
     {
         $this->withoutVite();
         $product=$this->product(false);

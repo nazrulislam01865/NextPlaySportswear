@@ -312,7 +312,6 @@ class CartController extends Controller
     public function applyRewards(Request $request): RedirectResponse|JsonResponse
     {
         $this->assertMarket($request);
-        abort_unless(MarketContext::current() === 'USD', 422, 'Rewards are not available for this shopping region.');
         $this->rewards->requestCartRedemption($request->user());
         $summary = $this->cart->summary();
 
@@ -330,7 +329,6 @@ class CartController extends Controller
     public function removeRewards(Request $request): RedirectResponse|JsonResponse
     {
         $this->assertMarket($request);
-        abort_unless(MarketContext::current() === 'USD', 422, 'Rewards are not available for this shopping region.');
         $this->rewards->clearCartRedemption();
         $summary = $this->cart->summary();
 
@@ -399,7 +397,7 @@ class CartController extends Controller
             ])
             ->keyBy('path');
 
-        if (! $enabled) {
+        if (! $enabled && !$request->has('retained_artwork_json')) {
             $retainedArtwork = $existingByPath->values();
         } elseif ($request->has('retained_artwork_json')) {
             $retainedPaths = json_decode((string) $request->input('retained_artwork_json', '[]'), true);
@@ -429,18 +427,15 @@ class CartController extends Controller
             throw ValidationException::withMessages(['artwork_files' => 'Use the configured artwork fields. Reload the product page if needed.']);
         }
         $templateUploads = \App\Services\Cart\ArtworkFieldSubmission::prepare($request, $product, $configuration, $retainedArtwork);
-        if (($product['existing_design_enabled'] ?? true) === false && ($existingMode || ($designId !== null && $designId !== ''))) {
-            throw ValidationException::withMessages(['artwork_files' => 'Existing designs are disabled for this product. Choose another artwork option.']);
-        }
         if ($designId !== null && $designId !== '') {
-            if (!$enabled || !$existingMode || !is_scalar($designId) || !ctype_digit((string) $designId)) {
+            if (!$existingMode || !is_scalar($designId) || !ctype_digit((string) $designId)) {
                 throw ValidationException::withMessages(['artwork_files' => 'Invalid existing design selection.']);
             }
             $design = \App\Support\ExistingDesigns::available($product['existing_designs'] ?? [])->whereKey((int) $designId)->first();
             if (!$design) throw ValidationException::withMessages(['artwork_files'=>'This design is no longer available for the selected product.']);
             $retainedArtwork = $retainedArtwork->reject(fn ($file) => !empty($file['gallery_design_id']))->values();
             $designPath = \App\Support\PublicMedia::normalizePath((string) $design->path);
-            if ($designPath === '' || !Storage::disk('public')->exists($designPath)) {
+            if (!\App\Support\ExistingDesigns::hasStoredOriginal($design)) {
                 throw ValidationException::withMessages(['artwork_files'=>'The selected design file is unavailable. Choose another design.']);
             }
         }

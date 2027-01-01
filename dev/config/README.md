@@ -10,7 +10,8 @@ Manual slash commands (Claude Code desktop, Slash commands menu). Everything hap
 | `/nextplay-dev-review` | Independent code review of the current changes |
 | `/nextplay-dev-verify` | Choose a QA scope, authorize it, and run the existing `website-qa` agent |
 | `/nextplay-dev-commit` | Final approval, commit and push for a QA-passed run |
-| `/nextplay-dev-finalize` | After a verified push: completion comment once, then Done, only if every gate passes |
+| `/nextplay-dev-evidence` | Baseline (before) evidence, verified screenshot manifest, screenshot selection and the approval dashboard |
+| `/nextplay-dev-finalize` | After a verified push: screenshot attachment hand-off, completion comment once, then Done, only if every gate passes; resumes interrupted publication |
 | `/nextplay-dev-bug` / `-design` / `-feature` / `-enhance` / `-optimize` | The same orchestrator with the task type preselected (bug; design and UI/UX; feature, backend, API, security, database; enhancement and refactor; performance) |
 | `/nextplay-dev-status` | Show runs, resume points and repository state |
 | `/nextplay-dev-resume` | Resume an interrupted run after re-checking code, git and GitHub |
@@ -57,3 +58,18 @@ They use temp directories and a throw-away local HTTP server, never this reposit
 ## Two permanent desktop sessions
 
 Open the project in Claude Code on your Mac and keep two sessions in it: rename one **NPS — Dev Agent** (use `/nextplay-dev ...`) and one **NPS — QA Agent** (use `/qa` and `/nextplay-qa-*`). Both read the same `.claude/` project configuration. Nothing runs in the background; no schedule or service exists; every run starts from a command you type.
+
+## V2: evidence, per-criterion QA and screenshots
+
+Implemented in `dev/config/dev-v2.py` (loaded by `dev-run.py`; `project.json` `v2.strict`).
+
+1. **Baseline** (`repro-record`, `qa-baseline-authorize` + `qa-run.py start-dev`, `baseline-record`): issue, URLs, steps, expected/actual, browser/viewport, console and network errors, response data, initial revision, "before" screenshots from `website-qa`. An unreproduced issue is never a valid baseline.
+2. **Per-criterion results**: `website-qa` writes `cases.json` (test id, requirement `AC-n`, scenario, steps, expected, actual, PASS/FAIL/BLOCKED/NOT APPLICABLE, evidence) and `screenshots.json`; `qa-attempt passed` is refused unless every acceptance criterion has a PASS (or justified N/A) and no mandatory case failed or was blocked. Failed test ids are kept on the attempt; every QA report is retained.
+3. **Evidence manifest** (`evidence-build|verify|select`): immutable, SHA-256 hashed snapshots under `dev-reports/runs/<run>/evidence/issue-<n>/<QA run>/`, numbered manifests (issue, QA run, revision, tree fingerprint, file, test, URL, viewport, time, description, hash). Evidence is never overwritten; a change cancels approval.
+4. **Dashboard-bound approval** (`dashboard`, `approve --dashboard-sha`): the SHA covers the issue, implementation fingerprint, QA report hash, selected screenshots, destination branch and commit message. `commit-gate` re-checks the QA report, manifest, screenshots, remote and upstream.
+5. **Screenshots on GitHub**: the available GitHub tools cannot upload files. `upload-bundle` prepares the images; the user attaches them in the GitHub comment box and gives back the `github.com/user-attachments/assets/<uuid>` URLs (`upload-record`). Until then the status is `EVIDENCE_UPLOAD_PENDING`, no comment is accepted and the issue stays open. `comment-draft`, `comment-check` (images, QA run id, SHA, no local paths) and `comment-verify` (a comment the user posted) record the comment id once.
+6. **Lifecycle stages** (`lifecycle plan|record`): QA Failed/Blocked, Ready for Approval, Awaiting Approval and Verified map onto the supported GitHub statuses (In progress/In review) with optional deduplicated progress comments; Done only through finalize.
+
+```bash
+python3 -I dev/tests/test_v2.py           # baseline, QA cases, evidence, dashboard binding, upload, comment, lifecycle
+```

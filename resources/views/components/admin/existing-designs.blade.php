@@ -23,7 +23,7 @@
             <div class="np-design-head np-design-main-head">
                 <div><h3>Existing Designs</h3><p class="np-design-note">{{ $galleryMode ? 'Manage reusable designs and groups.' : 'Add reusable artwork for this product from Media Gallery.' }}</p></div>
                 @unless($galleryMode)
-                    @include('admin.products._existing-design-toggle', ['product' => $product])
+                    <p class="np-design-note">Use Our Design appears automatically when an assigned, published design is available.</p>
                 @endunless
             </div>
             @if($canManage)

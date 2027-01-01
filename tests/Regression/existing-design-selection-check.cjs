@@ -47,16 +47,16 @@ const ids=x=>Array.from(x);
  vm.runInNewContext(builder.split('<script>')[1].split('</script>')[0],ctx);
  const create=(initial,overrides={})=>{const b=ctx.window.productBuilderFabricPricing({existing_design_enabled:true,existing_design_url:'/designs',initial_state:initial,...overrides});b.syncRosterRows=()=>{};b.sync=()=>{};b.init();return b;};
  assert.equal(create(null).artworkMode,'existing');
- // An enabled tab remains the default even when no design assignments exist.
- const emptyGallery=create(null,{existing_design_url:null});
- assert.equal(emptyGallery.artworkMode,'existing');assert.equal(emptyGallery.designPager,null);
- assert.equal(Boolean(emptyGallery.sharedArtworkVisible()),false);
+ // The server-derived flag is false when no published/selectable assignment exists.
+ const emptyGallery=create(null,{existing_design_enabled:false,existing_design_url:null});
+ assert.equal(emptyGallery.artworkMode,'upload');assert.equal(emptyGallery.designPager,null);
+ assert.equal(Boolean(emptyGallery.sharedArtworkVisible()),true);
  emptyGallery.setArtworkMode('upload');assert.equal(emptyGallery.artworkMode,'upload');assert.equal(emptyGallery.sharedArtworkVisible(),true);
  assert.equal(create(null,{existing_design_enabled:false,existing_design_url:null}).artworkMode,'upload');
  assert.equal(create({artwork_help:{mode:'upload'}},{existing_design_url:null}).artworkMode,'upload');
  assert.equal(create({artwork_help:{mode:'help'}},{existing_design_url:null}).artworkMode,'help');
- assert.equal(create({artwork_help:{mode:'existing'}},{existing_design_url:null}).artworkMode,'existing');
- assert.match(builder,/No available designs found\.<\/strong><span>Choose another artwork option to continue\./);
+ assert.equal(create({artwork_help:{mode:'existing'}},{existing_design_enabled:false,existing_design_url:null}).artworkMode,'upload');
+ assert.doesNotMatch(builder,/No available designs found\.<\/strong><span>Choose another artwork option to continue\./);
  assert.equal(create({artwork_help:{mode:'upload'}}).artworkMode,'upload');
  assert.equal(create({artwork_help:{mode:'help',notes:'Keep my notes'}}).artworkMode,'help');
  const restored=create({artwork_files:[{path:'private/10',gallery_design_id:10,name:'Saved.png'}]});

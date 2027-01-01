@@ -200,7 +200,7 @@ final class DesignArtworkCartModesTest extends TestCase
             'design_slug'=>'qa-home-jersey', 'category'=>'products', 'source'=>'upload',
         ]);
         Storage::disk('public')->put($design->path, $this->pixel());
-        $this->product->update(['existing_design_enabled'=>true, 'existing_designs'=>['images'=>[$design->id], 'groups'=>[]]]);
+        $this->product->update(['existing_design_enabled'=>false, 'artwork_upload_enabled'=>false, 'existing_designs'=>['images'=>[$design->id], 'groups'=>[]]]);
         $this->getJson(route('products.existing-designs', $this->product->slug))->assertOk()->assertJsonPath('data.0.id', $design->id);
         $this->post(route('cart.items.store'), $this->payload('existing', ['existing_design_id'=>$design->id]))
             ->assertSessionHasNoErrors()->assertRedirect(route('cart.index'));
@@ -211,5 +211,13 @@ final class DesignArtworkCartModesTest extends TestCase
         $this->assertPrivatePng($file, 'Home jersey.png', 'artwork');
         $this->assertNotSame($design->path, $file['path']);
         $this->assertEquals(40, $line->line_subtotal);
+        $this->post(route('cart.items.store'), $this->payload('upload',[],['artwork_files'=>[UploadedFile::fake()->createWithContent('not-allowed.png',$this->pixel())]]))
+            ->assertSessionHasErrors('artwork_files');
+        $design->update(['design_published'=>false]);
+        $this->post(route('cart.items.store'), $this->payload('existing',['existing_design_id'=>$design->id]))
+            ->assertSessionHasErrors('artwork_files');
+        $this->assertDatabaseCount('shopping_cart_items',1);
+        $this->assertPrivatePng($line->fresh()->customization['artwork_files'][0], 'Home jersey.png', 'artwork');
+
     }
 }

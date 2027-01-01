@@ -293,6 +293,9 @@
     --np-button-border-width: 1px;
     --np-button-gap: calc(var(--np-button-unit) * 0.5);
     --np-button-icon-size: var(--np-button-unit);
+    /* Shared full-width Team Gear track size; Browse Categories fits these tracks beside its sidebar. */
+    --np-gear-grid-columns: 5;
+    --np-gear-grid-gap: 15px;
     /* Editorial discovery card geometry scales within the existing site-container. */
     --np-home-discovery-category-gap: 15px;
     --np-home-discovery-sport-gap: 16px;
@@ -337,6 +340,8 @@
 }
 @media (max-width: 700px) {
     :root {
+        --np-gear-grid-columns: 2;
+        --np-gear-grid-gap: 9px;
         --np-home-discovery-category-gap: 10px;
         --np-home-discovery-sport-gap: 10px;
         --np-home-discovery-caption-min-height: 65.5px;

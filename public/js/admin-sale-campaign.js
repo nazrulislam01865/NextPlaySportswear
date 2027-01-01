@@ -2,8 +2,8 @@ window.adminSaleCampaignFormV2 = (initial = {}) => ({
     campaignName: String(initial.campaignName || ''),
     status: String(initial.status || 'draft'),
     discountType: String(initial.discountType || 'percentage'),
-    discountValue: Number(initial.discountValue ?? 15),
-    maximumDiscount: initial.maximumDiscount ?? '',
+    marketTerms: initial.marketTerms || {},
+    selectedPreviewCurrency: Object.keys(initial.marketTerms || {}).find(code => initial.marketTerms[code].enabled) || '',
     startDate: String(initial.startDate || ''),
     startTime: String(initial.startTime || '00:00'),
     endDate: String(initial.endDate || ''),
@@ -245,9 +245,23 @@ window.adminSaleCampaignFormV2 = (initial = {}) => ({
         return Number.isInteger(number) ? String(number) : number.toFixed(2).replace(/0+$/, '').replace(/\.$/, '');
     },
 
-    money(value, product = null) {
+    get enabledCurrencies() {
+        return Object.keys(this.marketTerms).filter(code => this.marketTerms[code].enabled);
+    },
+
+    get previewCurrency() {
+        return this.enabledCurrencies.includes(this.selectedPreviewCurrency)
+            ? this.selectedPreviewCurrency : (this.enabledCurrencies[0] || '');
+    },
+
+    get previewTerms() {
+        return this.marketTerms[this.previewCurrency] || {};
+    },
+
+    money(value) {
+        if (value === null || !this.previewCurrency) return '—';
         const number = Math.max(0, Number(value || 0));
-        const currency = String(product?.currency || 'GBP').toUpperCase();
+        const currency = this.previewCurrency;
 
         try {
             return new Intl.NumberFormat('en-GB', {
@@ -257,7 +271,7 @@ window.adminSaleCampaignFormV2 = (initial = {}) => ({
                 maximumFractionDigits: 2,
             }).format(number);
         } catch (error) {
-            return `£${number.toFixed(2)}`;
+            return `${currency} ${number.toFixed(2)}`;
         }
     },
 
@@ -326,36 +340,39 @@ window.adminSaleCampaignFormV2 = (initial = {}) => ({
     },
 
     get previewPrice() {
-        return Math.max(0, Number(this.previewProduct?.price || 0));
+        const price = this.previewProduct?.prices?.[this.previewCurrency];
+        return price === null || price === undefined ? null : Math.max(0, Number(price));
     },
 
     get previewDiscount() {
-        if (!this.previewProduct) return 0;
-        const value = Math.max(0, Number(this.discountValue || 0));
+        if (this.previewPrice === null) return null;
+        const value = Math.max(0, Number(this.previewTerms.discount_value || 0));
         let discount = this.discountType === 'fixed' ? value : this.previewPrice * (value / 100);
 
-        const cap = Number(this.maximumDiscount || 0);
+        const cap = Number(this.previewTerms.maximum_discount || 0);
         if (cap > 0) discount = Math.min(discount, cap);
 
         return Math.min(this.previewPrice, Math.max(0, discount));
     },
 
     get previewSalePrice() {
-        return Math.max(0, this.previewPrice - this.previewDiscount);
+        return this.previewPrice === null ? null : Math.max(0, this.previewPrice - this.previewDiscount);
     },
 
     get discountBadge() {
+        if (!this.previewCurrency || !this.previewTerms.discount_value) return 'No discount entered';
         return this.discountType === 'fixed'
-            ? `${this.money(this.discountValue, this.previewProduct)} OFF`
-            : `${this.cleanNumber(this.discountValue)}% OFF`;
+            ? `${this.money(this.previewTerms.discount_value)} OFF`
+            : `${this.cleanNumber(this.previewTerms.discount_value)}% OFF`;
     },
 
     get discountSummary() {
+        if (!this.previewCurrency || !this.previewTerms.discount_value) return 'Select a market and enter a discount';
         const base = this.discountType === 'fixed'
-            ? `${this.money(this.discountValue, this.previewProduct)} off`
-            : `${this.cleanNumber(this.discountValue)}% off`;
-        const cap = Number(this.maximumDiscount || 0);
-        return `${base} (max discount: ${cap > 0 ? this.money(cap, this.previewProduct) : 'none'})`;
+            ? `${this.money(this.previewTerms.discount_value)} off`
+            : `${this.cleanNumber(this.previewTerms.discount_value)}% off`;
+        const cap = Number(this.previewTerms.maximum_discount || 0);
+        return `${this.previewCurrency}: ${base} (max discount: ${cap > 0 ? this.money(cap) : 'none'})`;
     },
 
     get statusLabel() {

@@ -44,6 +44,10 @@ Route::get('/referral/{token}', [ReferralOfferController::class, 'show'])
     ->where('token', '[A-Za-z0-9_-]+')
     ->middleware('throttle:60,1')
     ->name('referral.offer');
+Route::post('/referral/{token}/shopping-region', [ReferralOfferController::class, 'switchRegion'])
+    ->where('token', '[A-Za-z0-9_-]+')
+    ->middleware('throttle:30,1')
+    ->name('referral.switch-region');
 Route::get('/homepage/latest-products', [HomeController::class, 'latestProducts'])
     ->middleware('throttle:120,1')
     ->name('home.latest-products');

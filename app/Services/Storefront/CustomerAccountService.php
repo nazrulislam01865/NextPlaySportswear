@@ -5,6 +5,7 @@ namespace App\Services\Storefront;
 use App\Models\User;
 use App\Services\Referrals\ReferralOfferService;
 use App\Services\Rewards\RewardService;
+use App\Support\MarketContext;
 
 class CustomerAccountService
 {
@@ -110,15 +111,17 @@ class CustomerAccountService
     /** @return array<string, mixed> */
     public function referralsPage(User $user): array
     {
-        $shareUrl = $this->referrals->shareUrl($user);
         $settings = $this->referrals->settings();
+        $currency = $settings['currency'];
+        $shareUrl = $settings['enabled'] ? $this->referrals->shareUrl($user) : '';
         $friendReward = (float) $settings['friend_reward_amount'];
         $referrerReward = (float) $settings['referrer_reward_amount'];
         $minimumOrder = (float) $settings['minimum_order'];
-        $subject = '$'.number_format($friendReward, 2).' off your first eligible NEXTPLAY order';
-        $body = 'Use my NEXTPLAY referral link and get $'.number_format($friendReward, 2).' off your first eligible order of $'.number_format($minimumOrder, 2).' or more: '.$shareUrl;
+        $subject = MarketContext::format($friendReward).' off your first eligible NEXTPLAY order';
+        $body = 'Use my NEXTPLAY referral link and get '.MarketContext::format($friendReward).' off your first eligible order of '.MarketContext::format($minimumOrder).' or more: '.$shareUrl;
 
-        $referrals = $user->referralsMade()
+        $marketReferrals = $user->referralsMade()->where('currency', $currency);
+        $referrals = (clone $marketReferrals)
             ->with(['referredUser:id,email', 'order:id,order_number,status,customer_email'])
             ->latest('id')
             ->limit(50)
@@ -129,16 +132,17 @@ class CustomerAccountService
                     'friend' => $this->maskEmail($email),
                     'status' => $referral->status,
                     'reward' => $referral->rewarded_at
-                        ? '$'.number_format((float) $referral->referrer_reward_amount, 2).' available'
+                        ? MarketContext::format((float) $referral->referrer_reward_amount, $referral->currency).' available'
                         : ($referral->status === 'cancelled'
                             ? 'Not earned — order cancelled'
-                            : '$'.number_format((float) $referral->referrer_reward_amount, 2).' (after paid order completes)'),
+                            : MarketContext::format((float) $referral->referrer_reward_amount, $referral->currency).' (after paid order completes)'),
                 ];
             })
             ->all();
 
         return [
             'is_example' => false,
+            'currency' => $currency,
             'enabled' => (bool) $settings['enabled'],
             'share_url' => $shareUrl,
             'email_share_url' => 'mailto:?subject='.rawurlencode($subject).'&body='.rawurlencode($body),
@@ -147,14 +151,14 @@ class CustomerAccountService
             'minimum_order' => $minimumOrder,
             'steps' => [
                 ['title' => 'Share your link', 'description' => 'Send your unique link to friends.'],
-                ['title' => 'Friend makes first $'.number_format($minimumOrder, 2).'+ eligible purchase', 'description' => 'Your friend gets $'.number_format($friendReward, 2).' off their first eligible order of $'.number_format($minimumOrder, 2).' or more.'],
-                ['title' => 'You receive your referral reward', 'description' => 'You get $'.number_format($referrerReward, 2).' to use on a future order after their order is completed.'],
+                ['title' => 'Friend makes first '.MarketContext::format($minimumOrder).'+ eligible purchase', 'description' => 'Your friend gets '.MarketContext::format($friendReward).' off their first eligible order of '.MarketContext::format($minimumOrder).' or more.'],
+                ['title' => 'You receive your referral reward', 'description' => 'You get '.MarketContext::format($referrerReward).' to use on a future order after their order is completed.'],
             ],
             'referrals' => $referrals,
-            'total_referrals' => count($referrals) < 50 ? count($referrals) : $user->referralsMade()->count(),
+            'total_referrals' => count($referrals) < 50 ? count($referrals) : $marketReferrals->count(),
             'questions' => [
                 ['question' => 'When do rewards arrive?', 'answer' => 'Referral rewards are added after the referred order is marked completed.'],
-                ['question' => 'What orders qualify?', 'answer' => 'Your friend must create a new customer account from your referral and use it once on their first eligible order of $'.number_format($minimumOrder, 2).' or more. Existing customers cannot redeem a referral.'],
+                ['question' => 'What orders qualify?', 'answer' => 'Your friend must create a new customer account from your referral and use it once on their first eligible order of '.MarketContext::format($minimumOrder).' or more. Existing customers cannot redeem a referral.'],
             ],
         ];
     }
@@ -224,7 +228,7 @@ class CustomerAccountService
             'saved_addresses' => $user->customerAddresses()->count(),
             'payment_methods' => $user->customerPaymentMethods()->count(),
             'reward_balance' => $rewardBalance,
-            'reward_balance_display' => '£'.number_format($rewardBalance, 2),
+            'reward_balance_display' => MarketContext::format($rewardBalance),
         ];
     }
 

@@ -40,9 +40,9 @@
             <div class="flex items-start justify-between gap-4">
                 <div>
                     <p class="text-xs font-black uppercase tracking-[.14em] text-emerald-700">My Rewards</p>
-                    <p class="mt-1 text-sm font-bold leading-5 text-emerald-900">USD {{ number_format((float) data_get($cart, 'reward.available', 0), 2) }} available</p>
+                    <p class="mt-1 text-sm font-bold leading-5 text-emerald-900">{{ \App\Support\MarketContext::format((float) data_get($cart, 'reward.available', 0), $cart['currency']) }} available</p>
                     @if((bool) data_get($cart, 'reward.applied', false))
-                        <p class="mt-1 text-xs font-semibold text-emerald-700">USD {{ number_format((float) data_get($cart, 'reward.amount', 0), 2) }} will be used on this order.</p>
+                        <p class="mt-1 text-xs font-semibold text-emerald-700">{{ \App\Support\MarketContext::format((float) data_get($cart, 'reward.amount', 0), $cart['currency']) }} will be used on this order.</p>
                     @else
                         <p class="mt-1 text-xs font-semibold text-emerald-700">Apply your available balance to this upcoming order.</p>
                     @endif
@@ -81,7 +81,6 @@
         <a href="{{ route('products.index') }}" class="btn btn-outline w-full">Continue Shopping</a>
     </div>
 
-    @if(\App\Support\MarketContext::current() === 'USD')
     <details class="np-cart-promo" data-promo-details open>
         <summary>
             <span>Have a promo code?</span>
@@ -130,7 +129,6 @@
             @endif
         </div>
     </details>
-    @endif
 </aside>
 
 @if (! $cart['is_preview'])

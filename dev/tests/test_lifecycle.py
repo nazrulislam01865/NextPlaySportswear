@@ -284,7 +284,16 @@ class Lifecycle(tw.Base):
         self.assertEqual(code, 0, data)
         return data
 
-    COMMENT = "Implementation completed\n\nIssue #9001. Tests passed. QA passed. {marker}\n"
+    def comment(self, run: str, gate: dict, sha: str, branch: str, extra: str = "") -> str:
+        state = self.box.run("show", run)[1]
+        qa_run = next(a["qa_run"] for a in state["qa"]["attempts"] if a["result"] == "passed")
+        return (f"Implementation completed\n\nRoot cause: x\n\nAcceptance criteria: all PASS (QA run {qa_run})\n"
+                f"Commit {sha} on `{branch}`\n{extra}\n{gate['marker']}\n")
+
+    def check_and_record_comment(self, run: str, sha: str, branch: str) -> None:
+        gate = self.box.run("finalize-check", run)[1]
+        self.assertEqual(self.box.run("comment-check", run, stdin=self.comment(run, gate, sha, branch))[0], 0)
+        self.assertEqual(self.box.run("completion-record", run, "--comment-url", "https://example.invalid/c/1")[0], 0)
 
     def test_successful_authorized_completion_on_the_completion_branch(self) -> None:
         run, sha = self.passed_run("main", "--allow-main", "--close-issue")
@@ -293,14 +302,15 @@ class Lifecycle(tw.Base):
         self.assertEqual(code, 0, gate)
         self.assertTrue(gate["reached_completion_branch"])
         marker = gate["marker"]
+        good = self.comment(run, gate, sha, "main")
         self.assertIn(sha, marker)
         self.assertEqual(self.status(run, "Done", "In review")[0], 1, "comment must be posted first")
         self.assertEqual(subprocess.run([sys.executable, "-I", str(tw.SCRIPT), "comment-check", run], cwd=self.box.work, input="no marker",
                                         capture_output=True, text=True, env={**tw.GIT_ENV, "NEXTPLAY_DEV_ROOT": str(self.box.work)}).returncode, 1)
-        self.assertEqual(self.box.run("comment-check", run, stdin=self.COMMENT.format(marker=marker) + "see /Users/me/.private")[0], 1, "private path")
-        self.assertEqual(self.box.run("comment-check", run, stdin=self.COMMENT.format(marker=marker))[0], 0)
+        self.assertEqual(self.box.run("comment-check", run, stdin=good + "see /Users/me/.private")[0], 1, "private path")
+        self.assertEqual(self.box.run("comment-check", run, stdin=good)[0], 0)
         self.assertEqual(self.box.run("completion-record", run, "--comment-url", "https://example.invalid/c/1")[0], 0)
-        self.assertEqual(self.box.run("comment-check", run, stdin=self.COMMENT.format(marker=marker))[0], 1, "duplicate comment prevented")
+        self.assertEqual(self.box.run("comment-check", run, stdin=good)[0], 1, "duplicate comment prevented")
         self.assertEqual(self.box.run("finalize-record", run)[0], 1, "not Done yet")
         self.move(run, "Done", "In review", "closed")
         self.assertEqual(self.box.run("finalize-record", run)[0], 0)
@@ -310,7 +320,7 @@ class Lifecycle(tw.Base):
     def test_done_must_read_back_closed(self) -> None:
         run, sha = self.passed_run("main", "--allow-main", "--close-issue")
         self.push(run, sha, "main")
-        self.box.run("completion-record", run, "--comment-url", "https://example.invalid/c/1")
+        self.check_and_record_comment(run, sha, "main")
         self.assertEqual(self.status(run, "Done", "In review")[0], 0)
         self.assertEqual(self.box.run("issue-status", "record", run, "--to", "Done", "--verified", "Done", "--state", "open")[0], 1)
 
@@ -364,7 +374,7 @@ class Lifecycle(tw.Base):
     def test_interrupted_finalization_is_resumable(self) -> None:
         run, sha = self.passed_run("main", "--allow-main", "--close-issue")
         self.push(run, sha, "main")
-        self.box.run("completion-record", run, "--comment-url", "https://example.invalid/c/1")
+        self.check_and_record_comment(run, sha, "main")
         # session ends here: comment posted, issue not yet Done
         resumed = self.box.run("resume")[1]["open_runs"][0]
         self.assertEqual((resumed["run_id"], resumed["status"], resumed["issue_status"]), (run, "pushed", "In review"))

@@ -60,6 +60,7 @@ class Sandbox:
         (self.work / "dev/config").mkdir(parents=True)
         shutil.copy(REAL_ROOT / "dev/config/project.json", self.work / "dev/config/project.json")
         shutil.copy(SCRIPT, self.work / "dev/config/dev-run.py")
+        shutil.copy(REAL_ROOT / "dev/config/dev-v2.py", self.work / "dev/config/dev-v2.py")
         # A copy of the QA controller and config, pointed at a throw-away local "site", so start-dev is tested for real.
         self.server = HTTPServer(("127.0.0.1", 0), _Up)
         threading.Thread(target=self.server.serve_forever, daemon=True).start()
@@ -127,10 +128,36 @@ class Base(unittest.TestCase):
     def classify_as_bug(self, run: str) -> None:
         self.assertEqual(self.box.run("set-type", run, "--type", "bug", "--confirmed-by-user", "yes, a bug")[0], 0)
         self.assertEqual(self.box.run("evidence", run, "--kind", "reproduction", "--note", "reproduced locally")[0], 0)
+        self.assertEqual(self.box.run("repro-record", run, stdin=json.dumps(self.repro()))[0], 0)
+
+    @staticmethod
+    def repro(**extra) -> dict:
+        """A backend-only baseline (no screenshots needed); pass visual=True and baseline_qa_run for a visual one."""
+        base = {"mode": "reproduced", "urls": ["http://127.0.0.1/api/x"], "steps": ["call the endpoint"], "expected": "200",
+                "actual": "500 on the mock", "browser": "none (HTTP client)", "viewport": "n/a", "console_errors": [],
+                "network_errors": ["500 /api/x"], "response_data": "error body, no private data", "visual": False,
+                "no_screenshot_reason": "backend-only: response and test evidence replace screenshots"}
+        base.update(extra)
+        return base
+
+    def evidence_and_dashboard(self, run: str, message: str = "m", branch: str = "issue/x", select: str = "", strict_ok: bool = True) -> str:
+        """evidence-build, optional selection, dashboard; returns the dashboard SHA the approval must name."""
+        code, data = self.box.run("evidence-build", run)
+        if code != 0 and not strict_ok:
+            return ""
+        self.assertEqual(code, 0, data)
+        if select:
+            self.assertEqual(self.box.run("evidence-select", run, "--ids", select)[0], 0)
+        code, dash = self.box.run("dashboard", run, "--message", message, "--branch", branch)
+        if code != 0 and not strict_ok:
+            return dash["dashboard_sha"] if isinstance(dash, dict) else ""
+        self.assertEqual(code, 0, dash)
+        return dash["dashboard_sha"]
 
     def approve(self, run: str, branch: str = "issue/x", *extra: str) -> tuple[int, dict | str]:
+        sha = self.evidence_and_dashboard(run, "m", branch, strict_ok=False)
         return self.box.run("approve", run, "--decision", "approved", "--message", "m", "--branch", branch,
-                            "--issue", "9001", *extra)
+                            "--issue", "9001", "--dashboard-sha", sha, *extra)
 
     def implement(self, run: str) -> None:
         (self.box.work / "app.txt").write_text("v2 fixed\n")
@@ -166,6 +193,10 @@ class Base(unittest.TestCase):
         folder.mkdir(parents=True, exist_ok=True)
         totals = {"planned": passed + sum(others.values()), "passed": passed, "failed": 0, "blocked": 0, "skipped": 0, "untested": 0, **others}
         (folder / "report.md").write_text("report\n")
+        (folder / "cases.json").write_text(json.dumps([{
+            "test_id": "T-1", "requirement": "AC-1", "scenario": "s", "steps": ["a"], "expected": "e", "actual": "a",
+            "status": "PASS", "evidence": []}]))
+        (folder / "screenshots.json").write_text("[]")
         (folder / "report.json").write_text(json.dumps({"totals": totals}))
         (folder / "inventory.json").write_text("[]")
         (folder / "finish-check.json").write_text(json.dumps({"problems": []}))
@@ -260,8 +291,9 @@ class ImplementationAndGates(Base):
         self.implement(run)
         self.passing_tests_and_review(run)
         self.qa_pass(run)
+        digest = self.evidence_and_dashboard(run, "Fix #9001", "issue/9001-mock")
         code, data = self.box.run("approve", run, "--decision", "approved", "--message", "Fix #9001", "--branch", "issue/9001-mock",
-                                  "--issue", "9001", "--close-issue")
+                                  "--issue", "9001", "--close-issue", "--dashboard-sha", digest)
         self.assertEqual(code, 0, data)
         code, gate = self.box.run("commit-gate", run)
         self.assertEqual(code, 0, gate)

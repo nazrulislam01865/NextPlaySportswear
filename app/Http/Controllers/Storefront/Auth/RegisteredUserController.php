@@ -100,6 +100,7 @@ class RegisteredUserController extends Controller
             $user = $this->registration->register(
                 $request->validated(),
                 $referrerId > 0 ? $referrerId : null,
+                referralCurrency: $referralOffer['currency'] ?? null,
             );
         } catch (UniqueConstraintViolationException $exception) {
             if (User::query()->where('email', $preverifiedEmail)->exists()) {

@@ -152,7 +152,6 @@ class ProductFormRequest extends FormRequest
             'sample_available' => ['nullable', 'boolean'],
             'sample_charge' => ['nullable', 'numeric', 'min:0', 'max:999999999.99'],
             'existing_designs' => ['nullable', 'json', 'max:20000'],
-            'existing_design_enabled' => ['sometimes', 'required', 'boolean'],
             'artwork_upload_enabled' => ['nullable', 'boolean'],
             'artwork_upload_required' => ['nullable', 'boolean'],
             'artwork_upload_title' => ['nullable', 'string', 'max:180'],

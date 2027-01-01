@@ -30,8 +30,10 @@ class ExistingDesignGalleryTest extends TestCase
     }
     public function test_group_and_individual_assignments_are_deduplicated_and_paged(): void
     {
+        Storage::fake('public');
         $group=MediaDesignGroup::create(['name'=>'Team designs','slug'=>'team-designs','published'=>true]);
         $images=collect(range(1,12))->map(fn($n)=>$this->image($n,$group->id));
+        foreach ($images as $image) Storage::disk('public')->put($image->path,'test image bytes');
         $hidden=$this->image(13,$group->id,false); $unassigned=$this->image(14);
         $draft=MediaDesignGroup::create(['name'=>'Draft','slug'=>'draft','published'=>false]);
         $draftImage=$this->image(15,$draft->id);
@@ -44,28 +46,32 @@ class ExistingDesignGalleryTest extends TestCase
         $this->getJson(route('products.existing-designs',['slug'=>$product->slug,'type'=>'groups']))->assertOk()->assertJsonCount(1,'data');
         $this->getJson(route('products.existing-designs',['slug'=>$product->slug,'group'=>$group->id,'q'=>'Design 12']))->assertOk()->assertJsonCount(1,'data');
         $product->update(['artwork_upload_enabled'=>false]);
-        $this->getJson(route('products.existing-designs',$product->slug))->assertNotFound();
+        $this->getJson(route('products.existing-designs',$product->slug))->assertOk()->assertJsonCount(9,'data');
     }
-    public function test_existing_design_visibility_can_be_disabled_without_deleting_assignments(): void
+    public function test_existing_design_visibility_is_automatic_and_assignments_survive(): void
     {
+        Storage::fake('public');
         $image = $this->image(203);
         $assignments = ['images'=>[$image->id], 'groups'=>[]];
         $product = $this->product($assignments);
-        $this->getJson(route('products.existing-designs',$product->slug))->assertOk();
-        $product->update(['existing_design_enabled'=>false]);
-        $this->getJson(route('products.existing-designs',$product->slug))->assertNotFound();
-        $this->getJson(route('products.existing-designs',['slug'=>$product->slug,'type'=>'groups']))->assertNotFound();
-        $this->assertSame($assignments,$product->fresh()->existing_designs);
-        $product->update(['existing_design_enabled'=>true]);
+        $product->update(['existing_design_enabled'=>false]); // historical column must not gate this.
+        $this->getJson(route('products.existing-designs',$product->slug))->assertOk()->assertJsonCount(0,'data');
+        $this->withoutVite();
+        $this->get(route('products.show',$product->slug))->assertOk()->assertDontSee('@click="setArtworkMode(\'existing\')"',false);
+        Storage::disk('public')->put($image->path,'test image bytes');
         $this->getJson(route('products.existing-designs',$product->slug))->assertOk()->assertJsonPath('data.0.id',$image->id);
+        $this->get(route('products.show',$product->slug))->assertOk()->assertSee('@click="setArtworkMode(\'existing\')"',false);
+        $image->update(['design_published'=>false]);
+        $this->getJson(route('products.existing-designs',$product->slug))->assertOk()->assertJsonCount(0,'data');
+        $this->get(route('products.show',$product->slug))->assertOk()->assertDontSee('@click="setArtworkMode(\'existing\')"',false);
+        $this->assertSame($assignments,$product->fresh()->existing_designs);
     }
 
-    public function test_disabled_existing_design_rejects_new_cart_selection(): void
+    public function test_missing_existing_design_rejects_new_cart_selection(): void
     {
         Storage::fake('public'); Storage::fake('local');
         $image = $this->image(204);
-        Storage::disk('public')->put($image->path,'original artwork');
-        $product = ['artwork_upload'=>['enabled'=>true,'required'=>false,'max_files'=>1], 'existing_design_enabled'=>false, 'existing_designs'=>['images'=>[$image->id],'groups'=>[]]];
+        $product = ['artwork_upload'=>['enabled'=>true,'required'=>false,'max_files'=>1], 'existing_designs'=>['images'=>[$image->id],'groups'=>[]]];
         $request = Request::create('/cart/items','POST',['configuration_json'=>json_encode(['artwork_mode'=>'existing','existing_design_id'=>$image->id])]);
         $request->setLaravelSession(app('session')->driver());
         $method = new \ReflectionMethod(CartController::class,'prepareArtworkPayload');
@@ -73,9 +79,55 @@ class ExistingDesignGalleryTest extends TestCase
         $method->invoke(app(CartController::class),$request,$product);
     }
 
+    public function test_empty_groups_and_unusable_assignments_do_not_render_the_gallery(): void
+    {
+        Storage::fake('public');
+        $this->withoutVite();
+        $group = MediaDesignGroup::create(['name'=>'Empty group','slug'=>'empty-group','published'=>true]);
+        $missing=$this->image(205,$group->id);
+        $ordinary=$this->image(206,$group->id); $ordinary->update(['is_design'=>false]);
+        $placeholder=$this->image(207,$group->id);$placeholder->update(['path'=>'images/product-placeholder.svg']);
+        $unpublished=$this->image(208,$group->id,false);
+        $unrelated=$this->image(209);
+        foreach ([$ordinary,$placeholder,$unpublished,$unrelated] as $row) Storage::disk('public')->put($row->path,'test image bytes');
+        $product=$this->product(['images'=>[999999], 'groups'=>[$group->id]]);
+        $url=route('products.existing-designs',$product->slug);
+        $this->get(route('products.show',$product->slug))->assertOk()->assertDontSee('@click="setArtworkMode(\'existing\')"',false)->assertDontSeeText('No available designs found.')->assertSeeText('Upload Your Design')->assertSeeText('Get Design Help');
+        $this->getJson($url)->assertOk()->assertJsonCount(0,'data');
+        $this->getJson($url.'?type=groups')->assertOk()->assertJsonCount(0,'data');
+        Storage::disk('public')->put($missing->path,'test image bytes');
+        $this->get(route('products.show',$product->slug))->assertOk()->assertSee('@click="setArtworkMode(\'existing\')"',false);
+        $this->getJson($url)->assertOk()->assertJsonCount(1,'data')->assertJsonPath('data.0.id',$missing->id);
+        $this->getJson($url.'?type=groups')->assertOk()->assertJsonCount(1,'data')->assertJsonPath('data.0.id',$group->id);
+        $product->update(['existing_designs'=>[]]);
+        $this->get(route('products.show',$product->slug))->assertOk()->assertDontSee('@click="setArtworkMode(\'existing\')"',false);
+    }
+
+    public function test_gallery_paging_skips_empty_legacy_pages_without_hiding_a_valid_design(): void
+    {
+        Storage::fake('public');
+        $groups=[];
+        foreach(range(1,9) as $index){
+            $group=MediaDesignGroup::create(['name'=>'Missing group '.$index,'slug'=>'missing-group-'.$index,'published'=>true]);
+            $groups[]=$group->id;
+        }
+        $working=MediaDesignGroup::create(['name'=>'Working group','slug'=>'working-group','published'=>true]);
+        $groups[]=$working->id;
+        $valid=$this->image(220,$working->id);
+        Storage::disk('public')->put($valid->path,'valid test image bytes');
+        foreach($groups as $index=>$groupId) $this->image(221+$index,$groupId);
+        $product=$this->product(['groups'=>$groups,'images'=>[]]);
+        $url=route('products.existing-designs',$product->slug);
+        $this->getJson($url)->assertOk()->assertJsonCount(1,'data')->assertJsonPath('data.0.id',$valid->id)->assertJsonPath('next_page',null);
+        $this->getJson($url.'?type=groups')->assertOk()->assertJsonCount(1,'data')->assertJsonPath('data.0.id',$working->id)->assertJsonPath('next_page',null);
+    }
+
     public function test_storefront_design_preview_uses_original_and_grid_uses_thumbnail(): void
     {
+        Storage::fake('public');
         $image = $this->image(200);
+        Storage::disk('public')->put($image->path,'original image bytes');
+        Storage::disk('public')->put('media-library/test/thumb-200.webp','thumbnail bytes');
         $image->update(['design_thumbnail_path' => 'media-library/test/thumb-200.webp']);
         $product = $this->product(['images' => [$image->id], 'groups' => []]);
         $this->getJson(route('products.existing-designs', $product->slug))->assertOk()

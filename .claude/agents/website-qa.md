@@ -51,6 +51,16 @@ Stop the run, write a partial report and say why if: the authorization is missin
 
 Save progress as you go: update `inventory.json` after each module, so an interrupted run still has a record.
 
+## Development-triggered runs (`dev_run` in `ACTIVE.json`)
+
+When `ACTIVE.json` names a `dev_run` and `dev_scope`, the run verifies one GitHub issue for the development workflow. Everything above still applies (read-only, guarded, no fixes). In addition:
+
+1. **`baseline` scope**: the code is unchanged. Reproduce the reported behaviour (or record the missing functionality or the existing UI) at the exact affected URLs and state, never just the homepage, and capture `before` screenshots. Do not judge a fix; there is none yet. Use test ids `BASE-1`, `BASE-2`, ...
+2. **Every other scope**: independently verify each acceptance criterion given in the brief as `AC-1`, `AC-2`, ... plus relevant regressions as `REG-1`, ...; the developer's claims are not evidence. Real browser interactions, reliable locators from `browser_snapshot`/`browser_find`, observable assertions and `browser_wait_for` rather than fixed sleeps; never alter the DOM to make a check pass. Positive, negative and boundary cases where they apply; desktop, tablet and mobile where relevant (`browser_resize`). Read console messages and failed requests after each flow. Repeat intermittent checks (at least three times) and report the rate. For animation, hover and scrolling, measure with `browser_evaluate` (frame timings, `getBoundingClientRect` over time, long-task and layout-shift entries, computed transition values): a screenshot alone is no proof of motion quality. Viewport emulation is not physical-device or cross-browser testing; say so. Mark failures that also exist at the baseline as pre-existing, never as passed.
+3. Write **`cases.json`** in the run directory (a JSON list), one object per test: `test_id`, `requirement` (`AC-n`, `REG-n` or `BASELINE`; a list is allowed), `scenario`, `steps` (list), `expected`, `actual`, `status` (`PASS`, `FAIL`, `BLOCKED` or `NOT APPLICABLE` with a `reason` of at least ten characters), `evidence` (screenshot file names), optional `mandatory` (default true). Every `AC-n` needs at least one case. Any mandatory `FAIL` or `BLOCKED` means the run cannot pass.
+4. Write **`screenshots.json`** (a JSON list; `[]` for backend-only work): `file`, `phase` (`before`, `after`, `detail`, `regression`, `extra`), `viewport` (`{"width": n, "height": n}`), `test_id`, `url`, `captured_at` (ISO time), `description`. Save the images as PNG under `qa-reports/evidence/<run_id>/`, never reusing a name, at consistent viewport sizes (desktop 1440x900, tablet 768x1024, mobile 390x844) so before and after are comparable. Take 3 to 6 relevant screenshots of the actual tested states: after on desktop, after on mobile where relevant, the corrected interaction, a related regression. Never capture credentials, tokens, customer data or admin personal data.
+5. The Stop hook checks that both files exist for development runs.
+
 ## Admin sign-in
 
 This applies when a one-click run approves `login` and no admin is signed in.

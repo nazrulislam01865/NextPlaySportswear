@@ -3,6 +3,7 @@
 namespace App\Http\Requests\Storefront\Auth;
 
 use App\Services\Referrals\ReferralOfferService;
+use App\Support\MarketContext;
 use Illuminate\Foundation\Http\FormRequest;
 use Illuminate\Validation\Rule;
 
@@ -10,7 +11,7 @@ class RegisterRequest extends FormRequest
 {
     protected function prepareForValidation(): void
     {
-        $referralRegistration = is_array($this->session()->get(ReferralOfferService::SESSION_KEY));
+        $referralRegistration = app(ReferralOfferService::class)->sessionOffer() !== null;
         $firstName = trim((string) $this->input('first_name'));
         $lastName = trim((string) $this->input('last_name'));
         $name = trim((string) $this->input('name'));
@@ -47,8 +48,9 @@ class RegisterRequest extends FormRequest
      */
     public function rules(): array
     {
-        $referralRegistration = is_array($this->session()->get(ReferralOfferService::SESSION_KEY));
+        $referralRegistration = app(ReferralOfferService::class)->sessionOffer() !== null;
         return [
+            'market_currency' => ['sometimes', 'string', Rule::in([MarketContext::current()])],
             'name' => ['required', 'string', 'min:2', 'max:120'],
             'first_name' => [Rule::requiredIf($referralRegistration), 'nullable', 'string', 'min:2', 'max:60'],
             'last_name' => [Rule::requiredIf($referralRegistration), 'nullable', 'string', 'min:2', 'max:60'],

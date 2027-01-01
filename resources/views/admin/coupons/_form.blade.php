@@ -31,30 +31,44 @@
         </div>
     </x-admin.section-card>
 
-    <x-admin.section-card title="Discount Rules" description="Set the discount type, value, minimum cart amount, and maximum discount cap.">
-        <div class="grid gap-5 sm:grid-cols-2 xl:grid-cols-4">
-            <label class="admin-label">
-                Discount type
-                <select name="discount_type" class="admin-input" required>
-                    <option value="percentage" @selected(old('discount_type', $coupon->discount_type ?: 'percentage') === 'percentage')>Percentage</option>
-                    <option value="fixed" @selected(old('discount_type', $coupon->discount_type) === 'fixed')>Fixed amount</option>
-                </select>
-            </label>
-            <label class="admin-label">
-                Discount value
-                <input type="number" name="discount_value" value="{{ old('discount_value', $coupon->discount_value) }}" class="admin-input" min="0.01" max="999999.99" step="0.01" required>
-                <span class="mt-2 block text-xs font-medium leading-5 text-slate-500">Use 10 for 10%, or 25 for $25.</span>
-            </label>
-            <label class="admin-label">
-                Minimum subtotal
-                <input type="number" name="minimum_subtotal" value="{{ old('minimum_subtotal', $coupon->minimum_subtotal ?? 0) }}" class="admin-input" min="0" max="999999.99" step="0.01">
-            </label>
-            <label class="admin-label">
-                Maximum discount
-                <input type="number" name="maximum_discount" value="{{ old('maximum_discount', $coupon->maximum_discount) }}" class="admin-input" min="0" max="999999.99" step="0.01" placeholder="75.00">
-                <span class="mt-2 block text-xs font-medium leading-5 text-slate-500">Required for percentage coupons.</span>
-            </label>
-        </div>
+    <x-admin.section-card title="Discount Rules" description="Choose the shopping currencies for this code. Enter each market’s values separately; amounts are never converted.">
+        <label class="admin-label">
+            Discount type
+            <select name="discount_type" class="admin-input" required>
+                <option value="percentage" @selected(old('discount_type', $coupon->discount_type ?: 'percentage') === 'percentage')>Percentage</option>
+                <option value="fixed" @selected(old('discount_type', $coupon->discount_type) === 'fixed')>Fixed amount</option>
+            </select>
+        </label>
+        @php
+            $existingTerms = $coupon->exists ? $coupon->marketRules() : [];
+        @endphp
+        @foreach(\App\Support\MarketContext::configuredMarkets() as $code => $market)
+            @php
+                $terms = $existingTerms[$code] ?? [];
+                $enable = (bool) old("market_terms.$code.enabled", $coupon->exists ? array_key_exists($code, $existingTerms) : $code === \App\Support\MarketContext::defaultCurrency());
+            @endphp
+            <fieldset class="mt-4 rounded-xl border border-slate-200 p-4" x-data="{ enabled: @js($enable) }">
+                <legend class="px-2 text-sm font-bold">
+                    <label>
+                        <input type="hidden" name="market_terms[{{ $code }}][enabled]" value="0">
+                        <input type="checkbox" name="market_terms[{{ $code }}][enabled]" value="1" x-model="enabled" @checked($enable)>
+                        {{ $market['label'] }} ({{ $code }})
+                    </label>
+                </legend>
+                <div class="grid gap-4 sm:grid-cols-3" x-show="enabled">
+                    <label class="admin-label">Discount value ({{ $code }} or %)
+                        <input type="number" class="admin-input" name="market_terms[{{ $code }}][discount_value]" value="{{ old("market_terms.$code.discount_value", $terms['discount_value'] ?? '') }}" step="0.01" min="0.01" max="999999.99" :required="enabled" :disabled="!enabled">
+                    </label>
+                    <label class="admin-label">Minimum subtotal ({{ $code }})
+                        <input type="number" class="admin-input" name="market_terms[{{ $code }}][minimum_subtotal]" value="{{ old("market_terms.$code.minimum_subtotal", $terms['minimum_subtotal'] ?? '') }}" step="0.01" min="0" max="999999.99" :disabled="!enabled" placeholder="0.00">
+                    </label>
+                    <label class="admin-label">Maximum discount ({{ $code }})
+                        <input type="number" class="admin-input" name="market_terms[{{ $code }}][maximum_discount]" value="{{ old("market_terms.$code.maximum_discount", $terms['maximum_discount'] ?? '') }}" step="0.01" min="0" max="999999.99" :disabled="!enabled">
+                        <span class="text-xs text-slate-500">Required for percentage coupons.</span>
+                    </label>
+                </div>
+            </fieldset>
+        @endforeach
     </x-admin.section-card>
 
     <x-admin.section-card title="Usage & Schedule" description="Limit total usage, per-customer usage, and active dates.">

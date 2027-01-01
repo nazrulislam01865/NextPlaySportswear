@@ -4,7 +4,6 @@ namespace App\Http\Controllers\Storefront\Checkout;
 
 use App\Http\Controllers\Controller;
 use App\Models\Order;
-use App\Support\MarketContext;
 use App\Payments\Exceptions\PaymentGatewayException;
 use App\Http\Requests\Storefront\Checkout\BillingAddressRequest;
 use App\Http\Requests\Storefront\Checkout\CheckoutInformationRequest;
@@ -39,7 +38,7 @@ class CheckoutController extends Controller
             return $redirect;
         }
 
-        $offer = MarketContext::current() === 'USD' ? $this->referrals->current($request->user()) : null;
+        $offer = $this->referrals->current($request->user());
         if (! is_array($offer)) {
             return redirect()->route('checkout.information');
         }
@@ -53,7 +52,7 @@ class CheckoutController extends Controller
             return $redirect;
         }
 
-        if (MarketContext::current() !== 'USD' || ! is_array($this->referrals->current($request->user()))) {
+        if (! is_array($this->referrals->current($request->user()))) {
             return redirect()->route('checkout.information');
         }
 
@@ -120,7 +119,7 @@ class CheckoutController extends Controller
             return $redirect;
         }
 
-        if (MarketContext::current() === 'USD' && is_array($this->referrals->current($request->user()))) {
+        if (is_array($this->referrals->current($request->user()))) {
             return redirect()->route('checkout.referral');
         }
 

@@ -118,7 +118,7 @@ final class GoogleCustomerAuthenticationService
             'email' => $identity->email,
             // Never shown to anyone. Password reset can replace it later.
             'password' => Str::random(64),
-        ], $referrerId);
+        ], $referrerId, referralCurrency: $offer['currency'] ?? null);
 
         if ($referrerId !== null) {
             $this->referrals->attachNewCustomer($customer);

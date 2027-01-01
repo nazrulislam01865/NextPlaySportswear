@@ -17,6 +17,7 @@ class CouponRedemption extends Model
         'shopping_cart_id',
         'customer_email',
         'coupon_code',
+        'currency',
         'cart_subtotal',
         'discount_amount',
         'redeemed_at',

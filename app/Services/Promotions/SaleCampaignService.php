@@ -263,29 +263,24 @@ class SaleCampaignService
      */
     private function activeCampaigns(): Collection
     {
-        if (isset($this->activeCampaigns[MarketContext::current()])) {
-            return $this->activeCampaigns[MarketContext::current()];
+        $currency = MarketContext::current();
+        if (isset($this->activeCampaigns[$currency])) {
+            return $this->activeCampaigns[$currency];
         }
 
         if (! Schema::hasTable('sale_campaigns')) {
-            return $this->activeCampaigns[MarketContext::current()] = collect();
+            return $this->activeCampaigns[$currency] = collect();
         }
 
         $campaigns = SaleCampaign::query()
             ->where('status', 'live')
-            ->when(MarketContext::current() !== 'USD', fn ($query) => $query
-                ->where('discount_type', '!=', 'fixed')
-                ->where(fn ($limits) => $limits->whereNull('maximum_discount')->orWhere('maximum_discount', '<=', 0)))
-            ->with([
-                'categories:id',
-                'products:id',
-                'excludedProducts:id',
-            ])
             ->orderByDesc('priority')
             ->orderByDesc('id')
             ->get()
-            ->filter(fn (SaleCampaign $campaign): bool => $this->schedule->campaignIsActive($campaign))
-            ->values();
+            ->filter(fn (SaleCampaign $campaign): bool => $this->schedule->campaignIsActive($campaign)
+                && $campaign->termsForCurrency($currency) !== null)
+            ->values()
+            ->load(['categories:id', 'products:id', 'excludedProducts:id']);
 
         $targetCategoryIds = $campaigns
             ->flatMap(fn (SaleCampaign $campaign) => $campaign->categories->pluck('id'))
@@ -307,7 +302,8 @@ class SaleCampaignService
                     ->all());
         }
 
-        return $this->activeCampaigns[MarketContext::current()] = $campaigns->map(function (SaleCampaign $campaign) use ($descendantsByAncestor): array {
+        return $this->activeCampaigns[$currency] = $campaigns->map(function (SaleCampaign $campaign) use ($descendantsByAncestor, $currency): array {
+            $terms = $campaign->termsForCurrency($currency);
             $categoryIds = $campaign->categories->pluck('id')->map(fn ($id): int => (int) $id)->values();
             $expandedCategoryIds = $categoryIds
                 ->flatMap(function (int $categoryId) use ($descendantsByAncestor): array {
@@ -324,8 +320,9 @@ class SaleCampaignService
                 'id' => (int) $campaign->id,
                 'name' => (string) $campaign->name,
                 'discount_type' => (string) $campaign->discount_type,
-                'discount_value' => (float) $campaign->discount_value,
-                'maximum_discount' => $campaign->maximum_discount !== null ? (float) $campaign->maximum_discount : null,
+                'currency' => $currency,
+                'discount_value' => (float) $terms['discount_value'],
+                'maximum_discount' => isset($terms['maximum_discount']) ? (float) $terms['maximum_discount'] : null,
                 'applies_to' => (string) $campaign->applies_to,
                 'show_sale_badge' => (bool) $campaign->show_sale_badge,
                 'show_sale_page' => (bool) $campaign->show_sale_page,
@@ -486,6 +483,7 @@ class SaleCampaignService
             'id' => (int) $campaign['id'],
             'name' => (string) $campaign['name'],
             'discount_type' => (string) $campaign['discount_type'],
+            'currency' => $campaign['currency'],
             'discount_value' => (float) $campaign['discount_value'],
             'maximum_discount' => $campaign['maximum_discount'],
             'show_sale_badge' => (bool) $campaign['show_sale_badge'],

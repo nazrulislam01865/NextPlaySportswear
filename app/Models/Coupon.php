@@ -2,6 +2,7 @@
 
 namespace App\Models;
 
+use App\Support\MarketContext;
 use Illuminate\Database\Eloquent\Factories\HasFactory;
 use Illuminate\Database\Eloquent\Model;
 use Illuminate\Database\Eloquent\Relations\HasMany;
@@ -17,6 +18,7 @@ class Coupon extends Model
         'code',
         'description',
         'discount_type',
+        'market_terms',
         'discount_value',
         'minimum_subtotal',
         'maximum_discount',
@@ -31,6 +33,7 @@ class Coupon extends Model
     protected function casts(): array
     {
         return [
+            'market_terms' => 'array',
             'discount_value' => 'decimal:2',
             'minimum_subtotal' => 'decimal:2',
             'maximum_discount' => 'decimal:2',
@@ -53,13 +56,27 @@ class Coupon extends Model
         $this->attributes['code'] = Str::upper(trim($value));
     }
 
-    public function discountLabel(): string
+    /** A legacy coupon was usable only in USD, including its thresholds and cap. */
+    public function marketRules(): array
     {
-        if ($this->discount_type === 'percentage') {
-            return rtrim(rtrim(number_format((float) $this->discount_value, 2), '0'), '.').'% off';
-        }
+        return $this->market_terms ?? ['USD' => [
+            'discount_value' => $this->discount_value,
+            'minimum_subtotal' => $this->minimum_subtotal ?? 0,
+            'maximum_discount' => $this->maximum_discount,
+        ]];
+    }
 
-        return '$'.number_format((float) $this->discount_value, 2).' off';
+    public function discountLabel(?string $currency = 'USD'): string
+    {
+        $currency ??= MarketContext::current();
+        $terms = $this->marketRules()[$currency] ?? null;
+        if ($terms === null) {
+            return 'Not offered';
+        }
+        $value = (float) $terms['discount_value'];
+        return $this->discount_type === 'percentage'
+            ? rtrim(rtrim(number_format($value, 2), '0'), '.').'% off'
+            : MarketContext::format($value, $currency).' off';
     }
 
     public function statusLabel(): string

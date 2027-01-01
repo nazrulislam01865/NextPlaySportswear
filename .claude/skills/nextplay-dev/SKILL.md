@@ -40,6 +40,10 @@ Follow `/nextplay-dev-next`: retrieve the issue (with comments) by read-only MCP
 2. `dev-run.py authorize-dev <run> --user-message "<the user's answer>"`.
 3. Status **In progress**: read the current status (`issue_read get` → `status.name`); `dev-run.py issue-status plan <run> --to "In progress" --observed "<current>"`; if `ok`, call `update_issue_status` with exactly the printed arguments; read the issue again; `dev-run.py issue-status record <run> --to "In progress" --verified "<status read back>" --state open`. If `plan` refuses (status changed by someone else, issue closed elsewhere, illegal transition), stop and ask the user.
 
+## 2a. Baseline (before any code)
+
+Follow `/nextplay-dev-evidence baseline`: reproduce or document the current behaviour safely and record it with `repro-record` (issue number, URLs, steps, expected and actual behaviour, browser and viewport, console and network errors, response data, initial revision). Visual or browser issues get real "before" screenshots captured by `website-qa` in a read-only baseline run (`qa-baseline-authorize` then `qa-run.py start-dev`). If the issue cannot be reproduced, report that limitation and ask; never fabricate a baseline. Stages are shown to the issue with `dev-run.py lifecycle plan|record` (Todo, In Progress, In Review, QA Failed or Blocked, Ready for Approval, Awaiting Approval, Verified; Done only through `/nextplay-dev-finalize`): the printed `github_status` is one of the statuses GitHub actually supports, and the optional progress comment uses `add_issue_comment` once per stage and QA attempt.
+
 ## 3. Analysis and plan (by task type)
 
 `dev-run.py profile <run>` lists the evidence this type still needs. Follow the workflow for the type in `dev/config/task-types.md` (design, feature, enhancement, performance, backend/API, security, refactor, database and bug), gather the evidence (yourself or `nextplay-developer` told not to edit), and record each item with `dev-run.py evidence <run> --kind <k> --note "..." [--path <file>]` (performance numbers with `measure`). Rules that apply to every type:
@@ -48,7 +52,7 @@ Follow `/nextplay-dev-next`: retrieve the issue (with comments) by read-only MCP
 - Bugs need a safe reproduction; new features do not. Acceptance criteria are measurable; mark ones you proposed.
 - Types with a plan gate (design, UI/UX, feature, backend, API, security, refactor, database) need the plan shown to the user and approved: `dev-run.py plan-approve <run> --summary "..." --user-message "<answer>"`. Schema/migration, dependency, architecture, external-integration and out-of-scope changes each need their own `dev-run.py change-approval <run> --kind <k> --description "<change, rollback>" --user-message "<answer>"`. Use isolated in-memory/test databases and sandbox credentials only; never run production migrations or touch production services.
 - `dev-run.py implement-gate <run> [files]` must pass before the developer starts. `set modified_files` re-checks it and refuses unapproved schema or dependency files.
-- `set <run> phase=analysis root_cause="..."` (or the analysis summary for non-bugs).
+- `set <run> phase=analysis root_cause="..."` (or the analysis summary for non-bugs). The root cause must be the verified one, not a guess; the developer documents it with the evidence.
 
 ## 4. Implement and test
 
@@ -60,19 +64,19 @@ Start `nextplay-developer` with a self-contained brief (summary not raw text, cr
 
 ## 6. Independent QA (existing `website-qa` only)
 
-Follow `/nextplay-dev-verify`: run `dev-run.py qa-recommend <run>` and present its scope plan (bug-specific, visual/responsive, new-feature functional, API/integration, authorization, performance, regression, full) with reasons, adding anything the diff warrants (issue, module, multi-module, regression, full, or a combination via `qa-plan`), ask the user to choose, confirm the server and assets reflect this exact code, `qa-authorize` (binds run, issue, scope, fingerprint; needs the user's recorded choice), `qa-run.py start-dev <file>` (no manual `/qa` needed when the standing isolation confirmation is valid; otherwise ask the user to give it through `/qa`), start `website-qa` with the full brief, verify its report, record `qa-attempt --qa-run <id> --report <path>`. The issue stays **In review**.
+Follow `/nextplay-dev-verify` (the website-qa agent must write one result per acceptance criterion `AC-1..AC-n` to `cases.json`, and screenshot metadata to `screenshots.json`): run `dev-run.py qa-recommend <run>` and present its scope plan (bug-specific, visual/responsive, new-feature functional, API/integration, authorization, performance, regression, full) with reasons, adding anything the diff warrants (issue, module, multi-module, regression, full, or a combination via `qa-plan`), ask the user to choose, confirm the server and assets reflect this exact code, `qa-authorize` (binds run, issue, scope, fingerprint; needs the user's recorded choice), `qa-run.py start-dev <file>` (no manual `/qa` needed when the standing isolation confirmation is valid; otherwise ask the user to give it through `/qa`), start `website-qa` with the full brief, verify its report, record `qa-attempt --qa-run <id> --report <path>`. The issue stays **In review**.
 
 ## 7. Correction loop
 
 QA failed: set status **In progress** (step 2.3 with `--observed "In review"`), give the developer the QA report and failed criteria, correct, rerun tests and review, set **In review** again, authorize QA again and rerun. After the third failed attempt the run is `blocked`: stop and give a blocker report. Never edit QA reports or invent QA evidence.
 
-## 8. Approval, commit, push
+## 8. Evidence, dashboard, approval, commit, push
 
-Only after tests, review and QA all passed: `/nextplay-dev-commit` (full approval summary, explicit user choice bound to issue, fingerprint, branch, closure choice). Rejected: everything stays local, issue stays In review/In progress as it is.
+After QA passed: `/nextplay-dev-evidence` (`evidence-build`, `evidence-verify`, `evidence-select`, `dashboard`; show the actual screenshots). Then `/nextplay-dev-commit` (the dashboard, explicit user choice bound to the dashboard SHA, which covers issue, implementation fingerprint, verified QA report, selected screenshots and destination branch, plus the closure choice). Nothing is approved if the code, evidence or remote changed after the dashboard. Rejected: everything stays local, issue stays In review/In progress as it is.
 
 ## 9. Closure
 
-After a verified push, `/nextplay-dev-finalize` decides whether the issue may be closed. A fix on an unmerged feature branch keeps the issue **In review**. Never close an issue otherwise. `dev-run.py finalize-check` is the gate.
+After a verified push, `/nextplay-dev-finalize` decides whether the issue may be closed; it also handles the screenshot attachment hand-off and resumes interrupted publication without repeating a commit, comment or status change. A fix on an unmerged feature branch keeps the issue **In review**. Never close an issue otherwise. `dev-run.py finalize-check` is the gate.
 
 ## 10. Type-specific closing evidence
 

@@ -444,7 +444,8 @@ class CheckoutService
             $orderInformation['referral_offer'] = [
                 'applied' => true,
                 'amount' => $expectedReferralDiscount,
-                'minimum_order' => round((float) ($activeOffer['minimum_order'] ?? ReferralOfferService::MINIMUM_ORDER), 2),
+                'currency' => $activeOffer['currency'],
+                'minimum_order' => round((float) $activeOffer['minimum_order'], 2),
                 'referrer_reward_amount' => round((float) ($activeOffer['referrer_reward_amount'] ?? 0), 2),
                 'referrer_id' => (int) ($activeOffer['referrer_id'] ?? 0),
             ];
@@ -455,6 +456,7 @@ class CheckoutService
             $orderInformation['reward_redemption'] = [
                 'applied' => true,
                 'amount' => $rewardDiscount,
+                'currency' => $cart['currency'],
             ];
         }
 
@@ -501,7 +503,10 @@ class CheckoutService
                     if (abs(
                         round((float) ($lockedOffer['discount_amount'] ?? 0), 2)
                         - round((float) data_get($orderInformation, 'referral_offer.amount', 0), 2)
-                    ) > 0.009) {
+                    ) > 0.009 || $lockedOffer['currency'] !== $cart['currency']
+                        || (int) $lockedOffer['referrer_id'] !== (int) $orderInformation['referral_offer']['referrer_id']
+                        || (float) $lockedOffer['referrer_reward_amount'] !== (float) $orderInformation['referral_offer']['referrer_reward_amount']
+                        || (float) $lockedOffer['minimum_order'] !== (float) $orderInformation['referral_offer']['minimum_order']) {
                         throw ValidationException::withMessages([
                             'referral' => 'The referral offer changed before the order was placed. Review the updated total and try again.',
                         ]);
@@ -659,11 +664,9 @@ class CheckoutService
         $snapshot = $this->orderSnapshot($order);
         $this->mergeState('placed_order', $snapshot);
         $this->cart->clear(true);
-        if ($order->currency === 'USD') {
-            $this->rewards->clearCartRedemption();
-        }
+        $this->rewards->clearCartRedemption($order->currency);
         if ((bool) data_get($snapshot, 'information.referral_offer.applied', false)) {
-            $this->referrals->clear();
+            $this->referrals->clear($order->currency);
         }
 
         Log::info('Checkout order persisted', [

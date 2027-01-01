@@ -145,7 +145,8 @@ def start(mode: str) -> None:
         print(f"- Issues to retest: {', '.join(pending)}")
 
 
-DEV_SCOPE_MODE = {"issue": "issue", "module": "module", "multi-module": "module", "regression": "regression", "full": "full"}
+DEV_SCOPE_MODE = {"issue": "issue", "module": "module", "multi-module": "module", "regression": "regression", "full": "full",
+                  "baseline": "issue"}  # baseline: read-only capture of the unchanged behaviour before implementation
 
 
 def start_dev(auth_file: str) -> None:
@@ -236,12 +237,16 @@ def start_dev(auth_file: str) -> None:
           else "- Approvals: none. Read-only run as a guest.")
 
 
-def report_problems(run_id: str) -> list[str]:
+def report_problems(run_id: str, dev_run: bool = False) -> list[str]:
     folder = PATHS["runs"] / run_id
     missing = [name for name in ("report.md", "report.json", "inventory.json") if not (folder / name).is_file()]
     if missing:
         return ["missing " + ", ".join(missing)]
     problems = []
+    if dev_run:  # development-triggered runs also record per-criterion results and screenshot metadata
+        for name, label in (("cases.json", "one result per acceptance criterion"), ("screenshots.json", "screenshot metadata (a list, empty if none)")):
+            if not isinstance(load(folder / name), list):
+                problems.append(f"{name} is missing or not a list: {label}")
     try:
         inventory = load(folder / "inventory.json")
         report = load(folder / "report.json")
@@ -270,7 +275,7 @@ def finish() -> None:
     if not auth or auth.get("status") != "active":
         return
     run_id = auth["run_id"]
-    problems = report_problems(run_id)
+    problems = report_problems(run_id, bool(auth.get("dev_run")))
     before, after = auth.get("tree"), tree_state()
     if before and after and before != after:
         problems.append("project files outside qa-reports/ changed during the run (by the run or by you); check git status")

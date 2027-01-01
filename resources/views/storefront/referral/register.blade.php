@@ -3,7 +3,7 @@
     $minimum = (float) ($offer['minimum_order'] ?? 0);
     $rewardLabel = number_format($reward, $reward == floor($reward) ? 0 : 2);
     $minimumLabel = number_format($minimum, $minimum == floor($minimum) ? 0 : 2);
-    $currencySymbol = \App\Support\MarketContext::symbol();
+    $currencySymbol = \App\Support\MarketContext::symbol($offer['currency']);
 @endphp
 <x-layouts.storefront :seo="$seo">
     <section class="np-referral-register-page">
@@ -69,6 +69,7 @@
                         <p class="np-referral-register-card__intro">Email verified: <strong>{{ $verifiedEmail }}</strong></p>
                         <form method="POST" action="{{ route('register.store') }}" class="nps-form np-referral-register-form" novalidate data-single-submit>
                         @csrf
+                        <input type="hidden" name="market_currency" value="{{ $offer['currency'] }}">
                         @if (! empty($redirectUrl))<input type="hidden" name="redirect" value="{{ $redirectUrl }}">@endif
                         <input type="text" name="website" value="" autocomplete="off" tabindex="-1" class="hidden" aria-hidden="true">
 

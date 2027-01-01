@@ -3,6 +3,7 @@
 namespace App\Services\Auth;
 
 use App\Models\User;
+use App\Models\RewardProgramSetting;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Str;
 use Illuminate\Validation\ValidationException;
@@ -12,9 +13,9 @@ final class CustomerRegistrationService
     /**
      * @param  array{name: string, email: string, password: string}  $data
      */
-    public function register(array $data, ?int $referredByUserId = null, bool $invoiceProvisioned = false): User
+    public function register(array $data, ?int $referredByUserId = null, bool $invoiceProvisioned = false, ?string $referralCurrency = null): User
     {
-        return DB::transaction(function () use ($data, $referredByUserId, $invoiceProvisioned): User {
+        return DB::transaction(function () use ($data, $referredByUserId, $invoiceProvisioned, $referralCurrency): User {
             if ($referredByUserId && $referredByUserId > 0) {
                 $referrer = User::query()
                     ->whereKey($referredByUserId)
@@ -37,6 +38,7 @@ final class CustomerRegistrationService
                 'role' => 'customer',
                 'is_active' => true,
                 'referred_by_user_id' => $referredByUserId && $referredByUserId > 0 ? $referredByUserId : null,
+                'referred_currency' => $referredByUserId ? ($referralCurrency ?? RewardProgramSetting::LEGACY_CURRENCY) : null,
                 'invoice_account_setup_pending' => $invoiceProvisioned,
                 'email_verified_at' => $invoiceProvisioned || config('security.email_verification.enabled', false)
                     ? null

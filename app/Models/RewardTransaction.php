@@ -7,7 +7,7 @@ use Illuminate\Database\Eloquent\Model;
 use Illuminate\Database\Eloquent\Relations\BelongsTo;
 
 #[Fillable([
-    'user_id', 'order_id', 'customer_referral_id', 'admin_id', 'type', 'status', 'amount',
+    'currency', 'user_id', 'order_id', 'customer_referral_id', 'admin_id', 'type', 'status', 'amount',
     'source_key', 'description', 'metadata',
 ])]
 class RewardTransaction extends Model
