@@ -3,6 +3,7 @@
 namespace App\Services\Catalog;
 
 use App\Models\Category;
+use App\Services\Storefront\ProductCatalogCacheService;
 use Illuminate\Support\Collection;
 use Illuminate\Support\Facades\Cache;
 use Illuminate\Support\Facades\DB;
@@ -11,15 +12,15 @@ use RuntimeException;
 
 class CategoryTreeService
 {
-    private const TREE_CACHE_KEY = 'catalog.category-tree.v3';
+    private const TREE_CACHE_KEY = 'catalog.category-tree.v4';
 
     /** @return Collection<int, Category> */
     public function tree(bool $menuOnly = false): Collection
     {
-        $key = self::TREE_CACHE_KEY.($menuOnly ? '.menu' : '.catalog');
+        $key = self::TREE_CACHE_KEY.($menuOnly ? '.menu.' : '.catalog.').app(ProductCatalogCacheService::class)->categoryVersion();
         $ttl = max(1, (int) config('catalog.category_cache_seconds', 300));
 
-        $payload = Cache::remember(
+        $payload = ProductCatalogCacheService::remember(
             $key,
             $ttl,
             fn (): array => $this->buildTreePayload($menuOnly)
@@ -301,13 +302,16 @@ class CategoryTreeService
 
     public function flushCache(): void
     {
-        Cache::forget(self::TREE_CACHE_KEY.'.menu');
-        Cache::forget(self::TREE_CACHE_KEY.'.catalog');
-        Cache::forget('catalog.category-tree.v2.menu');
-        Cache::forget('catalog.category-tree.v2.catalog');
-        Cache::forget('catalog.navigation.all');
-        Cache::forget('catalog.featured-categories');
-        $facetVersion = (int) Cache::get('catalog.category-facets.version', 1);
-        Cache::forever('catalog.category-facets.version', $facetVersion + 1);
+        DB::afterCommit(static function (): void {
+            $retiredVersion = app(ProductCatalogCacheService::class)->flushCategory();
+            Cache::forget(self::TREE_CACHE_KEY.'.menu.'.$retiredVersion);
+            Cache::forget(self::TREE_CACHE_KEY.'.catalog.'.$retiredVersion);
+            Cache::forget('catalog.category-tree.v3.menu');
+            Cache::forget('catalog.category-tree.v3.catalog');
+            Cache::forget('catalog.category-tree.v2.menu');
+            Cache::forget('catalog.category-tree.v2.catalog');
+            Cache::forget('catalog.navigation.all');
+            Cache::forget('catalog.featured-categories');
+        });
     }
 }

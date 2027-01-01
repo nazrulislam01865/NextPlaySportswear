@@ -19,7 +19,7 @@ final class InvoiceCurrency extends Model
             if ($currency->wasRecentlyCreated || $currency->wasChanged(['storefront_enabled','storefront_default','storefront_region',
                 'storefront_label','storefront_flag','storefront_flag_path','storefront_symbol','storefront_sort_order'])) {
                 \App\Support\MarketContext::invalidateAvailability();
-                \Illuminate\Support\Facades\DB::afterCommit(static fn()=>app(\App\Services\Storefront\ProductCatalogCacheService::class)->flush());
+                \App\Services\Storefront\ProductCatalogInvalidation::afterCommit();
             }
         });
     }

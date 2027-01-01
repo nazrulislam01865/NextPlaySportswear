@@ -28,7 +28,7 @@ use App\Services\Catalog\ProductProductionMethodBulkService;
 use App\Services\Catalog\ProductChangeSummaryService;
 use App\Services\AdminNotificationService;
 use App\Services\Security\SafeHtmlService;
-use App\Services\Storefront\ProductCatalogCacheService;
+use App\Services\Storefront\ProductCatalogInvalidation;
 use App\Support\ProductSizing;
 use App\Support\WorldCupCustomizationRegistry;
 use App\Support\ProductSizeExtraCharges;
@@ -54,7 +54,6 @@ class ProductController extends Controller
         private readonly ProductProductionMethodBulkService $productProductionMethodBulkService,
         private readonly ProductChangeSummaryService $productChangeSummaryService,
         private readonly AdminNotificationService $adminNotifications,
-        private readonly ProductCatalogCacheService $productCatalogCache,
     ) {
     }
 
@@ -218,11 +217,15 @@ class ProductController extends Controller
                     $product->delete();
                 }
 
+                if ($products->isNotEmpty()) {
+                    ProductCatalogInvalidation::afterCommit(categoryTree: true);
+                }
+
                 return $products;
             });
 
             $count = $deletedProducts->count();
-            $this->flushProductCaches();
+            $this->notifyStorefrontCatalogChanged();
 
             if ($count > 0) {
                 $sampleNames = $deletedProducts
@@ -257,7 +260,7 @@ class ProductController extends Controller
             $updated = (int) $result['updated'];
             $methodNames = $result['methods']->pluck('name')->join(', ');
 
-            $this->flushProductCaches();
+            $this->notifyStorefrontCatalogChanged();
 
             if ($updated > 0) {
                 $this->adminNotifications->adminActivity(
@@ -280,7 +283,7 @@ class ProductController extends Controller
 
         if ($action === 'production_disable') {
             $updated = $this->productProductionMethodBulkService->disable($ids, $actor?->id);
-            $this->flushProductCaches();
+            $this->notifyStorefrontCatalogChanged();
 
             if ($updated > 0) {
                 $this->adminNotifications->adminActivity(
@@ -318,7 +321,7 @@ class ProductController extends Controller
         };
 
         $updated = DB::transaction(function () use ($ids, $payload, $bulkSummary): int {
-            return Product::query()
+            $count = Product::query()
                 ->whereIn('id', $ids)
                 ->lockForUpdate()
                 ->update(array_merge($payload, [
@@ -326,9 +329,14 @@ class ProductController extends Controller
                     'updated_by' => auth('admin')->id(),
                     'updated_at' => now(),
                 ]));
+            if ($count > 0) {
+                ProductCatalogInvalidation::afterCommit(categoryTree: true);
+            }
+
+            return $count;
         });
 
-        $this->flushProductCaches();
+        $this->notifyStorefrontCatalogChanged();
 
         if ($updated > 0) {
             $label = match ($action) {
@@ -388,10 +396,12 @@ class ProductController extends Controller
                 'updated_by' => auth('admin')->id(),
             ])->save();
 
+            ProductCatalogInvalidation::afterCommit(categoryTree: true);
+
             return $product;
         });
 
-        $this->flushProductCaches();
+        $this->notifyStorefrontCatalogChanged();
         $this->adminNotifications->productChanged(
             $product,
             'created',
@@ -462,9 +472,10 @@ class ProductController extends Controller
                 'last_update_summary' => $this->productChangeSummaryService->summarize($before, $after),
                 'updated_by' => auth('admin')->id(),
             ])->save();
+            ProductCatalogInvalidation::afterCommit(categoryTree: true);
         });
 
-        $this->flushProductCaches();
+        $this->notifyStorefrontCatalogChanged();
         $this->adminNotifications->productChanged(
             $product->fresh() ?? $product,
             'updated',
@@ -481,8 +492,11 @@ class ProductController extends Controller
         $notificationProduct = $product->replicate();
         $notificationProduct->id = $product->id;
 
-        $product->delete();
-        $this->flushProductCaches();
+        DB::transaction(function () use ($product): void {
+            $product->delete();
+            ProductCatalogInvalidation::afterCommit(categoryTree: true);
+        });
+        $this->notifyStorefrontCatalogChanged();
         $this->adminNotifications->productChanged(
             $notificationProduct,
             'deleted',
@@ -574,10 +588,12 @@ class ProductController extends Controller
             $copy->attributeValues()->sync($manualAttributeValueIds);
             $this->productOptionFilterSyncService->sync($copy, $manualAttributeValueIds);
 
+            ProductCatalogInvalidation::afterCommit(categoryTree: true);
+
             return $copy;
         });
 
-        $this->flushProductCaches();
+        $this->notifyStorefrontCatalogChanged();
         $this->adminNotifications->productChanged(
             $copy,
             'duplicated',
@@ -825,11 +841,8 @@ class ProductController extends Controller
         ];
     }
 
-    private function flushProductCaches(): void
+    private function notifyStorefrontCatalogChanged(): void
     {
-        $this->categoryTreeService->flushCache();
-        $this->productCatalogCache->flush();
-
         // Notify an already-open storefront tab immediately after the admin
         // creates, updates, deletes, or bulk-changes products. The storefront
         // also polls as a fallback for changes made from another browser.

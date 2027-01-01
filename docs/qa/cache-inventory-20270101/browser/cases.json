@@ -1,0 +1,130 @@
+[
+  {
+    "test_id": "REG-1",
+    "requirement": "REG-1",
+    "scenario": "Initial canonical card names and exact selection before rename",
+    "steps": [
+      "Initial canonical card names and exact selection before rename"
+    ],
+    "expected": "Initial canonical card names and exact selection before rename",
+    "actual": "Canonical names, hidden item excluded, saved ordering, explicit kit and inherited sports all correct on both viewport sizes.",
+    "status": "PASS",
+    "evidence": [],
+    "mandatory": true
+  },
+  {
+    "test_id": "AC-1",
+    "requirement": "AC-1",
+    "scenario": "Actual synthetic admin category rename and preserved assignments",
+    "steps": [
+      "Actual synthetic admin category rename and preserved assignments"
+    ],
+    "expected": "Actual synthetic admin category rename and preserved assignments",
+    "actual": "Actual protected admin form updated two synthetic categories; stored pivot rows, flags and editorial selections match original.",
+    "status": "PASS",
+    "evidence": [],
+    "mandatory": true
+  },
+  {
+    "test_id": "AC-2",
+    "requirement": "AC-2",
+    "scenario": "Warmed home and inherited category cards reflect rename",
+    "steps": [
+      "Warmed home and inherited category cards reflect rename"
+    ],
+    "expected": "Warmed home and inherited category cards reflect rename",
+    "actual": "No cache flush: both warmed browser viewports and inherited All Categories show renamed sport and mosaic titles, retaining the kit override.",
+    "status": "PASS",
+    "evidence": [
+      "rename-desktop.png",
+      "rename-mobile.png"
+    ],
+    "mandatory": true
+  },
+  {
+    "test_id": "REG-2",
+    "requirement": "REG-2",
+    "scenario": "Independent old GBP and USD prices via actual region controls",
+    "steps": [
+      "Independent old GBP and USD prices via actual region controls"
+    ],
+    "expected": "Independent old GBP and USD prices via actual region controls",
+    "actual": "Both original market price books displayed independently from actual region control on desktop and mobile; UK-only stays visible in USD with Price unavailable.",
+    "status": "PASS",
+    "evidence": [],
+    "mandatory": true
+  },
+  {
+    "test_id": "AC-3",
+    "requirement": "AC-3",
+    "scenario": "Direct pricing service updates warmed market product cards",
+    "steps": [
+      "Direct pricing service updates warmed market product cards"
+    ],
+    "expected": "Direct pricing service updates warmed market product cards",
+    "actual": "Warmed USD listings both viewports, plus cached latest-products feed and search suggestions, reflected direct pricing change to $47.25 immediately; GBP \u00a317.40 unchanged.",
+    "status": "PASS",
+    "evidence": [
+      "direct-price-usd.png"
+    ],
+    "mandatory": true
+  },
+  {
+    "test_id": "AC-4",
+    "requirement": "AC-4",
+    "scenario": "Unconfigured foreign-market product visible, unavailable, non-purchasable",
+    "steps": [
+      "Unconfigured foreign-market product visible, unavailable, non-purchasable"
+    ],
+    "expected": "Unconfigured foreign-market product visible, unavailable, non-purchasable",
+    "actual": "Foreign market listing stays visible with explicit Price unavailable; the real detail page disables every Add to Cart control in both viewport sizes.",
+    "status": "PASS",
+    "evidence": [
+      "unavailable-card-mobile.png"
+    ],
+    "mandatory": true
+  },
+  {
+    "test_id": "REG-3",
+    "requirement": "REG-3",
+    "scenario": "Real guest cart preserves independent currency and exact price",
+    "steps": [
+      "Real guest cart preserves independent currency and exact price"
+    ],
+    "expected": "Real guest cart preserves independent currency and exact price",
+    "actual": "Actual guest Add to Cart worked for authored price in each market; switching regions preserved independent carts (no payment initiated).",
+    "status": "PASS",
+    "evidence": [
+      "cart-gbp.png"
+    ],
+    "mandatory": true
+  },
+  {
+    "test_id": "AC-5",
+    "requirement": "AC-5",
+    "scenario": "Stock changed after loading product; no stale-stock cart acceptance",
+    "steps": [
+      "Stock changed after loading product; no stale-stock cart acceptance"
+    ],
+    "expected": "Stock changed after loading product; no stale-stock cart acceptance",
+    "actual": "Stale loaded quantity was rejected after fresh database stock changed; no stock item entered cart; freshly reopened product offers no quantity above current stock.",
+    "status": "PASS",
+    "evidence": [
+      "stock-zero.png"
+    ],
+    "mandatory": true
+  },
+  {
+    "test_id": "REG-4",
+    "requirement": "REG-4",
+    "scenario": "No local HTTP 5xx or uncaught browser exceptions in tested flows",
+    "steps": [
+      "No local HTTP 5xx or uncaught browser exceptions in tested flows"
+    ],
+    "expected": "No local HTTP 5xx or uncaught browser exceptions in tested flows",
+    "actual": "No local HTTP 5xx or uncaught JavaScript exceptions observed.",
+    "status": "PASS",
+    "evidence": [],
+    "mandatory": true
+  }
+]

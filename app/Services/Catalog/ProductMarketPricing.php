@@ -8,6 +8,7 @@ use App\Models\ProductFabricPriceTable;
 use App\Models\ProductFabricPriceTier;
 use App\Models\ProductMarketPrice;
 use App\Models\ProductPriceTier;
+use App\Services\Storefront\ProductCatalogInvalidation;
 use App\Support\MarketContext;
 use App\Support\PriceTableUnitPrice;
 use App\Support\SizePriceMaster;
@@ -38,7 +39,7 @@ final class ProductMarketPricing
             $query->where(static fn (Builder $q) => $q->whereNull('products.market_default_currency')->where('products.currency', $currency))
                 ->orWhereExists(static fn ($q) => $q->selectRaw('1')->from('product_market_prices as available_price')
                     ->whereColumn('available_price.product_id','products.id')->where('available_price.currency',$currency)
-                    ->where('available_price.enabled',true));
+                    ->where('available_price.enabled',true)->where('available_price.ready',true));
         });
     }
 
@@ -58,7 +59,11 @@ final class ProductMarketPricing
         DB::transaction(static function () use ($product) {
             $source = Product::query()->whereKey($product->getKey())->whereNotNull('market_default_currency')->lockForUpdate()->first();
             if (!$source) return;
-            $active = $source->marketPrices()->where('enabled', true)->pluck('currency')->all();
+            // The caller's outer transaction may already have established a
+            // repeatable-read snapshot. After taking the source row lock, use
+            // a locking/current read for the actual enabled market selection.
+            $active = $source->marketPrices()->where('enabled', true)->orderBy('currency')
+                ->lockForUpdate()->pluck('currency')->all();
             self::sync($source, $active, $source->market_default_currency, [], true);
         });
     }
@@ -74,11 +79,15 @@ final class ProductMarketPricing
         DB::transaction(static function () use ($product,$enabledCurrencies,$defaultCurrency,$books,$codes,$active,$localCharges) {
             $source = Product::query()->whereKey($product->getKey())->lockForUpdate()->firstOrFail();
             $native = strtoupper((string)$source->currency);
-            $existing = $source->marketPrices()->get()->keyBy('currency');
+            // Read current committed books under the same product lock; an
+            // earlier snapshot must not resurrect old regional amounts when
+            // deriving readiness for newly changed native options or charges.
+            $existing = $source->marketPrices()->orderBy('currency')->lockForUpdate()->get()->keyBy('currency');
             $fields = $billable = $requiredFabric = $validFabric = $validScopes = null;
             // Only applicable, active original charge fields can require local authoring.
             // A paid charge in one enabled price book does not permit an absent amount in another.
             if (array_diff($enabledCurrencies, [$native])) {
+                self::loadCurrentChargeInputs($source);
                 $fields = self::chargeFields($source);
                 $billable = self::chargeFields($source, true);
                 foreach ($enabledCurrencies as $enabledCode) {
@@ -109,7 +118,7 @@ final class ProductMarketPricing
                 }
                 if ($currency === $native) {
                     // Existing relations remain the editable source for the native market.
-                    $source->loadMissing('priceTiers');
+                    $source->loadMissing(['priceTiers'=>static fn ($relation) => $relation->sharedLock()]);
                     $explicit = PriceTableUnitPrice::startingPrice(['rows'=>$source->price_table_rows ?? [],'highlight_column'=>$source->price_table_highlight_column ?: 1])
                         ?? $source->priceTiers->last()?->unit_price;
                     $display = $explicit ?? $source->base_price;
@@ -129,13 +138,20 @@ final class ProductMarketPricing
                         $recordData['adjustments'] = array_replace((array) ($record?->data['adjustments'] ?? []),
                             $localCharges[$currency] ?? []);
                     }
+                    // Even a disabled regional draft may be revalidated by a
+                    // direct editor. Load the actual current native children
+                    // under the source lock before deriving its readiness.
+                    self::loadCurrentChargeInputs($source);
+                    $source->loadMissing(['fabricPriceTables'=>static fn ($relation) => $relation
+                        ->select('id','product_id','jersey_customization_option_id','fabric_key','fabric_code','fabric_label','is_active','sort_order')
+                        ->sharedLock()]);
                     $validator = new MarketPriceBookValidator($currency);
                     $fabricSource = self::deriveFabricGeneral($source,$recordData);
                     $data = $validator->normalize($recordData);
                     if ($fabricSource !== null) $data['general_source_fabric']=$fabricSource;
                     $fields ??= self::chargeFields($source);
                     $billable ??= self::chargeFields($source, true);
-                    $requiredFabric ??= $source->fabricPriceTables()->where('is_active',true)->pluck('fabric_key')->all();
+                    $requiredFabric ??= $source->fabricPriceTables->where('is_active',true)->pluck('fabric_key')->all();
                     $staleFabric = false;
                     if ($data['fabrics']) {
                         $validFabric ??= self::fabricIdentities($source);
@@ -176,13 +192,38 @@ final class ProductMarketPricing
                     $values = ['data'=>$data,'ready'=>$base !== null && !$issues,'base_price'=>$base,'minimum_quantity'=>self::quantityBounds($data)[0],'compare_at_price'=>$compare,
                         'listing_price'=>($compare > 0 && $compare < $base) ? $compare : $base];
                 }
-                $source->marketPrices()->updateOrCreate(['currency'=>$currency], ['enabled'=>$enabled]+$values);
+                // Update the exact record from the current locking read.
+                // updateOrCreate would perform another, non-locking lookup
+                // that can return the outer transaction's older snapshot.
+                if ($record) {
+                    $record->update(['enabled'=>$enabled]+$values);
+                } else {
+                    $source->marketPrices()->create(['currency'=>$currency,'enabled'=>$enabled]+$values);
+                }
             }
             $source->forceFill(['market_default_currency'=>$defaultCurrency])->save();
             $product->market_default_currency=$defaultCurrency;
             $product->unsetRelation('marketPrices');
-            request()->attributes->remove('nextplay.available_markets');
+            // The pricing service is also called by importers and background tools.
+            ProductCatalogInvalidation::afterCommit();
         });
+    }
+
+    /** Lock only pricing-write inputs; ordinary catalogue projections retain their read-only queries. */
+    private static function loadCurrentChargeInputs(Product $source): void
+    {
+        // Explicit parent and nested relation constraints are both required:
+        // applying a lock just to optionGroups.values would leave the group
+        // assignment itself on the transaction's earlier consistent snapshot.
+        $current = static fn ($relation) => $relation->sharedLock();
+        $source->loadMissing([
+            'optionGroups'=>$current,
+            'optionGroups.values'=>$current,
+            'sizeGroups'=>$current,
+            'sizeGroups.sizes'=>$current,
+            'productionSpeeds'=>$current,
+            'shippingMethods'=>$current,
+        ]);
     }
 
     /** Stable option codes, not auto-increment IDs (existing product editing can recreate child rows). */
@@ -290,8 +331,11 @@ final class ProductMarketPricing
 
     private static function sizeScopes(Product $p): array
     {
-        $p->loadMissing(['sizeGroups.sizes','sizeGroups.masterGroup']);
-        $options=SizePriceMaster::activeOptions();
+        // The product-owned groups/sizes were already loaded with current
+        // shared locks. Shared current locks on the assigned master chart and
+        // scope options allow unrelated product editors to read concurrently.
+        $p->loadMissing(['sizeGroups.masterGroup'=>static fn ($relation) => $relation->sharedLock()]);
+        $options=SizePriceMaster::activeOptions(currentRead: true);
         $byKey=array_column($options,null,'key');
         $assigned=[];
         foreach ($p->sizeGroups->where('is_active',true) as $group) {
@@ -334,7 +378,8 @@ final class ProductMarketPricing
         $native = strtoupper((string)($p->currency ?? 'USD'));
         $book = self::book($p,$currency);
         $managed = $p->market_default_currency !== null;
-        $usableBook = $book !== null && $book->enabled;
+        $usableBook = $book !== null && $book->enabled
+            && ($native !== $currency || $book->ready); // A blank native base default is not an authored free price.
         // Native market keeps the product's own authored pricing.
         if ($native === $currency && (! $managed || $usableBook)) return $p;
         // No usable regional book for this market: never hide the product. Project it
@@ -355,10 +400,21 @@ final class ProductMarketPricing
             // A later legacy import may have added fabric choices or price overrides after publication.
             // Never dispense a generic regional price for a newly distinct, independently priced fabric.
             $needed = $copy->fabricPriceTables->where('is_active',true)->pluck('fabric_key')->all();
-            $localKeys = array_column($data['fabrics'] ?? [], 'key');
+            $localKeys = array_column(array_filter($data['fabrics'] ?? [], static fn (array $fabric): bool => !empty($fabric['price_tiers'])), 'key');
             // A book that no longer covers an assigned fabric must never dispense a generic
             // regional price: keep the product view-only (never hidden) so the cart refuses it.
-            if (array_diff($needed, $localKeys)) { $incomplete = true; }
+            $missingFabricKeys = array_diff($needed, $localKeys);
+            if ($missingFabricKeys) {
+                $incomplete = true;
+                // Keep the identity, never the native prices, of choices which lack their own regional table.
+                $aliases = [];
+                foreach ($copy->fabricPriceTables->whereIn('fabric_key', $missingFabricKeys) as $fabric) {
+                    $aliases[$fabric->fabric_key] = [];
+                    if ($fabric->jersey_customization_option_id) $aliases['master:'.$fabric->jersey_customization_option_id] = [];
+                    if (filled($fabric->fabric_code)) $aliases['code:'.Str::slug($fabric->fabric_code)] = [];
+                }
+                $copy->market_missing_fabric_keys = $aliases;
+            }
             $billable = self::chargeFields($copy, true);
             $required = self::chargeFields($copy);
             $missingCharges = self::missingChargeKeys($required, $billable, $data['adjustments'] ?? []);

@@ -69,11 +69,25 @@ final class SizePriceMaster
         ];
     }
 
-    public static function activeOptions(): array
+    public static function activeOptions(bool $currentRead = false): array
     {
+        $genders = Gender::query()->active()->ordered();
+        $attributes = CatalogAttribute::query()->active()->where('slug', 'size');
+        if ($currentRead) {
+            // Use shared current reads only while validating an authored
+            // price book; ordinary public and editor renders stay unlocked.
+            $genders->sharedLock();
+            $attributes->sharedLock();
+        }
+
         return self::options(
-            Gender::query()->active()->ordered()->get(),
-            CatalogAttribute::query()->active()->where('slug', 'size')->with(['values' => fn ($query) => $query->active()])->get(),
+            $genders->get(),
+            $attributes->with(['values' => static function ($query) use ($currentRead): void {
+                $query->active();
+                if ($currentRead) {
+                    $query->sharedLock();
+                }
+            }])->get(),
         );
     }
 }

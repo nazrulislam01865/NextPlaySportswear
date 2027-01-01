@@ -3,7 +3,7 @@
 namespace App\Console\Commands;
 
 use App\Models\Product;
-use App\Services\Storefront\ProductCatalogCacheService;
+use App\Services\Storefront\ProductCatalogInvalidation;
 use App\Support\ProductSizing;
 use Illuminate\Console\Command;
 use Illuminate\Support\Facades\DB;
@@ -14,7 +14,7 @@ final class ConvertPhysicalProductSizes extends Command
     protected $signature = 'catalog:convert-physical-sizes {--apply : Persist eligible conversions} {--product= : Restrict to one product ID}';
     protected $description = 'Preview or convert physical customization sizes into product quantity groups';
 
-    public function handle(ProductCatalogCacheService $cache): int
+    public function handle(): int
     {
         $apply = (bool) $this->option('apply');
         $id = $this->option('product');
@@ -53,6 +53,7 @@ final class ConvertPhysicalProductSizes extends Command
                             if ($apply) {
                                 DB::table('product_sizes')->whereIn('id', $headers->pluck('id'))->update(['is_active' => false, 'updated_at' => now()]);
                                 \App\Services\Catalog\ProductMarketPricing::refreshManaged($product);
+                                ProductCatalogInvalidation::afterCommit();
                             }
                             return 'CLEANUP: '.$headers->count().' invalid size labels (chart data retained)';
                         }
@@ -98,6 +99,7 @@ final class ConvertPhysicalProductSizes extends Command
                             DB::table('product_option_groups')->where('id', $feature->id)->update(['is_active' => false, 'updated_at' => now()]);
                             if ($headers->isNotEmpty()) DB::table('product_sizes')->whereIn('id', $headers->pluck('id'))->update(['is_active' => false, 'updated_at' => now()]);
                             \App\Services\Catalog\ProductMarketPricing::refreshManaged($product);
+                            ProductCatalogInvalidation::afterCommit();
                         }
                         return 'ELIGIBLE: '.$feature->name.' ('.$values->count().' sizes)'.($headers->isNotEmpty() ? '; invalid size labels deactivated on apply (chart retained)' : '');
                     });
@@ -111,7 +113,6 @@ final class ConvertPhysicalProductSizes extends Command
         } finally {
             if ($apply && ($converted + $cleaned) > 0) {
                 app(\App\Services\Catalog\CategoryTreeService::class)->flushCache();
-                $cache->flush();
             }
         }
         $this->info(($apply ? 'Converted: ' : 'Eligible (no writes): ').$converted.'; header-only cleanup: '.$cleaned.'; manual review: '.$review);

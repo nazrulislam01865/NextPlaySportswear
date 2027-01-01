@@ -86,53 +86,80 @@ class SplitImportedFabricPriceTables extends Command
                 $scanned++;
 
                 try {
-                    $analysis = $this->analyzeProduct(
-                        $product,
-                        $forcedFabricColumn,
-                        $forcedQuantityColumn,
-                        $forcedPriceColumn,
-                        $forcedFabricType
-                    );
+                    $process = function (Product $source) use (
+                        $apply, $replace, $forcedFabricColumn, $forcedQuantityColumn, $forcedPriceColumn,
+                        $forcedFabricType, &$eligible, &$skipped
+                    ): bool {
+                        $analysis = $this->analyzeProduct(
+                            $source,
+                            $forcedFabricColumn,
+                            $forcedQuantityColumn,
+                            $forcedPriceColumn,
+                            $forcedFabricType
+                        );
 
-                    if (! $analysis['eligible']) {
-                        $skipped++;
-
-                        if ($this->output->isVerbose()) {
-                            $this->line("SKIP #{$product->id} {$product->name}: {$analysis['reason']}");
+                        if (! $analysis['eligible']) {
+                            $skipped++;
+                            if ($this->output->isVerbose()) {
+                                $this->line("SKIP #{$source->id} {$source->name}: {$analysis['reason']}");
+                            }
+                            return false;
                         }
 
-                        continue;
-                    }
+                        $eligible++;
+                        $fabricNames = collect($analysis['tables'])->pluck('fabric_label')->implode(', ');
+                        $this->line(sprintf(
+                            '%s #%d %s | %d fabrics | %s | type=%s',
+                            $apply ? 'IMPORT' : 'READY',
+                            $source->id,
+                            $source->name,
+                            count($analysis['tables']),
+                            $fabricNames,
+                            $analysis['fabric_type']
+                        ));
 
-                    $eligible++;
-                    $fabricNames = collect($analysis['tables'])->pluck('fabric_label')->implode(', ');
-                    $this->line(sprintf(
-                        '%s #%d %s | %d fabrics | %s | type=%s',
-                        $apply ? 'IMPORT' : 'READY',
-                        $product->id,
-                        $product->name,
-                        count($analysis['tables']),
-                        $fabricNames,
-                        $analysis['fabric_type']
-                    ));
+                        if (! $apply) {
+                            return false;
+                        }
+                        if ($source->fabricPriceTables()->exists() && ! $replace) {
+                            $this->warn("  Existing fabric price tables found. Skipped; use --replace to overwrite them.");
+                            $skipped++;
+                            return false;
+                        }
+
+                        $this->applySplit($source, $analysis, $replace);
+                        \App\Services\Catalog\ProductMarketPricing::refreshManaged($source);
+                        \App\Services\Storefront\ProductCatalogInvalidation::afterCommit();
+
+                        return true;
+                    };
 
                     if (! $apply) {
+                        $process($product);
                         continue;
                     }
 
-                    if ($product->fabricPriceTables()->exists() && ! $replace) {
-                        $this->warn("  Existing fabric price tables found. Skipped; use --replace to overwrite them.");
-                        $skipped++;
-                        continue;
-                    }
+                    // The chunk is only a list of candidates. Take the same
+                    // parent-first lock as normal price writers, and analyse
+                    // current rows before reading or changing child tables.
+                    // A concurrent admin edit must not be overwritten by a
+                    // stale dry-run analysis nor deadlock via child-first writes.
+                    $applied = DB::transaction(function () use ($product, $process, &$skipped): bool {
+                        $source = Product::query()->whereKey($product->getKey())->lockForUpdate()->first();
+                        if (! $source) {
+                            $skipped++;
+                            if ($this->output->isVerbose()) {
+                                $this->line("SKIP #{$product->id}: Product no longer exists.");
+                            }
+                            return false;
+                        }
 
-                    DB::transaction(function () use ($product, $analysis, $replace): void {
-                        $this->applySplit($product, $analysis, $replace);
-                        \App\Services\Catalog\ProductMarketPricing::refreshManaged($product);
+                        return $process($source);
                     });
-
-                    $changed++;
-                    $this->info('  Saved successfully.');
+                    if ($applied) {
+                        $changed++;
+                        $this->info('  Saved successfully.');
+                    }
                 } catch (Throwable $exception) {
                     $failed++;
                     $this->error("FAILED #{$product->id} {$product->name}: {$exception->getMessage()}");
@@ -151,7 +178,6 @@ class SplitImportedFabricPriceTables extends Command
         );
 
         if ($changed > 0) {
-            app(\App\Services\Storefront\ProductCatalogCacheService::class)->flush();
             app(\App\Services\Catalog\CategoryTreeService::class)->flushCache();
         }
 

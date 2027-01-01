@@ -43,7 +43,12 @@ final class HomepageDiscoverySelectionsTest extends TestCase
         $sports = $home->viewData('sports');
         $categories = $home->viewData('categories');
         $this->assertSame([$baseball->id, $soccer->id, $basket->id], array_column($sports, 'id'));
-        $this->assertSame(['City Baseball', 'City Football', 'City Hoops'], array_column($sports, 'display_title'));
+        // Category-linked cards render the canonical category name; existing
+        // custom short titles remain stored, not silently overwritten.
+        $this->assertSame([$baseball->name, $soccer->name, $basket->name], array_column($sports, 'display_title'));
+        $this->assertSame(['City Baseball', 'City Football', 'City Hoops'], [
+            $baseball->refresh()->short_title, $soccer->refresh()->short_title, $basket->refresh()->short_title,
+        ]);
         $this->assertStringContainsString('homepage/hoops-custom.webp', $sports[2]['presentation_image']);
         $this->assertSame('View Category', $sports[0]['editor_label']);
         $this->assertArrayNotHasKey('editor_label', $sports[1]);
@@ -51,7 +56,7 @@ final class HomepageDiscoverySelectionsTest extends TestCase
         $this->assertNotContains($unused->id, array_column($categories, 'id'));
         $this->assertStringContainsString('homepage/apparel-custom.webp', $categories[1]['presentation_image']);
         $this->assertStringEndsWith('eec8756a73d0.webp', $categories[0]['presentation_image']);
-        $home->assertSee('homepage/apparel-custom.webp')->assertSee('City Baseball');
+        $home->assertSee('homepage/apparel-custom.webp')->assertSee($baseball->name);
     }
 
     public function test_explicit_manual_empty_does_not_restore_defaults_or_hidden_picks(): void
@@ -101,7 +106,7 @@ final class HomepageDiscoverySelectionsTest extends TestCase
         $this->assertStringEndsWith('591dfcfbdcc6.webp', $categories[0]['presentation_image']);
         $this->assertStringEndsWith('homepage/training-custom.webp', $categories[1]['presentation_image']);
         $this->assertSame([$sport->id], array_column($home->viewData('sports'), 'id'));
-        $this->assertSame('Baseball', $home->viewData('sports')[0]['display_title']);
+        $this->assertSame($sport->name, $home->viewData('sports')[0]['display_title']);
     }
 
     public function test_manual_seven_eight_and_nine_tiles_display_actual_categories_in_saved_order(): void

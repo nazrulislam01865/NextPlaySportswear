@@ -59,14 +59,55 @@ final class MarketContext
             }
         }
         // Bootstrap before migrations; no unconfigured currency receives public product prices.
-        if (!$markets) {
-            foreach (['GBP'=>['UK','United Kingdom','🇬🇧','£'],'USD'=>['US','United States','🇺🇸','$'],
-                'EUR'=>['EU','Euro market','🇪🇺','€'],'AUD'=>['AU','Australia','🇦🇺','A$']] as $code=>[$region,$label,$flag,$symbol]) {
-                $markets[$code]=['region'=>$region,'label'=>$label,'flag'=>$flag,'symbol'=>$symbol,'currency'=>$code,'enabled'=>true,'default'=>$code===self::DEFAULT];
-            }
-        }
+        if (!$markets) $markets = self::bootstrapMarkets();
         if ($share && $hasMaster) Cache::forever(self::MASTER_DATA,['markets'=>$markets,'revision'=>$revision]);
         $request->attributes->set('nextplay.market_master',$markets);
+        return $markets;
+    }
+
+    /**
+     * Cache cleanup requires only configured currency codes, not presentation
+     * metadata. This also works from earlier migrations before later columns,
+     * such as storefront_flag_path, exist.
+     *
+     * @return list<string>
+     */
+    public static function configuredCurrencyCodes(): array
+    {
+        $markets = request()->attributes->get('nextplay.market_master');
+        if (is_array($markets) && $markets !== []) {
+            return array_keys($markets);
+        }
+
+        // A background writer may have no request-local market metadata.
+        // Reuse a current committed master snapshot if one already exists;
+        // never make a full metadata/storage lookup just to retire cache keys.
+        if (DB::transactionLevel() === 0) {
+            $snapshot = Cache::many([self::MASTER_DATA, self::PUBLIC_REVISION]);
+            $cached = $snapshot[self::MASTER_DATA];
+            if (is_array($cached)
+                && ($cached['revision'] ?? false) === $snapshot[self::PUBLIC_REVISION]
+                && is_array($cached['markets'] ?? null) && $cached['markets'] !== []) {
+                return array_keys($cached['markets']);
+            }
+        }
+
+        $codes = Schema::hasColumn('invoice_currencies', 'storefront_region')
+            ? InvoiceCurrency::query()->whereNotNull('storefront_region')->pluck('code')->all()
+            : [];
+        $codes = array_values(array_intersect($codes, self::supportedCurrencyCodes()));
+
+        return $codes ?: array_keys(self::bootstrapMarkets());
+    }
+
+    private static function bootstrapMarkets(): array
+    {
+        $markets = [];
+        foreach (['GBP'=>['UK','United Kingdom','🇬🇧','£'],'USD'=>['US','United States','🇺🇸','$'],
+            'EUR'=>['EU','Euro market','🇪🇺','€'],'AUD'=>['AU','Australia','🇦🇺','A$']] as $code=>[$region,$label,$flag,$symbol]) {
+            $markets[$code]=['region'=>$region,'label'=>$label,'flag'=>$flag,'symbol'=>$symbol,'currency'=>$code,'enabled'=>true,'default'=>$code===self::DEFAULT];
+        }
+
         return $markets;
     }
 
@@ -158,7 +199,14 @@ final class MarketContext
         $revision = null;
         if ($share) {
             $cache = Cache::many([self::PUBLIC_LIST, self::PUBLIC_REVISION, ProductCatalogCacheService::PRODUCT_VERSION_KEY]);
-            $revision = [$cache[self::PUBLIC_REVISION], $cache[ProductCatalogCacheService::PRODUCT_VERSION_KEY]];
+            // A missing generation may have been evicted separately from the
+            // public-list payload. Reinitialise it safely; never reuse a null
+            // or old default revision for a new catalogue generation.
+            $productVersion = $cache[ProductCatalogCacheService::PRODUCT_VERSION_KEY];
+            if (! ProductCatalogCacheService::validVersion($productVersion)) {
+                $productVersion = app(ProductCatalogCacheService::class)->productVersion();
+            }
+            $revision = [$cache[self::PUBLIC_REVISION], (int) $productVersion];
             $cached = $cache[self::PUBLIC_LIST];
             if (is_array($cached) && ($cached['revision'] ?? false) === $revision && is_array($cached['currencies'] ?? null)) {
                 $request->attributes->set('nextplay.available_markets', $cached['currencies']);

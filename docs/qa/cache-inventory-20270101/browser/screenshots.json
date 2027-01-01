@@ -1,0 +1,74 @@
+[
+  {
+    "file": "rename-desktop.png",
+    "phase": "after",
+    "viewport": {
+      "width": 1440,
+      "height": 900
+    },
+    "test_id": "AC-2",
+    "url": "/categories",
+    "captured_at": "2027-01-01T17:06:57.198668+00:00",
+    "description": "rename-desktop"
+  },
+  {
+    "file": "rename-mobile.png",
+    "phase": "after",
+    "viewport": {
+      "width": 390,
+      "height": 844
+    },
+    "test_id": "AC-2",
+    "url": "/categories",
+    "captured_at": "2027-01-01T17:07:04.829726+00:00",
+    "description": "rename-mobile"
+  },
+  {
+    "file": "direct-price-usd.png",
+    "phase": "after",
+    "viewport": {
+      "width": 1440,
+      "height": 900
+    },
+    "test_id": "AC-3",
+    "url": "/products",
+    "captured_at": "2027-01-01T17:07:24.792302+00:00",
+    "description": "direct-price-usd"
+  },
+  {
+    "file": "unavailable-card-mobile.png",
+    "phase": "after",
+    "viewport": {
+      "width": 390,
+      "height": 844
+    },
+    "test_id": "AC-4",
+    "url": "/products",
+    "captured_at": "2027-01-01T17:07:48.269450+00:00",
+    "description": "unavailable-card-mobile"
+  },
+  {
+    "file": "cart-gbp.png",
+    "phase": "regression",
+    "viewport": {
+      "width": 1440,
+      "height": 900
+    },
+    "test_id": "REG-3",
+    "url": "/cart",
+    "captured_at": "2027-01-01T17:08:06.137569+00:00",
+    "description": "cart-gbp"
+  },
+  {
+    "file": "stock-zero.png",
+    "phase": "after",
+    "viewport": {
+      "width": 1440,
+      "height": 900
+    },
+    "test_id": "AC-5",
+    "url": "/product/qa-stock-jersey",
+    "captured_at": "2027-01-01T17:08:40.655345+00:00",
+    "description": "stock-zero"
+  }
+]

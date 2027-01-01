@@ -1,0 +1,53 @@
+<?php
+declare(strict_types=1);
+use App\Models\Product;
+use App\Services\Catalog\ProductMarketPricing as Prices;
+use App\Services\Storefront\ProductCatalogCacheService as CacheVersions;
+use Illuminate\Support\Facades\DB;
+
+if (getenv('NPS_TEST_MYSQL_DATABASE')!=='nps_cache_qa'||getenv('NEXTPLAY_TEST_REDIS')!=='1'||getenv('DB_HOST')!=='127.0.0.1'||getenv('DB_DATABASE')!=='nps_cache_qa'||getenv('APP_ENV')!=='testing') throw new RuntimeException('Dedicated SQL/Redis QA fixtures required');
+require getcwd().'/vendor/autoload.php'; $app=require getcwd().'/bootstrap/app.php'; $app->make(Illuminate\Contracts\Console\Kernel::class)->bootstrap();
+set_exception_handler(static function (Throwable $e): void { fwrite(STDERR,get_class($e).': '.strtok($e->getMessage(),"\n").PHP_EOL); exit(9); });
+if(DB::connection()->getDatabaseName()!=='nps_cache_qa'||DB::connection()->getDriverName()!=='mysql'||config('cache.default')!=='redis') throw new RuntimeException('Wrong drivers');
+DB::statement('SET SESSION TRANSACTION ISOLATION LEVEL REPEATABLE READ');
+if(($argv[1]??'')==='worker'){
+ $attempt=0; $conflicts=[];
+ while(++$attempt<=2){
+  DB::beginTransaction();
+  try {
+   $before=Product::query()->findOrFail((int)$argv[2]);
+   $previous=$before->marketPrices()->where('currency','USD')->firstOrFail()->base_price;
+   if($attempt===1){ echo "snapshot:$previous\n"; flush(); if(trim((string)fgets(STDIN))!=='continue') throw new RuntimeException('missing QA marker');}
+   $before->update(['base_price'=>29.44,'sample_available'=>true,'sample_charge'=>3.20,'price_table_rows'=>[['1+','29.44']]]);
+   Prices::refreshManaged($before); DB::commit();
+   echo json_encode(['attempts'=>$attempt,'conflicts'=>$conflicts]); exit;
+  }catch(Throwable $e){
+   while(DB::transactionLevel()>0) DB::rollBack();
+   if($attempt===1 && str_contains($e->getMessage(),'1020 Record has changed since last read')){
+    // TEST caller explicitly starts a brand-new operation; not an in-service retry.
+    $conflicts[]=['engine_error'=>1020,'persisted_native_after_abort'=>$before->fresh()->base_price,'version_after_abort'=>app(CacheVersions::class)->productVersion()];
+    continue;
+   }
+   throw $e;
+  }
+ }
+ throw new RuntimeException('bounded explicit replay exhausted');
+}
+function book(float $v):array {return ['general'=>['headers'=>['Quantity','Product price'],'rows'=>[['1+',number_format($v,2,'.','')]],'ranges'=>[['minimum_quantity'=>1,'maximum_quantity'=>null]],'highlight_column'=>1],'adjustments'=>[]];}
+$uid=bin2hex(random_bytes(5)); $p=Product::query()->create(['name'=>'Parallel price edit fixture','slug'=>'parallel-qa-'.$uid,'sku'=>'PARALLEL-QA-'.$uid,'status'=>'active','is_active'=>true,'is_featured'=>true,'currency'=>'GBP','minimum_quantity'=>1,'base_price'=>23.20,'price_table_headers'=>['Quantity','Product price'],'price_table_rows'=>[['1+','23.20']],'price_table_highlight_column'=>1]);
+Prices::sync($p,['GBP','USD'],'GBP',['USD'=>book(15.30)]); $v=app(CacheVersions::class)->productVersion();
+$proc=proc_open([PHP_BINARY,__FILE__,'worker',(string)$p->getKey()],[0=>['pipe','r'],1=>['pipe','w'],2=>['pipe','w']],$pipes,getcwd());
+try{
+ stream_set_timeout($pipes[1],12); $line=trim((string)fgets($pipes[1]));
+ if($line!=='snapshot:15.30')throw new RuntimeException('Worker did not establish an old snapshot: '.substr($line,0,90));
+ Prices::sync($p,['GBP','USD'],'GBP',['USD'=>book(19.79)]);
+ fwrite($pipes[0],"continue\n"); fclose($pipes[0]); $out=stream_get_contents($pipes[1]);$err=stream_get_contents($pipes[2]);
+ fclose($pipes[1]);fclose($pipes[2]);$rc=proc_close($proc);$proc=null;
+ if($rc!==0)throw new RuntimeException('Worker failed: '.$err.$out);
+ $roll=json_decode($out,true,flags:JSON_THROW_ON_ERROR);
+ if($roll['attempts']===2 && ($roll['conflicts'][0]['persisted_native_after_abort']!=='23.20' || $roll['conflicts'][0]['version_after_abort']!==$v+1)) throw new RuntimeException('Conflict did not roll back cleanly');
+ $usdBook=$p->marketPrices()->where('currency','USD')->firstOrFail(); $actual=['USD_json_price'=>number_format((float)$usdBook->data['general']['rows'][0][1],2,'.',''),'usd_ready'=>(bool)$usdBook->ready,'GBP'=>$p->fresh()->base_price,'USD'=>$p->marketPrices()->where('currency','USD')->firstOrFail()->base_price,'versions_advanced'=>app(CacheVersions::class)->productVersion()-$v];
+ $expected=['USD_json_price'=>'19.79','usd_ready'=>false,'GBP'=>'29.44','USD'=>'19.79','versions_advanced'=>2];
+ echo json_encode(['attempts'=>$roll['attempts'],'repeatable_read_overlapping_market_and_native_edits'=>$actual,'expected'=>$expected,'pass'=>$actual===$expected]);
+ if($actual!==$expected)exit(2);
+}finally{if(is_resource($proc)){proc_terminate($proc);proc_close($proc);}}

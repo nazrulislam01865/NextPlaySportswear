@@ -20,7 +20,6 @@ use Illuminate\Contracts\Pagination\LengthAwarePaginator;
 use Illuminate\Database\Eloquent\Builder;
 use Illuminate\Pagination\LengthAwarePaginator as ArrayLengthAwarePaginator;
 use Illuminate\Support\Collection;
-use Illuminate\Support\Facades\Cache;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Schema;
 use Illuminate\Support\Str;
@@ -50,6 +49,9 @@ class ProductCatalogService
 
     private ?\Illuminate\Support\Collection $runtimeCategoryFilterParentRows = null;
 
+    private ?string $runtimeCatalogGeneration = null;
+    private bool $runtimeCatalogTransaction = false;
+
     /**
      * Base query for the public catalogue. Every published product is shown in every
      * market: a product with no usable price book for the selected market is NOT hidden,
@@ -65,16 +67,16 @@ class ProductCatalogService
 
     public function all(): array
     {
+        $cacheVersion = $this->catalogCacheVersionSuffix();
         if (isset($this->hydratedProducts[MarketContext::current()])) {
             return $this->hydratedProducts[MarketContext::current()];
         }
 
         if (Schema::hasTable('products') && $this->marketQuery()->published()->exists()) {
-            $cacheVersion = $this->catalogCacheVersionSuffix();
-            $cacheKey = 'catalog.product-summaries.'.$cacheVersion;
+            $cacheKey = ProductCatalogCacheService::summaryKey($cacheVersion);
             $ttl = max(60, (int) config('catalog.category_cache_seconds', 1800));
 
-            $baseProducts = Cache::remember($cacheKey, $ttl, fn (): array => $this->marketQuery()
+            $baseProducts = ProductCatalogCacheService::remember($cacheKey, $ttl, fn (): array => $this->marketQuery()
                 ->published()
                 ->with($this->listingRelations())
                 ->orderBy('sort_order')
@@ -240,7 +242,7 @@ class ProductCatalogService
         $cacheKey = 'catalog.products.category-filter-tree.icon-v5-batched-counts.'.$this->catalogCacheVersionSuffix().'.'.$scopeSuffix;
         $ttl = max(60, (int) config('catalog.facets_cache_seconds', 300));
 
-        $tree = Cache::remember($cacheKey, $ttl, function () use ($normalizedScopeIds): array {
+        $tree = ProductCatalogCacheService::remember($cacheKey, $ttl, function () use ($normalizedScopeIds): array {
             $parents = Category::query()
                 ->storefrontReachable()
                 ->whereNull('parent_id')
@@ -590,6 +592,7 @@ class ProductCatalogService
             return $ids;
         }
 
+        $cacheVersion = $this->catalogCacheVersionSuffix();
         if (count($ids) === 1 && isset($this->runtimeExpandedCategoryFilterIds[$ids[0]])) {
             return $this->runtimeExpandedCategoryFilterIds[$ids[0]];
         }
@@ -603,7 +606,7 @@ class ProductCatalogService
                 ->map(fn ($id): int => (int) $id));
         }
 
-        $parentRows = $this->categoryFilterParentRows();
+        $parentRows = $this->categoryFilterParentRows($cacheVersion);
         $frontier = $ids;
 
         do {
@@ -648,16 +651,17 @@ class ProductCatalogService
         return $expandedIds;
     }
 
-    private function categoryFilterParentRows(): \Illuminate\Support\Collection
+    private function categoryFilterParentRows(?string $cacheVersion = null): \Illuminate\Support\Collection
     {
+        $cacheVersion ??= $this->catalogCacheVersionSuffix();
         if ($this->runtimeCategoryFilterParentRows !== null) {
             return $this->runtimeCategoryFilterParentRows;
         }
 
-        $cacheKey = 'catalog.products.category-filter-parent-rows.'.$this->catalogCacheVersionSuffix();
+        $cacheKey = 'catalog.products.category-filter-parent-rows.'.$cacheVersion;
         $ttl = max(60, (int) config('catalog.category_cache_seconds', 1800));
 
-        $rows = Cache::remember($cacheKey, $ttl, fn (): array => Category::query()
+        $rows = ProductCatalogCacheService::remember($cacheKey, $ttl, fn (): array => Category::query()
             ->storefrontReachable()
             ->select(['id', 'parent_id'])
             ->get()
@@ -717,7 +721,7 @@ class ProductCatalogService
         $scopeKey = sha1(json_encode([$categoryIds, $sportIds, Str::lower($queryText), Str::lower($tag), $scopeProductsHash], JSON_THROW_ON_ERROR));
         $ttl = max(60, (int) config('catalog.facets_cache_seconds', 300));
 
-        $shared = Cache::remember(
+        $shared = ProductCatalogCacheService::remember(
             'catalog.products.complete-filter-options.master-color-v1.'.$version.'.'.$scopeKey,
             $ttl,
             function () use ($categoryIds, $sportIds, $queryText, $tag, $normalizedScopeIds): array {
@@ -2013,6 +2017,7 @@ class ProductCatalogService
     public function featured(?int $limit = 8): array
     {
         $normalizedLimit = $limit === null ? null : max(1, min($limit, 24));
+        $cacheVersion = $this->catalogCacheVersionSuffix();
         $cacheIndex = MarketContext::current().'.'.($normalizedLimit === null ? 'all' : (string) $normalizedLimit);
 
         if (array_key_exists($cacheIndex, $this->featuredProducts)) {
@@ -2020,11 +2025,10 @@ class ProductCatalogService
         }
 
         if (Schema::hasTable('products')) {
-            $cacheVersion = $this->catalogCacheVersionSuffix();
-            $cacheKey = 'catalog.homepage-featured.'.$cacheVersion.'.'.$cacheIndex;
+            $cacheKey = ProductCatalogCacheService::featuredKey($cacheVersion, $normalizedLimit);
             $ttl = max(60, (int) config('catalog.category_cache_seconds', 1800));
 
-            $databaseProducts = Cache::remember(
+            $databaseProducts = ProductCatalogCacheService::remember(
                 $cacheKey,
                 $ttl,
                 function () use ($normalizedLimit): array {
@@ -2093,6 +2097,7 @@ class ProductCatalogService
 
     public function latest(int $limit = 4): array
     {
+        $cacheVersion = $this->catalogCacheVersionSuffix();
         $limit = max(1, min($limit, 24));
 
         if (isset($this->latestProducts[MarketContext::current()][$limit])) {
@@ -2100,11 +2105,10 @@ class ProductCatalogService
         }
 
         if (Schema::hasTable('products')) {
-            $cacheVersion = $this->catalogCacheVersionSuffix();
-            $cacheKey = 'catalog.homepage-latest.'.$cacheVersion.'.'.$limit;
+            $cacheKey = ProductCatalogCacheService::latestKey($cacheVersion, $limit);
             $ttl = max(60, (int) config('catalog.category_cache_seconds', 1800));
 
-            $databaseProducts = Cache::remember(
+            $databaseProducts = ProductCatalogCacheService::remember(
                 $cacheKey,
                 $ttl,
                 fn (): array => $this->marketQuery()
@@ -2135,6 +2139,7 @@ class ProductCatalogService
 
     public function bestSelling(int $limit = 4): array
     {
+        $cacheVersion = $this->catalogCacheVersionSuffix();
         $limit = max(1, min($limit, 24));
 
         if (isset($this->bestSellingProducts[MarketContext::current()][$limit])) {
@@ -2142,11 +2147,10 @@ class ProductCatalogService
         }
 
         if (Schema::hasTable('products')) {
-            $cacheVersion = $this->catalogCacheVersionSuffix();
-            $cacheKey = 'catalog.homepage-best-selling.'.$cacheVersion.'.'.$limit;
+            $cacheKey = ProductCatalogCacheService::bestSellingKey($cacheVersion, $limit);
             $ttl = max(60, min(600, (int) config('catalog.category_cache_seconds', 1800)));
 
-            $databaseProducts = Cache::remember(
+            $databaseProducts = ProductCatalogCacheService::remember(
                 $cacheKey,
                 $ttl,
                 fn (): array => $this->bestSellingFromDatabase($limit)
@@ -2168,10 +2172,21 @@ class ProductCatalogService
 
     private function catalogCacheVersionSuffix(): string
     {
-        $categoryVersion = (int) Cache::get('catalog.category-facets.version', 1);
-        $productVersion = (int) Cache::get(ProductCatalogCacheService::PRODUCT_VERSION_KEY, 1);
+        $generation = app(ProductCatalogCacheService::class)->versionSuffix();
+        $transactional = ProductCatalogCacheService::hasUncommittedChanges();
+        if ($this->runtimeCatalogGeneration !== $generation || $transactional || $this->runtimeCatalogTransaction) {
+            $this->runtimeCatalogGeneration = $generation;
+            $this->hydratedProducts = [];
+            $this->featuredProducts = [];
+            $this->latestProducts = [];
+            $this->bestSellingProducts = [];
+            $this->runtimeExpandedCategoryFilterIds = [];
+            $this->runtimeCategoryFilterParentRows = null;
+        }
 
-        return $categoryVersion.'.'.$productVersion.'.'.MarketContext::current();
+        $this->runtimeCatalogTransaction = $transactional;
+
+        return $generation.'.'.MarketContext::current();
     }
 
     /** @return array<int, array<string, mixed>> */
@@ -3023,6 +3038,18 @@ class ProductCatalogService
 
         $fabricPriceTables = $this->fabricPriceTablesForProduct($product);
 
+        $missingFabricKeys = $product->market_missing_fabric_keys ?? [];
+        $unpricedFabricChoices = [];
+        if ($missingFabricKeys) {
+            foreach ($product->optionGroups as $group) {
+                foreach ($group->values as $value) {
+                    if ($this->fabricPriceTableForOptionValue($value, $missingFabricKeys) !== null
+                        && empty($this->fabricPriceTableForOptionValue($value, $fabricPriceTables)['price_tiers'])) {
+                        $unpricedFabricChoices[$group->code][] = $value->code;
+                    }
+                }
+            }
+        }
         $optionGroups = $product->optionGroups
             ->where('is_active', true)
             ->filter(fn ($group) => ! in_array($group->display_mode, ['hidden', ProductSizing::QUANTITY_MODE], true))
@@ -3351,6 +3378,7 @@ class ProductCatalogService
             // Custom JSON-LD may contain native-currency Offers; use the built-in regional offer instead.
             'custom_schema' => $product->marketProjectionCurrency === null ? \App\Support\MarketPriceSchema::safe($product->schema_json, $product->currency) : null,
             'independent_market_book' => $product->marketProjectionCurrency !== null,
+            'market_unpriced_fabric_choices' => $unpricedFabricChoices,
             'market_price_incomplete' => (bool) ($product->market_price_incomplete ?? false),
             'market_unpriced' => (bool) ($product->market_unpriced ?? false),
             'market_charge_incomplete' => (bool) ($product->market_charge_incomplete ?? false),

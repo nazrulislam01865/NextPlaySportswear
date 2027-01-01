@@ -5,7 +5,6 @@ namespace Tests\Feature;
 use App\Models\Product;
 use App\Services\Catalog\ProductMarketPricing as Prices;
 use App\Support\MarketContext;
-use Illuminate\Database\Eloquent\ModelNotFoundException;
 use Illuminate\Foundation\Testing\RefreshDatabase;
 use Illuminate\Validation\ValidationException;
 use Tests\TestCase;
@@ -39,8 +38,14 @@ final class ProductMarketPriceBooksTest extends TestCase
         self::assertTrue(Prices::forMarket(Product::query(),'USD')->whereKey($p->getKey())->exists());
         self::assertFalse(Prices::forMarket(Product::query(),'GBP')->whereKey($p->getKey())->exists());
         self::assertSame('34.00',Prices::apply($p->fresh(),'USD')->base_price);
-        $this->expectException(ModelNotFoundException::class);
-        Prices::apply($p->fresh(),'GBP');
+        $foreign = Prices::apply($p->fresh(),'GBP');
+        self::assertSame($p->id, $foreign->id);
+        self::assertSame('GBP', $foreign->currency);
+        self::assertTrue($foreign->market_unpriced);
+        self::assertTrue($foreign->market_price_incomplete);
+        self::assertNull($foreign->base_price);
+        self::assertSame([], $foreign->price_table_rows);
+        self::assertSame('34.00', $p->fresh()->base_price);
     }
 
     public function test_independent_prices_survive_disable_and_reenable_without_touching_the_native_product(): void
@@ -108,11 +113,16 @@ final class ProductMarketPriceBooksTest extends TestCase
         Prices::sync($p,['GBP'],'GBP',['GBP'=>['general'=>$this->table()]]);
         Prices::sync($p,['USD','GBP'],'GBP',[]);
         self::assertFalse(Prices::book($p->fresh(),'USD')->ready);
+        $unpriced = Prices::apply($p->fresh(), 'USD', true);
+        self::assertTrue($unpriced->market_unpriced);
+        self::assertNull($unpriced->base_price);
         self::assertFalse(Prices::forMarket(Product::query(),'USD')->exists());
         self::assertSame('14.50',Prices::apply($p->fresh(),'GBP')->base_price);
         $p->update(['price_table_rows'=>[['1+','0.00','0.61']]]);
         Prices::refreshManaged($p);
         self::assertTrue(Prices::book($p->fresh(),'USD')->ready);
+        self::assertTrue(Prices::forMarket(Product::query(), 'USD')->whereKey($p->id)->exists());
+        self::assertSame('0.00', Prices::apply($p->fresh(), 'USD', true)->base_price);
     }
 
     public function test_fabric_only_book_uses_its_real_local_fabric_without_a_duplicate_general_table(): void
@@ -159,8 +169,68 @@ final class ProductMarketPriceBooksTest extends TestCase
         Prices::sync($p,['USD','GBP'],'GBP',['GBP'=>['general'=>$this->table()]]);
         $card=Prices::apply($p->fresh(),'GBP');
         $p->fabricPriceTables()->create(['fabric_key'=>'code:new-fabric','fabric_code'=>'new-fabric','fabric_label'=>'New fabric','is_active'=>true]);
-        $this->expectException(ModelNotFoundException::class);
-        Prices::apply($card,'GBP',true);
+        $detail = Prices::apply($card,'GBP',true);
+        self::assertTrue($detail->market_price_incomplete);
+        self::assertFalse($detail->fabricPriceTables->contains('fabric_key', 'code:new-fabric'));
+        self::assertArrayHasKey('code:new-fabric', $detail->market_missing_fabric_keys);
+        self::assertSame(['10+','14.50','0.35'], $detail->price_table_rows[1], 'The genuine general GBP table is still present.');
+        self::assertSame('14.50', Prices::book($p->fresh(), 'GBP')->base_price);
+        self::assertSame('34.00', $p->fresh()->base_price);
+    }
+
+    public function test_unpriced_products_stay_visible_but_cannot_enter_price_dependent_quote_or_cart_actions(): void
+    {
+        $p = $this->product();
+        Prices::sync($p, ['USD','GBP'], 'USD', []);
+        $this->withSession([MarketContext::SESSION_KEY=>'GBP']);
+        self::assertContains('GBP', MarketContext::availableCurrencies(), 'A view-only region remains selectable.');
+        $this->get(route('products.show', $p->slug))->assertOk();
+        $this->getJson(route('products.suggestions', ['q'=>'jersey']))
+            ->assertOk()->assertSee('Price unavailable')->assertDontSee('34.00');
+        $this->getJson(route('quote.products.search', ['q'=>'jersey']))->assertOk()->assertJsonCount(0, 'products');
+        $this->getJson(route('quote.products.show', $p->id))->assertNotFound();
+        $cart = app(\App\Services\Cart\CartService::class);
+        $result = $cart->store(['product_slug'=>$p->slug, 'quantity'=>10, 'market_currency'=>'GBP']);
+        self::assertFalse($result['checkout_ready']);
+        self::assertSame('34.00', $p->fresh()->base_price);
+        $this->withSession([MarketContext::SESSION_KEY=>'USD']);
+        $this->getJson(route('quote.products.show', $p->id))->assertOk();
+    }
+
+    public function test_partial_fabric_book_preserves_authored_rate_but_never_substitutes_it_for_an_unpriced_choice(): void
+    {
+        $p = $this->product();
+        $p->update(['is_customizable'=>false, 'jersey_roster_enabled'=>false, 'product_profile'=>'bag', 'shipping_methods_enabled'=>true, 'production_methods_enabled'=>false]);
+        $p->shippingMethods()->create(['name'=>'Normal shipping','code'=>'normal','charge_type'=>'price_table',
+            'minimum_days'=>1,'maximum_days'=>4,'is_default'=>true,'is_active'=>true]);
+        $group = $p->optionGroups()->create(['name'=>'Fabric','code'=>'fabric','type'=>'buttons','display_mode'=>'customer','is_active'=>true]);
+        foreach (['mesh','poly'] as $code) {
+            $group->values()->create(['label'=>ucfirst($code),'code'=>$code,'is_active'=>true,'charge_type'=>'included']);
+            $p->fabricPriceTables()->create(['fabric_key'=>'code:'.$code,'fabric_code'=>$code,'fabric_label'=>ucfirst($code),'is_active'=>true]);
+        }
+        $mesh = $this->table();
+        $mesh['rows'][1][1] = '21.75';
+        Prices::sync($p, ['USD','GBP'], 'USD', ['GBP'=>['general'=>$this->table(), 'fabrics'=>[$mesh+['key'=>'code:mesh','label'=>'Mesh']]]]);
+        MarketContext::runWith('GBP', function () use ($p, $mesh): void {
+            $cart = app(\App\Services\Cart\CartService::class);
+            $line = fn(string $fabric) => ['product_slug'=>$p->slug,'quantity'=>10,'market_currency'=>'GBP',
+                'configuration_json'=>json_encode(['shipping_method'=>'normal', 'selections'=>['fabric'=>$fabric]], JSON_THROW_ON_ERROR)];
+            $valid = $cart->store($line('mesh'));
+            self::assertTrue($valid['checkout_ready'], $valid['items'][0]['configuration_error'] ?? '');
+            self::assertSame(217.5, $valid['subtotal']);
+            $missing = $cart->store($line('poly'));
+            self::assertFalse($missing['checkout_ready']);
+            self::assertContains('No price is available for the selected fabric in this shopping region.', array_column($missing['items'], 'configuration_error'));
+            // Saving an empty draft table is no more a price than omitting that fabric altogether.
+            Prices::sync($p, ['USD','GBP'], 'USD', ['GBP'=>['general'=>$this->table(), 'fabrics'=>[
+                $mesh+['key'=>'code:mesh','label'=>'Mesh'], ['key'=>'code:poly','label'=>'Poly','rows'=>[]],
+            ]]]);
+            $emptyDraft = $cart->summary();
+            self::assertFalse($emptyDraft['checkout_ready']);
+            self::assertContains('No price is available for the selected fabric in this shopping region.', array_column($emptyDraft['items'], 'configuration_error'));
+        });
+        self::assertSame('14.50', Prices::book($p->fresh(),'GBP')->base_price);
+        self::assertSame('34.00', $p->fresh()->base_price);
     }
 
     public function test_a_foreign_currency_or_shipping_column_cannot_be_the_checkout_unit_price(): void

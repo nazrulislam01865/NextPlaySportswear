@@ -257,7 +257,7 @@ class CategoryController extends Controller
             $this->navigationService->flushCache();
         });
 
-        $this->treeService->flushCache();
+        // rebuildClosure() already invalidated the tree generation on commit.
         app(\App\Services\Storefront\HomepageSectionService::class)->flushCache();
 
         $normalizedProducts = $this->leafAssignmentService->enforce();

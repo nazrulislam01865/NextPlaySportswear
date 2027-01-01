@@ -1,0 +1,14 @@
+{
+  "before": {
+    "latest_old": true,
+    "latest_new": false,
+    "suggestions_old": true,
+    "suggestions_new": false
+  },
+  "after": {
+    "latest_old": true,
+    "latest_new": false,
+    "suggestions_old": false,
+    "suggestions_new": true
+  }
+}

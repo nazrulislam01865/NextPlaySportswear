@@ -1,0 +1,234 @@
+{
+  "scope": "isolated local fixture only",
+  "redis_server": "8.0.2",
+  "php": "8.4.29",
+  "php_acceptance_sha256": {
+    "native-price-commit-qa.php": "1d6b23f886994272c70a52d48822201ed06871a4473136df99799e7e5f788b0c",
+    "native-simultaneous-revalidation-qa.php": "684475bb8d99eb49864b5f57e49faecd6cc6d117fca1920067d5421e9eb82795",
+    "native-simultaneous-fabric-qa.php": "d58f40fed3f9846d390f52860b199377e537bd53f27539362200872d35bfa39b",
+    "native-simultaneous-current-fabric-qa.php": "36c165aada311d1f94059f58180f3bc60867622362309712674bce9a141ad60b",
+    "native-import-overlap-qa.php": "27823034bd16ba9813c88b59354e556367c59eeda59f12e2b6a3b0721d96a9fc"
+  },
+  "application_sha256": {
+    "app/Services/Catalog/ProductMarketPricing.php": "9f3e686504fa35245934929ecb58f41830ce750865659b4778bab7437732b93f",
+    "app/Support/SizePriceMaster.php": "a782755707131d0dc5da5e04fe4f65a4615cbbeb6f1ff62281dd997aac5a2293",
+    "app/Services/Storefront/ProductCatalogCacheService.php": "65a01651cb69cc04ff3ddc215a36266f5d44a7a1c5605767cbe2433c5664edc8",
+    "app/Console/Commands/SplitImportedFabricPriceTables.php": "aaf117f92e51ec949e393622cb4542d35f7e5aa01bc0bffa71b32e135f687bc8"
+  },
+  "completed": {
+    "oracle": [
+      {
+        "assertions": 15,
+        "engine": "8.4.13",
+        "redis_driver": "Illuminate\\Cache\\RedisStore",
+        "external_reader": true,
+        "passed": true
+      },
+      {
+        "attempts": 1,
+        "repeatable_read_overlapping_market_and_native_edits": {
+          "USD_json_price": "19.79",
+          "usd_ready": false,
+          "GBP": "29.44",
+          "USD": "19.79",
+          "versions_advanced": 2
+        },
+        "expected": {
+          "USD_json_price": "19.79",
+          "usd_ready": false,
+          "GBP": "29.44",
+          "USD": "19.79",
+          "versions_advanced": 2
+        },
+        "pass": true
+      },
+      {
+        "attempts": 1,
+        "repeatable_read_overlapping_market_and_native_edits": {
+          "USD_fabric_price": "24.83",
+          "native_fabric_price": "35.17",
+          "USD_json_price": "19.79",
+          "usd_ready": false,
+          "GBP": "29.44",
+          "USD": "19.79",
+          "versions_advanced": 2
+        },
+        "expected": {
+          "USD_fabric_price": "24.83",
+          "native_fabric_price": "35.17",
+          "USD_json_price": "19.79",
+          "usd_ready": false,
+          "GBP": "29.44",
+          "USD": "19.79",
+          "versions_advanced": 2
+        },
+        "pass": true
+      },
+      {
+        "authoritative_fabric_revalidation": {
+          "regional_reports_new_missing_option": true,
+          "regional_reports_new_missing_fabric": true,
+          "USD_fabric_keys": [
+            "code:mesh"
+          ],
+          "native_new_fabric": "37.02",
+          "USD_fabric_price": "24.83",
+          "native_fabric_price": "35.17",
+          "USD_json_price": "19.79",
+          "usd_ready": false,
+          "GBP": "29.44",
+          "USD": "19.79",
+          "versions_advanced": 2
+        },
+        "attempts": 1,
+        "expected": {
+          "regional_reports_new_missing_option": true,
+          "regional_reports_new_missing_fabric": true,
+          "USD_fabric_keys": [
+            "code:mesh"
+          ],
+          "native_new_fabric": "37.02",
+          "USD_fabric_price": "24.83",
+          "native_fabric_price": "35.17",
+          "USD_json_price": "19.79",
+          "usd_ready": false,
+          "GBP": "29.44",
+          "USD": "19.79",
+          "versions_advanced": 2
+        },
+        "pass": true
+      },
+      {
+        "concurrent_real_import": {
+          "native_fabric_tiers": {
+            "Mesh": "31.42",
+            "Interlock": "36.14"
+          },
+          "usd_authored_general": "25.83",
+          "usd_ready": false,
+          "versions_advanced": 2
+        },
+        "expected": {
+          "native_fabric_tiers": {
+            "Mesh": "31.42",
+            "Interlock": "36.14"
+          },
+          "usd_authored_general": "25.83",
+          "usd_ready": false,
+          "versions_advanced": 2
+        },
+        "pass": true
+      }
+    ],
+    "mariadb": [
+      {
+        "assertions": 15,
+        "engine": "11.8.10-MariaDB-0+deb13u1 from Debian",
+        "redis_driver": "Illuminate\\Cache\\RedisStore",
+        "external_reader": true,
+        "passed": true
+      },
+      {
+        "attempts": 2,
+        "repeatable_read_overlapping_market_and_native_edits": {
+          "USD_json_price": "19.79",
+          "usd_ready": false,
+          "GBP": "29.44",
+          "USD": "19.79",
+          "versions_advanced": 2
+        },
+        "expected": {
+          "USD_json_price": "19.79",
+          "usd_ready": false,
+          "GBP": "29.44",
+          "USD": "19.79",
+          "versions_advanced": 2
+        },
+        "pass": true
+      },
+      {
+        "attempts": 2,
+        "repeatable_read_overlapping_market_and_native_edits": {
+          "USD_fabric_price": "24.83",
+          "native_fabric_price": "35.17",
+          "USD_json_price": "19.79",
+          "usd_ready": false,
+          "GBP": "29.44",
+          "USD": "19.79",
+          "versions_advanced": 2
+        },
+        "expected": {
+          "USD_fabric_price": "24.83",
+          "native_fabric_price": "35.17",
+          "USD_json_price": "19.79",
+          "usd_ready": false,
+          "GBP": "29.44",
+          "USD": "19.79",
+          "versions_advanced": 2
+        },
+        "pass": true
+      },
+      {
+        "authoritative_fabric_revalidation": {
+          "regional_reports_new_missing_option": true,
+          "regional_reports_new_missing_fabric": true,
+          "USD_fabric_keys": [
+            "code:mesh"
+          ],
+          "native_new_fabric": "37.02",
+          "USD_fabric_price": "24.83",
+          "native_fabric_price": "35.17",
+          "USD_json_price": "19.79",
+          "usd_ready": false,
+          "GBP": "29.44",
+          "USD": "19.79",
+          "versions_advanced": 2
+        },
+        "attempts": 2,
+        "expected": {
+          "regional_reports_new_missing_option": true,
+          "regional_reports_new_missing_fabric": true,
+          "USD_fabric_keys": [
+            "code:mesh"
+          ],
+          "native_new_fabric": "37.02",
+          "USD_fabric_price": "24.83",
+          "native_fabric_price": "35.17",
+          "USD_json_price": "19.79",
+          "usd_ready": false,
+          "GBP": "29.44",
+          "USD": "19.79",
+          "versions_advanced": 2
+        },
+        "pass": true
+      },
+      {
+        "concurrent_real_import": {
+          "native_fabric_tiers": {
+            "Mesh": "31.42",
+            "Interlock": "36.14"
+          },
+          "usd_authored_general": "25.83",
+          "usd_ready": false,
+          "versions_advanced": 2
+        },
+        "expected": {
+          "native_fabric_tiers": {
+            "Mesh": "31.42",
+            "Interlock": "36.14"
+          },
+          "usd_authored_general": "25.83",
+          "usd_ready": false,
+          "versions_advanced": 2
+        },
+        "pass": true
+      }
+    ]
+  },
+  "old_repeatable_read_reproduction": {
+    "engine": "Oracle MySQL 8.4.13",
+    "persisted_usd_scalar": "19.79",
+    "persisted_usd_tier_json": "15.30",
+    "correct_value": "19.79"
+  }
+}

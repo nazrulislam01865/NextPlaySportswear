@@ -1294,6 +1294,15 @@ class CartService
                 $originalUnitPrice = 0.0;
                 $regionalIssue ??= 'This item is not fully priced in this shopping region yet. Choose another quantity or region, or remove it.';
             }
+            // Never substitute a general rate for a specifically selected, independently priced fabric.
+            foreach ($product['market_unpriced_fabric_choices'] ?? [] as $group => $unpriced) {
+                $cfg = $customization['configuration'];
+                if (array_intersect($unpriced, array_merge((array) ($cfg['selections'][$group] ?? []), (array) ($cfg['multi_selections'][$group] ?? [])))) {
+                    $originalUnitPrice = 0.0;
+                    $regionalIssue = 'No price is available for the selected fabric in this shopping region.';
+                    break;
+                }
+            }
             if (! filled($customization['configuration']['shipping_method'] ?? null)) {
                 $regionalIssue ??= 'No shipping method is configured for this shopping region. Contact the shop before checkout.';
             }

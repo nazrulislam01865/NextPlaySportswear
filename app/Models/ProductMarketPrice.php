@@ -2,6 +2,7 @@
 
 namespace App\Models;
 
+use App\Services\Storefront\ProductCatalogInvalidation;
 use Illuminate\Database\Eloquent\Model;
 use Illuminate\Database\Eloquent\Relations\BelongsTo;
 
@@ -11,12 +12,14 @@ final class ProductMarketPrice extends Model
 
     protected static function booted(): void
     {
-        static::saved(static function (self $book): void {
-            if ($book->wasRecentlyCreated || $book->wasChanged(['enabled','ready','currency','product_id'])) {
-                \App\Support\MarketContext::invalidateAvailability();
+        static::created(static fn () => ProductCatalogInvalidation::afterCommit());
+        static::updated(static function (self $book): void {
+            if ($book->wasChanged(['enabled','ready','currency','product_id',
+                'base_price','compare_at_price','listing_price','minimum_quantity','data'])) {
+                ProductCatalogInvalidation::afterCommit();
             }
         });
-        static::deleted(static fn () => \App\Support\MarketContext::invalidateAvailability());
+        static::deleted(static fn () => ProductCatalogInvalidation::afterCommit());
     }
 
     protected function casts(): array

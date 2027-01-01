@@ -9,7 +9,6 @@ use App\Services\Catalog\CategoryTreeService;
 use Illuminate\Contracts\Pagination\LengthAwarePaginator;
 use Illuminate\Database\Eloquent\Builder;
 use Illuminate\Support\Collection;
-use Illuminate\Support\Facades\Cache;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Str;
 
@@ -28,6 +27,31 @@ class CategoryCatalogService
 
     /** @var array<int, list<int>> Reachable child IDs only for homepage card branches. */
     private array $runtimeHomepageChildren = [];
+
+    private ?int $runtimeCategoryGeneration = null;
+    private bool $runtimeCategoryTransaction = false;
+
+    /** @return array{category: int, product: int} */
+    private function catalogVersions(): array
+    {
+        $versions = app(ProductCatalogCacheService::class)->versions();
+        $this->refreshCategoryGeneration($versions['category']);
+
+        return $versions;
+    }
+
+    private function refreshCategoryGeneration(int $version): void
+    {
+        $transactional = ProductCatalogCacheService::hasUncommittedChanges();
+        if ($this->runtimeCategoryGeneration !== $version || $transactional || $this->runtimeCategoryTransaction) {
+            $this->runtimeCategoryGeneration = $version;
+            $this->runtimeListingCategoryIds = [];
+            $this->runtimeCategoryParentRows = null;
+            $this->runtimeHomepageChildren = [];
+            $this->runtimeProductCounts = [];
+        }
+        $this->runtimeCategoryTransaction = $transactional;
+    }
 
     public function __construct(
         private readonly ProductCatalogService $productCatalogService,
@@ -418,8 +442,9 @@ class CategoryCatalogService
     {
         $ids = array_values(array_slice(array_unique(array_filter(array_map('intval', $ids))), 0, min(48, $limit)));
         if (! $ids) return [];
-        $key = 'catalog.home-studio.cards.v2.'.\App\Support\MarketContext::current().'.'.Cache::get('catalog.category-facets.version', 1).'.'.Cache::get('catalog.products.version', 1).'.'.sha1(implode(',', $ids));
-        return Cache::remember($key, 60, function () use ($ids): array {
+        $versions = $this->catalogVersions();
+        $key = 'catalog.home-studio.cards.v2.'.\App\Support\MarketContext::current().'.'.$versions['category'].'.'.$versions['product'].'.'.sha1(implode(',', $ids));
+        return ProductCatalogCacheService::remember($key, 60, function () use ($ids): array {
             $byId = Category::query()->storefrontReachable()->whereIn('id', $ids)->with('parent:id,name,slug')->get()->keyBy('id');
             $publicTree = $this->homepageChildrenByParent($byId->keys()->map(fn ($id) => (int) $id)->all());
             foreach ($byId->values()->chunk(12) as $batch) {
@@ -574,7 +599,8 @@ class CategoryCatalogService
 
     public function productsFor(Category $category, array $filters): LengthAwarePaginator
     {
-        $categoryIds = $this->categoryIdsForListing($category);
+        $versions = empty($filters['attributes']) ? null : $this->catalogVersions();
+        $categoryIds = $this->categoryIdsForListing($category, $versions['category'] ?? null);
 
         $query = $this->applyCategoryProductFilter($this->productCatalogService->marketQuery()->published(), $categoryIds)
             ->select('products.*')
@@ -611,7 +637,7 @@ class CategoryCatalogService
             $this->productCatalogService->applyCategorySelection($query, $filters['sports']);
         }
 
-        $allowedAttributeSlugs = empty($filters['attributes']) ? [] : $this->filterableAttributeSlugsForListing($category, $categoryIds);
+        $allowedAttributeSlugs = empty($filters['attributes']) ? [] : $this->filterableAttributeSlugsForListing($category, $categoryIds, $versions);
         $this->productCatalogService->applyCommonCatalogFilters($query, $filters, $allowedAttributeSlugs);
 
         match ($filters['sort']) {
@@ -638,14 +664,15 @@ class CategoryCatalogService
 
     public function filterOptions(Category $category): array
     {
-        $categoryIds = $this->categoryIdsForListing($category);
-        $cacheVersion = (int) Cache::get('catalog.category-facets.version', 1);
+        $versions = $this->catalogVersions();
+        $categoryIds = $this->categoryIdsForListing($category, $versions['category']);
+        $cacheVersion = $versions['category'];
         // Product and personalization-template updates bump the product cache version.
         // Include it so field labels/counts refresh immediately after admin changes.
-        $productCacheVersion = (int) Cache::get('catalog.products.version', 1);
+        $productCacheVersion = $versions['product'];
         $cacheKey = 'catalog.category-facets.master-color-visible-v2.'.\App\Support\MarketContext::current().'.'.$category->id.'.'.$cacheVersion.'.'.$productCacheVersion;
 
-        return Cache::remember($cacheKey, config('catalog.facets_cache_seconds', 300), function () use ($category, $categoryIds): array {
+        return ProductCatalogCacheService::remember($cacheKey, config('catalog.facets_cache_seconds', 300), function () use ($category, $categoryIds): array {
             $this->attachProductCounts($category->children);
             $childCategories = $category->children->map(fn (Category $child) => [
                 'id' => $child->id,
@@ -816,10 +843,11 @@ class CategoryCatalogService
     }
 
     /** @return array<int> */
-    private function categoryIdsForListing(Category $category): array
+    private function categoryIdsForListing(Category $category, ?int $cacheVersion = null): array
     {
         $categoryId = (int) $category->id;
-        $cacheVersion = (int) Cache::get('catalog.category-facets.version', 1);
+        $cacheVersion ??= app(ProductCatalogCacheService::class)->categoryVersion();
+        $this->refreshCategoryGeneration($cacheVersion);
         $cacheKey = 'catalog.category-listing-ids.visible-v2.'.$categoryId.'.'.$cacheVersion;
 
         if (isset($this->runtimeListingCategoryIds[$categoryId])) {
@@ -828,20 +856,20 @@ class CategoryCatalogService
 
         $ttl = max(60, (int) config('catalog.category_cache_seconds', 1800));
 
-        return $this->runtimeListingCategoryIds[$categoryId] = Cache::remember($cacheKey, $ttl, function () use ($categoryId): array {
+        return $this->runtimeListingCategoryIds[$categoryId] = ProductCatalogCacheService::remember($cacheKey, $ttl, function () use ($categoryId, $cacheVersion): array {
             // Walk the current public parent tree once. Access does not depend on
             // closure rows having been rebuilt after an import or reparenting;
             // a hidden parent is never a bridge to another product branch.
-            return $this->descendantIdsFromParentTree($categoryId);
+            return $this->descendantIdsFromParentTree($categoryId, $cacheVersion);
         });
     }
 
     /** Collect storefront-reachable descendants through their current parents.
      *  @return array<int>
      */
-    private function descendantIdsFromParentTree(int $categoryId): array
+    private function descendantIdsFromParentTree(int $categoryId, int $cacheVersion): array
     {
-        $byParent = $this->categoryParentRows()
+        $byParent = $this->categoryParentRows($cacheVersion)
             ->groupBy(fn (array $category): int => (int) ($category['parent_id'] ?? 0));
 
         $ids = [];
@@ -866,17 +894,16 @@ class CategoryCatalogService
     }
 
     /** @return Collection<int, array{id:int,parent_id:int|null}> */
-    private function categoryParentRows(): Collection
+    private function categoryParentRows(int $cacheVersion): Collection
     {
         if ($this->runtimeCategoryParentRows !== null) {
             return $this->runtimeCategoryParentRows;
         }
 
-        $cacheVersion = (int) Cache::get('catalog.category-facets.version', 1);
         $cacheKey = 'catalog.category-parent-rows.visible-v2.'.$cacheVersion;
         $ttl = max(60, (int) config('catalog.category_cache_seconds', 1800));
 
-        $rows = Cache::remember($cacheKey, $ttl, fn (): array => Category::query()
+        $rows = ProductCatalogCacheService::remember($cacheKey, $ttl, fn (): array => Category::query()
             ->storefrontReachable()
             ->get(['id', 'parent_id'])
             ->map(fn (Category $category): array => [
@@ -961,12 +988,13 @@ class CategoryCatalogService
 
     private function productCount(Category $category): int
     {
-        $cacheVersion = (int) Cache::get('catalog.category-facets.version', 1);
-        $productVersion = (int) Cache::get('catalog.products.version', 1);
+        $versions = $this->catalogVersions();
+        $cacheVersion = $versions['category'];
+        $productVersion = $versions['product'];
         $cacheKey = 'catalog.category-product-count.visible-v2.'.\App\Support\MarketContext::current().'.'.$category->id.'.'.$cacheVersion.'.'.$productVersion;
         $ttl = max(60, (int) config('catalog.category_cache_seconds', 1800));
 
-        return $this->runtimeProductCounts[$cacheKey] ??= (int) Cache::remember($cacheKey, $ttl, fn (): int => $this->applyCategoryProductFilter(
+        return $this->runtimeProductCounts[$cacheKey] ??= (int) ProductCatalogCacheService::remember($cacheKey, $ttl, fn (): int => $this->applyCategoryProductFilter(
             $this->productCatalogService->marketQuery()->published(),
             $this->categoryIdsForListing($category)
         )->count());
@@ -981,13 +1009,12 @@ class CategoryCatalogService
     }
 
     /** @param array<int> $categoryIds */
-    private function filterableAttributeSlugsForListing(Category $category, array $categoryIds): array
+    private function filterableAttributeSlugsForListing(Category $category, array $categoryIds, array $versions): array
     {
-        $cacheVersion = (int) Cache::get('catalog.category-facets.version', 1);
-        $cacheKey = 'catalog.category-filterable-slugs.visible-v2.'.\App\Support\MarketContext::current().'.'.$category->id.'.'.$cacheVersion.'.'.(int) Cache::get('catalog.products.version', 1);
+        $cacheKey = 'catalog.category-filterable-slugs.visible-v2.'.\App\Support\MarketContext::current().'.'.$category->id.'.'.$versions['category'].'.'.$versions['product'];
         $ttl = max(60, (int) config('catalog.facets_cache_seconds', 300));
 
-        return Cache::remember($cacheKey, $ttl, function () use ($category, $categoryIds): array {
+        return ProductCatalogCacheService::remember($cacheKey, $ttl, function () use ($category, $categoryIds): array {
             $configured = $category->filters
                 ->filter(fn (CatalogAttribute $attribute): bool => $attribute->is_active && $attribute->is_filterable)
                 ->pluck('slug');

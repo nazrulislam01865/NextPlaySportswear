@@ -5,6 +5,7 @@ namespace App\Services\Catalog;
 use App\Models\Product;
 use App\Models\ProductProductionSpeed;
 use App\Models\ProductionMethod;
+use App\Services\Storefront\ProductCatalogInvalidation;
 use Illuminate\Support\Collection;
 use Illuminate\Support\Facades\DB;
 
@@ -159,6 +160,9 @@ class ProductProductionMethodBulkService
                 ]);
             Product::query()->whereIntegerInRaw('id', $lockedProductIds->all())->whereNotNull('market_default_currency')
                 ->eachById(static fn (Product $product) => ProductMarketPricing::refreshManaged($product));
+            if ($count > 0) {
+                ProductCatalogInvalidation::afterCommit(categoryTree: true);
+            }
             return $count;
         });
 
@@ -205,6 +209,9 @@ class ProductProductionMethodBulkService
                 ]);
             Product::query()->whereIntegerInRaw('id', $lockedProductIds->all())->whereNotNull('market_default_currency')
                 ->eachById(static fn (Product $product) => ProductMarketPricing::refreshManaged($product));
+            if ($count > 0) {
+                ProductCatalogInvalidation::afterCommit(categoryTree: true);
+            }
             return $count;
         });
     }

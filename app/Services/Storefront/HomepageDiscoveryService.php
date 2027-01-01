@@ -148,6 +148,10 @@ final class HomepageDiscoveryService
         foreach (['title' => 'display_title', 'description' => 'description', 'image_alt' => 'alt', 'label' => 'link_label'] as $source => $dest) {
             if (filled($selection[$source] ?? null)) $record[$dest] = $selection[$source];
         }
+        // Category-linked cards always have the live name unless the section
+        // explicitly permits an editorial title. Apply this to every card,
+        // not just Find Your Game, so a rename cannot leave an incomplete payload.
+        $record['display_title'] ??= $record['title'];
         // Distinguish an explicit homepage label (even "View Category") from
         // the category catalog's generic default, so the UI can use its Explore
         // wording unless a merchant has actually configured a different label.
@@ -186,7 +190,6 @@ final class HomepageDiscoveryService
         }
         return $ordered->map(function ($record) use ($manual, $selections) {
             $record = $this->present($record, $manual ? $selections->get($record['id'], []) : null);
-            $record['display_title'] ??= $record['title'];
             // Child collections are fetched only when the shopper opens a
             // sport's chooser. An explicit merchant href is still a direct link.
             $record['sport_preview_url'] = $record['preview_url']

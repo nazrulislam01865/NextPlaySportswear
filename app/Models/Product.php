@@ -2,6 +2,7 @@
 
 namespace App\Models;
 
+use App\Services\Storefront\ProductCatalogInvalidation;
 use Illuminate\Database\Eloquent\Builder;
 use Illuminate\Database\Eloquent\Factories\HasFactory;
 use Illuminate\Database\Eloquent\Model;
@@ -42,13 +43,30 @@ class Product extends Model
 
     protected static function booted(): void
     {
-        static::saved(static function (Product $product): void {
-            if ($product->wasRecentlyCreated || $product->wasChanged(['currency','market_default_currency','status','is_active','published_at','deleted_at'])) {
-                \App\Support\MarketContext::invalidateAvailability();
+        static::created(static fn () => ProductCatalogInvalidation::afterCommit(categoryTree: true));
+        static::updated(static function (Product $product): void {
+            // Publication/lifecycle and assignment changes can also alter the
+            // cached category tree's product counts. Price-only and stock-only
+            // edits do not need to advance that separate generation.
+            $categoryAffected = $product->wasChanged([
+                'status', 'is_active', 'published_at', 'deleted_at', 'category_id', 'subcategory_id',
+            ]);
+
+            // Price and inventory writes can come from services, not just the admin form.
+            if ($categoryAffected || $product->wasChanged([
+                'currency', 'market_default_currency',
+                'base_price', 'compare_at_price', 'minimum_quantity', 'maximum_quantity',
+                'price_table_headers', 'price_table_rows', 'price_table_highlight_column',
+                'price_table_note', 'size_price_tables', 'main_price_scope',
+                'sample_available', 'sample_charge', 'track_inventory', 'stock_quantity',
+                'low_stock_threshold', 'allow_backorder',
+            ])) {
+                ProductCatalogInvalidation::afterCommit(categoryTree: $categoryAffected);
             }
         });
-        static::deleted(static fn () => \App\Support\MarketContext::invalidateAvailability());
-        static::restored(static fn () => \App\Support\MarketContext::invalidateAvailability());
+        static::deleted(static fn () => ProductCatalogInvalidation::afterCommit(categoryTree: true));
+        // SoftDeletes::restore saves the changed deleted_at and therefore
+        // reaches the updated hook above without issuing a second notification.
     }
 
     protected function casts(): array

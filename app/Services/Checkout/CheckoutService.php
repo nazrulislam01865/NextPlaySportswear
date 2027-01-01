@@ -14,6 +14,7 @@ use App\Services\Shipping\ShippingMethodService;
 use App\Services\Payments\PaymentMethodService;
 use App\Services\Referrals\ReferralOfferService;
 use App\Services\Rewards\RewardService;
+use Illuminate\Database\Eloquent\Collection;
 use Illuminate\Database\QueryException;
 use Illuminate\Support\Arr;
 use Illuminate\Support\Facades\DB;
@@ -518,6 +519,11 @@ class CheckoutService
                 $paymentType = (string) ($summary['payment_method']['payment_type'] ?? '');
                 $isManualPaymentFlow = $paymentRequiresManualReview || in_array($paymentType, ['invoice', 'bank_transfer', 'manual'], true);
 
+                // Cart quantities are checked per line, but different customizations
+                // of one product share its stock. Check the combined quantity against
+                // the current database row before creating a new order.
+                $products = $this->currentCheckoutProducts($cart['items']);
+
                 $order = Order::create([
                     'user_id' => $user?->id,
                     'order_number' => $this->uniqueOrderNumber(),
@@ -588,7 +594,7 @@ class CheckoutService
 
                 foreach ($cart['items'] as $itemIndex => $cartItem) {
                     $productData = (array) ($cartItem['product'] ?? []);
-                    $product = Product::query()->where('slug', $cartItem['product_slug'] ?? $productData['slug'] ?? '')->first();
+                    $product = $products->get($productData['slug'] ?? $cartItem['product_slug'] ?? '');
                     $customization = (array) ($cartItem['customization'] ?? []);
                     $shipmentEntries = (array) data_get($state, 'shipping_address.shipments', []);
                     $shipment = ($state['information']['shipment_plan'] ?? 'separate') === 'together'
@@ -681,6 +687,46 @@ class CheckoutService
         }
 
         return $snapshot;
+    }
+
+    /** @return Collection<string, Product> */
+    private function currentCheckoutProducts(array $items): Collection
+    {
+        $linesByProduct = collect($items)->groupBy(
+            fn (array $item): string => (string) (data_get($item, 'product.slug') ?? $item['product_slug'] ?? '')
+        );
+
+        // A shared locking read uses the current committed product row, not an
+        // earlier transaction snapshot or a cached listing. It also prevents
+        // an admin stock edit during placement without serializing other readers.
+        $products = Product::query()
+            ->published()
+            ->whereIn('slug', $linesByProduct->keys()->all())
+            ->orderBy('id')
+            ->sharedLock()
+            ->get()
+            ->keyBy('slug');
+
+        foreach ($linesByProduct as $slug => $lines) {
+            $product = $products->get($slug);
+            if ($lines->contains(fn (array $line): bool => (int) data_get($line, 'product.id') > 0
+                && (int) data_get($line, 'product.id') !== (int) $product?->id)) {
+                throw ValidationException::withMessages([
+                    'checkout' => 'A product is no longer available. Review your cart before placing the order.',
+                ]);
+            }
+
+            if ($product && $product->track_inventory && ! $product->allow_backorder
+                && $lines->sum('quantity') > max(0, (int) $product->stock_quantity)) {
+                throw ValidationException::withMessages([
+                    'checkout' => 'Not enough stock for '.$product->name.' across all cart items. Reduce the quantity in your cart before placing the order.',
+                ]);
+            }
+        }
+
+        // Reuse these rows when capturing the order snapshots. There is no new
+        // stock deduction, reservation or restoration in this checkout flow.
+        return $products;
     }
 
     private function orderSnapshot(Order $order): array

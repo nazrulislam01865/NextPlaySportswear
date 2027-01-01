@@ -5,7 +5,6 @@ namespace App\Services\Catalog;
 use App\Models\Category;
 use App\Models\Product;
 use Illuminate\Support\Collection;
-use Illuminate\Support\Facades\Cache;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Str;
 
@@ -503,11 +502,10 @@ class CategoryProductAssignmentSyncService
 
     private function flushCatalogCaches(): void
     {
-        $this->treeService->rebuildClosure();
+        // The closure was rebuilt above; assignments do not change the tree's
+        // parent relationships. One shared generation advance refreshes counts,
+        // cards and facets after the assignment transaction.
         $this->treeService->flushCache();
         $this->navigationService->flushCache();
-
-        $facetVersion = (int) Cache::get('catalog.category-facets.version', 1);
-        Cache::put('catalog.category-facets.version', $facetVersion + 1);
     }
 }

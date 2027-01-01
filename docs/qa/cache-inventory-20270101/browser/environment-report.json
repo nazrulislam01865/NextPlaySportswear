@@ -1,0 +1,52 @@
+{
+  "base": "http://127.0.0.1:53731",
+  "viewport_emulation_only": true,
+  "external_requests_blocked_by_host": [],
+  "local_http_5xx": [],
+  "qa_rate_limits": [],
+  "local_http_4xx": [
+    {
+      "path": "/storage/storefront/home/hero.webp",
+      "status": 403
+    },
+    {
+      "path": "/storage/storefront/home/hero.webp",
+      "status": 403
+    },
+    {
+      "path": "/storage/storefront/home/hero.webp",
+      "status": 403
+    },
+    {
+      "path": "/storage/storefront/home/hero.webp",
+      "status": 403
+    }
+  ],
+  "local_request_failures": [],
+  "browser_console": [
+    {
+      "type": "error",
+      "message": "Failed to load resource: the server responded with a status of 403 (Forbidden)"
+    },
+    {
+      "type": "error",
+      "message": "Failed to load resource: the server responded with a status of 403 (Forbidden)"
+    },
+    {
+      "type": "error",
+      "message": "Failed to load resource: the server responded with a status of 403 (Forbidden)"
+    },
+    {
+      "type": "error",
+      "message": "Failed to load resource: the server responded with a status of 403 (Forbidden)"
+    }
+  ],
+  "uncaught_exceptions": [],
+  "synthetic_effects": {
+    "visitor_activity": 27,
+    "cart_posts": 5,
+    "admin_category_posts": 2,
+    "region_posts": 10
+  },
+  "real_login_or_payments_or_external_sends": false
+}
