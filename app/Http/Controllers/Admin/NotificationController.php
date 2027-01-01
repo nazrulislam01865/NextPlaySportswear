@@ -61,7 +61,7 @@ class NotificationController extends Controller
 
         return response()->json([
             'notifications' => $notifications,
-            'unread_count' => $user->unreadNotifications()->count(),
+            'unread_count' => $user->unreadNotifications()->forceIndex('idx_notifications_owner_read')->count(),
         ])->withHeaders([
             'Cache-Control' => 'no-store, no-cache, must-revalidate, max-age=0',
             'Pragma' => 'no-cache',
@@ -80,7 +80,7 @@ class NotificationController extends Controller
 
         return response()->json([
             'ok' => true,
-            'unread_count' => $user->unreadNotifications()->count(),
+            'unread_count' => $user->unreadNotifications()->forceIndex('idx_notifications_owner_read')->count(),
         ]);
     }
 

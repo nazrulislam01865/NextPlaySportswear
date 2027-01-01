@@ -224,7 +224,9 @@
     }
 
     refresh();
-    window.setInterval(refresh, Number(config.pollIntervalMs) || 60000);
+    window.setInterval(() => {
+        if (!document.hidden) refresh();
+    }, Number(config.pollIntervalMs) || 60000);
     document.addEventListener('visibilitychange', () => {
         if (!document.hidden) refresh();
     });
