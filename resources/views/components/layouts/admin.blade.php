@@ -438,10 +438,11 @@
                         <x-admin.sidebar-group
                             label="Storefront Settings"
                             icon="▤"
-                            :active="request()->routeIs('admin.header-topbar-settings.*', 'admin.about-page.*', 'admin.shipping-delivery-page.*', 'admin.size-guide-page.*', 'admin.artwork-guidelines-page.*', 'admin.how-to-order-page.*', 'admin.returns-policy-page.*', 'admin.contact-page.*', 'admin.terms-page.*', 'admin.payment-page.*', 'admin.privacy-page.*', 'admin.sustainability-page.*', 'admin.homepage.*', 'admin.homepage-slides.*', 'admin.newsletter-subscribers.*')"
+                            :active="request()->routeIs('admin.header-topbar-settings.*', 'admin.footer-settings.*', 'admin.about-page.*', 'admin.shipping-delivery-page.*', 'admin.size-guide-page.*', 'admin.artwork-guidelines-page.*', 'admin.how-to-order-page.*', 'admin.returns-policy-page.*', 'admin.contact-page.*', 'admin.terms-page.*', 'admin.payment-page.*', 'admin.privacy-page.*', 'admin.sustainability-page.*', 'admin.homepage.*', 'admin.homepage-slides.*', 'admin.newsletter-subscribers.*')"
                         >
                     @if($canAdmin('header_topbar.view'))
                         <x-admin.sidebar-sub-link :href="route('admin.header-topbar-settings.edit')" :active="request()->routeIs('admin.header-topbar-settings.*')">Header &amp; Top Bar Settings</x-admin.sidebar-sub-link>
+                        <x-admin.sidebar-sub-link :href="route('admin.footer-settings.edit')" :active="request()->routeIs('admin.footer-settings.*')">Footer Settings</x-admin.sidebar-sub-link>
                     @endif
                     @if($canAdmin('about_page.view'))
                         <x-admin.sidebar-sub-link :href="route('admin.about-page.edit')" :active="request()->routeIs('admin.about-page.*')">About Page</x-admin.sidebar-sub-link>

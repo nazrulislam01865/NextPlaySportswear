@@ -23,7 +23,7 @@
             @endif
             @if($groupUrl !== '#')
                 <a class="nph-menu__more" href="{{ $groupUrl }}" target="{{ $group->target }}" @if($group->target === '_blank') rel="noopener noreferrer" @endif
-                    data-header-analytics="header_navigation_click" data-header-analytics-label="view_all_{{ str($group->label)->slug('_') }}">View All {{ $group->label }}</a>
+                    data-header-analytics="header_navigation_click" data-header-analytics-label="view_all_{{ str($group->label)->slug('_') }}">{{ $chrome['nav_viewall_label'] }} {{ $group->label }}</a>
             @endif
         </section>
     @endforeach

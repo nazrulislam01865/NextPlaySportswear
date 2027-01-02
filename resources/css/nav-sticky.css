@@ -57,3 +57,9 @@
         overflow-anchor: none;
     }
 }
+
+/* No ticker compositing while the entire utility row is outside the viewport.
+   Pausing (rather than resetting) keeps its position when the header returns. */
+.np-header-chrome:is(.is-nav-only, .is-compact) .np-nav-utility__marquee-track {
+    animation-play-state: paused;
+}

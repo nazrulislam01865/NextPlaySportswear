@@ -5,9 +5,7 @@
         <div>
             <h3>Filters</h3>
         </div>
-        @if(request()->query())
-            <a href="{{ $category['url'] }}" class="np-catalog-filter-reset">Reset</a>
-        @endif
+        <a href="{{ $category['url'] }}" class="np-catalog-filter-reset" data-product-filter-clear data-catalog-reset @unless(request()->query()) hidden @endunless>Reset</a>
     </div>
 
     <input type="hidden" name="sort" value="{{ $filters['sort'] ?? 'featured' }}">
@@ -43,6 +41,6 @@
     </div>
 
     <div class="np-catalog-filter-actions">
-        <a href="{{ $category['url'] }}" class="btn btn-outline btn-sm">Clear</a>
+        <a href="{{ $category['url'] }}" class="btn btn-outline btn-sm" data-product-filter-clear>Clear</a>
     </div>
 </form>

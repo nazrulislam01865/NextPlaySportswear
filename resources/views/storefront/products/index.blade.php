@@ -29,17 +29,15 @@
     </section>
 
     <section class="section-padding bg-slate-50 np-catalog-page">
-        <div class="site-container np-products-catalog-container" x-data="catalogFilterDrawer()" @resize.window="if (window.innerWidth >= 1024) filtersOpen = false">
+        <div class="site-container np-products-catalog-container" data-catalog-filters="{{ json_encode($filters, JSON_THROW_ON_ERROR | JSON_INVALID_UTF8_SUBSTITUTE) }}" data-catalog-has-query="{{ request()->query() ? '1' : '0' }}" x-data="catalogFilterDrawer()" @resize.window="if (window.innerWidth >= 1024) filtersOpen = false">
             <div class="np-catalog-page__heading mb-5 flex flex-col gap-4 lg:flex-row lg:items-end lg:justify-between">
                 <div>
-                    <h2 class="nps-type-h2 np-category-section-title">
-                        {{ filled($filters['tag']) ? 'Tag: '.$filters['tag'] : (filled($filters['q']) ? 'Search: '.$filters['q'] : ($hasFilters ? 'Filtered Products' : 'All Products')) }}
-                    </h2>
+                    <h2 class="nps-type-h2 np-category-section-title" data-catalog-state-target="heading">@include('storefront.products._catalog-heading')</h2>
                 </div>
                 <div class="lg:hidden">
                     <button type="button" class="btn btn-outline np-filter-mobile-open w-full sm:w-auto" x-on:click="filtersOpen=true" :aria-expanded="filtersOpen" aria-controls="index-filter-drawer">
                         <span>Filters</span>
-                        @if($activeFilterCount > 0)<span class="np-mobile-filter-count">{{ $activeFilterCount }}</span>@endif
+                        <span class="contents" data-catalog-state-target="mobile-count">@include('storefront.products._catalog-mobile-count')</span>
                     </button>
                 </div>
             </div>
@@ -51,12 +49,12 @@
             @endif
 
             <div class="np-catalog-active-bar np-catalog-active-bar--plain mb-5">
-                <div class="np-catalog-active-summary">
-                    <strong>{{ number_format($products->total()) }} results</strong>
-                    @if($activeFilterCount > 0)
-                        <span class="np-catalog-active-pill">{{ $activeFilterCount }} filter{{ $activeFilterCount === 1 ? '' : 's' }} active</span>
-                        <a href="{{ route('products.index') }}" class="font-extrabold text-brand-red hover:underline">Clear all</a>
-                    @endif
+                <div class="np-catalog-active-summary" data-catalog-state-target="summary" aria-live="polite">
+                    @include('storefront.products._catalog-summary', [
+                        'catalogKind' => 'products',
+                        'resultCount' => $products->total(),
+                        'catalogClearUrl' => route('products.index'),
+                    ])
                 </div>
                 <div class="np-catalog-sort">
                     <label for="products-sort">Sort by</label>

@@ -1,14 +1,13 @@
 @php
-    // Copy, headings and built-in links are managed in Admin → Storefront → Header & Top Bar.
-    $footerSettings = app(\App\Services\Storefront\HeaderTopbarService::class)->settings();
-    $columns = [
-        ['title' => $footerSettings['footer_title_shop'], 'key' => 'footer_shop'],
-        ['title' => $footerSettings['footer_title_sports'], 'key' => 'footer_sports'],
-        ['title' => $footerSettings['footer_title_support'], 'key' => 'footer_support'],
-        ['title' => $footerSettings['footer_title_company'], 'key' => 'footer_company'],
-    ];
-    $footerLegalLinks = collect($footerSettings['footer_legal_links'])->filter(fn ($link) => ! empty($link['enabled']));
+    $footerService = app(\App\Services\Storefront\StorefrontFooterService::class);
+    ['brand' => $brand, 'columns' => $navigation, 'bottom' => $bottom] = $footerService->settings();
+    $columns = collect($navigation['items'])->where('enabled', true)->values();
+    $configuredMenus = app(\App\Services\Catalog\NavigationService::class)->configuredFooterLocations();
+    $footerLegalLinks = collect($bottom['legal'])->where('enabled', true);
+    $brandVisible = $brand['visible'] && ($brand['logo'] || filled($brand['description'] ?? '') || ($brand['social'] && !empty($footerSocialLinks)));
+    $footerGrid = implode(' ', array_filter([$brandVisible ? '1.6fr' : '', $columns->isNotEmpty() ? 'repeat('.min(4, $columns->count()).',minmax(0,1fr))' : ''])) ?: '1fr';
     $footerPaymentMethods = $footerPaymentMethods ?? [];
+    $bottomVisible = $bottom['copyright_visible'] || ($bottom['payments'] && count($footerPaymentMethods)) || $footerLegalLinks->isNotEmpty();
     $stripeMethods = collect($footerPaymentMethods)->filter(fn ($method) => strtolower(trim($method['provider'])) === 'stripe');
     $isStripeMark = fn ($method) => \App\Support\PaymentMarkBrand::resolve($method['name'], $method['provider'], $method['code']) === 'stripe';
     $stripeMarks = $stripeMethods->filter($isStripeMark);
@@ -17,15 +16,19 @@
         ?? $stripeMethods->first();
 @endphp
 
+@if($brandVisible || $columns->isNotEmpty() || $bottomVisible)
 <footer class="bg-brand-dark py-12 text-slate-300">
     <div class="site-container">
-        <div class="grid gap-8 md:grid-cols-2 lg:grid-cols-[1.6fr_repeat(4,1fr)]">
+        <div class="grid gap-8 md:grid-cols-2 lg:grid-cols-[var(--np-footer-columns)]" style="--np-footer-columns: {{ $footerGrid }}">
+            @if($brandVisible)
             <div>
-                <a href="{{ route('home') }}" class="mb-4 flex min-w-0 items-center gap-3 font-display text-xl font-bold uppercase text-white sm:text-2xl" aria-label="{{ config('storefront.name') }} home">
-                    <x-storefront.brand-logo variant="footer" />
+                @if($brand['logo'])
+                <a href="{{ route('home') }}" class="mb-4 flex min-w-0 items-center gap-3 font-display text-xl font-bold uppercase text-white sm:text-2xl" aria-label="{{ $brand['wordmark'] ?? config('storefront.name') }} home">
+                    <x-storefront.brand-logo variant="footer" :alt="$brand['wordmark'] ?? null" :fallback-name="$brand['wordmark'] ?? null" />
                 </a>
-                <p class="text-sm leading-6">{{ $footerSettings['footer_description'] }}</p>
-                @if(!empty($footerSocialLinks))
+                @endif
+                @if(filled($brand['description'] ?? ''))<p class="text-sm leading-6">{{ $brand['description'] }}</p>@endif
+                @if($brand['social'] && !empty($footerSocialLinks))
                     <nav class="mt-4 flex flex-wrap items-center" aria-label="Follow us on social media">
                         @foreach($footerSocialLinks as $network => $url)
                             @php($label = \App\Services\Storefront\FooterSocialLinksService::NETWORKS[$network])
@@ -37,51 +40,42 @@
                 @endif
             </div>
 
+            @endif
+
             @foreach($columns as $column)
+                @php($menuItems = collect($storefrontMenus[$column['source']] ?? []))
                 <div>
-                    <h4 class="mb-3 font-extrabold text-white">{{ $column['title'] }}</h4>
+                    @if(filled($column['title'] ?? ''))<h4 class="mb-3 font-extrabold text-white">{{ $column['title'] }}</h4>@endif
                     <ul class="grid gap-2 text-sm">
-                        @forelse(($storefrontMenus[$column['key']] ?? collect()) as $item)
-                            <li>
-                                <a
-                                    href="{{ $item->resolvedUrl() }}"
-                                    target="{{ $item->target }}"
-                                    @if($item->target === '_blank') rel="noopener noreferrer" @endif
-                                    class="hover:text-white"
-                                >{{ $item->label }}</a>
-                            </li>
-                        @empty
-                            @if($column['key'] === 'footer_support')
-                                <li><a href="{{ route('faq') }}">Help Center</a></li>
-                                <li><a href="{{ route('contact') }}">Contact Us</a></li>
-                            @elseif($column['key'] === 'footer_company')
-                                <li><a href="{{ route('about') }}">About Us</a></li>
-                                <li><a href="{{ route('sustainability') }}">Sustainability</a></li>
-                                <li><a href="{{ route('privacy') }}">Privacy Policy</a></li>
-                            @else
-                                <li><a href="{{ route('categories.index') }}">Browse Categories</a></li>
-                            @endif
-                        @endforelse
-                        @if($column['key'] === 'footer_support' && $footerSettings['footer_track_quote_enabled'] && !collect($storefrontMenus[$column['key']] ?? [])->contains(fn ($item) => $item->resolvedUrl() === route('quote.guest.track')))
-                            <li><a href="{{ route('quote.guest.track') }}" class="hover:text-white">{{ $footerSettings['footer_track_quote_label'] }}</a></li>
-                        @endif
-                        @if($column['key'] === 'footer_support' && $footerSettings['footer_payment_link_enabled'] && config('direct-invoices.enabled') && !collect($storefrontMenus[$column['key']] ?? [])->contains(fn ($item) => $item->resolvedUrl() === route('direct-invoices.lookup')))
-                            <li><a href="{{ route('direct-invoices.lookup') }}" class="hover:text-white">{{ $footerSettings['footer_payment_link_label'] }}</a></li>
-                        @endif
-                        {{-- Keep this helpful guide visible even when footer links are admin managed. --}}
-                        @if($column['key'] === 'footer_support' && $footerSettings['footer_artwork_guidelines_enabled'] && !collect($storefrontMenus[$column['key']] ?? [])->contains(fn ($item) => parse_url($item->resolvedUrl(), PHP_URL_PATH) === parse_url(route('artwork-guidelines'), PHP_URL_PATH)))
-                            <li><a href="{{ route('artwork-guidelines') }}" class="hover:text-white">{{ $footerSettings['footer_artwork_guidelines_label'] }}</a></li>
+                        @foreach($menuItems as $item)
+                            <li><a href="{{ $item->resolvedUrl() }}" target="{{ $item->target }}" @if($item->target === '_blank') rel="noopener noreferrer" @endif class="hover:text-white">{{ $item->label }}</a></li>
+                        @endforeach
+                        @php($starterLinks = in_array($column['source'], $configuredMenus, true) ? [] : $column['links'])
+                        @foreach($starterLinks as $link)
+                            <li><a href="{{ $link['url'] }}" class="hover:text-white">{{ $link['label'] }}</a></li>
+                        @endforeach
+                        @if($column['source'] === 'footer_support')
+                            @foreach(\App\Services\Storefront\StorefrontFooterService::SUPPORT_ACTIONS as $key => $route)
+                                @php($action = $navigation['support'][$key])
+                                @continue(!$action['enabled'] || ($key === 'payment_link' && !config('direct-invoices.enabled')))
+                                @php($actionUrl = route($route))
+                                @continue($menuItems->contains(fn ($item) => url($item->resolvedUrl()) === $actionUrl) || collect($starterLinks)->contains(fn ($link) => url($link['url']) === $actionUrl))
+                                <li><a href="{{ $actionUrl }}" class="hover:text-white">{{ $action['label'] }}</a></li>
+                            @endforeach
                         @endif
                     </ul>
                 </div>
             @endforeach
         </div>
 
+        @if($bottomVisible)
         <div class="mt-8 flex flex-col gap-4 border-t border-white/10 pt-5 text-xs text-slate-400 lg:flex-row lg:items-center">
-            <span class="text-center lg:text-left">© {{ date('Y') }} {{ config('storefront.name') }}. {{ $footerSettings['footer_copyright'] }}</span>
+            @if($bottom['copyright_visible'])
+                <span class="text-center lg:text-left">© {{ date('Y') }} @if(filled($bottom['owner'] ?? '')){{ $bottom['owner'] }}.@endif {{ $bottom['copyright'] ?? '' }}</span>
+            @endif
 
             <div class="flex flex-col items-center gap-4 lg:ml-auto lg:flex-row lg:justify-end lg:gap-6">
-                @if(count($footerPaymentMethods) > 0)
+                @if($bottom['payments'] && count($footerPaymentMethods) > 0)
                     <div class="flex flex-wrap items-center justify-center gap-3 lg:justify-end" role="group" aria-label="Payment information">
                         @foreach($footerPaymentMethods as $paymentMethod)
                             @php($withAvailability = $paymentMethod === $stripeFooterMethod)
@@ -99,7 +93,7 @@
                                 :bare="true"
                             />
                             @if($withAvailability)
-                                    <x-storefront.stripe-availability />
+                                    <x-storefront.stripe-availability :countries="$footerService->flagNames($bottom['stripe_countries'])" :label="$bottom['stripe_more_label'] ?? ''" :url="$bottom['stripe_more_url'] ?? ''" />
                                 </div>
                             @endif
                         @endforeach
@@ -115,5 +109,7 @@
                 @endif
             </div>
         </div>
+        @endif
     </div>
 </footer>
+@endif

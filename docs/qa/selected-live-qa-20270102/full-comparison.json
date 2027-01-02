@@ -1,0 +1,25 @@
+{
+  "baseline": {
+    "pass": 1684,
+    "failure": 38,
+    "error": 5,
+    "skip": 1
+  },
+  "candidate": {
+    "pass": 1690,
+    "failure": 38,
+    "error": 5,
+    "skip": 1
+  },
+  "new_failures": [],
+  "resolved": [],
+  "missing": [],
+  "new_tests": [
+    "Tests\\Feature\\HomepageSliderTest::test_dark_copy_and_button_only_slides_keep_their_admin_choices",
+    "Tests\\Feature\\Storefront\\CatalogPartialStateTest::test_async_catalog_state_matches_full_page_and_uses_normalized_array_filters",
+    "Tests\\Feature\\Storefront\\CatalogPartialStateTest::test_sale_partial_updates_both_neutral_counts_even_with_no_eligible_products",
+    "Tests\\Feature\\Storefront\\CategoryBannerTextColorsTest::test_default_contrast_is_local_and_excludes_explicit_editorial_colors",
+    "Tests\\Feature\\Storefront\\WishlistPriceParityTest::test_fully_discounted_authored_price_remains_available_but_missing_prices_do_not_become_free",
+    "Tests\\Feature\\Storefront\\WishlistPriceParityTest::test_market_scoped_guest_and_customer_preview_use_the_same_authoritative_listing_prices"
+  ]
+}

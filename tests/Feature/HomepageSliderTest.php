@@ -45,6 +45,7 @@ class HomepageSliderTest extends TestCase
             ->assertOk()
             ->assertSee('Custom Summer Team Gear')
             ->assertSee('Shop Gear')
+            ->assertSee('theme-light np-banner-copy-contrast')
             ->assertDontSee('Summer teams');
     }
 
@@ -77,7 +78,25 @@ class HomepageSliderTest extends TestCase
         $this->get(route('home'))
             ->assertOk()
             ->assertDontSee('This text must stay hidden')
+            ->assertDontSee('np-banner-copy-contrast')
             ->assertSee('Image only promotion');
+    }
+
+    public function test_dark_copy_and_button_only_slides_keep_their_admin_choices(): void
+    {
+        foreach ([true, false] as $showTitle) {
+            HomepageSlide::query()->create([
+                'title' => 'Dark banner copy', 'image_url' => 'https://example.test/banner.webp',
+                'show_content' => true, 'show_title' => $showTitle, 'show_description' => false,
+                'show_primary_button' => true, 'primary_label' => 'View gear', 'primary_url' => '/products',
+                'content_position' => 'right', 'text_alignment' => 'right', 'text_theme' => 'dark',
+                'is_active' => true, 'sort_order' => $showTitle ? 0 : 1,
+            ]);
+        }
+        app(HomepageSliderService::class)->flushCache();
+        $this->get(route('home'))->assertOk()
+            ->assertSee('promo-copy position-right align-right theme-dark np-banner-copy-contrast"', false)
+            ->assertSee('promo-copy position-right align-right theme-dark"', false);
     }
 
     public function test_inactive_or_expired_slides_are_not_rendered(): void

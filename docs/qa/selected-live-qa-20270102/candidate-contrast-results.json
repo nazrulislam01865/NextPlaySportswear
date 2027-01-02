@@ -1,0 +1,522 @@
+[
+  {
+    "width": 1440,
+    "page": "home",
+    "samples": [
+      {
+        "rect": {
+          "x": 72,
+          "y": 552.515625,
+          "width": 660,
+          "height": 46,
+          "top": 552.515625,
+          "right": 732,
+          "bottom": 598.515625,
+          "left": 72
+        },
+        "text": "Independent Pale Banner",
+        "color": "rgb(255, 255, 255)",
+        "shadow": "none",
+        "contrast_range": [
+          10.49,
+          10.49
+        ],
+        "background_samples": [
+          [
+            49,
+            64,
+            87
+          ],
+          [
+            49,
+            64,
+            87
+          ],
+          [
+            49,
+            64,
+            87
+          ],
+          [
+            49,
+            64,
+            87
+          ],
+          [
+            49,
+            64,
+            87
+          ],
+          [
+            49,
+            64,
+            87
+          ],
+          [
+            49,
+            64,
+            87
+          ],
+          [
+            49,
+            64,
+            87
+          ]
+        ],
+        "part": "heading"
+      },
+      {
+        "rect": {
+          "x": 72,
+          "y": 612.109375,
+          "width": 560,
+          "height": 28.796875,
+          "top": 612.109375,
+          "right": 632,
+          "bottom": 640.90625,
+          "left": 72
+        },
+        "text": "The text contrast should remain readable on all screens.",
+        "color": "rgba(255, 255, 255, 0.95)",
+        "shadow": "none",
+        "contrast_range": [
+          9.66,
+          9.66
+        ],
+        "background_samples": [
+          [
+            49,
+            64,
+            87
+          ],
+          [
+            49,
+            64,
+            87
+          ],
+          [
+            49,
+            64,
+            87
+          ],
+          [
+            49,
+            64,
+            87
+          ],
+          [
+            49,
+            64,
+            87
+          ],
+          [
+            49,
+            64,
+            87
+          ],
+          [
+            49,
+            64,
+            87
+          ],
+          [
+            49,
+            64,
+            87
+          ]
+        ],
+        "part": "description"
+      }
+    ]
+  },
+  {
+    "width": 1440,
+    "page": "baseball",
+    "samples": [
+      {
+        "rect": {
+          "x": 72,
+          "y": 274,
+          "width": 768,
+          "height": 46,
+          "top": 274,
+          "right": 840,
+          "bottom": 320,
+          "left": 72
+        },
+        "text": "Baseball",
+        "color": "rgb(255, 255, 255)",
+        "shadow": "none",
+        "contrast_range": [
+          10.49,
+          10.49
+        ],
+        "background_samples": [
+          [
+            49,
+            64,
+            87
+          ],
+          [
+            49,
+            64,
+            87
+          ],
+          [
+            49,
+            64,
+            87
+          ],
+          [
+            49,
+            64,
+            87
+          ],
+          [
+            49,
+            64,
+            87
+          ],
+          [
+            49,
+            64,
+            87
+          ],
+          [
+            49,
+            64,
+            87
+          ],
+          [
+            49,
+            64,
+            87
+          ]
+        ],
+        "part": "heading"
+      },
+      {
+        "rect": {
+          "x": 72,
+          "y": 340,
+          "width": 768,
+          "height": 28.796875,
+          "top": 340,
+          "right": 840,
+          "bottom": 368.796875,
+          "left": 72
+        },
+        "text": "Independent pale banner text contrast fixture.",
+        "color": "rgb(209, 220, 235)",
+        "shadow": "none",
+        "contrast_range": [
+          7.57,
+          7.57
+        ],
+        "background_samples": [
+          [
+            49,
+            64,
+            87
+          ],
+          [
+            49,
+            64,
+            87
+          ],
+          [
+            49,
+            64,
+            87
+          ],
+          [
+            49,
+            64,
+            87
+          ],
+          [
+            49,
+            64,
+            87
+          ],
+          [
+            49,
+            64,
+            87
+          ],
+          [
+            49,
+            64,
+            87
+          ],
+          [
+            49,
+            64,
+            87
+          ]
+        ],
+        "part": "description"
+      }
+    ]
+  },
+  {
+    "width": 390,
+    "page": "home",
+    "samples": [
+      {
+        "rect": {
+          "x": 12,
+          "y": 489.421875,
+          "width": 366,
+          "height": 36.796875,
+          "top": 489.421875,
+          "right": 378,
+          "bottom": 526.21875,
+          "left": 12
+        },
+        "text": "Independent Pale Banner",
+        "color": "rgb(255, 255, 255)",
+        "shadow": "none",
+        "contrast_range": [
+          10.49,
+          10.49
+        ],
+        "background_samples": [
+          [
+            49,
+            64,
+            87
+          ],
+          [
+            49,
+            64,
+            87
+          ],
+          [
+            49,
+            64,
+            87
+          ],
+          [
+            49,
+            64,
+            87
+          ],
+          [
+            49,
+            64,
+            87
+          ],
+          [
+            49,
+            64,
+            87
+          ],
+          [
+            49,
+            64,
+            87
+          ],
+          [
+            49,
+            64,
+            87
+          ]
+        ],
+        "part": "heading"
+      },
+      {
+        "rect": {
+          "x": 12,
+          "y": 537.40625,
+          "width": 366,
+          "height": 25.59375,
+          "top": 537.40625,
+          "right": 378,
+          "bottom": 563,
+          "left": 12
+        },
+        "text": "The text contrast should remain readable on all screens.",
+        "color": "rgba(255, 255, 255, 0.95)",
+        "shadow": "none",
+        "contrast_range": [
+          9.66,
+          9.66
+        ],
+        "background_samples": [
+          [
+            49,
+            64,
+            87
+          ],
+          [
+            49,
+            64,
+            87
+          ],
+          [
+            49,
+            64,
+            87
+          ],
+          [
+            49,
+            64,
+            87
+          ],
+          [
+            49,
+            64,
+            87
+          ],
+          [
+            49,
+            64,
+            87
+          ],
+          [
+            49,
+            64,
+            87
+          ],
+          [
+            49,
+            64,
+            87
+          ]
+        ],
+        "part": "description"
+      }
+    ]
+  },
+  {
+    "width": 390,
+    "page": "baseball",
+    "samples": [
+      {
+        "rect": {
+          "x": 16,
+          "y": 219,
+          "width": 358,
+          "height": 36.796875,
+          "top": 219,
+          "right": 374,
+          "bottom": 255.796875,
+          "left": 16
+        },
+        "text": "Baseball",
+        "color": "rgb(255, 255, 255)",
+        "shadow": "none",
+        "contrast_range": [
+          10.03,
+          13.12
+        ],
+        "background_samples": [
+          [
+            33,
+            50,
+            74
+          ],
+          [
+            33,
+            49,
+            73
+          ],
+          [
+            37,
+            53,
+            77
+          ],
+          [
+            38,
+            54,
+            77
+          ],
+          [
+            44,
+            60,
+            82
+          ],
+          [
+            45,
+            61,
+            83
+          ],
+          [
+            51,
+            67,
+            88
+          ],
+          [
+            52,
+            67,
+            89
+          ]
+        ],
+        "part": "heading"
+      },
+      {
+        "rect": {
+          "x": 16,
+          "y": 268.796875,
+          "width": 358,
+          "height": 25.59375,
+          "top": 268.796875,
+          "right": 374,
+          "bottom": 294.390625,
+          "left": 16
+        },
+        "text": "Independent pale banner text contrast fixture.",
+        "color": "rgb(209, 220, 235)",
+        "shadow": "none",
+        "contrast_range": [
+          7.24,
+          9.47
+        ],
+        "background_samples": [
+          [
+            33,
+            50,
+            74
+          ],
+          [
+            33,
+            49,
+            73
+          ],
+          [
+            37,
+            53,
+            77
+          ],
+          [
+            38,
+            54,
+            77
+          ],
+          [
+            44,
+            60,
+            82
+          ],
+          [
+            45,
+            61,
+            83
+          ],
+          [
+            51,
+            67,
+            88
+          ],
+          [
+            52,
+            67,
+            89
+          ]
+        ],
+        "part": "description"
+      }
+    ]
+  }
+]

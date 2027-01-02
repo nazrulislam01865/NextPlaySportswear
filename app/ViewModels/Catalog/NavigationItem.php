@@ -78,6 +78,22 @@ final class NavigationItem
         );
     }
 
+    /** Apply authored header-only captions after reading the shared navigation snapshot. */
+    public function withHeaderCaption(array $settings): self
+    {
+        $caption = match (true) {
+            $this->link_type === 'custom' && $this->url === route('categories.index', [], false).'#sports' => $settings['nav_sports_label'],
+            $this->isHeaderDestination('sale.index') => $settings['nav_sale_label'],
+            $this->isHeaderDestination('categories.index') => $settings['nav_index_label'],
+            default => '',
+        };
+        return !filled($caption) || $caption === $this->label ? $this : new self(
+            $caption, $this->link_type, $this->category, $this->icon_url, $this->route_name,
+            $this->url, $this->target, $this->css_class, $this->childrenRecursive,
+            $this->image_url, $this->category_type, $this->selectedSportSections,
+        );
+    }
+
     /** The synthetic category-index slot, or its explicitly labelled merchant equivalent. */
     public function isSportIndex(): bool
     {

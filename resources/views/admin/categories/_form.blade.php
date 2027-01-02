@@ -230,17 +230,7 @@
                 description="Choose a banner image, a background color, or both for this category page. If both are set, the image is displayed over the selected color."
             >
                 <div class="space-y-5">
-                    <div
-                        class="relative grid min-h-44 place-items-center overflow-hidden rounded-2xl border border-slate-200 text-white"
-                        x-bind:style="bannerColor ? 'background-color: ' + bannerColor : 'background: linear-gradient(135deg, #15345d 0%, #0d2545 58%, #071a31 100%)'"
-                    >
-                        <template x-if="bannerPreview">
-                            <img :src="bannerPreview" alt="Selected category banner preview" class="absolute inset-0 h-full w-full object-cover">
-                        </template>
-                        <template x-if="!bannerPreview">
-                            <span class="relative z-10 px-6 text-center text-sm font-black">Banner color preview</span>
-                        </template>
-                    </div>
+                    @include('admin.categories._banner_text_colors', ['category' => $category])
 
                     <div class="grid gap-5 lg:grid-cols-2">
                         <label class="admin-label">

@@ -8,15 +8,15 @@
     </section>
 
     <section class="np-products-typography section-padding bg-slate-50 np-catalog-page np-sale-page">
-        <div class="site-container np-products-catalog-container" x-data="catalogFilterDrawer()" @resize.window="if (window.innerWidth >= 1024) filtersOpen = false">
+        <div class="site-container np-products-catalog-container" data-catalog-filters="{{ json_encode($filters, JSON_THROW_ON_ERROR | JSON_INVALID_UTF8_SUBSTITUTE) }}" data-catalog-has-query="{{ request()->query() ? '1' : '0' }}" x-data="catalogFilterDrawer()" @resize.window="if (window.innerWidth >= 1024) filtersOpen = false">
             <div class="np-catalog-page__heading mb-5 flex items-end justify-between gap-4 lg:hidden">
                 <div>
                     <h2 class="np-products-sale-heading font-display text-4xl font-bold uppercase tracking-tight text-brand-ink">Sale Products</h2>
-                    <p class="np-products-result-count mt-2 text-sm font-semibold text-slate-500">{{ number_format($saleResultCount) }} results</p>
+                    <p class="np-products-result-count mt-2 text-sm font-semibold text-slate-500" data-catalog-state-target="sale-count">{{ number_format($saleResultCount) }} results</p>
                 </div>
                 <button type="button" class="btn btn-outline np-filter-mobile-open" x-on:click="filtersOpen=true" :aria-expanded="filtersOpen" aria-controls="sale-filter-drawer">
                     <span>Filters</span>
-                    @if($activeFilterCount > 0)<span class="np-mobile-filter-count">{{ $activeFilterCount }}</span>@endif
+                    <span class="contents" data-catalog-state-target="mobile-count">@include('storefront.products._catalog-mobile-count')</span>
                 </button>
             </div>
 
@@ -24,7 +24,7 @@
                 <aside class="np-filter-shell np-filter-shell--clean hidden self-start lg:flex lg:flex-col">
                     <div class="mb-5">
                         <h2 class="np-products-sale-heading font-display text-3xl font-bold uppercase tracking-tight text-brand-ink">Sale Products</h2>
-                        <p class="np-products-result-count mt-2 text-sm font-semibold text-slate-500">{{ number_format($saleResultCount) }} results</p>
+                        <p class="np-products-result-count mt-2 text-sm font-semibold text-slate-500" data-catalog-state-target="sale-count">{{ number_format($saleResultCount) }} results</p>
                     </div>
 
                     <x-storefront.product.category-filter-panel
@@ -48,13 +48,13 @@
                     @endif
 
                     <div class="np-catalog-active-bar np-catalog-active-bar--plain mb-5">
-                        <div class="np-catalog-active-summary">
-                            <span class="text-sm font-semibold text-slate-600">Sale applies to eligible options. Final price shown before checkout.</span>
-                            @if($activeFilterCount > 0)
-                                <span class="np-catalog-active-pill">{{ $activeFilterCount }} filter{{ $activeFilterCount === 1 ? '' : 's' }} active</span>
-                                <a href="{{ route('sale.index') }}" class="font-extrabold text-brand-red hover:underline">Clear all</a>
-                            @endif
-                        </div>
+                        <div class="np-catalog-active-summary" data-catalog-state-target="summary" aria-live="polite">
+                    @include('storefront.products._catalog-summary', [
+                        'catalogKind' => 'sale',
+                        'resultCount' => $saleProducts->total(),
+                        'catalogClearUrl' => route('sale.index'),
+                    ])
+                </div>
                         <div class="np-catalog-sort">
                             <label for="sale-products-sort">Sort by</label>
                             <select id="sale-products-sort" data-product-sort data-default-sort="featured">

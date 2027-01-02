@@ -1,0 +1,279 @@
+{
+  "checks": [
+    {
+      "check": "Create exposes three optional fields",
+      "passed": true,
+      "detail": null
+    },
+    {
+      "check": "Created published synthetic category with blank overrides and uploaded light banner",
+      "passed": true,
+      "detail": null
+    },
+    {
+      "check": "Untouched category retains legacy dark gradient on mobile only",
+      "passed": true,
+      "detail": {
+        "1440": {
+          "setting": null,
+          "gradient": "none",
+          "background": [
+            238,
+            244,
+            241
+          ]
+        },
+        "390": {
+          "setting": null,
+          "gradient": "linear-gradient(90deg, rgba(7, 25, 52, 0.91) 0%, rgba(7, 25, 52, 0.79) 66%, rgba(7, 25, 52, 0.65) 100%)",
+          "background": [
+            28,
+            45,
+            69
+          ]
+        }
+      }
+    },
+    {
+      "check": "Mobile shade defaults to Theme",
+      "passed": true,
+      "detail": null
+    },
+    {
+      "check": "Mobile preview control is available on edit",
+      "passed": true,
+      "detail": null
+    },
+    {
+      "check": "Real admin mobile preview shows same uploaded photo and original shade",
+      "passed": true,
+      "detail": null
+    },
+    {
+      "check": "Admin preview updates all three text colors live",
+      "passed": true,
+      "detail": [
+        "rgb(4, 84, 72)",
+        "rgb(18, 40, 61)",
+        "rgb(105, 32, 70)"
+      ]
+    },
+    {
+      "check": "Three independent values persisted on actual category save",
+      "passed": true,
+      "detail": [
+        "#12283D",
+        "#692046",
+        "#045448"
+      ]
+    },
+    {
+      "check": "Category edit reopens with the selected values",
+      "passed": true,
+      "detail": null
+    },
+    {
+      "check": "1440 heading, description and all breadcrumb parts use distinct colors",
+      "passed": true,
+      "detail": {
+        "heading": "rgb(18, 40, 61)",
+        "description": "rgb(105, 32, 70)",
+        "crumbs": [
+          "rgb(4, 84, 72)",
+          "rgb(4, 84, 72)",
+          "rgb(4, 84, 72)",
+          "rgb(4, 84, 72)",
+          "rgb(4, 84, 72)",
+          "rgb(4, 84, 72)",
+          "rgb(4, 84, 72)"
+        ],
+        "crumbText": "Home\n                /\n                Categories\n                                                            /\n                        Soccer\n                                                                                /\n                        Spring Team Collection 1798886486",
+        "ctas": [
+          [
+            "rgb(255, 255, 255)",
+            "rgb(5, 30, 68)"
+          ],
+          [
+            "rgb(5, 30, 68)",
+            "rgb(255, 255, 255)"
+          ]
+        ],
+        "w": 1440,
+        "imageReady": true
+      }
+    },
+    {
+      "check": "1440 action button styling unchanged",
+      "passed": true,
+      "detail": [
+        [
+          "rgb(255, 255, 255)",
+          "rgb(5, 30, 68)"
+        ],
+        [
+          "rgb(5, 30, 68)",
+          "rgb(255, 255, 255)"
+        ]
+      ]
+    },
+    {
+      "check": "390 heading, description and all breadcrumb parts use distinct colors",
+      "passed": true,
+      "detail": {
+        "heading": "rgb(18, 40, 61)",
+        "description": "rgb(105, 32, 70)",
+        "crumbs": [
+          "rgb(4, 84, 72)",
+          "rgb(4, 84, 72)",
+          "rgb(4, 84, 72)",
+          "rgb(4, 84, 72)",
+          "rgb(4, 84, 72)",
+          "rgb(4, 84, 72)",
+          "rgb(4, 84, 72)"
+        ],
+        "crumbText": "Home\n                /\n                Categories\n                                                            /\n                        Soccer\n                                                                                /\n                        Spring Team Collection 1798886486",
+        "ctas": [
+          [
+            "rgb(255, 255, 255)",
+            "rgb(5, 30, 68)"
+          ],
+          [
+            "rgb(5, 30, 68)",
+            "rgb(255, 255, 255)"
+          ]
+        ],
+        "w": 390,
+        "imageReady": true
+      }
+    },
+    {
+      "check": "390 action button styling unchanged",
+      "passed": true,
+      "detail": [
+        [
+          "rgb(255, 255, 255)",
+          "rgb(5, 30, 68)"
+        ],
+        [
+          "rgb(5, 30, 68)",
+          "rgb(255, 255, 255)"
+        ]
+      ]
+    },
+    {
+      "check": "Choosing custom colors does not silently change legacy mobile shade",
+      "passed": true,
+      "detail": {
+        "1440": {
+          "setting": null,
+          "gradient": "none",
+          "background": [
+            238,
+            244,
+            241
+          ]
+        },
+        "390": {
+          "setting": null,
+          "gradient": "linear-gradient(90deg, rgba(7, 25, 52, 0.91) 0%, rgba(7, 25, 52, 0.79) 66%, rgba(7, 25, 52, 0.65) 100%)",
+          "background": [
+            28,
+            45,
+            69
+          ]
+        }
+      }
+    },
+    {
+      "check": "Turning overlay off updates mobile preview before saving",
+      "passed": true,
+      "detail": null
+    },
+    {
+      "check": "Explicit off removes navy gradient only on mobile; desktop visually unchanged",
+      "passed": true,
+      "detail": {
+        "1440": {
+          "setting": "off",
+          "gradient": "none",
+          "background": [
+            238,
+            244,
+            241
+          ]
+        },
+        "390": {
+          "setting": "off",
+          "gradient": "none",
+          "background": [
+            238,
+            244,
+            241
+          ]
+        }
+      }
+    },
+    {
+      "check": "Dark foreground is now legible against actual uploaded pale image on both screens",
+      "passed": true,
+      "detail": {
+        "1440": [
+          13.49,
+          9.94,
+          7.96
+        ],
+        "390": [
+          13.49,
+          9.94,
+          7.96
+        ]
+      }
+    },
+    {
+      "check": "Reopened category preserves explicit mobile shade setting",
+      "passed": true,
+      "detail": null
+    },
+    {
+      "check": "Clear description only preserves both other colors at both viewport widths",
+      "passed": true,
+      "detail": null
+    },
+    {
+      "check": "Restoring theme shade recovers original mobile gradient and screenshot background",
+      "passed": true,
+      "detail": {
+        "1440": {
+          "setting": null,
+          "gradient": "none",
+          "background": [
+            238,
+            244,
+            241
+          ]
+        },
+        "390": {
+          "setting": null,
+          "gradient": "linear-gradient(90deg, rgba(7, 25, 52, 0.91) 0%, rgba(7, 25, 52, 0.79) 66%, rgba(7, 25, 52, 0.65) 100%)",
+          "background": [
+            28,
+            45,
+            69
+          ]
+        }
+      }
+    },
+    {
+      "check": "Clearing all three restores original theme defaults and retains banner and CTA",
+      "passed": true,
+      "detail": null
+    },
+    {
+      "check": "No uncaught category editor or storefront JavaScript errors",
+      "passed": true,
+      "detail": []
+    }
+  ],
+  "errors": [],
+  "page_errors": []
+}

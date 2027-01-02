@@ -55,6 +55,7 @@
                     $contentPosition = $slide['content_position'] ?? 'left';
                     $textAlignment = $slide['text_alignment'] ?? 'left';
                     $textTheme = $slide['text_theme'] ?? 'light';
+                    $hasVisibleText = ($showTitle && filled($title)) || ($showDescription && filled($description));
                     $hasVisibleContent = $showContent && (
                         ($showTitle && filled($title))
                         || ($showDescription && filled($description))
@@ -81,7 +82,7 @@
                 <span class="np-product-card-image-loader" aria-hidden="true"></span>
                 @if($hasVisibleContent)
                     <div class="promo-content">
-                        <div class="promo-copy position-{{ $contentPosition }} align-{{ $textAlignment }} theme-{{ $textTheme }}">
+                        <div class="promo-copy position-{{ $contentPosition }} align-{{ $textAlignment }} theme-{{ $textTheme }}{{ $hasVisibleText ? ' np-banner-copy-contrast' : '' }}">
 
                             @if($showTitle && filled($title))
                                 <h1>{!! nl2br(e($title)) !!}</h1>

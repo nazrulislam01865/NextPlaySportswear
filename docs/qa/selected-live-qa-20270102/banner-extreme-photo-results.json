@@ -1,0 +1,1250 @@
+{
+  "tests": [
+    {
+      "name": "home-1440-light-white",
+      "records": {
+        "h1": {
+          "fg": "rgb(255, 255, 255)",
+          "minimum": 10.15,
+          "samples": [
+            [
+              52,
+              66,
+              89
+            ],
+            [
+              52,
+              66,
+              89
+            ],
+            [
+              52,
+              66,
+              89
+            ]
+          ],
+          "pseudo": "none"
+        },
+        "p": {
+          "fg": "rgba(255, 255, 255, 0.95)",
+          "minimum": 9.35,
+          "samples": [
+            [
+              52,
+              66,
+              89
+            ],
+            [
+              52,
+              66,
+              89
+            ],
+            [
+              52,
+              66,
+              89
+            ]
+          ],
+          "pseudo": "none"
+        }
+      },
+      "info": {
+        "width": 1440,
+        "overflow": false,
+        "cta": [
+          [
+            "rgb(255, 255, 255)",
+            "rgb(6, 31, 68)",
+            220,
+            54
+          ]
+        ],
+        "group": "promo-copy position-left align-left theme-light np-banner-copy-contrast",
+        "shade": null
+      }
+    },
+    {
+      "name": "home-1440-light-black",
+      "records": {
+        "h1": {
+          "fg": "rgb(255, 255, 255)",
+          "minimum": 18.38,
+          "samples": [
+            [
+              6,
+              20,
+              43
+            ],
+            [
+              6,
+              20,
+              43
+            ],
+            [
+              6,
+              20,
+              43
+            ]
+          ],
+          "pseudo": "none"
+        },
+        "p": {
+          "fg": "rgba(255, 255, 255, 0.95)",
+          "minimum": 16.59,
+          "samples": [
+            [
+              6,
+              20,
+              43
+            ],
+            [
+              6,
+              20,
+              43
+            ],
+            [
+              6,
+              20,
+              43
+            ]
+          ],
+          "pseudo": "none"
+        }
+      },
+      "info": {
+        "width": 1440,
+        "overflow": false,
+        "cta": [
+          [
+            "rgb(255, 255, 255)",
+            "rgb(6, 31, 68)",
+            220,
+            54
+          ]
+        ],
+        "group": "promo-copy position-center align-center theme-light np-banner-copy-contrast",
+        "shade": null
+      }
+    },
+    {
+      "name": "home-1440-dark-black",
+      "records": {
+        "h1": {
+          "fg": "rgb(5, 30, 68)",
+          "minimum": 13.19,
+          "samples": [
+            [
+              230,
+              230,
+              230
+            ],
+            [
+              230,
+              230,
+              230
+            ],
+            [
+              230,
+              230,
+              230
+            ]
+          ],
+          "pseudo": "none"
+        },
+        "p": {
+          "fg": "rgb(38, 54, 75)",
+          "minimum": 9.83,
+          "samples": [
+            [
+              230,
+              230,
+              230
+            ],
+            [
+              230,
+              230,
+              230
+            ],
+            [
+              230,
+              230,
+              230
+            ]
+          ],
+          "pseudo": "none"
+        }
+      },
+      "info": {
+        "width": 1440,
+        "overflow": false,
+        "cta": [
+          [
+            "rgb(255, 255, 255)",
+            "rgb(6, 31, 68)",
+            220,
+            54
+          ]
+        ],
+        "group": "promo-copy position-right align-right theme-dark np-banner-copy-contrast",
+        "shade": null
+      }
+    },
+    {
+      "name": "home-1440-dark-white",
+      "records": {
+        "h1": {
+          "fg": "rgb(5, 30, 68)",
+          "minimum": 16.46,
+          "samples": [
+            [
+              255,
+              255,
+              255
+            ],
+            [
+              255,
+              255,
+              255
+            ],
+            [
+              255,
+              255,
+              255
+            ]
+          ],
+          "pseudo": "none"
+        },
+        "p": {
+          "fg": "rgb(38, 54, 75)",
+          "minimum": 12.27,
+          "samples": [
+            [
+              255,
+              255,
+              255
+            ],
+            [
+              255,
+              255,
+              255
+            ],
+            [
+              255,
+              255,
+              255
+            ]
+          ],
+          "pseudo": "none"
+        }
+      },
+      "info": {
+        "width": 1440,
+        "overflow": false,
+        "cta": [
+          [
+            "rgb(255, 255, 255)",
+            "rgb(6, 31, 68)",
+            220,
+            54
+          ]
+        ],
+        "group": "promo-copy position-center align-center theme-dark np-banner-copy-contrast",
+        "shade": null
+      }
+    },
+    {
+      "name": "category-1440-defaults-white",
+      "records": {
+        ".np-category-hero__title": {
+          "fg": "rgb(255, 255, 255)",
+          "minimum": 10.15,
+          "samples": [
+            [
+              52,
+              66,
+              89
+            ],
+            [
+              52,
+              66,
+              89
+            ],
+            [
+              52,
+              66,
+              89
+            ]
+          ],
+          "pseudo": "none"
+        },
+        ".np-category-hero__description": {
+          "fg": "rgb(209, 220, 235)",
+          "minimum": 7.32,
+          "samples": [
+            [
+              52,
+              66,
+              89
+            ],
+            [
+              52,
+              66,
+              89
+            ],
+            [
+              52,
+              66,
+              89
+            ],
+            [
+              52,
+              66,
+              89
+            ],
+            [
+              52,
+              66,
+              89
+            ],
+            [
+              52,
+              66,
+              89
+            ]
+          ],
+          "pseudo": "none"
+        },
+        ".np-category-hero__breadcrumb > a": {
+          "fg": "rgb(209, 220, 235)",
+          "minimum": 7.32,
+          "samples": [
+            [
+              52,
+              66,
+              89
+            ],
+            [
+              52,
+              66,
+              89
+            ],
+            [
+              52,
+              66,
+              89
+            ]
+          ],
+          "pseudo": "none"
+        }
+      },
+      "info": {
+        "width": 1440,
+        "overflow": false,
+        "cta": [
+          [
+            "rgb(255, 255, 255)",
+            "rgb(5, 30, 68)",
+            220,
+            54
+          ],
+          [
+            "rgb(5, 30, 68)",
+            "rgb(255, 255, 255)",
+            220,
+            54
+          ]
+        ],
+        "group": "np-category-hero__content mt-8 max-w-3xl np-category-banner-contrast",
+        "shade": "none"
+      }
+    },
+    {
+      "name": "category-1440-defaults-black",
+      "records": {
+        ".np-category-hero__title": {
+          "fg": "rgb(255, 255, 255)",
+          "minimum": 18.38,
+          "samples": [
+            [
+              6,
+              20,
+              43
+            ],
+            [
+              6,
+              20,
+              43
+            ],
+            [
+              6,
+              20,
+              43
+            ]
+          ],
+          "pseudo": "none"
+        },
+        ".np-category-hero__description": {
+          "fg": "rgb(209, 220, 235)",
+          "minimum": 13.26,
+          "samples": [
+            [
+              6,
+              20,
+              43
+            ],
+            [
+              6,
+              20,
+              43
+            ],
+            [
+              6,
+              20,
+              43
+            ],
+            [
+              6,
+              20,
+              43
+            ],
+            [
+              6,
+              20,
+              43
+            ],
+            [
+              6,
+              20,
+              43
+            ]
+          ],
+          "pseudo": "none"
+        },
+        ".np-category-hero__breadcrumb > a": {
+          "fg": "rgb(209, 220, 235)",
+          "minimum": 13.26,
+          "samples": [
+            [
+              6,
+              20,
+              43
+            ],
+            [
+              6,
+              20,
+              43
+            ],
+            [
+              6,
+              20,
+              43
+            ]
+          ],
+          "pseudo": "none"
+        }
+      },
+      "info": {
+        "width": 1440,
+        "overflow": false,
+        "cta": [
+          [
+            "rgb(255, 255, 255)",
+            "rgb(5, 30, 68)",
+            220,
+            54
+          ],
+          [
+            "rgb(5, 30, 68)",
+            "rgb(255, 255, 255)",
+            220,
+            54
+          ]
+        ],
+        "group": "np-category-hero__content mt-8 max-w-3xl np-category-banner-contrast",
+        "shade": "none"
+      }
+    },
+    {
+      "name": "category-1440-explicit-shade-off",
+      "records": {
+        ".np-category-hero__title": {
+          "fg": "rgb(18, 40, 61)",
+          "minimum": 15.04,
+          "samples": [
+            [
+              255,
+              255,
+              255
+            ],
+            [
+              255,
+              255,
+              255
+            ],
+            [
+              255,
+              255,
+              255
+            ]
+          ],
+          "pseudo": "none"
+        },
+        ".np-category-hero__description": {
+          "fg": "rgb(38, 54, 75)",
+          "minimum": 12.27,
+          "samples": [
+            [
+              255,
+              255,
+              255
+            ],
+            [
+              255,
+              255,
+              255
+            ],
+            [
+              255,
+              255,
+              255
+            ],
+            [
+              255,
+              255,
+              255
+            ],
+            [
+              255,
+              255,
+              255
+            ],
+            [
+              255,
+              255,
+              255
+            ]
+          ],
+          "pseudo": "none"
+        },
+        ".np-category-hero__breadcrumb > a": {
+          "fg": "rgb(4, 84, 72)",
+          "minimum": 8.87,
+          "samples": [
+            [
+              255,
+              255,
+              255
+            ],
+            [
+              255,
+              255,
+              255
+            ],
+            [
+              255,
+              255,
+              255
+            ]
+          ],
+          "pseudo": "none"
+        }
+      },
+      "info": {
+        "width": 1440,
+        "overflow": false,
+        "cta": [
+          [
+            "rgb(255, 255, 255)",
+            "rgb(5, 30, 68)",
+            220,
+            54
+          ],
+          [
+            "rgb(5, 30, 68)",
+            "rgb(255, 255, 255)",
+            220,
+            54
+          ]
+        ],
+        "group": null,
+        "shade": "none"
+      }
+    },
+    {
+      "name": "home-390-light-white",
+      "records": {
+        "h1": {
+          "fg": "rgb(255, 255, 255)",
+          "minimum": 10.15,
+          "samples": [
+            [
+              52,
+              66,
+              89
+            ],
+            [
+              52,
+              66,
+              89
+            ],
+            [
+              52,
+              66,
+              89
+            ]
+          ],
+          "pseudo": "none"
+        },
+        "p": {
+          "fg": "rgba(255, 255, 255, 0.95)",
+          "minimum": 9.35,
+          "samples": [
+            [
+              52,
+              66,
+              89
+            ],
+            [
+              52,
+              66,
+              89
+            ],
+            [
+              52,
+              66,
+              89
+            ],
+            [
+              52,
+              66,
+              89
+            ],
+            [
+              52,
+              66,
+              89
+            ],
+            [
+              52,
+              66,
+              89
+            ]
+          ],
+          "pseudo": "none"
+        }
+      },
+      "info": {
+        "width": 390,
+        "overflow": false,
+        "cta": [
+          [
+            "rgb(255, 255, 255)",
+            "rgb(6, 31, 68)",
+            366,
+            54
+          ]
+        ],
+        "group": "promo-copy position-left align-left theme-light np-banner-copy-contrast",
+        "shade": null
+      }
+    },
+    {
+      "name": "home-390-light-black",
+      "records": {
+        "h1": {
+          "fg": "rgb(255, 255, 255)",
+          "minimum": 18.38,
+          "samples": [
+            [
+              6,
+              20,
+              43
+            ],
+            [
+              6,
+              20,
+              43
+            ],
+            [
+              6,
+              20,
+              43
+            ]
+          ],
+          "pseudo": "none"
+        },
+        "p": {
+          "fg": "rgba(255, 255, 255, 0.95)",
+          "minimum": 16.59,
+          "samples": [
+            [
+              6,
+              20,
+              43
+            ],
+            [
+              6,
+              20,
+              43
+            ],
+            [
+              6,
+              20,
+              43
+            ],
+            [
+              6,
+              20,
+              43
+            ],
+            [
+              6,
+              20,
+              43
+            ],
+            [
+              6,
+              20,
+              43
+            ]
+          ],
+          "pseudo": "none"
+        }
+      },
+      "info": {
+        "width": 390,
+        "overflow": false,
+        "cta": [
+          [
+            "rgb(255, 255, 255)",
+            "rgb(6, 31, 68)",
+            366,
+            54
+          ]
+        ],
+        "group": "promo-copy position-center align-center theme-light np-banner-copy-contrast",
+        "shade": null
+      }
+    },
+    {
+      "name": "home-390-dark-black",
+      "records": {
+        "h1": {
+          "fg": "rgb(5, 30, 68)",
+          "minimum": 13.19,
+          "samples": [
+            [
+              230,
+              230,
+              230
+            ],
+            [
+              230,
+              230,
+              230
+            ],
+            [
+              230,
+              230,
+              230
+            ]
+          ],
+          "pseudo": "none"
+        },
+        "p": {
+          "fg": "rgb(38, 54, 75)",
+          "minimum": 9.83,
+          "samples": [
+            [
+              230,
+              230,
+              230
+            ],
+            [
+              230,
+              230,
+              230
+            ],
+            [
+              230,
+              230,
+              230
+            ],
+            [
+              230,
+              230,
+              230
+            ],
+            [
+              230,
+              230,
+              230
+            ],
+            [
+              230,
+              230,
+              230
+            ]
+          ],
+          "pseudo": "none"
+        }
+      },
+      "info": {
+        "width": 390,
+        "overflow": false,
+        "cta": [
+          [
+            "rgb(255, 255, 255)",
+            "rgb(6, 31, 68)",
+            366,
+            54
+          ]
+        ],
+        "group": "promo-copy position-right align-right theme-dark np-banner-copy-contrast",
+        "shade": null
+      }
+    },
+    {
+      "name": "home-390-dark-white",
+      "records": {
+        "h1": {
+          "fg": "rgb(5, 30, 68)",
+          "minimum": 16.46,
+          "samples": [
+            [
+              255,
+              255,
+              255
+            ],
+            [
+              255,
+              255,
+              255
+            ],
+            [
+              255,
+              255,
+              255
+            ]
+          ],
+          "pseudo": "none"
+        },
+        "p": {
+          "fg": "rgb(38, 54, 75)",
+          "minimum": 12.27,
+          "samples": [
+            [
+              255,
+              255,
+              255
+            ],
+            [
+              255,
+              255,
+              255
+            ],
+            [
+              255,
+              255,
+              255
+            ],
+            [
+              255,
+              255,
+              255
+            ],
+            [
+              255,
+              255,
+              255
+            ],
+            [
+              255,
+              255,
+              255
+            ]
+          ],
+          "pseudo": "none"
+        }
+      },
+      "info": {
+        "width": 390,
+        "overflow": false,
+        "cta": [
+          [
+            "rgb(255, 255, 255)",
+            "rgb(6, 31, 68)",
+            366,
+            54
+          ]
+        ],
+        "group": "promo-copy position-center align-center theme-dark np-banner-copy-contrast",
+        "shade": null
+      }
+    },
+    {
+      "name": "category-390-defaults-white",
+      "records": {
+        ".np-category-hero__title": {
+          "fg": "rgb(255, 255, 255)",
+          "minimum": 11.32,
+          "samples": [
+            [
+              33,
+              49,
+              73
+            ],
+            [
+              38,
+              54,
+              78
+            ],
+            [
+              44,
+              59,
+              82
+            ]
+          ],
+          "pseudo": "none"
+        },
+        ".np-category-hero__description": {
+          "fg": "rgb(209, 220, 235)",
+          "minimum": 4.75,
+          "samples": [
+            [
+              34,
+              50,
+              74
+            ],
+            [
+              51,
+              66,
+              88
+            ],
+            [
+              80,
+              92,
+              111
+            ],
+            [
+              35,
+              51,
+              75
+            ],
+            [
+              52,
+              67,
+              89
+            ],
+            [
+              81,
+              94,
+              113
+            ],
+            [
+              32,
+              48,
+              72
+            ],
+            [
+              34,
+              50,
+              74
+            ],
+            [
+              37,
+              53,
+              77
+            ]
+          ],
+          "pseudo": "none"
+        },
+        ".np-category-hero__breadcrumb > a": {
+          "fg": "rgb(209, 220, 235)",
+          "minimum": 9.33,
+          "samples": [
+            [
+              32,
+              48,
+              72
+            ],
+            [
+              33,
+              49,
+              73
+            ],
+            [
+              34,
+              50,
+              74
+            ]
+          ],
+          "pseudo": "none"
+        }
+      },
+      "info": {
+        "width": 390,
+        "overflow": false,
+        "cta": [
+          [
+            "rgb(255, 255, 255)",
+            "rgb(5, 30, 68)",
+            358,
+            54
+          ],
+          [
+            "rgb(5, 30, 68)",
+            "rgb(255, 255, 255)",
+            358,
+            54
+          ]
+        ],
+        "group": "np-category-hero__content mt-8 max-w-3xl np-category-banner-contrast",
+        "shade": "linear-gradient(90deg, rgba(7, 25, 52, 0.91) 0%, rgba(7, 25, 52, 0.79) 66%, rgba(7, 25, 52, 0.65) 100%)"
+      }
+    },
+    {
+      "name": "category-390-defaults-black",
+      "records": {
+        ".np-category-hero__title": {
+          "fg": "rgb(255, 255, 255)",
+          "minimum": 17.91,
+          "samples": [
+            [
+              7,
+              23,
+              47
+            ],
+            [
+              7,
+              22,
+              46
+            ],
+            [
+              6,
+              22,
+              45
+            ]
+          ],
+          "pseudo": "none"
+        },
+        ".np-category-hero__description": {
+          "fg": "rgb(209, 220, 235)",
+          "minimum": 12.93,
+          "samples": [
+            [
+              6,
+              22,
+              46
+            ],
+            [
+              5,
+              20,
+              42
+            ],
+            [
+              5,
+              18,
+              37
+            ],
+            [
+              6,
+              22,
+              46
+            ],
+            [
+              6,
+              20,
+              42
+            ],
+            [
+              5,
+              18,
+              36
+            ],
+            [
+              6,
+              23,
+              47
+            ],
+            [
+              6,
+              22,
+              46
+            ],
+            [
+              6,
+              22,
+              46
+            ]
+          ],
+          "pseudo": "none"
+        },
+        ".np-category-hero__breadcrumb > a": {
+          "fg": "rgb(209, 220, 235)",
+          "minimum": 12.92,
+          "samples": [
+            [
+              7,
+              23,
+              47
+            ],
+            [
+              6,
+              22,
+              46
+            ],
+            [
+              6,
+              22,
+              46
+            ]
+          ],
+          "pseudo": "none"
+        }
+      },
+      "info": {
+        "width": 390,
+        "overflow": false,
+        "cta": [
+          [
+            "rgb(255, 255, 255)",
+            "rgb(5, 30, 68)",
+            358,
+            54
+          ],
+          [
+            "rgb(5, 30, 68)",
+            "rgb(255, 255, 255)",
+            358,
+            54
+          ]
+        ],
+        "group": "np-category-hero__content mt-8 max-w-3xl np-category-banner-contrast",
+        "shade": "linear-gradient(90deg, rgba(7, 25, 52, 0.91) 0%, rgba(7, 25, 52, 0.79) 66%, rgba(7, 25, 52, 0.65) 100%)"
+      }
+    },
+    {
+      "name": "category-390-explicit-shade-off",
+      "records": {
+        ".np-category-hero__title": {
+          "fg": "rgb(18, 40, 61)",
+          "minimum": 15.04,
+          "samples": [
+            [
+              255,
+              255,
+              255
+            ],
+            [
+              255,
+              255,
+              255
+            ],
+            [
+              255,
+              255,
+              255
+            ]
+          ],
+          "pseudo": "none"
+        },
+        ".np-category-hero__description": {
+          "fg": "rgb(38, 54, 75)",
+          "minimum": 12.27,
+          "samples": [
+            [
+              255,
+              255,
+              255
+            ],
+            [
+              255,
+              255,
+              255
+            ],
+            [
+              255,
+              255,
+              255
+            ],
+            [
+              255,
+              255,
+              255
+            ],
+            [
+              255,
+              255,
+              255
+            ],
+            [
+              255,
+              255,
+              255
+            ],
+            [
+              255,
+              255,
+              255
+            ],
+            [
+              255,
+              255,
+              255
+            ],
+            [
+              255,
+              255,
+              255
+            ]
+          ],
+          "pseudo": "none"
+        },
+        ".np-category-hero__breadcrumb > a": {
+          "fg": "rgb(4, 84, 72)",
+          "minimum": 8.87,
+          "samples": [
+            [
+              255,
+              255,
+              255
+            ],
+            [
+              255,
+              255,
+              255
+            ],
+            [
+              255,
+              255,
+              255
+            ]
+          ],
+          "pseudo": "none"
+        }
+      },
+      "info": {
+        "width": 390,
+        "overflow": false,
+        "cta": [
+          [
+            "rgb(255, 255, 255)",
+            "rgb(5, 30, 68)",
+            358,
+            54
+          ],
+          [
+            "rgb(5, 30, 68)",
+            "rgb(255, 255, 255)",
+            358,
+            54
+          ]
+        ],
+        "group": null,
+        "shade": "none"
+      }
+    }
+  ],
+  "errors": []
+}

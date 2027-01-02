@@ -7,6 +7,7 @@ use App\Models\ProductWishlist;
 use App\Models\User;
 use App\Services\Storefront\ProductCatalogService;
 use App\Support\MarketContext;
+use App\Support\PriceTableUnitPrice;
 
 class WishlistHeaderService
 {
@@ -72,19 +73,39 @@ class WishlistHeaderService
     }
 
     /** @return array<string, mixed> */
-    private function productItem(Product $product): array
+    public function productItem(Product $product, ?string $savedAt = null, ?string $removeEndpoint = null): array
     {
         $card = $this->catalog->applySaleCampaignPricing($this->catalog->fromListingModel($product));
+        $price = max(0.0, (float) ($card['display_unit_price'] ?? 0));
+        $original = max(0.0, (float) ($card['original_price'] ?? 0));
+        // The listing mapper already projects the authored market price. A partial
+        // book may advertise a genuine positive starting price, but never a blank 0.
+        $available = ! ($card['market_unpriced'] ?? false)
+            && ($price > 0 || $original > 0 || ! ($card['market_price_incomplete'] ?? false));
+        if ($available && $price === 0.0 && $original === 0.0 && $product->market_default_currency === null
+            && strtoupper((string) $product->currency) === MarketContext::current()) {
+            // Legacy blank base_price=0 is not evidence of an authored free price.
+            $available = PriceTableUnitPrice::startingPrice([
+                'rows' => (array) ($product->price_table_rows ?? []),
+                'highlight_column' => $product->price_table_highlight_column ?? 1,
+            ]) !== null || $product->priceTiers->contains(fn ($tier) => is_numeric($tier->unit_price));
+        }
 
         return [
             'id' => (int) $product->getKey(),
-            'title' => (string) $product->name,
-            'url' => route('products.show', ['slug' => $product->slug]),
+            'slug' => (string) $product->slug,
+            'title' => (string) ($card['title'] ?? $product->name),
+            'url' => (string) ($card['url'] ?? route('products.show', ['slug' => $product->slug])),
             'image' => (string) ($card['image'] ?? asset('images/product-placeholder.svg')),
             'alt' => (string) ($card['alt'] ?? $product->name),
-            'price' => (float) ($card['display_unit_price'] ?? 0),
-            'original_price' => (float) ($card['original_price'] ?? 0),
+            'category' => trim((string) ($product->subcategory?->name ?: ($card['category'] ?? ''))),
+            'price' => $available ? $price : null,
+            'original_price' => $available && $original > $price ? $original : null,
+            'offer_label' => $available && $original > $price ? 'Sale' : null,
+            'price_available' => $available,
             'currency' => (string) ($card['currency'] ?? MarketContext::current()),
+            'saved_at' => $savedAt,
+            'remove_endpoint' => $removeEndpoint,
         ];
     }
 

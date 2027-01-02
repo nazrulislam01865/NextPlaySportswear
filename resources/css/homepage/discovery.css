@@ -86,6 +86,8 @@
 .nps-home-studio .np-discovery__close { display:inline-grid; place-items:center; flex-shrink:0; width:var(--np-button-height-compact); height:var(--np-button-height-compact); padding:0; border:0; border-radius:50%; cursor:pointer; color:var(--nps-navy); background:var(--nps-soft); }
 .nps-home-studio .np-discovery__list { display:flex; flex-direction:column; gap:10px; }
 .nps-home-studio .np-discovery__row { display:flex; align-items:center; gap:12px; padding:9px; color:var(--nps-navy); background:var(--nps-surface); border:1px solid var(--nps-border); border-radius:var(--np-inner-card-radius); text-decoration:none; font-size:var(--nps-body); text-align:left; }
+.nps-home-studio .np-discovery__row-media { flex:none; width:70px; height:70px; overflow:hidden; border-radius:var(--np-inner-card-radius); }
+.nps-home-studio .np-discovery__product-media { display:block; overflow:hidden; border-radius:var(--np-inner-card-radius); }
 .nps-home-studio .np-discovery__row img { width:70px; height:70px; flex:none; object-fit:cover; border-radius:var(--np-inner-card-radius); }
 .nps-home-studio .np-discovery__row small { display:block; color:var(--nps-muted); font-size:var(--nps-caption); }
 .nps-home-studio .np-discovery__row:hover { border-color:var(--nps-navy); }

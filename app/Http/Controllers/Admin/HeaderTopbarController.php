@@ -5,6 +5,7 @@ namespace App\Http\Controllers\Admin;
 use App\Http\Controllers\Controller;
 use App\Http\Requests\Admin\HeaderTopbarRequest;
 use App\Services\Storefront\HeaderTopbarService;
+use App\Services\Storefront\HeaderChromeFields;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\View\View;
 
@@ -18,6 +19,7 @@ class HeaderTopbarController extends Controller
     {
         return view('admin.header-topbar.edit', [
             'settings' => $this->service->settings(),
+            'sections' => HeaderChromeFields::sections(),
             'canManage' => (bool) auth('admin')->user()?->canAdmin('header_topbar.manage'),
         ]);
     }

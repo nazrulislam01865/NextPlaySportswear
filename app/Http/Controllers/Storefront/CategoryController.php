@@ -129,6 +129,12 @@ class CategoryController extends Controller
 
         if ($resultsOnly) {
             return view('storefront.categories._product-results', [
+                'catalogPartialState' => true,
+                'catalogKind' => 'category',
+                'catalogClearUrl' => route('categories.show', $category->slug),
+                'resultCount' => $products->total(),
+                'activeFilterCount' => $this->activeFilterCount($filters),
+                'filters' => $filters,
                 'products' => $products,
                 'category' => ['url' => route('categories.show', $category->slug)],
                 'categoryTopBanner' => $categoryTopBanner,

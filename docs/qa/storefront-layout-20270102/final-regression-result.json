@@ -1,0 +1,230 @@
+{
+  "tests": 1728,
+  "passed": 1684,
+  "assertions": 25072,
+  "failures": 38,
+  "errors": 5,
+  "skipped": 1,
+  "existing_failure_identities": [
+    {
+      "class": "Tests.Unit.ProductCustomizationMenuRegistryTest",
+      "test": "test_following_master_data_numbers_stay_after_the_reserved_customization_menus",
+      "type": "failure"
+    },
+    {
+      "class": "Tests.Feature.AboutPageManagedContentTest",
+      "test": "test_storefront_renders_every_saved_about_text_section_and_seo_value",
+      "type": "failure"
+    },
+    {
+      "class": "Tests.Feature.AboutPageManagedContentTest",
+      "test": "test_storefront_uses_builtin_icons_and_shipped_images_when_custom_media_is_removed",
+      "type": "failure"
+    },
+    {
+      "class": "Tests.Feature.AboutPageManagedContentTest",
+      "test": "test_storefront_keeps_exact_fixed_section_sequence_and_card_step_gallery_counts",
+      "type": "failure"
+    },
+    {
+      "class": "Tests.Feature.AccountStorefrontChromeTest",
+      "test": "test_guest_and_member_storefronts_and_private_account_share_one_global_header_and_footer",
+      "type": "failure"
+    },
+    {
+      "class": "Tests.Feature.Admin.AboutPageEditorTest",
+      "test": "test_view_only_admin_sees_current_content_but_update_controls_are_disabled_or_absent",
+      "type": "failure"
+    },
+    {
+      "class": "Tests.Feature.Admin.EmailCustomizationAccessTest",
+      "test": "test_email_templates_renders_global_branding_button_with_proper_styling",
+      "type": "failure"
+    },
+    {
+      "class": "Tests.Feature.Admin.ShippingDeliveryPageManagementTest",
+      "test": "test_admin_can_save_managed_content_and_all_seven_icon_slots",
+      "type": "error"
+    },
+    {
+      "class": "Tests.Feature.Admin.ShippingDeliveryPageValidationTest",
+      "test": "test_valid_fixed_payload_and_safe_destinations_are_accepted",
+      "type": "failure"
+    },
+    {
+      "class": "Tests.Feature.Admin.ShippingDeliveryPageValidationTest",
+      "test": "test_reordered_duplicate_or_missing_fixed_slots_are_rejected",
+      "type": "failure"
+    },
+    {
+      "class": "Tests.Feature.Admin.ShippingDeliveryPageValidationTest",
+      "test": "test_unsafe_destinations_are_rejected",
+      "type": "failure"
+    },
+    {
+      "class": "Tests.Feature.Admin.ShippingDeliveryPageValidationTest",
+      "test": "test_icon_upload_validation_accepts_images_and_rejects_non_images_and_oversized_files",
+      "type": "failure"
+    },
+    {
+      "class": "Tests.Feature.AdminMediaUploadPrototypeTest",
+      "test": "test_upload_rejects_more_than_twenty_files",
+      "type": "failure"
+    },
+    {
+      "class": "Tests.Feature.AdminMediaUploadPrototypeTest",
+      "test": "test_product_picker_remains_image_only",
+      "type": "failure"
+    },
+    {
+      "class": "Tests.Feature.AuthenticationSeparationTest",
+      "test": "test_customer_session_cannot_open_admin_panel",
+      "type": "failure"
+    },
+    {
+      "class": "Tests.Feature.AuthenticationSeparationTest",
+      "test": "test_customer_registration_persists_a_hashed_database_account_used_by_login",
+      "type": "failure"
+    },
+    {
+      "class": "Tests.Feature.CustomerEmailVerificationTest",
+      "test": "test_unverified_customer_is_blocked_from_account_and_checkout",
+      "type": "failure"
+    },
+    {
+      "class": "Tests.Feature.DirectInvoiceStripePaymentTest",
+      "test": "test_fully_paid_historical_pending_direct_order_reuses_unambiguous_saved_artwork_without_reupload",
+      "type": "failure"
+    },
+    {
+      "class": "Tests.Feature.Integrations.FlowTrackQuotationOfferSyncTest",
+      "test": "test_task_reopening_queues_removal_of_unpublished_staging",
+      "type": "failure"
+    },
+    {
+      "class": "Tests.Feature.Integrations.FlowTrackSelectedBulkQuoteProductsTest",
+      "test": "test_flowtracker_items_sync_without_destroying_original_picker_selection",
+      "type": "failure"
+    },
+    {
+      "class": "Tests.Feature.Integrations.FlowTrackSelectedBulkQuoteProductsTest",
+      "test": "test_wrong_original_reference_cannot_update_linked_quote",
+      "type": "failure"
+    },
+    {
+      "class": "Tests.Feature.LaunchOptimizationTest",
+      "test": "test_header_cart_uses_the_saved_snapshot_without_loading_a_full_product",
+      "type": "failure"
+    },
+    {
+      "class": "Tests.Feature.LaunchOptimizationTest",
+      "test": "test_every_homepage_overview_payload_contains_optional_text_keys",
+      "type": "failure"
+    },
+    {
+      "class": "Tests.Feature.ProductCardTemplateUpdateTest",
+      "test": "test_legacy_single_letter_customizable_badge_uses_the_customizable_style_until_cleanup_runs",
+      "type": "error"
+    },
+    {
+      "class": "Tests.Feature.ProductCatalogGenerationTest",
+      "test": "test_real_redis_parallel_initialization_and_generation_updates",
+      "type": "skipped"
+    },
+    {
+      "class": "Tests.Feature.SizeAndArtworkGuidesManagedContentTest",
+      "test": "test_artwork_guidelines_still_uses_managed_six_section_design",
+      "type": "failure"
+    },
+    {
+      "class": "Tests.Feature.Storefront.BulkQuoteFileOnlyOrderConversionTest",
+      "test": "test_customer_can_convert_file_only_quote_once_and_order_sync_is_queued",
+      "type": "error"
+    },
+    {
+      "class": "Tests.Feature.Storefront.BulkQuoteFileOnlyOrderConversionTest",
+      "test": "test_guest_link_can_convert_after_matching_customer_login_and_exact_quantity_entry",
+      "type": "error"
+    },
+    {
+      "class": "Tests.Feature.Storefront.BulkQuoteFileOnlyOrderConversionTest",
+      "test": "test_incomplete_or_expired_file_quote_cannot_create_an_order",
+      "type": "error"
+    },
+    {
+      "class": "Tests.Feature.Storefront.BulkQuoteMultiProductTest",
+      "test": "test_multiple_requested_products_use_existing_quote_record_without_extra_tables",
+      "type": "failure"
+    },
+    {
+      "class": "Tests.Feature.Storefront.BulkQuoteMultiProductTest",
+      "test": "test_builder_requires_material_colours_size_and_quantity",
+      "type": "failure"
+    },
+    {
+      "class": "Tests.Feature.Storefront.BulkQuoteMultiProductTest",
+      "test": "test_builder_rejects_empty_product_request",
+      "type": "failure"
+    },
+    {
+      "class": "Tests.Feature.Storefront.BulkQuoteProductInformationTest",
+      "test": "test_selected_product_is_persisted_with_the_existing_quote_flow",
+      "type": "failure"
+    },
+    {
+      "class": "Tests.Feature.Storefront.CartProductCountDisplayTest",
+      "test": "test_cart_and_promo_refresh_show_cart_product_count",
+      "type": "failure"
+    },
+    {
+      "class": "Tests.Feature.Storefront.HeaderNavigationDataTest",
+      "test": "test_configured_links_do_not_require_invented_prototype_groups_or_an_image_per_link_query",
+      "type": "failure"
+    },
+    {
+      "class": "Tests.Feature.Storefront.HeaderNavigationDataTest",
+      "test": "test_a_projected_category_opens_its_real_storefront_page_and_a_draft_remains_unavailable",
+      "type": "failure"
+    },
+    {
+      "class": "Tests.Feature.Storefront.HeaderNavigationScaleTest",
+      "test": "test_all_visible_database_children_and_their_owners_survive_large_dynamic_menus_and_reparenting",
+      "type": "failure"
+    },
+    {
+      "class": "Tests.Feature.Storefront.RegionalHeaderSelectionTest",
+      "test": "test_draft_or_unknown_region_cannot_switch_and_get_cannot_mutate",
+      "type": "failure"
+    },
+    {
+      "class": "Tests.Feature.Storefront.SharedNavigationSnapshotTest",
+      "test": "test_real_admin_bulk_import_and_unrelated_product_changes_handle_the_shared_snapshot",
+      "type": "failure"
+    },
+    {
+      "class": "Tests.Feature.StorefrontButtonCascadeTest",
+      "test": "test_broad_page_link_rules_do_not_override_centralized_button_text_colors",
+      "type": "failure"
+    },
+    {
+      "class": "Tests.Feature.StorefrontCatalogFiltersTest",
+      "test": "test_color_filter_requires_master_data_color_and_ignores_option_and_pantone_colors",
+      "type": "failure"
+    },
+    {
+      "class": "Tests.Feature.StorefrontCategoryTest",
+      "test": "test_category_index_uses_visible_stocked_sport_children_and_category_counts",
+      "type": "failure"
+    },
+    {
+      "class": "Tests.Feature.SustainabilityPageManagedContentTest",
+      "test": "test_storefront_renders_managed_content_with_fixed_three_plus_three_structure",
+      "type": "failure"
+    },
+    {
+      "class": "Tests.Feature.WishlistPrototypeTest",
+      "test": "test_wishlist_card_is_reusable_and_matches_the_approved_card_structure",
+      "type": "failure"
+    }
+  ]
+}

@@ -1,0 +1,243 @@
+{
+  "checks": [
+    {
+      "check": "Every header section has an independently submit-able form",
+      "passed": true,
+      "detail": [
+        "topbar",
+        "utility",
+        "main",
+        "navigation",
+        "account",
+        "wishlist",
+        "cart",
+        "drawer",
+        "drawer_social"
+      ]
+    },
+    {
+      "check": "Obsolete Follow us field is gone",
+      "passed": true,
+      "detail": null
+    },
+    {
+      "check": "topbar form persisted without altering sibling settings",
+      "passed": true,
+      "detail": [
+        "announcement_text"
+      ]
+    },
+    {
+      "check": "utility form persisted without altering sibling settings",
+      "passed": true,
+      "detail": [
+        "utility_help_label"
+      ]
+    },
+    {
+      "check": "main form persisted without altering sibling settings",
+      "passed": true,
+      "detail": [
+        "header_search_placeholder",
+        "header_mobile_search_placeholder"
+      ]
+    },
+    {
+      "check": "navigation form persisted without altering sibling settings",
+      "passed": true,
+      "detail": [
+        "nav_sports_label"
+      ]
+    },
+    {
+      "check": "account form persisted without altering sibling settings",
+      "passed": true,
+      "detail": [
+        "account_title"
+      ]
+    },
+    {
+      "check": "wishlist form persisted without altering sibling settings",
+      "passed": true,
+      "detail": [
+        "wishlist_title"
+      ]
+    },
+    {
+      "check": "cart form persisted without altering sibling settings",
+      "passed": true,
+      "detail": [
+        "cart_title"
+      ]
+    },
+    {
+      "check": "drawer form persisted without altering sibling settings",
+      "passed": true,
+      "detail": [
+        "drawer_search_placeholder"
+      ]
+    },
+    {
+      "check": "drawer_social form persisted without altering sibling settings",
+      "passed": true,
+      "detail": [
+        "whatsapp_label",
+        "whatsapp_url"
+      ]
+    },
+    {
+      "check": "Footer split into 3 independent forms",
+      "passed": true,
+      "detail": null
+    },
+    {
+      "check": "Footer brand edit preserves header and siblings",
+      "passed": true,
+      "detail": null
+    },
+    {
+      "check": "Custom footer column and nested link can be added and reordered",
+      "passed": true,
+      "detail": [
+        "Shop",
+        "Sports",
+        "Support",
+        "Fixture guides",
+        "Company"
+      ]
+    },
+    {
+      "check": "Footer bottom captions and seventh ISO flag are editable independently",
+      "passed": true,
+      "detail": null
+    },
+    {
+      "check": "1440 home: customized announcement, help, account, basket, wishlist and navigation render",
+      "passed": true,
+      "detail": null
+    },
+    {
+      "check": "1440 home: responsive search placeholder comes from admin",
+      "passed": true,
+      "detail": "Look up kit by name"
+    },
+    {
+      "check": "1440 home: authored content, existing footer menu and seventh flag render",
+      "passed": true,
+      "detail": [
+        "Shop",
+        "Sports",
+        "Support",
+        "Fixture guides",
+        "Company"
+      ]
+    },
+    {
+      "check": "1440 categories: customized announcement, help, account, basket, wishlist and navigation render",
+      "passed": true,
+      "detail": null
+    },
+    {
+      "check": "1440 categories: responsive search placeholder comes from admin",
+      "passed": true,
+      "detail": "Look up kit by name"
+    },
+    {
+      "check": "1440 categories: authored content, existing footer menu and seventh flag render",
+      "passed": true,
+      "detail": [
+        "Shop",
+        "Sports",
+        "Support",
+        "Fixture guides",
+        "Company"
+      ]
+    },
+    {
+      "check": "390 home: customized announcement, help, account, basket, wishlist and navigation render",
+      "passed": true,
+      "detail": null
+    },
+    {
+      "check": "390 home: responsive search placeholder comes from admin",
+      "passed": true,
+      "detail": "Look up kit"
+    },
+    {
+      "check": "390 home: authored content, existing footer menu and seventh flag render",
+      "passed": true,
+      "detail": [
+        "Shop",
+        "Sports",
+        "Support",
+        "Fixture guides",
+        "Company"
+      ]
+    },
+    {
+      "check": "390 home: mobile drawer retains its own search and social settings",
+      "passed": true,
+      "detail": null
+    },
+    {
+      "check": "390 categories: customized announcement, help, account, basket, wishlist and navigation render",
+      "passed": true,
+      "detail": null
+    },
+    {
+      "check": "390 categories: responsive search placeholder comes from admin",
+      "passed": true,
+      "detail": "Look up kit"
+    },
+    {
+      "check": "390 categories: authored content, existing footer menu and seventh flag render",
+      "passed": true,
+      "detail": [
+        "Shop",
+        "Sports",
+        "Support",
+        "Fixture guides",
+        "Company"
+      ]
+    },
+    {
+      "check": "390 categories: mobile drawer retains its own search and social settings",
+      "passed": true,
+      "detail": null
+    },
+    {
+      "check": "Empty footer column list survives reload",
+      "passed": true,
+      "detail": null
+    },
+    {
+      "check": "Clearing footer columns does not resurrect starter or menu links, and leaves brand/legal",
+      "passed": true,
+      "detail": null
+    },
+    {
+      "check": "Role without storefront permission denied on /admin/header-topbar-settings",
+      "passed": true,
+      "detail": [
+        403,
+        403
+      ]
+    },
+    {
+      "check": "Role without storefront permission denied on /admin/footer-settings",
+      "passed": true,
+      "detail": [
+        403,
+        403
+      ]
+    },
+    {
+      "check": "No uncaught browser exceptions",
+      "passed": true,
+      "detail": []
+    }
+  ],
+  "page_errors": [],
+  "blocked_external_hosts": [],
+  "errors": []
+}

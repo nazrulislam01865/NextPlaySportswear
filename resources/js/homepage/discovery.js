@@ -1,5 +1,16 @@
 /** Enhance the real catalogue anchors; a blocked script, modified click or old
  * browser navigates to the same catalogue page without a JavaScript dependency. */
+import { setupStorefrontImageLoaders } from '../storefront-image-loaders.js';
+
+function previewMedia(img, className) {
+    const media = document.createElement('span');
+    media.className = className;
+    media.setAttribute('data-card-image-loader', '');
+    img.setAttribute('data-card-image', '');
+    media.append(img);
+    return media;
+}
+
 export default function initDiscovery(root = document) {
     root.querySelectorAll('.nps-home-studio [data-discovery-section]').forEach((section) => {
         const dialog = section.querySelector('[data-discovery-dialog]');
@@ -38,7 +49,7 @@ export default function initDiscovery(root = document) {
             if (image) {
                 const img = document.createElement('img');
                 img.src = image; img.alt = ''; img.width = 70; img.height = 70;
-                img.loading = 'lazy'; img.decoding = 'async'; link.append(img);
+                img.loading = 'lazy'; img.decoding = 'async'; link.append(previewMedia(img, 'np-discovery__row-media'));
             }
             const name = document.createElement('span');
             name.textContent = item.title;
@@ -85,7 +96,10 @@ export default function initDiscovery(root = document) {
                 if (active !== request || !dialog.open) return;
                 const items = sportCategory ? payload.items : payload.items.slice(0,12);
                 const rows = items.map(item => renderRow(item, sportCategory)).filter(Boolean);
-                if (rows.length) holder.replaceChildren(...rows, ...(fullSportLink ? [fullSportLink] : []));
+                if (rows.length) {
+                    holder.replaceChildren(...rows, ...(fullSportLink ? [fullSportLink] : []));
+                    setupStorefrontImageLoaders(holder);
+                }
                 else if (sportCategory) status.remove();
                 else status.textContent = 'There are no products to preview in this collection.';
             } catch (error) {
@@ -109,7 +123,7 @@ export default function initDiscovery(root = document) {
             if (image) {
                 const img = element('img');
                 img.src = image; img.width = 400; img.height = 400; img.alt = item.title; img.decoding = 'async';
-                layout.append(img);
+                layout.append(previewMedia(img, 'np-discovery__product-media'));
             }
             const details = element('div', null, 'np-discovery__details');
             const heading = element('h3',item.title);
@@ -136,6 +150,7 @@ export default function initDiscovery(root = document) {
                 details.append(save);
             }
             layout.append(details); body.replaceChildren(layout); title.textContent='Product details';
+            setupStorefrontImageLoaders(layout);
             dialog.scrollTop = 0;
             dialog.querySelector('[data-discovery-close]')?.focus({preventScroll:true});
             if (details.querySelector('[data-product-favorite]')) {
@@ -163,6 +178,7 @@ export default function initDiscovery(root = document) {
             title.textContent = trigger.dataset.discoveryTitle;
             body.replaceChildren(template.content.cloneNode(true));
             if (!dialog.open) dialog.showModal();
+            setupStorefrontImageLoaders(body);
             dialog.scrollTop = 0;
             const sportHolder = body.querySelector('[data-discovery-sports]');
             const holder = sportHolder || body.querySelector('[data-discovery-products]');
@@ -178,6 +194,7 @@ export default function initDiscovery(root = document) {
         dialog.addEventListener('close', () => {
             cancel();
             body.replaceChildren();
+            setupStorefrontImageLoaders(body);
             if (opener?.isConnected) opener.focus({preventScroll:true});
         });
     });

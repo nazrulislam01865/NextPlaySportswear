@@ -79,8 +79,9 @@ const setupHeaderActions = (row) => {
     const mobile = window.matchMedia('(max-width:980px)');
     mobile.addEventListener('change', () => close());
     const searchInput = search?.querySelector('input[type="search"]');
+    const widePlaceholder = searchInput?.placeholder;
     const placeholder = () => {
-        if (searchInput) searchInput.placeholder = mobile.matches ? 'Search products or sports…' : 'Search products, sports or product codes…';
+        if (searchInput) searchInput.placeholder = mobile.matches ? (searchInput.dataset?.mobilePlaceholder || widePlaceholder) : widePlaceholder;
     };
     placeholder();
     mobile.addEventListener('change', placeholder);

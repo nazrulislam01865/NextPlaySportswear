@@ -130,6 +130,7 @@
         class="np-store-sale-banner {{ $class }}"
         aria-label="{{ $ctaLabel ?: $heading ?: ($banner['name'] ?? 'Sale banner') }}"
     >
+        <span class="np-category-image-fill" data-feature-image-loader>
         <picture>
             @if(filled($mobile))
                 <source media="(max-width: 640px)" srcset="{{ $mobile }}">
@@ -137,9 +138,11 @@
             <img
                 src="{{ $desktop }}"
                 alt="{{ $banner['alt_text'] }}"
-                loading="lazy"
+                loading="lazy" decoding="async" data-feature-image
             >
         </picture>
+        <span class="np-product-card-image-loader" aria-hidden="true"></span>
+        </span>
 
         @if($heading !== '' || $ctaLabel !== '')
             <span class="np-store-sale-banner__shade" aria-hidden="true"></span>

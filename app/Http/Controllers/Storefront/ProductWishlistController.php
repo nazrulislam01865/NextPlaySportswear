@@ -25,7 +25,7 @@ class ProductWishlistController extends Controller
         'name_asc',
     ];
 
-    public function index(Request $request, ProductCatalogService $catalog): View
+    public function index(Request $request, ProductCatalogService $catalog, WishlistHeaderService $wishlistHeader): View
     {
         $user = $request->user('web');
         $isAuthenticatedCustomer = $user?->isCustomer() ?? false;
@@ -40,8 +40,7 @@ class ProductWishlistController extends Controller
                     'product' => fn ($query) => $query->with($catalog->listingRelations()),
                 ])
                 ->get()
-                ->map(fn (ProductWishlist $wishlist): array => $this->productCard(
-                    $catalog,
+                ->map(fn (ProductWishlist $wishlist): array => $wishlistHeader->productItem(
                     $wishlist->product,
                     $wishlist->created_at?->toIso8601String(),
                     route('wishlist.products.update', ['product' => $wishlist->product_id]),
@@ -66,7 +65,7 @@ class ProductWishlistController extends Controller
         ]);
     }
 
-    public function guestProducts(Request $request, ProductCatalogService $catalog): JsonResponse
+    public function guestProducts(Request $request, ProductCatalogService $catalog, WishlistHeaderService $wishlistHeader): JsonResponse
     {
         $validated = $request->validate([
             'product_ids' => ['required', 'array', 'max:100'],
@@ -77,7 +76,7 @@ class ProductWishlistController extends Controller
             ->with($catalog->listingRelations())
             ->whereIn('id', $validated['product_ids'])
             ->get()
-            ->map(fn (Product $product): array => $this->productCard($catalog, $product))
+            ->map(fn (Product $product): array => $wishlistHeader->productItem($product))
             ->keyBy(fn (array $product): string => (string) $product['id']);
 
         return response()->json([
@@ -237,35 +236,4 @@ class ProductWishlistController extends Controller
         return $recentFirst ? -$comparison : $comparison;
     }
 
-    /** @return array<string, mixed> */
-    private function productCard(
-        ProductCatalogService $catalog,
-        Product $product,
-        ?string $savedAt = null,
-        ?string $removeEndpoint = null,
-    ): array {
-        $card = $catalog->applySaleCampaignPricing($catalog->fromListingModel($product));
-        $displayPrice = max(0, (float) ($card['display_unit_price'] ?? 0));
-        $originalPrice = max(0, (float) ($card['original_price'] ?? 0));
-        $category = trim((string) ($product->subcategory?->name ?: ($card['category'] ?? '')));
-        $currency = trim((string) ($card['currency'] ?? $product->currency ?? 'USD'));
-        $currency = $currency !== '' ? $currency : 'USD';
-
-        return [
-            'id' => (int) $product->getKey(),
-            'slug' => (string) $product->slug,
-            'title' => (string) ($card['title'] ?? $product->name),
-            'url' => (string) ($card['url'] ?? route('products.show', ['slug' => $product->slug])),
-            'image' => (string) ($card['image'] ?? asset('images/product-placeholder.svg')),
-            'alt' => (string) ($card['alt'] ?? $product->name),
-            'category' => $category,
-            'price' => $displayPrice,
-            'original_price' => $originalPrice > $displayPrice ? $originalPrice : null,
-            'offer_label' => $originalPrice > $displayPrice ? 'Sale' : null,
-            'price_available' => $displayPrice >= 0,
-            'currency' => $currency,
-            'saved_at' => $savedAt,
-            'remove_endpoint' => $removeEndpoint,
-        ];
-    }
 }

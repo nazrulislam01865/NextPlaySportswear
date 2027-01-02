@@ -48,7 +48,7 @@ function element(extra = {}) {
         ...extra,
     };
 }
-function fixture() {
+function fixture(searchInput = null) {
     const observed = new Set();
     let notifySize;
     const frames = [], panels = new Map(), controls = [];
@@ -71,7 +71,7 @@ function fixture() {
             focus() { doc.activeElement = this; },
         }));
     }
-    const row = element({dataset: {}, querySelectorAll: () => controls, querySelector: () => null});
+    const row = element({dataset: {}, querySelectorAll: () => controls, querySelector: () => searchInput ? element({querySelector: () => searchInput}) : null});
     doc.querySelectorAll = () => [row];
     doc.getElementById = id => panels.get(id);
     vm.runInNewContext(controller, {document: doc, window: win,
@@ -85,7 +85,7 @@ function fixture() {
     });
     const panelFor = action => panels.get(action.getAttribute('aria-controls'));
     const leftOf = action => action.right - panelFor(action).width + parseFloat(panelFor(action).props.get('--np-head-panel-shift'));
-    return {doc, win, controls, panelFor, leftOf, observed, notifySize, flush: () => frames.splice(0).forEach(fn => fn())};
+    return {doc, win, media, controls, panelFor, leftOf, observed, notifySize, flush: () => frames.splice(0).forEach(fn => fn())};
 }
 
 test('switching icons moves the open preview to its own trigger and Escape restores that icon', () => {
@@ -150,4 +150,16 @@ test('growing or shrinking an open preview recomputes its anchor without a windo
     action.click();
     assert.ok(!h.observed.has(panel));
     assert.ok(!h.observed.has(action));
+});
+
+test('admin-authored desktop and compact search captions survive responsive changes', () => {
+    const input = {placeholder: 'Find custom uniforms', dataset: {mobilePlaceholder: 'Find a kit'}};
+    const {media} = fixture(input);
+    assert.equal(input.placeholder, 'Find custom uniforms');
+    media.matches = true;
+    media.dispatchEvent({type:'change'});
+    assert.equal(input.placeholder, 'Find a kit');
+    media.matches = false;
+    media.dispatchEvent({type:'change'});
+    assert.equal(input.placeholder, 'Find custom uniforms');
 });

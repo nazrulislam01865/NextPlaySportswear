@@ -25846,6 +25846,10 @@ html.np-product-preview-open body { overflow: hidden; }
         background: linear-gradient(90deg, rgba(7, 25, 52, .91) 0%, rgba(7, 25, 52, .79) 66%, rgba(7, 25, 52, .65) 100%);
     }
 
+    .np-category-hero[data-banner-mobile-shade="off"] .np-category-hero__shade {
+        background: transparent;
+    }
+
     .np-category-hero__breadcrumb {
         display: flex;
         flex-wrap: nowrap;
@@ -26801,6 +26805,29 @@ html.np-product-preview-open body { overflow: hidden; }
     }
 }
 
+
+/* Only unresolved, visible images animate. Native lazy loading remains independent. */
+.storefront-clean-ui [data-product-card-image-loader]:not(.is-loading) .np-product-card-image-loader::after,
+.storefront-clean-ui [data-feature-image-loader]:not(.is-loading) > .np-product-card-image-loader::after {
+    animation: none;
+}
+html:not([data-category-card-image-loader-ready]) .storefront-clean-ui [data-product-card-image-loader] .np-product-card-image-loader {
+    display: none;
+}
+html:not([data-category-card-image-loader-ready]) .storefront-clean-ui .np-product-card--canonical [data-product-card-image-loader] .np-product-card-image--primary {
+    opacity: 1;
+}
+@media (prefers-reduced-motion: reduce) {
+    .storefront-clean-ui [data-product-card-image-loader] .np-product-card-image-loader::after {
+        animation: none;
+    }
+    .storefront-clean-ui [data-card-image-loader]::before,
+    .storefront-clean-ui [data-card-image-loader]::after,
+    .storefront-clean-ui [data-feature-image-loader] > .np-product-card-image-loader,
+    .storefront-clean-ui [data-product-card-image-loader] .np-product-card-image-loader {
+        transition: none;
+    }
+}
 
 /* NEXTPLAY_PRODUCT_MOBILE_ICON_AND_LAYOUT_REPAIR_2026_10_26
    Keep real uploaded icon colors, prevent collapsed size-row tracks and prevent
@@ -28285,4 +28312,101 @@ html:not([data-category-card-image-loader-ready]) .storefront-clean-ui [data-fea
     }
     /* Keep the title bar visible while the rest scrolls. */
     .storefront-clean-ui .np-custom-order-card__head { position: sticky; top: 0; z-index: 2; }
+}
+
+/* Catalogue partial updates may hide optional reset controls without rebuilding the form. */
+.storefront-clean-ui [data-catalog-reset][hidden],
+.storefront-clean-ui [data-catalog-rating-clear][hidden] {
+    display: none !important;
+}
+
+/* Banner copy contrast. Feather only the text's existing area, not the photo;
+   leave image-only slides, image crops, controls, and authored colors alone.
+   The solid center provides contrast even on entirely white or black photos.
+   A browser without mask support retains the contrast backdrop. */
+.home-page .np-banner-copy-contrast {
+    position: relative;
+    isolation: isolate;
+    --np-banner-feather-inline: clamp(3rem, 9vw, 8rem);
+    --np-banner-feather-block: clamp(4rem, 8vw, 7rem);
+}
+
+.home-page .np-banner-copy-contrast::before {
+    content: "";
+    position: absolute;
+    z-index: -1;
+    pointer-events: none;
+    inset: calc(-1 * var(--np-banner-feather-block)) calc(-1 * var(--np-banner-feather-inline));
+    background: rgba(7, 25, 52, .82);
+    mask-image: linear-gradient(to right, transparent, #000 var(--np-banner-feather-inline), #000 calc(100% - var(--np-banner-feather-inline)), transparent),
+        linear-gradient(to bottom, transparent, #000 var(--np-banner-feather-block), #000 calc(100% - var(--np-banner-feather-block)), transparent);
+    mask-composite: intersect;
+}
+
+.home-page .np-banner-copy-contrast.theme-dark::before {
+    background: rgba(255, 255, 255, .9);
+}
+
+/* Respect the existing admin slider's dark text theme for both copy parts. */
+.storefront-clean-ui .home-page .promo-copy.theme-dark :is(h1,h2) {
+    color: var(--np-color-heading);
+}
+
+.storefront-clean-ui .home-page .promo-copy.theme-dark p {
+    color: var(--np-color-body);
+}
+
+/* Category default copy uses a local backdrop rather than a full-image
+   gradient. Explicitly authored text colors have no contrast decoration.
+   On mobile photographs keep the existing shade and its explicit off option. */
+.np-category-hero .np-category-banner-contrast,
+.np-category-hero .np-category-banner-contrast-text {
+    position: relative;
+    isolation: isolate;
+}
+
+.np-category-hero .np-category-hero__breadcrumb.np-category-banner-contrast-text {
+    width: fit-content;
+    max-width: 100%;
+    z-index: 1;
+}
+
+.np-category-hero .np-category-banner-contrast::before,
+.np-category-hero .np-category-banner-contrast-text::before {
+    position: absolute;
+    z-index: -1;
+    content: "";
+    pointer-events: none;
+    inset: -1rem -2rem;
+    background: rgba(7, 25, 52, .82);
+    mask-image: linear-gradient(to right, transparent, #000 2rem, #000 calc(100% - 2rem), transparent),
+        linear-gradient(to bottom, transparent, #000 1rem, #000 calc(100% - 1rem), transparent);
+    mask-composite: intersect;
+}
+
+/* Group the default category content and breadcrumb in one soft, broad
+   gradient rather than visibly separate blocks. The photo itself remains
+   untouched and the entire right-hand subject is not dimmed. */
+.np-category-hero .np-category-banner-contrast::before {
+    inset: -9rem -8rem -6rem;
+    mask-image: linear-gradient(to right, transparent, #000 8rem, #000 calc(100% - 8rem), transparent),
+        linear-gradient(to bottom, transparent, #000 5rem, #000 calc(100% - 6rem), transparent);
+}
+
+.np-category-hero .np-category-hero__breadcrumb.np-category-banner-contrast-text:has(+ .np-category-banner-contrast) {
+    max-width: min(100%, 48rem);
+}
+
+.np-category-hero .np-category-hero__breadcrumb.np-category-banner-contrast-text:has(+ .np-category-banner-contrast)::before {
+    content: none;
+}
+
+@media (max-width: 900px) {
+    .np-category-hero:not([data-banner-color-only]) :is(.np-category-banner-contrast,.np-category-banner-contrast-text)::before {
+        content: none;
+    }
+
+    .np-category-hero:not([data-banner-color-only]) .np-category-hero__breadcrumb.np-category-banner-contrast-text {
+        width: auto;
+    }
 }

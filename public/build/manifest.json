@@ -3,6 +3,10 @@
     "file": "assets/module.esm-Bl0yTPem.js",
     "name": "module.esm"
   },
+  "_storefront-image-loaders-DMXNiDxL.js": {
+    "file": "assets/storefront-image-loaders-DMXNiDxL.js",
+    "name": "storefront-image-loaders"
+  },
   "node_modules/read-excel-file/browser/index.js": {
     "file": "assets/browser-2XjofH4A.js",
     "name": "browser",
@@ -10,7 +14,7 @@
     "isDynamicEntry": true
   },
   "resources/css/admin.css": {
-    "file": "assets/admin-cH5voCPb.css",
+    "file": "assets/admin-9bnIbsaZ.css",
     "name": "admin",
     "names": [
       "admin.css"
@@ -19,7 +23,7 @@
     "isEntry": true
   },
   "resources/css/homepage/studio.css": {
-    "file": "assets/studio-BmG-RdZJ.css",
+    "file": "assets/studio-B6_Npwjx.css",
     "name": "studio",
     "names": [
       "studio.css"
@@ -28,7 +32,7 @@
     "isEntry": true
   },
   "resources/css/storefront.css": {
-    "file": "assets/storefront-kA6OvQge.css",
+    "file": "assets/storefront-DG4dQ5d9.css",
     "name": "storefront",
     "names": [
       "storefront.css"
@@ -49,17 +53,21 @@
     ]
   },
   "resources/js/homepage/studio.js": {
-    "file": "assets/studio-Bpj3k-ov.js",
+    "file": "assets/studio-Cisg3S94.js",
     "name": "studio",
     "src": "resources/js/homepage/studio.js",
-    "isEntry": true
+    "isEntry": true,
+    "imports": [
+      "_storefront-image-loaders-DMXNiDxL.js"
+    ]
   },
   "resources/js/storefront.js": {
-    "file": "assets/storefront-DLMYWW4s.js",
+    "file": "assets/storefront-CcBFjHUo.js",
     "name": "storefront",
     "src": "resources/js/storefront.js",
     "isEntry": true,
     "imports": [
+      "_storefront-image-loaders-DMXNiDxL.js",
       "_module.esm-Bl0yTPem.js"
     ]
   }

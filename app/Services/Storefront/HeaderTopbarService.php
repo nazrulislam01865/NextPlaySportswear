@@ -4,12 +4,16 @@ namespace App\Services\Storefront;
 
 use App\Models\StorefrontPageSetting;
 use Illuminate\Support\Facades\Cache;
+use Illuminate\Support\Facades\DB;
 
 /** Centralized header utility-bar settings. The existing .env values remain the defaults. */
 class HeaderTopbarService
 {
     public const PAGE_KEY = 'header-topbar';
     public const CACHE_KEY = 'storefront.header-topbar.settings';
+    public const GENERATION_KEY = self::CACHE_KEY.'.generation.v1';
+    private const GENERATION_TTL = 86400;
+    private const PAYLOAD_TTL = 3600;
     public const DEFAULT_MARQUEE_SPEED = 45;
     public const MIN_MARQUEE_SPEED = 15;
     public const MAX_MARQUEE_SPEED = 150;
@@ -35,35 +39,13 @@ class HeaderTopbarService
     /** @return array<string, mixed> */
     public function defaults(): array
     {
-        return [
-            'bar_enabled' => true,
-            'announcement_enabled' => true,
-            'announcement_text' => 'Custom Sportswear & Teamwear',
-            'announcement_marquee_enabled' => true,
-            // Marquee scroll speed in pixels per second.
-            'announcement_marquee_speed' => self::DEFAULT_MARQUEE_SPEED,
-            'track_order_enabled' => true,
-            'track_order_label' => 'Track Order',
-            'whatsapp_enabled' => true,
-            'whatsapp_label' => 'WhatsApp Us',
-            'whatsapp_number' => (string) config('storefront.whatsapp', ''),
-            'whatsapp_url' => (string) config('storefront.whatsapp_url', ''),
+        return HeaderChromeFields::defaults() + [
+            // Historical setting; no active storefront element uses this caption.
             'follow_label' => 'Follow us',
-            'instagram_enabled' => true,
-            'instagram_url' => (string) config('storefront.social.instagram', ''),
-            'facebook_enabled' => true,
-            'facebook_url' => (string) config('storefront.social.facebook', ''),
-            'tiktok_enabled' => true,
-            'tiktok_url' => (string) config('storefront.social.tiktok', ''),
-            'youtube_enabled' => true,
-            'youtube_url' => (string) config('storefront.social.youtube', ''),
-            // Empty appearance values preserve the original CSS/theme completely.
-            'background_color' => '',
-            'text_color' => '',
-            'links_gap_px' => null,
-            // Header search boxes.
-            'header_search_placeholder' => 'Search products, sports or product codes…',
-            'drawer_search_placeholder' => 'Search products or sports…',
+            // A null block means the existing footer settings still define its content.
+            'footer_brand_block' => null,
+            'footer_columns_block' => null,
+            'footer_bottom_block' => null,
             // Footer copy, column headings and built-in links.
             'footer_description' => 'Custom sportswear, apparel, accessories, and promotional products for teams, schools, businesses, and events.',
             'footer_copyright' => 'All rights reserved.',
@@ -78,19 +60,7 @@ class HeaderTopbarService
             'footer_artwork_guidelines_enabled' => true,
             'footer_artwork_guidelines_label' => 'Artwork Guidelines',
             'footer_legal_links' => self::DEFAULT_LEGAL_LINKS,
-        ] + $this->accountLinkDefaults();
-    }
-
-    /** @return array<string, mixed> */
-    private function accountLinkDefaults(): array
-    {
-        $defaults = [];
-        foreach (self::ACCOUNT_LINKS as $key => [, $label]) {
-            $defaults[$key.'_enabled'] = true;
-            $defaults[$key.'_label'] = $label;
-        }
-
-        return $defaults;
+        ];
     }
 
     /** @return array<string, mixed> */
@@ -98,62 +68,97 @@ class HeaderTopbarService
     {
         // Cache only what was saved; defaults are merged on every read so keys added in a
         // later release resolve immediately instead of waiting for a stale cache to expire.
-        $saved = Cache::remember(self::CACHE_KEY.'.saved', 3600, function (): array {
-            $record = StorefrontPageSetting::query()->where('page_key', self::PAGE_KEY)->first();
-
+        $read = static function (): array {
+            $record = StorefrontPageSetting::query()->where('page_key', self::PAGE_KEY)->first(['content']);
             return is_array($record?->content) ? $record->content : [];
-        });
+        };
 
-        // Only known keys are allowed to reach the storefront view.
-        return array_replace($this->defaults(), array_intersect_key($saved, $this->defaults()));
+        // Never publish an uncommitted settings row into a shared cache.
+        if (DB::transactionLevel() > 0) {
+            $saved = $read();
+        } else {
+            $generation = $this->generation();
+            // A delayed reader only publishes into its captured generation.
+            $saved = $generation === null ? $read()
+                : Cache::memo()->remember(self::CACHE_KEY.'.saved.'.$generation, self::PAYLOAD_TTL, $read);
+        }
+        $defaults = $this->defaults();
+
+        return array_replace($defaults, array_intersect_key($saved, $defaults));
     }
 
-    /** @param array<string, mixed> $validated */
+    private function generation(): ?string
+    {
+        $generation = Cache::memo()->get(self::GENERATION_KEY);
+        if (! is_string($generation)) {
+            // Cache::add is atomic. A concurrent writer can win this initialisation
+            // without being overwritten; an evicted namespace is never reused.
+            Cache::add(self::GENERATION_KEY, bin2hex(random_bytes(16)), self::GENERATION_TTL);
+            $generation = Cache::get(self::GENERATION_KEY);
+        }
+
+        return is_string($generation) && preg_match('/^[a-f0-9]{32}$/D', $generation) === 1
+            ? $generation : null;
+    }
+
+    /** Existing full-form clients still use this method. Unsent fields remain intact. */
     public function update(array $validated, ?int $adminId): StorefrontPageSetting
     {
+        return $this->mergeSettings($validated, $adminId);
+    }
+
+    /** Merge only submitted, validated keys on the current row, never a cached snapshot. */
+    public function mergeSettings(array $validated, ?int $adminId): StorefrontPageSetting
+    {
         $defaults = $this->defaults();
-        $settings = array_replace($defaults, array_intersect_key($validated, $defaults));
-
-        // An unchecked checkbox is false, never a previously saved value.
-        foreach ($settings as $key => $value) {
+        $patch = array_intersect_key($validated, $defaults);
+        foreach ($patch as $key => $value) {
             if (str_ends_with($key, '_enabled')) {
-                $settings[$key] = (bool) ($validated[$key] ?? false);
+                $value = (bool) $value;
+            } elseif ($key === 'footer_legal_links') {
+                $value = $this->normalizeLegalLinks($value);
+            } elseif ($key === 'announcement_marquee_speed') {
+                $value = $this->marqueeSpeed($patch);
+            } elseif ($key === 'links_gap_px') {
+                $value = filled($value) ? (int) $value : null;
+            } elseif (is_string($defaults[$key])) {
+                $value = trim((string) $value);
+                // Legacy editors use empty text to restore the original copy.
+                if ($value === '' && ! str_ends_with($key, '_url') && $key !== 'whatsapp_number') {
+                    $value = $defaults[$key];
+                }
             }
+            $patch[$key] = $value;
         }
 
-        foreach (['whatsapp_url', 'instagram_url', 'facebook_url', 'tiktok_url', 'youtube_url', 'background_color', 'text_color'] as $key) {
-            $settings[$key] = trim((string) ($settings[$key] ?? ''));
-        }
-
-        foreach (['header_search_placeholder', 'drawer_search_placeholder', 'footer_description', 'footer_copyright',
-            'footer_title_shop', 'footer_title_sports', 'footer_title_support', 'footer_title_company',
-            'footer_track_quote_label', 'footer_payment_link_label', 'footer_artwork_guidelines_label'] as $key) {
-            $settings[$key] = trim((string) ($validated[$key] ?? '')) !== '' ? trim((string) $validated[$key]) : $defaults[$key];
-        }
-
-        foreach (array_keys(self::ACCOUNT_LINKS) as $key) {
-            $label = trim((string) ($validated[$key.'_label'] ?? ''));
-            $settings[$key.'_label'] = $label !== '' ? $label : $defaults[$key.'_label'];
-        }
-
-        $settings['footer_legal_links'] = $this->normalizeLegalLinks($validated['footer_legal_links'] ?? []);
-
-        $settings['announcement_marquee_speed'] = $this->marqueeSpeed($settings);
-        $settings['links_gap_px'] = filled($settings['links_gap_px']) ? (int) $settings['links_gap_px'] : null;
-
-        $record = StorefrontPageSetting::query()->updateOrCreate(
-            ['page_key' => self::PAGE_KEY],
-            [
-                'title' => 'Header & Top Bar',
-                'content' => $settings,
-                'updated_by' => $adminId,
-            ]
-        );
-
-        Cache::forget(self::CACHE_KEY);
-        Cache::forget(self::CACHE_KEY.'.saved');
-
-        return $record;
+        return DB::transaction(static function () use ($patch, $adminId): StorefrontPageSetting {
+            $query = StorefrontPageSetting::query()->where('page_key', self::PAGE_KEY);
+            $record = (clone $query)->lockForUpdate()->first();
+            if (! $record) {
+                // Concurrent first saves share the unique page_key, without replacing existing data.
+                $now = now();
+                DB::table('storefront_page_settings')->upsert([[
+                    'page_key' => self::PAGE_KEY, 'title' => 'Header & Top Bar', 'content' => '{}',
+                    'created_at' => $now, 'updated_at' => $now,
+                ]], ['page_key'], ['page_key']);
+                $record = $query->lockForUpdate()->firstOrFail();
+            }
+            $record->content = array_replace(is_array($record->content) ? $record->content : [], $patch);
+            if ($record->isDirty('content')) {
+                $record->updated_by = $adminId;
+                $record->save();
+            }
+            DB::afterCommit(static function (): void {
+                // Unlike incrementing an uninitialised pointer, an independent
+                // unique token is safe under eviction and out-of-order callbacks.
+                if (! Cache::memo()->put(self::GENERATION_KEY, bin2hex(random_bytes(16)), self::GENERATION_TTL)) {
+                    throw new \RuntimeException('Could not publish the header settings cache generation.');
+                }
+                Cache::forget(self::CACHE_KEY);
+                Cache::forget(self::CACHE_KEY.'.saved');
+            });
+            return $record;
+        }, 3);
     }
 
     /**

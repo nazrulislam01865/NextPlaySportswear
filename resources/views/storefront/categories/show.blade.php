@@ -4,6 +4,15 @@
             || ! in_array($categoryModel->page_template, ['quote_only', 'content_landing', 'navigation_only'], true);
 
         $categoryBannerColor = $categoryModel->banner_color;
+        // Only explicit, valid per-category choices override the theme. Legacy
+        // and cleared values keep the existing desktop and mobile defaults.
+        $bannerTextStyles = [];
+        foreach (['heading', 'description', 'breadcrumb'] as $part) {
+            $color = $categoryModel->getAttribute("banner_{$part}_color");
+            if (is_string($color) && preg_match('/\A#[0-9a-f]{6}\z/i', $color)) {
+                $bannerTextStyles[$part] = "--np-category-banner-{$part}: {$color};";
+            }
+        }
         $uploadedCategoryBanner = $categoryModel->uploadedBannerUrl();
         $uploadedMobileBanner = $categoryModel->uploadedBannerUrl(true);
 
@@ -21,11 +30,18 @@
             $categoryBannerImage = $category['banner'];
             $categoryMobileBanner = $category['mobile_banner'];
         }
+        // A clean, local contrast aid is for default copy only. Explicit
+        // editorial text colors keep their authored appearance.
+        $hasBannerContrastSurface = filled($categoryBannerImage) || filled($categoryBannerColor);
+        $defaultBannerContrast = $hasBannerContrastSurface && $bannerTextStyles === [];
+        $partialBannerContrast = $hasBannerContrastSurface && $bannerTextStyles !== [];
     @endphp
 
     <div class="np-category-typography np-category-detail-page">
     <section
         class="np-category-hero relative isolate overflow-hidden text-white {{ filled($categoryBannerImage) ? '' : 'bg-brand-dark' }}"
+        @if(blank($categoryBannerImage) && filled($categoryBannerColor)) data-banner-color-only @endif
+        @if($categoryModel->banner_mobile_shade === 'off') data-banner-mobile-shade="off" @endif
         @if(blank($categoryBannerImage) && filled($categoryBannerColor)) style="background-color: {{ $categoryBannerColor }};" @endif
     >
         @if(filled($categoryBannerImage))
@@ -52,8 +68,8 @@
             <div class="np-category-hero__shade absolute inset-0 -z-10" aria-hidden="true"></div>
         @endif
 
-        <div class="np-category-hero__inner site-container py-12 sm:py-16">
-            <nav aria-label="Breadcrumb" class="np-category-hero__breadcrumb flex flex-wrap gap-2 text-xs font-bold text-blue-100">
+        <div class="np-category-hero__inner site-container py-12 sm:py-16" @if($bannerTextStyles) style="{{ implode(' ', $bannerTextStyles) }}" @endif>
+            <nav aria-label="Breadcrumb" @isset($bannerTextStyles['breadcrumb']) data-banner-breadcrumb-color @endisset class="np-category-hero__breadcrumb flex flex-wrap gap-2 text-xs font-bold text-blue-100{{ $hasBannerContrastSurface && ! isset($bannerTextStyles['breadcrumb']) ? ' np-category-banner-contrast-text' : '' }}">
                 <a href="{{ route('home') }}">Home</a>
                 <span class="np-category-hero__breadcrumb-divider">/</span>
                 <a href="{{ route('categories.index') }}">Categories</a>
@@ -68,9 +84,9 @@
                 @endforeach
             </nav>
 
-            <div class="np-category-hero__content mt-8 max-w-3xl">
-                <h1 class="np-category-hero__title nps-type-h1">{{ $category['title'] }}</h1>
-                <p class="np-category-hero__description np-category-lead mt-5">{{ html_entity_decode((string) ($category['description'] ?? ''), ENT_QUOTES | ENT_HTML5, 'UTF-8') }}</p>
+            <div class="np-category-hero__content mt-8 max-w-3xl{{ $defaultBannerContrast ? ' np-category-banner-contrast' : '' }}">
+                <h1 class="np-category-hero__title nps-type-h1{{ $partialBannerContrast && ! isset($bannerTextStyles['heading']) ? ' np-category-banner-contrast-text' : '' }}">{{ $category['title'] }}</h1>
+                <p class="np-category-hero__description np-category-lead mt-5{{ $partialBannerContrast && ! isset($bannerTextStyles['description']) ? ' np-category-banner-contrast-text' : '' }}">{{ html_entity_decode((string) ($category['description'] ?? ''), ENT_QUOTES | ENT_HTML5, 'UTF-8') }}</p>
                 <div class="np-category-hero__actions mt-7 flex flex-wrap gap-3">
                     @if($showsProducts)
                         <a href="#category-products" class="btn btn-primary np-category-action">Shop products</a>
@@ -117,7 +133,7 @@
 
     @if($showsProducts)
         <section id="category-products" class="scroll-mt-32 bg-slate-50 py-10 sm:py-14">
-            <div class="site-container np-products-catalog-container" x-data="catalogFilterDrawer()" @resize.window="if (window.innerWidth >= 1024) filtersOpen = false">
+            <div class="site-container np-products-catalog-container" data-catalog-filters="{{ json_encode($filters, JSON_THROW_ON_ERROR | JSON_INVALID_UTF8_SUBSTITUTE) }}" data-catalog-has-query="{{ request()->query() ? '1' : '0' }}" x-data="catalogFilterDrawer()" @resize.window="if (window.innerWidth >= 1024) filtersOpen = false">
                 <div class="mb-5 flex flex-col gap-4 lg:flex-row lg:items-end lg:justify-between">
                     <div>
                         <h2 class="nps-type-h2 np-category-section-title">Shop {{ $category['short_title'] }}</h2>
@@ -125,20 +141,18 @@
 
                     <button type="button" class="btn btn-outline np-filter-mobile-open w-full sm:w-auto lg:hidden" x-on:click="filtersOpen=true" :aria-expanded="filtersOpen" aria-controls="category-filter-drawer">
                         <span>Filters</span>
-                        @if($activeFilterCount > 0)
-                            <span class="np-mobile-filter-count">{{ $activeFilterCount }}</span>
-                        @endif
+                        <span class="contents" data-catalog-state-target="mobile-count">@include('storefront.products._catalog-mobile-count')</span>
                     </button>
                 </div>
 
                 <div class="np-catalog-active-bar np-catalog-active-bar--plain mb-5">
-                    <div class="np-catalog-active-summary">
-                        <strong>{{ number_format($products->total()) }} results</strong>
-                        @if($activeFilterCount > 0)
-                            <span class="np-catalog-active-pill">{{ $activeFilterCount }} filter{{ $activeFilterCount === 1 ? '' : 's' }} active</span>
-                            <a href="{{ $category['url'] }}" class="font-extrabold text-brand-red hover:underline">Clear all</a>
-                        @endif
-                    </div>
+                    <div class="np-catalog-active-summary" data-catalog-state-target="summary" aria-live="polite">
+                    @include('storefront.products._catalog-summary', [
+                        'catalogKind' => 'category',
+                        'resultCount' => $products->total(),
+                        'catalogClearUrl' => $category['url'],
+                    ])
+                </div>
 
                     <div class="np-catalog-sort">
                         <label for="category-sort">Sort by</label>

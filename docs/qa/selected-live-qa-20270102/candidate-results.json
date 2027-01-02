@@ -1,0 +1,754 @@
+[
+  {
+    "width": 1440,
+    "filter_before": {
+      "url": "/products?q=Basketball",
+      "heading": "Search: Basketball",
+      "summary": "8 results\n1 filter active\nClear all",
+      "counts": [
+        "1"
+      ],
+      "cards": [
+        "7",
+        "8",
+        "9",
+        "10",
+        "6",
+        "3",
+        "4",
+        "5"
+      ],
+      "filters": [],
+      "width": 1440
+    }
+  },
+  {
+    "width": 1440,
+    "filter_after": {
+      "url": "/products?sort=featured&q=Basketball&categories%5B%5D=8",
+      "heading": "Search: Basketball",
+      "summary": "3 results\n2 filters active\nClear all",
+      "counts": [
+        "2"
+      ],
+      "cards": [
+        "3",
+        "4",
+        "5"
+      ],
+      "filters": [
+        [
+          "categories[]",
+          "8"
+        ],
+        [
+          "categories[]",
+          "8"
+        ]
+      ],
+      "width": 1440
+    }
+  },
+  {
+    "width": 1440,
+    "filter_back": {
+      "url": "/products?q=Basketball",
+      "heading": "Search: Basketball",
+      "summary": "8 results\n1 filter active\nClear all",
+      "counts": [
+        "1"
+      ],
+      "cards": [
+        "7",
+        "8",
+        "9",
+        "10",
+        "6",
+        "3",
+        "4",
+        "5"
+      ],
+      "filters": [],
+      "width": 1440
+    }
+  },
+  {
+    "width": 1440,
+    "filter_forward": {
+      "url": "/products?sort=featured&q=Basketball&categories%5B%5D=8",
+      "heading": "Search: Basketball",
+      "summary": "3 results\n2 filters active\nClear all",
+      "counts": [
+        "2"
+      ],
+      "cards": [
+        "3",
+        "4",
+        "5"
+      ],
+      "filters": [
+        [
+          "categories[]",
+          "8"
+        ],
+        [
+          "categories[]",
+          "8"
+        ]
+      ],
+      "width": 1440
+    }
+  },
+  {
+    "width": 1440,
+    "filter_sort": {
+      "url": "/products?sort=price-high&q=Basketball&categories%5B%5D=8",
+      "heading": "Search: Basketball",
+      "summary": "3 results\n2 filters active\nClear all",
+      "counts": [
+        "2"
+      ],
+      "cards": [
+        "3",
+        "5",
+        "4"
+      ],
+      "filters": [
+        [
+          "categories[]",
+          "8"
+        ],
+        [
+          "categories[]",
+          "8"
+        ]
+      ],
+      "width": 1440
+    }
+  },
+  {
+    "width": 1440,
+    "filter_clear": {
+      "url": "/products",
+      "heading": "All Products",
+      "summary": "10 results",
+      "counts": [],
+      "cards": [
+        "7",
+        "8",
+        "9",
+        "10",
+        "6",
+        "3",
+        "4",
+        "5",
+        "1",
+        "2"
+      ],
+      "filters": [],
+      "width": 1440
+    }
+  },
+  {
+    "width": 1440,
+    "login_url": "http://127.0.0.1:18512/account"
+  },
+  {
+    "width": 1440,
+    "market": "GBP",
+    "market_switch_result": 200,
+    "wishlist": [
+      {
+        "title": "Fixture Basketball Socks 1",
+        "price": "From\n\u00a331.11\neach"
+      },
+      {
+        "title": "Fixture Basketball Socks 2",
+        "price": "From\n\u00a331.11\neach"
+      }
+    ],
+    "preview": {
+      "status": 200,
+      "json": {
+        "items": [
+          {
+            "id": 3,
+            "slug": "fixture-basketball-1",
+            "title": "Fixture Basketball Socks 1",
+            "url": "http://127.0.0.1:18512/product/fixture-basketball-1",
+            "image": "http://127.0.0.1:18512/images/product-placeholder.svg",
+            "alt": "Fixture Basketball Socks 1",
+            "category": "Socks QA",
+            "price": 31.11,
+            "original_price": null,
+            "offer_label": null,
+            "price_available": true,
+            "currency": "GBP",
+            "saved_at": null,
+            "remove_endpoint": null
+          },
+          {
+            "id": 4,
+            "slug": "fixture-basketball-2",
+            "title": "Fixture Basketball Socks 2",
+            "url": "http://127.0.0.1:18512/product/fixture-basketball-2",
+            "image": "http://127.0.0.1:18512/images/product-placeholder.svg",
+            "alt": "Fixture Basketball Socks 2",
+            "category": "Socks QA",
+            "price": 31.11,
+            "original_price": null,
+            "offer_label": null,
+            "price_available": true,
+            "currency": "GBP",
+            "saved_at": null,
+            "remove_endpoint": null
+          }
+        ],
+        "total_items": 2,
+        "remaining_items": 0,
+        "is_empty": false,
+        "currency": "GBP"
+      }
+    }
+  },
+  {
+    "width": 1440,
+    "market": "USD",
+    "market_switch_result": 200,
+    "wishlist": [
+      {
+        "title": "Fixture Basketball Socks 1",
+        "price": "From\n$72.22\neach"
+      },
+      {
+        "title": "Fixture Basketball Socks 2",
+        "price": "See price on product page"
+      }
+    ],
+    "preview": {
+      "status": 200,
+      "json": {
+        "items": [
+          {
+            "id": 3,
+            "slug": "fixture-basketball-1",
+            "title": "Fixture Basketball Socks 1",
+            "url": "http://127.0.0.1:18512/product/fixture-basketball-1",
+            "image": "http://127.0.0.1:18512/images/product-placeholder.svg",
+            "alt": "Fixture Basketball Socks 1",
+            "category": "Socks QA",
+            "price": 72.22,
+            "original_price": null,
+            "offer_label": null,
+            "price_available": true,
+            "currency": "USD",
+            "saved_at": null,
+            "remove_endpoint": null
+          },
+          {
+            "id": 4,
+            "slug": "fixture-basketball-2",
+            "title": "Fixture Basketball Socks 2",
+            "url": "http://127.0.0.1:18512/product/fixture-basketball-2",
+            "image": "http://127.0.0.1:18512/images/product-placeholder.svg",
+            "alt": "Fixture Basketball Socks 2",
+            "category": "Socks QA",
+            "price": null,
+            "original_price": null,
+            "offer_label": null,
+            "price_available": false,
+            "currency": "USD",
+            "saved_at": null,
+            "remove_endpoint": null
+          }
+        ],
+        "total_items": 2,
+        "remaining_items": 0,
+        "is_empty": false,
+        "currency": "USD"
+      }
+    }
+  },
+  {
+    "width": 1440,
+    "market": "GBP",
+    "market_switch_result": 200,
+    "wishlist": [
+      {
+        "title": "Fixture Basketball Socks 1",
+        "price": "From\n\u00a331.11\neach"
+      },
+      {
+        "title": "Fixture Basketball Socks 2",
+        "price": "From\n\u00a331.11\neach"
+      }
+    ],
+    "preview": {
+      "status": 200,
+      "json": {
+        "items": [
+          {
+            "id": 3,
+            "slug": "fixture-basketball-1",
+            "title": "Fixture Basketball Socks 1",
+            "url": "http://127.0.0.1:18512/product/fixture-basketball-1",
+            "image": "http://127.0.0.1:18512/images/product-placeholder.svg",
+            "alt": "Fixture Basketball Socks 1",
+            "category": "Socks QA",
+            "price": 31.11,
+            "original_price": null,
+            "offer_label": null,
+            "price_available": true,
+            "currency": "GBP",
+            "saved_at": null,
+            "remove_endpoint": null
+          },
+          {
+            "id": 4,
+            "slug": "fixture-basketball-2",
+            "title": "Fixture Basketball Socks 2",
+            "url": "http://127.0.0.1:18512/product/fixture-basketball-2",
+            "image": "http://127.0.0.1:18512/images/product-placeholder.svg",
+            "alt": "Fixture Basketball Socks 2",
+            "category": "Socks QA",
+            "price": 31.11,
+            "original_price": null,
+            "offer_label": null,
+            "price_available": true,
+            "currency": "GBP",
+            "saved_at": null,
+            "remove_endpoint": null
+          }
+        ],
+        "total_items": 2,
+        "remaining_items": 0,
+        "is_empty": false,
+        "currency": "GBP"
+      }
+    }
+  },
+  {
+    "width": 1440,
+    "banner": "home",
+    "metrics": {
+      "title": "Independent Pale Banner",
+      "color": "rgb(255, 255, 255)",
+      "rect": {
+        "x": 72,
+        "y": 552.515625,
+        "width": 660,
+        "height": 46,
+        "top": 552.515625,
+        "right": 732,
+        "bottom": 598.515625,
+        "left": 72
+      },
+      "headingClass": "",
+      "overlays": [],
+      "width": 1440
+    }
+  },
+  {
+    "width": 1440,
+    "banner": "baseball",
+    "metrics": {
+      "title": "Baseball",
+      "color": "rgb(255, 255, 255)",
+      "rect": {
+        "x": 72,
+        "y": 274,
+        "width": 768,
+        "height": 46,
+        "top": 274,
+        "right": 840,
+        "bottom": 320,
+        "left": 72
+      },
+      "headingClass": "np-category-hero__title nps-type-h1",
+      "overlays": [
+        {
+          "class": "np-category-hero__shade absolute inset-0 -z-10",
+          "background": "none",
+          "opacity": "1"
+        }
+      ],
+      "width": 1440
+    }
+  },
+  {
+    "width": 390,
+    "filter_before": {
+      "url": "/products?q=Basketball",
+      "heading": "Search: Basketball",
+      "summary": "8 results\n1 filter active\nClear all",
+      "counts": [
+        "1"
+      ],
+      "cards": [
+        "7",
+        "8",
+        "9",
+        "10",
+        "6",
+        "3",
+        "4",
+        "5"
+      ],
+      "filters": [],
+      "width": 390
+    }
+  },
+  {
+    "width": 390,
+    "filter_after": {
+      "url": "/products?sort=featured&q=Basketball&categories%5B%5D=8",
+      "heading": "Search: Basketball",
+      "summary": "3 results\n2 filters active\nClear all",
+      "counts": [
+        "2"
+      ],
+      "cards": [
+        "3",
+        "4",
+        "5"
+      ],
+      "filters": [
+        [
+          "categories[]",
+          "8"
+        ],
+        [
+          "categories[]",
+          "8"
+        ]
+      ],
+      "width": 390
+    }
+  },
+  {
+    "width": 390,
+    "filter_back": {
+      "url": "/products?q=Basketball",
+      "heading": "Search: Basketball",
+      "summary": "8 results\n1 filter active\nClear all",
+      "counts": [
+        "1"
+      ],
+      "cards": [
+        "7",
+        "8",
+        "9",
+        "10",
+        "6",
+        "3",
+        "4",
+        "5"
+      ],
+      "filters": [],
+      "width": 390
+    }
+  },
+  {
+    "width": 390,
+    "filter_forward": {
+      "url": "/products?sort=featured&q=Basketball&categories%5B%5D=8",
+      "heading": "Search: Basketball",
+      "summary": "3 results\n2 filters active\nClear all",
+      "counts": [
+        "2"
+      ],
+      "cards": [
+        "3",
+        "4",
+        "5"
+      ],
+      "filters": [
+        [
+          "categories[]",
+          "8"
+        ],
+        [
+          "categories[]",
+          "8"
+        ]
+      ],
+      "width": 390
+    }
+  },
+  {
+    "width": 390,
+    "filter_sort": {
+      "url": "/products?sort=price-high&q=Basketball&categories%5B%5D=8",
+      "heading": "Search: Basketball",
+      "summary": "3 results\n2 filters active\nClear all",
+      "counts": [
+        "2"
+      ],
+      "cards": [
+        "3",
+        "5",
+        "4"
+      ],
+      "filters": [
+        [
+          "categories[]",
+          "8"
+        ],
+        [
+          "categories[]",
+          "8"
+        ]
+      ],
+      "width": 390
+    }
+  },
+  {
+    "width": 390,
+    "filter_clear": {
+      "url": "/products",
+      "heading": "All Products",
+      "summary": "10 results",
+      "counts": [],
+      "cards": [
+        "7",
+        "8",
+        "9",
+        "10",
+        "6",
+        "3",
+        "4",
+        "5",
+        "1",
+        "2"
+      ],
+      "filters": [],
+      "width": 390
+    }
+  },
+  {
+    "width": 390,
+    "login_url": "http://127.0.0.1:18512/account"
+  },
+  {
+    "width": 390,
+    "market": "GBP",
+    "market_switch_result": 200,
+    "wishlist": [
+      {
+        "title": "Fixture Basketball Socks 1",
+        "price": "From\n\u00a331.11\neach"
+      },
+      {
+        "title": "Fixture Basketball Socks 2",
+        "price": "From\n\u00a331.11\neach"
+      }
+    ],
+    "preview": {
+      "status": 200,
+      "json": {
+        "items": [
+          {
+            "id": 3,
+            "slug": "fixture-basketball-1",
+            "title": "Fixture Basketball Socks 1",
+            "url": "http://127.0.0.1:18512/product/fixture-basketball-1",
+            "image": "http://127.0.0.1:18512/images/product-placeholder.svg",
+            "alt": "Fixture Basketball Socks 1",
+            "category": "Socks QA",
+            "price": 31.11,
+            "original_price": null,
+            "offer_label": null,
+            "price_available": true,
+            "currency": "GBP",
+            "saved_at": null,
+            "remove_endpoint": null
+          },
+          {
+            "id": 4,
+            "slug": "fixture-basketball-2",
+            "title": "Fixture Basketball Socks 2",
+            "url": "http://127.0.0.1:18512/product/fixture-basketball-2",
+            "image": "http://127.0.0.1:18512/images/product-placeholder.svg",
+            "alt": "Fixture Basketball Socks 2",
+            "category": "Socks QA",
+            "price": 31.11,
+            "original_price": null,
+            "offer_label": null,
+            "price_available": true,
+            "currency": "GBP",
+            "saved_at": null,
+            "remove_endpoint": null
+          }
+        ],
+        "total_items": 2,
+        "remaining_items": 0,
+        "is_empty": false,
+        "currency": "GBP"
+      }
+    }
+  },
+  {
+    "width": 390,
+    "market": "USD",
+    "market_switch_result": 200,
+    "wishlist": [
+      {
+        "title": "Fixture Basketball Socks 1",
+        "price": "From\n$72.22\neach"
+      },
+      {
+        "title": "Fixture Basketball Socks 2",
+        "price": "See price on product page"
+      }
+    ],
+    "preview": {
+      "status": 200,
+      "json": {
+        "items": [
+          {
+            "id": 3,
+            "slug": "fixture-basketball-1",
+            "title": "Fixture Basketball Socks 1",
+            "url": "http://127.0.0.1:18512/product/fixture-basketball-1",
+            "image": "http://127.0.0.1:18512/images/product-placeholder.svg",
+            "alt": "Fixture Basketball Socks 1",
+            "category": "Socks QA",
+            "price": 72.22,
+            "original_price": null,
+            "offer_label": null,
+            "price_available": true,
+            "currency": "USD",
+            "saved_at": null,
+            "remove_endpoint": null
+          },
+          {
+            "id": 4,
+            "slug": "fixture-basketball-2",
+            "title": "Fixture Basketball Socks 2",
+            "url": "http://127.0.0.1:18512/product/fixture-basketball-2",
+            "image": "http://127.0.0.1:18512/images/product-placeholder.svg",
+            "alt": "Fixture Basketball Socks 2",
+            "category": "Socks QA",
+            "price": null,
+            "original_price": null,
+            "offer_label": null,
+            "price_available": false,
+            "currency": "USD",
+            "saved_at": null,
+            "remove_endpoint": null
+          }
+        ],
+        "total_items": 2,
+        "remaining_items": 0,
+        "is_empty": false,
+        "currency": "USD"
+      }
+    }
+  },
+  {
+    "width": 390,
+    "market": "GBP",
+    "market_switch_result": 200,
+    "wishlist": [
+      {
+        "title": "Fixture Basketball Socks 1",
+        "price": "From\n\u00a331.11\neach"
+      },
+      {
+        "title": "Fixture Basketball Socks 2",
+        "price": "From\n\u00a331.11\neach"
+      }
+    ],
+    "preview": {
+      "status": 200,
+      "json": {
+        "items": [
+          {
+            "id": 3,
+            "slug": "fixture-basketball-1",
+            "title": "Fixture Basketball Socks 1",
+            "url": "http://127.0.0.1:18512/product/fixture-basketball-1",
+            "image": "http://127.0.0.1:18512/images/product-placeholder.svg",
+            "alt": "Fixture Basketball Socks 1",
+            "category": "Socks QA",
+            "price": 31.11,
+            "original_price": null,
+            "offer_label": null,
+            "price_available": true,
+            "currency": "GBP",
+            "saved_at": null,
+            "remove_endpoint": null
+          },
+          {
+            "id": 4,
+            "slug": "fixture-basketball-2",
+            "title": "Fixture Basketball Socks 2",
+            "url": "http://127.0.0.1:18512/product/fixture-basketball-2",
+            "image": "http://127.0.0.1:18512/images/product-placeholder.svg",
+            "alt": "Fixture Basketball Socks 2",
+            "category": "Socks QA",
+            "price": 31.11,
+            "original_price": null,
+            "offer_label": null,
+            "price_available": true,
+            "currency": "GBP",
+            "saved_at": null,
+            "remove_endpoint": null
+          }
+        ],
+        "total_items": 2,
+        "remaining_items": 0,
+        "is_empty": false,
+        "currency": "GBP"
+      }
+    }
+  },
+  {
+    "width": 390,
+    "banner": "home",
+    "metrics": {
+      "title": "Independent Pale Banner",
+      "color": "rgb(255, 255, 255)",
+      "rect": {
+        "x": 12,
+        "y": 489.421875,
+        "width": 366,
+        "height": 36.796875,
+        "top": 489.421875,
+        "right": 378,
+        "bottom": 526.21875,
+        "left": 12
+      },
+      "headingClass": "",
+      "overlays": [],
+      "width": 390
+    }
+  },
+  {
+    "width": 390,
+    "banner": "baseball",
+    "metrics": {
+      "title": "Baseball",
+      "color": "rgb(255, 255, 255)",
+      "rect": {
+        "x": 16,
+        "y": 219,
+        "width": 358,
+        "height": 36.796875,
+        "top": 219,
+        "right": 374,
+        "bottom": 255.796875,
+        "left": 16
+      },
+      "headingClass": "np-category-hero__title nps-type-h1",
+      "overlays": [
+        {
+          "class": "np-category-hero__shade absolute inset-0 -z-10",
+          "background": "linear-gradient(90deg, rgba(7, 25, 52, 0.91) 0%, rgba(7, 25, 52, 0.79) 66%, rgba(7, 25, 52, 0.65) 100%)",
+          "opacity": "1"
+        }
+      ],
+      "width": 390
+    }
+  }
+]

@@ -4,6 +4,8 @@ namespace App\Http\Requests\Admin;
 
 use App\Rules\SafePublicUrl;
 use App\Services\Storefront\HeaderTopbarService;
+use App\Services\Storefront\HeaderChromeFields;
+use Illuminate\Validation\Rule;
 use Illuminate\Foundation\Http\FormRequest;
 
 class HeaderTopbarRequest extends FormRequest
@@ -16,6 +18,13 @@ class HeaderTopbarRequest extends FormRequest
     /** @return array<string, mixed> */
     public function rules(): array
     {
+        if ($this->has('section')) {
+            $section = $this->input('section');
+            return ['section' => ['bail', 'required', 'string', Rule::in(array_keys(HeaderChromeFields::sections()))]]
+                + (is_string($section) ? HeaderChromeFields::rules($section) : []);
+        }
+
+        // Keep accepting the previous release's full-form payload.
         $rules = [
             'announcement_text' => ['required', 'string', 'max:180'],
             'announcement_marquee_speed' => ['nullable', 'integer', 'between:'.HeaderTopbarService::MIN_MARQUEE_SPEED.','.HeaderTopbarService::MAX_MARQUEE_SPEED],

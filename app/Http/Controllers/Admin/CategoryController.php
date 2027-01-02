@@ -368,6 +368,7 @@ class CategoryController extends Controller
             'parent_id', 'name', 'menu_label', 'slug', 'category_type', 'page_template', 'status',
             'eyebrow', 'short_title', 'short_description', 'best_for', 'cta_label', 'icon', 'sort_order',
             'published_at', 'default_product_sort', 'image_alt', 'thumbnail_alt', 'icon_alt', 'banner_alt', 'banner_color',
+            'banner_heading_color', 'banner_description_color', 'banner_breadcrumb_color', 'banner_mobile_shade',
             'mobile_banner_alt', 'is_visible_in_catalog', 'is_visible_in_menu', 'is_featured',
             'show_product_count', 'include_descendant_products', 'meta_title', 'meta_description',
             'meta_keywords', 'canonical_url', 'og_title', 'og_description', 'robots_index', 'robots_follow',

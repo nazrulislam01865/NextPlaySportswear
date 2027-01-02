@@ -1,5 +1,6 @@
-@props(['item', 'index' => 0, 'align' => 'left', 'browseItem' => null])
+@props(['item', 'index' => 0, 'align' => 'left', 'browseItem' => null, 'chrome' => null])
 @php
+    $chrome ??= app(\App\Services\Storefront\HeaderTopbarService::class)->settings();
     $children = $item->childrenRecursive;
     $url = $item->resolvedUrl();
     $isActive = $url !== '#' && url()->current() === $url;
@@ -34,10 +35,10 @@
                     @endif
                     @if($isSportIndex)
                         <a class="nph-menu__more" href="{{ $browseItem?->resolvedUrl() ?? route('products.index') }}"
-                            @if($browseItem?->target === '_blank') target="_blank" rel="noopener noreferrer" @endif data-header-analytics="header_navigation_click" data-header-analytics-label="all_products">All Products</a>
+                            @if($browseItem?->target === '_blank') target="_blank" rel="noopener noreferrer" @endif data-header-analytics="header_navigation_click" data-header-analytics-label="all_products">{{ $chrome['nav_all_label'] ?: ($browseItem?->label ?: 'All Products') }}</a>
                     @elseif($url !== '#')
                         <a class="nph-menu__more" href="{{ $url }}" target="{{ $item->target }}" @if($item->target === '_blank') rel="noopener noreferrer" @endif
-                            data-header-analytics="header_navigation_click" data-header-analytics-label="{{ $analytics }}_view_all">View All {{ $item->label }}</a>
+                            data-header-analytics="header_navigation_click" data-header-analytics-label="{{ $analytics }}_view_all">{{ $chrome['nav_viewall_label'] }} {{ $item->label }}</a>
                     @endif
                 </div>
                 @if($isSportIndex)
@@ -65,7 +66,7 @@
                 @endif
                 <div class="nph-menu__foot">
                     <a href="{{ $browseItem?->resolvedUrl() ?? route('products.index') }}" @if($browseItem?->target === '_blank') target="_blank" rel="noopener noreferrer" @endif
-                        data-header-analytics="header_navigation_click" data-header-analytics-label="browse_all_products">Browse All Products</a>
+                        data-header-analytics="header_navigation_click" data-header-analytics-label="browse_all_products">{{ $chrome['nav_browse_label'] }}</a>
                 </div>
             </div>
         </div>

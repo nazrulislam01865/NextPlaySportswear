@@ -1,4 +1,6 @@
 import './bootstrap';
+import { createViewportAutoplay } from './homepage/viewport-autoplay.js';
+import { setupStorefrontImageLoaders } from './storefront-image-loaders.js';
 import './nav-header.js';
 import './nav-desktop.js';
 import './nav-mobile.js';
@@ -2514,7 +2516,6 @@ const setupHeroCardCarousels = () => {
         const trackSlides = () => Array.from(track.querySelectorAll('.hero-carousel__slide'));
         let current = Math.max(0, realSlides.findIndex((slide) => slide.classList.contains('is-active')));
         let position = total > 1 ? current + 1 : current;
-        let timer = null;
         let transitionTimer = null;
         let isAnimating = false;
         let pointerStartX = 0;
@@ -2632,17 +2633,9 @@ const setupHeroCardCarousels = () => {
             scheduleTransitionFallback();
         };
 
-        const stop = () => {
-            if (timer) window.clearInterval(timer);
-            timer = null;
-        };
-
-        const start = () => {
-            stop();
-            if (total > 1 && !reducedMotion.matches) {
-                timer = window.setInterval(() => move(1), 6200);
-            }
-        };
+        const { start, stop } = createViewportAutoplay(
+            carousel, total, reducedMotion, () => move(1), 6200, () => pointerActive,
+        );
 
         track.addEventListener('transitionend', (event) => {
             if (event.target !== track || event.propertyName !== 'transform') return;
@@ -2709,8 +2702,7 @@ const setupHeroCardCarousels = () => {
         carousel.addEventListener('mouseenter', stop, { passive: true });
         carousel.addEventListener('mouseleave', start, { passive: true });
         carousel.addEventListener('focusin', stop);
-        carousel.addEventListener('focusout', start);
-        reducedMotion.addEventListener?.('change', start);
+        carousel.addEventListener('focusout', () => queueMicrotask(start));
 
         window.addEventListener('resize', () => {
             if (resizeFrame) window.cancelAnimationFrame(resizeFrame);
@@ -2732,7 +2724,7 @@ const setupHomepageSliders = () => {
         const prev = slider.querySelector('.promo-prev');
         const next = slider.querySelector('.promo-next');
         let current = Math.max(0, slides.findIndex((slide) => slide.classList.contains('active')));
-        let timer = null;
+        const reducedMotion = window.matchMedia('(prefers-reduced-motion: reduce)');
 
         if (slides.length === 0) return;
         if (current < 0) current = 0;
@@ -2749,17 +2741,9 @@ const setupHomepageSliders = () => {
             });
         };
 
-        const stop = () => {
-            if (timer) window.clearInterval(timer);
-            timer = null;
-        };
-
-        const start = () => {
-            stop();
-            if (slides.length > 1 && !window.matchMedia('(prefers-reduced-motion: reduce)').matches) {
-                timer = window.setInterval(() => showSlide(current + 1), 6000);
-            }
-        };
+        const { start, stop } = createViewportAutoplay(
+            slider, slides.length, reducedMotion, () => showSlide(current + 1), 6000,
+        );
 
         next?.addEventListener('click', () => {
             showSlide(current + 1);
@@ -2781,7 +2765,7 @@ const setupHomepageSliders = () => {
         slider.addEventListener('mouseenter', stop, { passive: true });
         slider.addEventListener('mouseleave', start, { passive: true });
         slider.addEventListener('focusin', stop);
-        slider.addEventListener('focusout', start);
+        slider.addEventListener('focusout', () => queueMicrotask(start));
 
         showSlide(current);
         start();
@@ -3017,35 +3001,52 @@ const setupProductCatalogPartialUpdates = () => {
         });
     };
 
-    const syncCatalogFilterFormsFromUrl = (url) => {
+    // Use the server's normalized filters, not URLSearchParams.getAll():
+    // pagination and copied links may encode array indexes as categories[0].
+    const syncCatalogFilterForms = (filters, hasQuery, restoreHistory = false) => {
         filterForms.forEach((form) => {
             Array.from(form.elements).forEach((field) => {
                 if (!(field instanceof HTMLInputElement) || !field.name) return;
                 if (field.type === 'submit' || field.type === 'button') return;
 
+                const parts = field.name.match(/[^\[\]]+/g) || [];
+                const value = parts.reduce((current, part) =>
+                    current && Object.hasOwn(current, part) ? current[part] : undefined, filters);
+
                 if (field.type === 'checkbox' || field.type === 'radio') {
-                    const selectedValues = url.searchParams.getAll(field.name);
-                    field.checked = selectedValues.includes(field.value);
-                    return;
-                }
-
-                if (field.type === 'hidden' && field.name === 'sort') {
-                    field.value = url.searchParams.get('sort') || defaultSort;
-                    return;
-                }
-
-                if (field.name === 'q') {
-                    if (document.activeElement !== field) {
-                        field.value = url.searchParams.get('q') || '';
+                    const selectedValues = Array.isArray(value) ? value : (value == null ? [] : [value]);
+                    field.checked = selectedValues.map(String).includes(field.value);
+                    if (restoreHistory && field.checked) {
+                        const section = field.closest('details');
+                        if (section) section.open = true;
                     }
                     return;
                 }
 
-                if (field.name === 'min_price' || field.name === 'max_price') {
-                    field.value = url.searchParams.get(field.name) || '';
+                if (['q', 'tag', 'sort', 'min_price', 'max_price'].includes(field.name)) {
+                    field.value = String(value ?? '');
                 }
             });
+
+            form.querySelectorAll('[data-catalog-reset]').forEach(link => {
+                link.hidden = !hasQuery;
+            });
+            form.querySelectorAll('[data-catalog-rating-clear]').forEach(label => {
+                label.hidden = filters.min_rating == null;
+            });
         });
+    };
+
+    const catalogRoot = results.closest('.np-products-catalog-container') || document;
+    let activeFilters = JSON.parse(catalogRoot.dataset.catalogFilters || '{}');
+    let activeHasQuery = catalogRoot.dataset.catalogHasQuery === '1';
+    let pendingFilterForm = null;
+    const cancelScheduledFilters = () => {
+        if (productCatalogPriceDebounce !== null) window.clearTimeout(productCatalogPriceDebounce);
+        if (productCatalogSearchDebounce !== null) window.clearTimeout(productCatalogSearchDebounce);
+        productCatalogPriceDebounce = null;
+        productCatalogSearchDebounce = null;
+        pendingFilterForm = null;
     };
 
     const buildFilterUrl = (form) => {
@@ -3069,7 +3070,8 @@ const setupProductCatalogPartialUpdates = () => {
         const url = new URL(targetUrl, window.location.origin);
         const requestUrl = url.toString();
 
-        if (productCatalogRequestController && productCatalogRequestUrl === requestUrl) return;
+        if (productCatalogRequestController && !productCatalogRequestController.signal.aborted
+            && productCatalogRequestUrl === requestUrl) return;
 
         productCatalogRequestController?.abort();
         productCatalogRequestController = new AbortController();
@@ -3099,22 +3101,57 @@ const setupProductCatalogPartialUpdates = () => {
             const html = await response.text();
             if (requestController.signal.aborted) return;
 
-            results.innerHTML = html;
-            if (pushState) history.pushState({}, '', requestUrl);
+            // Parse and verify the entire response before replacing any visible state.
+            const fragment = document.createElement('template');
+            fragment.innerHTML = html;
+            const state = fragment.content.querySelector('template[data-product-catalog-state]');
+            if (!state) throw new Error('Products could not be updated. Please try again.');
+            const nextFilters = JSON.parse(state.dataset.filters);
+            const nextHasQuery = state.dataset.hasQuery === '1';
+            const stateParts = new Map(Array.from(state.content.querySelectorAll('[data-catalog-state-part]'),
+                part => [part.dataset.catalogStatePart, part.innerHTML]));
+            const targets = Array.from(catalogRoot.querySelectorAll('[data-catalog-state-target]'));
+            if (targets.some(target => !stateParts.has(target.dataset.catalogStateTarget))) {
+                throw new Error('Products could not be updated. Please try again.');
+            }
 
-            const activeUrl = new URL(requestUrl, window.location.origin);
-            const activeSort = activeUrl.searchParams.get('sort') || defaultSort;
+            const focusedBeforeUpdate = document.activeElement;
+            const focusNeedsRestoring = focusedBeforeUpdate?.closest('[data-product-results], [data-catalog-state-target]');
+            results.innerHTML = html;
+            results.querySelector('template[data-product-catalog-state]')?.remove();
+            targets.forEach(target => {
+                target.innerHTML = stateParts.get(target.dataset.catalogStateTarget);
+            });
+            if (pushState && requestUrl !== window.location.href) history.pushState({}, '', requestUrl);
+
+            activeFilters = nextFilters;
+            activeHasQuery = nextHasQuery;
+            const activeSort = activeFilters.sort || defaultSort;
             if (sortSelect.value !== activeSort) sortSelect.value = activeSort;
             syncCatalogSortInputs(activeSort);
-            syncCatalogFilterFormsFromUrl(activeUrl);
+            syncCatalogFilterForms(activeFilters, activeHasQuery, !pushState);
+            if (focusedBeforeUpdate?.matches('[data-catalog-reset]') && focusedBeforeUpdate.hidden) {
+                focusedBeforeUpdate.closest('form')?.querySelector('[data-product-filter-clear]:not([data-catalog-reset])')?.focus({ preventScroll: true });
+            } else if (focusNeedsRestoring && !focusedBeforeUpdate.isConnected) {
+                const activePage = results.querySelector('[aria-current="page"]');
+                // Keep keyboard navigation in the catalogue after removed links/pagination.
+                (activePage?.matches('a,button') ? activePage : sortSelect).focus({ preventScroll: true });
+            }
 
-            setupProductCardImageLoaders();
-            setupCategoryCardImageLoaders();
+            setupStorefrontImageLoaders(results);
             setupProductCardWishlists();
             setupProductCardActivity();
         } catch (error) {
-            if (error?.name === 'AbortError') return;
-
+            if (error?.name === 'AbortError' || requestController.signal.aborted) return;
+            if (!pushState) {
+                // Browser history already changed: let the normal full page response
+                // establish a matching URL and catalogue instead of leaving stale content.
+                window.location.assign(requestUrl);
+                return;
+            }
+            sortSelect.value = activeFilters.sort || defaultSort;
+            syncCatalogSortInputs();
+            syncCatalogFilterForms(activeFilters, activeHasQuery);
             window.showStorefrontToast?.({
                 type: 'error',
                 title: 'Products not updated',
@@ -3139,23 +3176,22 @@ const setupProductCatalogPartialUpdates = () => {
     };
 
     const schedulePriceFilter = (form) => {
-        if (productCatalogPriceDebounce !== null) {
-            window.clearTimeout(productCatalogPriceDebounce);
-        }
-
+        cancelScheduledFilters();
+        pendingFilterForm = form;
+        productCatalogRequestController?.abort();
         productCatalogPriceDebounce = window.setTimeout(() => {
             productCatalogPriceDebounce = null;
+            pendingFilterForm = null;
             applyFilterForm(form);
         }, 450);
     };
 
     const scheduleProductSearch = (form) => {
-        if (productCatalogSearchDebounce !== null) {
-            window.clearTimeout(productCatalogSearchDebounce);
-        }
-
+        cancelScheduledFilters();
+        pendingFilterForm = form;
         productCatalogSearchDebounce = window.setTimeout(() => {
             productCatalogSearchDebounce = null;
+            pendingFilterForm = null;
             applyFilterForm(form);
         }, 400);
     };
@@ -3166,14 +3202,7 @@ const setupProductCatalogPartialUpdates = () => {
 
         form.addEventListener('submit', (event) => {
             event.preventDefault();
-            if (productCatalogPriceDebounce !== null) {
-                window.clearTimeout(productCatalogPriceDebounce);
-                productCatalogPriceDebounce = null;
-            }
-            if (productCatalogSearchDebounce !== null) {
-                window.clearTimeout(productCatalogSearchDebounce);
-                productCatalogSearchDebounce = null;
-            }
+            cancelScheduledFilters();
             applyFilterForm(form);
         });
 
@@ -3181,14 +3210,7 @@ const setupProductCatalogPartialUpdates = () => {
             const field = event.target;
             if (!(field instanceof HTMLInputElement) || !field.name) return;
 
-            if (productCatalogPriceDebounce !== null) {
-                window.clearTimeout(productCatalogPriceDebounce);
-                productCatalogPriceDebounce = null;
-            }
-            if (productCatalogSearchDebounce !== null) {
-                window.clearTimeout(productCatalogSearchDebounce);
-                productCatalogSearchDebounce = null;
-            }
+            cancelScheduledFilters();
 
             applyFilterForm(form);
         });
@@ -3198,10 +3220,7 @@ const setupProductCatalogPartialUpdates = () => {
             input.addEventListener('keydown', (event) => {
                 if (event.key !== 'Enter') return;
                 event.preventDefault();
-                if (productCatalogPriceDebounce !== null) {
-                    window.clearTimeout(productCatalogPriceDebounce);
-                    productCatalogPriceDebounce = null;
-                }
+                cancelScheduledFilters();
                 applyFilterForm(form);
             });
         });
@@ -3214,10 +3233,7 @@ const setupProductCatalogPartialUpdates = () => {
             input.addEventListener('keydown', (event) => {
                 if (event.key !== 'Enter') return;
                 event.preventDefault();
-                if (productCatalogSearchDebounce !== null) {
-                    window.clearTimeout(productCatalogSearchDebounce);
-                    productCatalogSearchDebounce = null;
-                }
+                cancelScheduledFilters();
                 applyFilterForm(form);
             });
         });
@@ -3225,115 +3241,37 @@ const setupProductCatalogPartialUpdates = () => {
 
     sortSelect.addEventListener('change', () => {
         syncCatalogSortInputs(sortSelect.value);
-        const url = new URL(window.location.href);
+        const url = pendingFilterForm
+            ? buildFilterUrl(pendingFilterForm)
+            : new URL(productCatalogRequestUrl || window.location.href);
+        cancelScheduledFilters();
         url.searchParams.set('sort', sortSelect.value);
         url.searchParams.delete('page');
         updateResults(url.toString());
     });
 
-    results.addEventListener('click', (event) => {
+    catalogRoot.addEventListener('click', (event) => {
         const link = event.target.closest('a[href]');
-        if (!link || !link.closest('[aria-label="Pagination Navigation"]')) return;
+        if (!link || (!link.matches('[data-product-filter-clear]')
+            && !link.closest('[data-product-results] [aria-label="Pagination Navigation"]'))) return;
 
+        // Retain normal browser semantics for modified clicks and links in new tabs.
+        if (event.defaultPrevented || event.button !== 0 || event.ctrlKey || event.metaKey
+            || event.shiftKey || event.altKey || (link.target && link.target !== '_self')) return;
         const url = new URL(link.href, window.location.origin);
         if (url.origin !== window.location.origin) return;
 
         event.preventDefault();
+        cancelScheduledFilters();
         updateResults(url.toString());
     });
 
     window.addEventListener('popstate', () => {
-        const url = new URL(window.location.href);
-        const sort = url.searchParams.get('sort') || defaultSort;
-        if (sortSelect.value !== sort) sortSelect.value = sort;
-        syncCatalogSortInputs(sort);
-        syncCatalogFilterFormsFromUrl(url);
-        updateResults(url.toString(), { pushState: false });
+        cancelScheduledFilters();
+        updateResults(window.location.href, { pushState: false });
     });
 
     syncCatalogSortInputs();
-};
-
-const setupProductCardImageLoaders = () => {
-    const markLoaded = (image) => {
-        image.closest('[data-product-card-image-loader]')?.classList.add('is-loaded');
-    };
-
-    document.querySelectorAll('[data-product-card-image-loader] .np-product-card-image--primary').forEach((image) => {
-        if (image.complete && image.naturalWidth > 0) markLoaded(image);
-    });
-
-    if (document.documentElement.dataset.productCardImageLoaderReady === 'true') return;
-    document.documentElement.dataset.productCardImageLoaderReady = 'true';
-
-    document.addEventListener('load', (event) => {
-        const image = event.target;
-        if (!(image instanceof HTMLImageElement) || !image.matches('[data-product-card-image-loader] .np-product-card-image--primary')) return;
-        markLoaded(image);
-    }, true);
-};
-
-const setupCategoryCardImageLoaders = () => {
-    // Shared, delegated lifecycle for cards, category banners and hero slides.
-    // Listen before scanning so cached images and carousel clones also reveal.
-    const selector = '[data-card-image-loader] > img[data-card-image], [data-feature-image-loader] img[data-feature-image]';
-    const mediaFor = (image) => image.closest('[data-card-image-loader], [data-feature-image-loader]');
-    const reveal = (image) => {
-        const media = mediaFor(image);
-        if (!media) return;
-        media.classList.remove('is-loading');
-        media.classList.add('is-loaded');
-    };
-    const scan = () => {
-        document.querySelectorAll(selector).forEach((image) => {
-            const media = mediaFor(image);
-            if (!media) return;
-            if (image.complete && image.naturalWidth > 0) {
-                reveal(image);
-            } else if (image.complete && image.naturalWidth === 0) {
-                // Cached failures may precede the delegated error listener.
-                // Try the existing placeholder exactly once, then reveal the
-                // remaining fallback/alt text rather than an endless shimmer.
-                if (!image.hasAttribute('data-nph-category-photo')
-                    && image.dataset.cardImageFallbackTried !== '1'
-                    && !image.classList.contains('np-image-placeholder-active')) {
-                    const before = image.getAttribute('src');
-                    window.nextPlayUseImagePlaceholder?.(image);
-                    if (before !== image.getAttribute('src')) {
-                        image.dataset.cardImageFallbackTried = '1';
-                        media.classList.add('is-loading');
-                        return;
-                    }
-                }
-                reveal(image);
-            } else {
-                media.classList.add('is-loading');
-            }
-        });
-    };
-
-    if (document.documentElement.dataset.categoryCardImageLoaderReady !== 'true') {
-        document.documentElement.dataset.categoryCardImageLoaderReady = 'true';
-        document.addEventListener('load', (event) => {
-            const image = event.target;
-            if (image instanceof HTMLImageElement && image.matches(selector)) reveal(image);
-        }, true);
-        document.addEventListener('error', (event) => {
-            const image = event.target;
-            if (!(image instanceof HTMLImageElement) || !image.matches(selector)) return;
-            // The shared handler tries the placeholder on the first failure.
-            if (image.classList.contains('np-image-placeholder-active')
-                && image.dataset.cardImageFallbackTried !== '1') {
-                image.dataset.cardImageFallbackTried = '1';
-                mediaFor(image)?.classList.add('is-loading');
-            } else {
-                reveal(image);
-            }
-        }, true);
-        // A slow module may initialize after an image's load event has fired.
-        window.addEventListener('pageshow', scan, { passive: true });
-    }
-    scan();
 };
 
 const updateProductCardWishlistButton = (button, wishlisted, busy = false) => {
@@ -3735,8 +3673,12 @@ const setupGlobalWishlistHeader = () => {
     const previewRemaining = preview?.querySelector('[data-wishlist-preview-remaining]');
     const previewTemplate = preview?.querySelector('template[data-wishlist-preview-item-template]');
     const previewWrapper = preview?.closest('.storefront-wishlist-hover');
+    const previewRequested = () => preview && (!preview.hidden || previewWrapper?.matches(':hover, :focus-within'));
     let previewLoading = false;
     let lastPreviewRefresh = 0;
+    let authenticatedPreviewRevision = 0;
+    let resolvedGuestSnapshot = '';
+    let resolvedGuestProducts = {};
 
     const money = (value, currency = 'USD') => {
         const selector = document.querySelector('[data-wishlist-currency]');
@@ -3760,7 +3702,7 @@ const setupGlobalWishlistHeader = () => {
             badge.setAttribute('aria-label', `${safeCount} wishlist item${safeCount === 1 ? '' : 's'}`);
         });
         links.forEach((link) => {
-            link.setAttribute('aria-label', `Wishlist, ${safeCount} item${safeCount === 1 ? '' : 's'}`);
+            link.setAttribute('aria-label', `${link.dataset.wishlistActionLabel || 'Wishlist'}, ${safeCount} item${safeCount === 1 ? '' : 's'}`);
         });
         if (previewCount) {
             previewCount.textContent = `${safeCount} item${safeCount === 1 ? '' : 's'}`;
@@ -3795,13 +3737,14 @@ const setupGlobalWishlistHeader = () => {
                 imageNode.alt = String(item.alt || title);
             }
             if (titleNode) titleNode.textContent = title;
-            if (priceNode) priceNode.textContent = item.price_available === false ? 'Price unavailable' : money(item.price, item.currency);
+            if (priceNode) priceNode.textContent = item.price_pending ? 'Checking price…' : (item.price_available === true ? money(item.price, item.currency) : 'Price unavailable');
             const originalNode = row.querySelector('[data-wishlist-preview-original-price]');
             const originalPrice = Number(item.original_price || 0);
             const currentPrice = Number(item.price || 0);
             if (originalNode) {
-                originalNode.classList.toggle('hidden', !(originalPrice > currentPrice));
-                originalNode.textContent = originalPrice > currentPrice ? money(originalPrice, item.currency) : '';
+                const discounted = item.price_available === true && originalPrice > currentPrice;
+                originalNode.classList.toggle('hidden', !discounted);
+                originalNode.textContent = discounted ? money(originalPrice, item.currency) : '';
             }
 
             previewItems.appendChild(row);
@@ -3824,36 +3767,51 @@ const setupGlobalWishlistHeader = () => {
         .filter((item) => item && typeof item === 'object')
         .sort((a, b) => String(b.saved_at || '').localeCompare(String(a.saved_at || '')));
 
-    const renderGuestPreview = () => {
+    const guestSnapshot = (items) => JSON.stringify(items.map((item) => [item.product_id, item.saved_at]));
+    const guestPricesFresh = (items) => resolvedGuestSnapshot === guestSnapshot(items) && Date.now() - lastPreviewRefresh < 15000;
+
+    const renderGuestPreview = (pending = false) => {
         const items = guestPreviewItems();
-        // Device storage holds saved references, not authoritative regional prices.
-        renderPreview(items.map((item) => ({ ...item, price_available: false, original_price: null })), items.length);
+        const fresh = guestPricesFresh(items);
+        // Browser storage is a reference list, never a source of price amounts.
+        renderPreview(items.slice(0, 4).map((item) => {
+            const resolved = fresh ? resolvedGuestProducts[String(item.product_id)] : null;
+            return resolved || { ...item, price: null, price_available: false, original_price: null, price_pending: pending };
+        }), items.length);
     };
 
     const refreshGuestPreview = async () => {
-        if (authenticated || !guestEndpoint || previewLoading || Date.now() - lastPreviewRefresh < 15000) return;
+        if (!preview || authenticated || !guestEndpoint || previewLoading) return;
         const saved = guestPreviewItems();
+        if (guestPricesFresh(saved)) { renderGuestPreview(); return; }
+        const snapshot = guestSnapshot(saved);
         const ids = saved.slice(0, 4).map((item) => Number(item.product_id)).filter((id) => Number.isInteger(id) && id > 0);
-        if (!ids.length) return;
+        if (!ids.length) { renderGuestPreview(); return; }
         previewLoading = true;
+        renderGuestPreview(true);
         try {
             const response = await fetch(guestEndpoint, {
                 method: 'POST', credentials: 'same-origin', cache: 'no-store',
                 headers: { Accept: 'application/json', 'Content-Type': 'application/json',
+                    'X-Requested-With': 'XMLHttpRequest',
                     'X-CSRF-TOKEN': document.querySelector('meta[name="csrf-token"]')?.content || '' },
                 body: JSON.stringify({ product_ids: [...new Set(ids)] }),
             });
             if (!response.ok) return;
             const payload = await response.json();
-            if (payload.currency !== pageCurrency || JSON.stringify(saved) !== JSON.stringify(guestPreviewItems())) return;
-            const items = saved.map((item) => payload.products?.[String(item.product_id)] ||
-                { ...item, price_available: false, original_price: null });
-            renderPreview(items, saved.length);
+            if (payload.currency !== pageCurrency || snapshot !== guestSnapshot(guestPreviewItems())) return;
+            resolvedGuestProducts = Object.fromEntries(Object.entries(payload.products || {}).filter(([, item]) => item?.currency === pageCurrency));
+            resolvedGuestSnapshot = snapshot;
             lastPreviewRefresh = Date.now();
         } catch {
-            // A failed lookup never displays a stale price.
+            // Failed or mismatched lookups never display browser-stored pricing.
         } finally {
             previewLoading = false;
+            if (snapshot !== guestSnapshot(guestPreviewItems()) && previewRequested()) {
+                refreshGuestPreview();
+            } else {
+                renderGuestPreview();
+            }
         }
     };
 
@@ -3861,6 +3819,7 @@ const setupGlobalWishlistHeader = () => {
         if (!authenticated || !previewEndpoint || previewLoading) return;
         if (!force && Date.now() - lastPreviewRefresh < 15000) return;
 
+        const revision = authenticatedPreviewRevision;
         previewLoading = true;
         try {
             const response = await fetch(previewEndpoint, {
@@ -3875,13 +3834,14 @@ const setupGlobalWishlistHeader = () => {
 
             if (!response.ok) return;
             const payload = await response.json();
-            if (payload.currency !== pageCurrency) return;
+            if (payload.currency !== pageCurrency || revision !== authenticatedPreviewRevision) return;
             renderPreview(payload.items || [], payload.total_items || 0);
             lastPreviewRefresh = Date.now();
         } catch (error) {
             // The server-rendered preview remains available if refresh fails.
         } finally {
             previewLoading = false;
+            if (revision !== authenticatedPreviewRevision) refreshAuthenticatedPreview(true);
         }
     };
 
@@ -3893,27 +3853,36 @@ const setupGlobalWishlistHeader = () => {
         if (Number.isFinite(count)) renderCount(count);
 
         if (authenticated) {
+            authenticatedPreviewRevision++;
+            lastPreviewRefresh = 0;
             refreshAuthenticatedPreview(true);
         } else {
-            lastPreviewRefresh = 0;
             renderGuestPreview();
-            if (preview && !preview.hidden) refreshGuestPreview();
+            if (previewRequested()) refreshGuestPreview();
         }
     });
 
     window.addEventListener('storage', (event) => {
         if (!authenticated && event.key === storageKey) {
-            lastPreviewRefresh = 0;
             renderGuestPreview();
-            if (preview && !preview.hidden) refreshGuestPreview();
+            if (previewRequested()) refreshGuestPreview();
         }
     });
 
-    if (previewWrapper) {
-        const refresh = authenticated ? () => refreshAuthenticatedPreview() : refreshGuestPreview;
-        previewWrapper.addEventListener('pointerenter', refresh, { passive: true });
-        previewWrapper.addEventListener('focusin', refresh);
-        source?.addEventListener('click', refresh);
+    if (preview) {
+        // Watch the actual panel-open transition rather than an incidental hover.
+        // It works for both click/keyboard and any future header interaction.
+        const onOpen = () => {
+            if (!preview.hidden) (authenticated ? refreshAuthenticatedPreview : refreshGuestPreview)();
+        };
+        new MutationObserver(onOpen).observe(preview, { attributeFilter: ['hidden'] });
+        onOpen();
+        // Existing hover/focus affordances prefetch cheaply without opening
+        // the panel or trusting device-stored prices. Opening during the same
+        // request simply shares that request.
+        const prefetch = authenticated ? refreshAuthenticatedPreview : refreshGuestPreview;
+        previewWrapper?.addEventListener('pointerenter', () => prefetch(), { passive: true });
+        previewWrapper?.addEventListener('focusin', () => prefetch());
     }
 };
 
@@ -4459,7 +4428,7 @@ const refreshLiveProductSection = async (section) => {
 
     section.replaceWith(replacement);
     setupProductCollectionSliders();
-    setupProductCardImageLoaders();
+    setupStorefrontImageLoaders(replacement);
     setupProductCardWishlists();
 
     window.dispatchEvent(new CustomEvent('nextplay:latest-products-updated', {
@@ -4697,8 +4666,7 @@ const bootStorefront = () => {
     setupSingleSubmitForms();
     setupGlobalWishlistHeader();
     setupWishlistPage();
-    setupProductCardImageLoaders();
-    setupCategoryCardImageLoaders();
+    setupStorefrontImageLoaders();
     setupProductCardWishlists();
     setupProductCardActivity();
     setupProductDetailActions();
@@ -4850,7 +4818,7 @@ document.addEventListener('click', async (event) => {
 
 
 // Reuse the existing, idempotent card setup once a homepage tab appends SSR cards.
-document.addEventListener('nextplay:homepage-cards-rendered', () => {
-    setupProductCardImageLoaders();
+document.addEventListener('nextplay:homepage-cards-rendered', (event) => {
+    setupStorefrontImageLoaders(event.detail?.grid || document);
     setupProductCardWishlists();
 });

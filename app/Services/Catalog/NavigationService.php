@@ -61,6 +61,12 @@ class NavigationService
             ->values();
     }
 
+    /** A configured but deliberately empty or inactive footer menu must stay empty. */
+    public function configuredFooterLocations(): array
+    {
+        return $this->snapshot()['configured-footer-locations'];
+    }
+
     /** @return array<string, Collection<int, NavigationItem>> */
     public function storefrontMenus(): array
     {
@@ -244,7 +250,8 @@ class NavigationService
         $revision = $cached[self::REVISION_KEY];
         $snapshot = $cached[self::SNAPSHOT_KEY];
         if (is_string($revision) && is_array($snapshot) && ($snapshot['revision'] ?? null) === $revision
-            && is_array($snapshot['menus'] ?? null) && array_key_exists('header-sport-picks', $snapshot['menus'])) {
+            && is_array($snapshot['menus'] ?? null) && array_key_exists('header-sport-picks', $snapshot['menus'])
+            && array_key_exists('configured-footer-locations', $snapshot['menus'])) {
             return $this->runtimeSnapshot = $snapshot['menus'];
         }
 
@@ -268,6 +275,8 @@ class NavigationService
             $result[$location] = $this->buildPayload($location, $menu, $items->get($menu?->id, collect()));
         }
 
+        $result['configured-footer-locations'] = $menus->keys()->filter(static fn (string $key): bool => str_starts_with($key, 'footer-'))
+            ->map(static fn (string $key): string => str_replace('-', '_', $key))->values()->all();
         $result['header-sport-picks'] = null;
         if (collect($result['header-primary'])->contains(fn (array $item): bool => $this->isShopNavigationItem($item))) {
             $ids = ShopBySportService::selectedExplorerIds();

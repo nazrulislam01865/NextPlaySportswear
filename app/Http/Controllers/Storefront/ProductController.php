@@ -43,6 +43,12 @@ class ProductController extends Controller
 
         if ($request->header('X-Storefront-Partial') === 'product-results') {
             return view('storefront.products._results', [
+                'catalogPartialState' => true,
+                'catalogKind' => 'products',
+                'catalogClearUrl' => route('products.index'),
+                'resultCount' => $products->total(),
+                'activeFilterCount' => $this->activeFilterCount($filters),
+                'filters' => $filters,
                 'products' => $products,
                 'allProductsMiddleBanner' => $allProductsMiddleBanner,
                 'allProductsMiddleInsertionIndices' => $allProductsMiddleInsertionIndices,
@@ -103,6 +109,12 @@ class ProductController extends Controller
 
         if ($request->header('X-Storefront-Partial') === 'product-results') {
             return view('storefront.products._sale-results', [
+                'catalogPartialState' => true,
+                'catalogKind' => 'sale',
+                'catalogClearUrl' => route('sale.index'),
+                'resultCount' => $saleProducts->total(),
+                'activeFilterCount' => $this->activeFilterCount($filters),
+                'filters' => $filters,
                 'saleProducts' => $saleProducts,
                 'saleMiddleBanner' => $saleMiddleBanner,
                 'saleMiddleInsertionIndices' => $saleMiddleInsertionIndices,

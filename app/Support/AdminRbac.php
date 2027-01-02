@@ -506,8 +506,8 @@ class AdminRbac
             return $name === 'reward-program.update' ? 'customers.manage' : 'customers.view';
         }
 
-        if (Str::startsWith($name, 'header-topbar-settings.')) {
-            return $name === 'header-topbar-settings.update'
+        if (Str::startsWith($name, ['header-topbar-settings.', 'footer-settings.'])) {
+            return Str::endsWith($name, '.update')
                 ? 'header_topbar.manage'
                 : 'header_topbar.view';
         }

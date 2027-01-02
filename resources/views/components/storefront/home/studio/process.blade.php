@@ -20,7 +20,7 @@
                     }
                 @endphp
                 <li class="nph-step">
-                    @if($source)<img class="nph-step-photo" loading="lazy" decoding="async" width="480" height="400" src="{{ $source }}" alt="{{ data_get($step, 'image_alt') ?: '' }}">@endif
+                    @if($source)<span class="nph-step-media" data-card-image-loader><img data-card-image class="nph-step-photo" loading="lazy" decoding="async" width="480" height="400" src="{{ $source }}" alt="{{ data_get($step, 'image_alt') ?: '' }}"></span>@endif
                     <div><span class="nph-step-number" aria-hidden="true">{{ sprintf('%02d', $loop->iteration) }}</span>
                         <h3>{{ data_get($step, 'title') }}</h3><p>{{ data_get($step, 'description') }}</p>
                     </div>

@@ -81,6 +81,14 @@
     .np-header-chrome .np-head-shell {gap:20px;}
     .np-header-chrome .np-head-account-label {display:none;}
 }
+/* Keep search flexible and actions right-aligned when another admin-managed
+   header part is hidden. The default three-column layout is unchanged. */
+@media (min-width:981px) {
+    .np-header-chrome .np-head-brand {grid-column:1;}
+    .np-header-chrome .np-head-search-wrap {grid-column:2;}
+    .np-header-chrome .np-head-actions {grid-column:3;justify-self:end;}
+    .np-header-chrome .np-head-shell:not(:has(.np-head-brand)) .np-head-search-wrap {grid-column:1 / 3;}
+}
 @media (max-width:980px) {
     .np-header-chrome .np-head-shell {
         height:auto; grid-template-columns:auto minmax(0,1fr) auto; grid-template-rows:64px auto; column-gap:13px; row-gap:0;

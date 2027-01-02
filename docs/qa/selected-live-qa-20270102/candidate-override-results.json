@@ -1,0 +1,44 @@
+[
+  {
+    "width": 1440,
+    "result": {
+      "heading": "rgb(18, 40, 61)",
+      "description": "rgb(105, 32, 70)",
+      "breadcrumbs": [
+        "rgb(4, 84, 72)",
+        "rgb(4, 84, 72)",
+        "rgb(4, 84, 72)",
+        "rgb(4, 84, 72)",
+        "rgb(4, 84, 72)"
+      ],
+      "shade": "none",
+      "aidNodes": 0,
+      "overflow": 0
+    }
+  },
+  {
+    "width": 390,
+    "result": {
+      "heading": "rgb(18, 40, 61)",
+      "description": "rgb(105, 32, 70)",
+      "breadcrumbs": [
+        "rgb(4, 84, 72)",
+        "rgb(4, 84, 72)",
+        "rgb(4, 84, 72)",
+        "rgb(4, 84, 72)",
+        "rgb(4, 84, 72)"
+      ],
+      "shade": "none",
+      "aidNodes": 0,
+      "overflow": 0
+    }
+  },
+  {
+    "restored": [
+      null,
+      null,
+      null,
+      null
+    ]
+  }
+]

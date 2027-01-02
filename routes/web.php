@@ -199,6 +199,8 @@ Route::prefix('admin')->name('admin.')->middleware('admin.hidden')->group(functi
 
         Route::get('/header-topbar-settings', [\App\Http\Controllers\Admin\HeaderTopbarController::class, 'edit'])->name('header-topbar-settings.edit');
         Route::put('/header-topbar-settings', [\App\Http\Controllers\Admin\HeaderTopbarController::class, 'update'])->name('header-topbar-settings.update');
+        Route::get('/footer-settings', [\App\Http\Controllers\Admin\StorefrontFooterController::class, 'edit'])->name('footer-settings.edit');
+        Route::put('/footer-settings', [\App\Http\Controllers\Admin\StorefrontFooterController::class, 'update'])->name('footer-settings.update');
 
         Route::get('/product-detail-controls', [\App\Http\Controllers\Admin\ProductDetailUiSettingsController::class, 'edit'])->name('product-detail-controls.edit');
         Route::put('/product-detail-controls', [\App\Http\Controllers\Admin\ProductDetailUiSettingsController::class, 'update'])->name('product-detail-controls.update');

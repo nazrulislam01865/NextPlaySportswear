@@ -26,12 +26,10 @@
         <div>
             <h3>{{ $heading }}</h3>
         </div>
-        @if(request()->query())
-            <a href="{{ $filterResetUrl }}" class="np-catalog-filter-reset">Reset</a>
-        @endif
+        <a href="{{ $filterResetUrl }}" class="np-catalog-filter-reset" data-product-filter-clear data-catalog-reset @unless(request()->query()) hidden @endunless>Reset</a>
     </div>
 
-    @if(filled($tag))<input type="hidden" name="tag" value="{{ $tag }}">@endif
+    <input type="hidden" name="tag" value="{{ $tag }}">
     <input type="hidden" name="sort" value="{{ $filters['sort'] ?? 'featured' }}">
 
     <div class="np-catalog-filter-scroll">
@@ -115,6 +113,6 @@
     </div>
 
     <div class="np-catalog-filter-actions">
-        <a href="{{ $filterResetUrl }}" class="btn btn-outline btn-sm">Clear</a>
+        <a href="{{ $filterResetUrl }}" class="btn btn-outline btn-sm" data-product-filter-clear>Clear</a>
     </div>
 </form>

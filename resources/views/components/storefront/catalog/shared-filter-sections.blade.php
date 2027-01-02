@@ -168,11 +168,9 @@
                     <span class="np-catalog-filter-count">{{ $option['count'] }}</span>
                 </label>
             @endforeach
-            @if(($filters['min_rating'] ?? null) !== null)
-                <label class="np-catalog-filter-option">
-                    <span class="np-catalog-filter-option__main"><input type="radio" name="min_rating" value="">Any rating</span>
-                </label>
-            @endif
+            <label class="np-catalog-filter-option" data-catalog-rating-clear @if(($filters['min_rating'] ?? null) === null) hidden @endif>
+                <span class="np-catalog-filter-option__main"><input type="radio" name="min_rating" value="">Any rating</span>
+            </label>
         </div>
     </details>
 @endif

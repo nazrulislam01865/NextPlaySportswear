@@ -19,33 +19,22 @@
     $wishlistItemCount = max(0, (int) ($wishlistItemCount ?? ($headerWishlist['total_items'] ?? 0)));
     $wishlistAuthenticated = (bool) ($wishlistAuthenticated ?? false);
 
+    $chrome = app(\App\Services\Storefront\HeaderTopbarService::class)->settings();
     $headerMenu = collect($storefrontMenus['header_navigation'] ?? $storefrontMenus['header'] ?? []);
     // The shipping action is an ordinary admin-managed header item with a
     // presentation class. Keep it outside the regular links, on both devices.
     $shippingMenuItem = $headerMenu->first(fn ($item) => in_array('np-shipping-action', preg_split('/\s+/', trim((string) $item->css_class)) ?: [], true));
     $headerMenu = $headerMenu->reject(fn ($item) => $item === $shippingMenuItem)->values();
-    $headerMenuCount = max(1, $headerMenu->count());
+    $headerMenu = $chrome['nav_enabled'] ? $headerMenu
+        ->reject(fn ($item) => (! $chrome['nav_sports_enabled'] && $item->isSportIndex())
+            || (! $chrome['nav_sale_enabled'] && $item->isHeaderDestination('sale.index')))
+        ->map(fn ($item) => $item->withHeaderCaption($chrome))->values() : collect();
     $shippingActive = $shippingMenuItem && (($shippingMenuItem->route_name === 'shipping' && request()->routeIs('shipping')) || request()->url() === $shippingMenuItem->resolvedUrl());
-    $cartActive = request()->routeIs('cart.*');
-    $wishlistActive = request()->routeIs('wishlist.*');
-    $contactActive = request()->routeIs('contact') || request()->routeIs('contact.store');
-    $trackActive = request()->routeIs('orders.track') || request()->routeIs('orders.track.lookup');
-
     $storefrontReturnUrl = request()->routeIs('login', 'register') ? null : request()->fullUrl();
     $customerAuthenticated = auth('web')->check();
-    $customer = auth('web')->user();
     $accountHref = $customerAuthenticated
         ? route('account.dashboard')
         : route('login', array_filter(['redirect' => $storefrontReturnUrl]));
-    $accountLabel = $customerAuthenticated ? 'My Account' : 'Sign in';
-    $accountGreeting = $customerAuthenticated
-        ? 'Hello, '.str((string) ($customer?->name ?: 'customer'))->before(' ')->limit(18, '')->toString()
-        : 'Hello, sign in';
-    $accountActive = request()->routeIs('account.*');
-
-    $whatsappDigits = preg_replace('/\D+/', '', (string) config('storefront.whatsapp'));
-    $whatsappUrl = config('storefront.whatsapp_url') ?: ($whatsappDigits ? 'https://wa.me/'.$whatsappDigits : '#');
-    $socialLinks = collect(config('storefront.social', []))->filter(fn ($url) => filled($url) && $url !== '#');
 @endphp
 
 <header
@@ -54,7 +43,7 @@
     data-np-header-chrome
     aria-label="Site header"
 >
-    <x-storefront.topbar />
+    <x-storefront.topbar :chrome="$chrome" />
     @include('components.storefront.menu.main-row')
     @include('components.storefront.menu.desktop-nav')
     @include('storefront.partials.navigation-drawer')

@@ -23,7 +23,7 @@
                 @foreach($cards as $card)
                     <a class="nph-quick-card" href="{{ $card['url'] }}">
                         @if(filled($card['icon_path'] ?? null))
-                            <img src="{{ \App\Support\PublicMedia::url((string) $card['icon_path']) }}" alt="" width="26" height="26" loading="lazy" decoding="async">
+                            <span class="nph-quick-media" data-card-image-loader><img data-card-image src="{{ \App\Support\PublicMedia::url((string) $card['icon_path']) }}" alt="" width="26" height="26" loading="lazy" decoding="async"></span>
                         @else
                             <x-storefront.home.studio.content-icon :name="$card['icon'] ?? 'artwork'"/>
                         @endif

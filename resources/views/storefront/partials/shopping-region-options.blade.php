@@ -19,7 +19,7 @@
             @if($code === $marketCurrency)
                 <li class="np-nav-utility__market" aria-current="true">
                     <span aria-hidden="true">@if(!empty($market['flag_image']))<img src="{{ $market['flag_image'] }}" alt="" class="np-market-flag" style="height:1.1em;width:auto;vertical-align:middle;border-radius:2px">@else{{ $market['flag'] }}@endif</span>
-                    <span>{{ $market['label'] }} · {{ $code }} <small>Current region</small></span>
+                    <span>{{ $market['label'] }} · {{ $code }} <small>{{ $regionSettings['region_current_label'] }}</small></span>
                 </li>
             @elseif(in_array($code, $availableMarkets, true))
                 <li>
@@ -31,10 +31,10 @@
             @else
                 <li class="np-nav-utility__market" aria-disabled="true">
                     <span aria-hidden="true">@if(!empty($market['flag_image']))<img src="{{ $market['flag_image'] }}" alt="" class="np-market-flag" style="height:1.1em;width:auto;vertical-align:middle;border-radius:2px">@else{{ $market['flag'] }}@endif</span>
-                    <span>{{ $market['label'] }} · {{ $code }} <small>Unavailable</small></span>
+                    <span>{{ $market['label'] }} · {{ $code }} <small>{{ $regionSettings['region_unavailable_label'] }}</small></span>
                 </li>
             @endif
         @endforeach
     </ul>
 </form>
-<p>Your cart is saved separately for each region.</p>
+<p>{{ $regionSettings['region_note'] }}</p>

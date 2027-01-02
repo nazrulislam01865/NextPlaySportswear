@@ -1,0 +1,338 @@
+[
+  {
+    "hover_hidden": true,
+    "hover_expanded": "false",
+    "requests_before_click": 1,
+    "hover_prices": [
+      "\u00a331.11",
+      "\u00a331.11"
+    ]
+  },
+  {
+    "requests_added_by_open": 0
+  },
+  {
+    "panel": {
+      "hidden": false,
+      "display": "block",
+      "visibility": "visible",
+      "ariaHidden": null,
+      "parent": "np-head-action-wrap np-head-wishlist storefront-wishlist-hover",
+      "style": "--np-head-panel-shift: 0px; --np-head-panel-room: 796.25px;"
+    },
+    "trigger": {
+      "expanded": "true",
+      "class": "np-head-action"
+    },
+    "requests_before_wishlist": [
+      {
+        "status": 200,
+        "json": {
+          "currency": "GBP",
+          "products": [
+            [
+              "3",
+              31.11,
+              true,
+              "GBP"
+            ],
+            [
+              "4",
+              31.11,
+              true,
+              "GBP"
+            ]
+          ]
+        }
+      }
+    ],
+    "console": []
+  },
+  {
+    "market": "GBP",
+    "preview": [
+      {
+        "name": "Fixture Basketball Socks 2",
+        "price": "\u00a331.11"
+      },
+      {
+        "name": "Fixture Basketball Socks 1",
+        "price": "\u00a331.11"
+      }
+    ],
+    "full": [
+      {
+        "title": "Fixture Basketball Socks 2",
+        "price": "From\n\u00a331.11\neach"
+      },
+      {
+        "title": "Fixture Basketball Socks 1",
+        "price": "From\n\u00a331.11\neach"
+      }
+    ]
+  },
+  {
+    "hover_hidden": true,
+    "hover_expanded": "false",
+    "requests_before_click": 3,
+    "hover_prices": [
+      "Price unavailable",
+      "$72.22"
+    ]
+  },
+  {
+    "requests_added_by_open": 0
+  },
+  {
+    "panel": {
+      "hidden": false,
+      "display": "block",
+      "visibility": "visible",
+      "ariaHidden": null,
+      "parent": "np-head-action-wrap np-head-wishlist storefront-wishlist-hover",
+      "style": "--np-head-panel-shift: 0px; --np-head-panel-room: 796.25px;"
+    },
+    "trigger": {
+      "expanded": "true",
+      "class": "np-head-action"
+    },
+    "requests_before_wishlist": [
+      {
+        "status": 200,
+        "json": {
+          "currency": "GBP",
+          "products": [
+            [
+              "3",
+              31.11,
+              true,
+              "GBP"
+            ],
+            [
+              "4",
+              31.11,
+              true,
+              "GBP"
+            ]
+          ]
+        }
+      },
+      {
+        "status": 200,
+        "json": {
+          "currency": "GBP",
+          "products": [
+            [
+              "3",
+              31.11,
+              true,
+              "GBP"
+            ],
+            [
+              "4",
+              31.11,
+              true,
+              "GBP"
+            ]
+          ]
+        }
+      },
+      {
+        "status": 200,
+        "json": {
+          "currency": "USD",
+          "products": [
+            [
+              "3",
+              72.22,
+              true,
+              "USD"
+            ],
+            [
+              "4",
+              null,
+              false,
+              "USD"
+            ]
+          ]
+        }
+      }
+    ],
+    "console": []
+  },
+  {
+    "market": "USD",
+    "preview": [
+      {
+        "name": "Fixture Basketball Socks 2",
+        "price": "Price unavailable"
+      },
+      {
+        "name": "Fixture Basketball Socks 1",
+        "price": "$72.22"
+      }
+    ],
+    "full": [
+      {
+        "title": "Fixture Basketball Socks 2",
+        "price": "See price on product page"
+      },
+      {
+        "title": "Fixture Basketball Socks 1",
+        "price": "From\n$72.22\neach"
+      }
+    ]
+  },
+  {
+    "hover_hidden": true,
+    "hover_expanded": "false",
+    "requests_before_click": 5,
+    "hover_prices": [
+      "\u00a331.11",
+      "\u00a331.11"
+    ]
+  },
+  {
+    "requests_added_by_open": 0
+  },
+  {
+    "panel": {
+      "hidden": false,
+      "display": "block",
+      "visibility": "visible",
+      "ariaHidden": null,
+      "parent": "np-head-action-wrap np-head-wishlist storefront-wishlist-hover",
+      "style": "--np-head-panel-shift: 0px; --np-head-panel-room: 796.25px;"
+    },
+    "trigger": {
+      "expanded": "true",
+      "class": "np-head-action"
+    },
+    "requests_before_wishlist": [
+      {
+        "status": 200,
+        "json": {
+          "currency": "GBP",
+          "products": [
+            [
+              "3",
+              31.11,
+              true,
+              "GBP"
+            ],
+            [
+              "4",
+              31.11,
+              true,
+              "GBP"
+            ]
+          ]
+        }
+      },
+      {
+        "status": 200,
+        "json": {
+          "currency": "GBP",
+          "products": [
+            [
+              "3",
+              31.11,
+              true,
+              "GBP"
+            ],
+            [
+              "4",
+              31.11,
+              true,
+              "GBP"
+            ]
+          ]
+        }
+      },
+      {
+        "status": 200,
+        "json": {
+          "currency": "USD",
+          "products": [
+            [
+              "3",
+              72.22,
+              true,
+              "USD"
+            ],
+            [
+              "4",
+              null,
+              false,
+              "USD"
+            ]
+          ]
+        }
+      },
+      {
+        "status": 200,
+        "json": {
+          "currency": "USD",
+          "products": [
+            [
+              "3",
+              72.22,
+              true,
+              "USD"
+            ],
+            [
+              "4",
+              null,
+              false,
+              "USD"
+            ]
+          ]
+        }
+      },
+      {
+        "status": 200,
+        "json": {
+          "currency": "GBP",
+          "products": [
+            [
+              "3",
+              31.11,
+              true,
+              "GBP"
+            ],
+            [
+              "4",
+              31.11,
+              true,
+              "GBP"
+            ]
+          ]
+        }
+      }
+    ],
+    "console": []
+  },
+  {
+    "market": "GBP",
+    "preview": [
+      {
+        "name": "Fixture Basketball Socks 2",
+        "price": "\u00a331.11"
+      },
+      {
+        "name": "Fixture Basketball Socks 1",
+        "price": "\u00a331.11"
+      }
+    ],
+    "full": [
+      {
+        "title": "Fixture Basketball Socks 2",
+        "price": "From\n\u00a331.11\neach"
+      },
+      {
+        "title": "Fixture Basketball Socks 1",
+        "price": "From\n\u00a331.11\neach"
+      }
+    ]
+  }
+]
