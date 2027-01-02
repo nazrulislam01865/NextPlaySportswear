@@ -5,7 +5,6 @@
     $items = $summary['items'] ?? [];
     $shipments = $saved['shipments'] ?? [];
     $count = $together ? 1 : count($items);
-    $callingCodes = app(\App\Services\Storefront\AddressGeography::class)->countries();
     // Delivery is limited to the country of the selected shopping region (UK → United Kingdom only).
     $countries = app(\App\Services\Storefront\AddressGeography::class)->checkoutCountries();
     $savedShippingAddresses = $savedShippingAddresses ?? [];
@@ -34,7 +33,7 @@
                     ];
                 }
             @endphp
-            <x-storefront.checkout.shipment-card :item="$renderItem" :line="$renderLine" :index="$index" :count="$count" :info="$info" :address="$shipments[$index] ?? ($index === 0 ? $saved : [])" :countries="$countries" :calling-codes="$callingCodes" :saved-addresses="$savedShippingAddresses" :selected-saved-address-id="$index === 0 ? ($saved['saved_address_id'] ?? null) : null" :together="$together" :shipping-lines="$summary['fulfillment_lines'] ?? []" />
+            <x-storefront.checkout.shipment-card :item="$renderItem" :line="$renderLine" :index="$index" :count="$count" :info="$info" :address="$shipments[$index] ?? ($index === 0 ? $saved : [])" :countries="$countries" :saved-addresses="$savedShippingAddresses" :selected-saved-address-id="$index === 0 ? ($saved['saved_address_id'] ?? null) : null" :together="$together" :shipping-lines="$summary['fulfillment_lines'] ?? []" />
         @endforeach
         @error('shipments')<p class="nps-error" role="alert">{{ $message }}</p>@enderror
         <div class="np-checkout__form-end np-checkout__stage-actions">

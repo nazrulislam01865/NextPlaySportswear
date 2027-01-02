@@ -4,7 +4,7 @@
     $customerName = trim((string) ($emailMessage->recipients[0]['name'] ?? ''));
     $firstName = preg_split('/\s+/u', $customerName, 2)[0] ?? '';
     $firstName = $firstName !== '' ? $firstName : 'there';
-    $logoUrl = \App\Support\TransactionalMailBrand::headerLogoUrl();
+    $logoUrl = \App\Support\TransactionalMailBrand::headerLogoUrl($emailMessage);
     $iconUrl = rtrim((string) config('app.url'), '/').'/images/email/'.$icon.'.png';
     $supportUrl = route('contact');
 @endphp

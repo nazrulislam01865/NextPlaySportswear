@@ -1,4 +1,4 @@
-@props(['item' => [], 'line' => [], 'index' => 0, 'count' => 1, 'address' => [], 'info' => [], 'countries' => [], 'callingCodes' => [], 'savedAddresses' => [], 'selectedSavedAddressId' => null, 'together' => false, 'shippingLines' => []])
+@props(['item' => [], 'line' => [], 'index' => 0, 'count' => 1, 'address' => [], 'info' => [], 'countries' => [], 'savedAddresses' => [], 'selectedSavedAddressId' => null, 'together' => false, 'shippingLines' => []])
 @php
     $primary = $index === 0;
     $prefix = $primary ? '' : 'shipments['.$index.'].';
@@ -15,7 +15,6 @@
     $minimumDays = max(0, (int) ($line['estimated_minimum_days'] ?? 0));
     $maximumDays = max($minimumDays, (int) ($line['estimated_maximum_days'] ?? 0));
     $shipping = (array) ($line['shipping'] ?? []);
-    $selectedCountry = old($errorField('country'), $saved['country'] ?? 'United Kingdom');
 @endphp
 <section class="np-checkout__card np-checkout__shipment" data-shipment="{{ $index }}">
     <header class="np-checkout__shipment-header">
@@ -56,7 +55,7 @@
                     </div>
                     <div class="nps-field"><label class="nps-label" for="shipment-{{ $index }}-email">Email address <span class="nps-required">*</span></label><input id="shipment-{{ $index }}-email" name="{{ $field('email') }}" type="email" data-address-name="email" value="{{ old($errorField('email'), $saved['email'] ?? $info['email'] ?? '') }}" required>@error($errorField('email'))<p class="nps-error" role="alert">{{ $message }}</p>@enderror</div>
                 </div>
-                <div class="nps-field"><label class="nps-label" for="shipment-{{ $index }}-phone">Phone number <span class="nps-required">*</span></label><x-storefront.checkout.phone-control :name="$field('phone')" :id="'shipment-'.$index.'-phone'" :value="old($errorField('phone'), $saved['phone'] ?? $info['phone'] ?? '')" :calling-codes="$callingCodes" :error-name="$errorField('phone')" data-address-name="phone" /></div>
+                <div class="nps-field"><label class="nps-label" for="shipment-{{ $index }}-phone">Phone number <span class="nps-required">*</span></label><x-storefront.checkout.phone-control :name="$field('phone')" :id="'shipment-'.$index.'-phone'" :value="old($errorField('phone'), $saved['phone'] ?? $info['phone'] ?? '')" :checkout-market="true" :error-name="$errorField('phone')" data-address-name="phone" /></div>
                 <h3 class="np-checkout__address-title">Delivery address</h3>
                 <input type="hidden" name="{{ $field('address_choice') }}" value="new" data-address-choice>
                 <div class="nps-field"><label class="nps-label" for="shipment-{{ $index }}-company">Company <span class="nps-optional">(optional)</span></label><input id="shipment-{{ $index }}-company" name="{{ $field('company_name') }}" data-address-name="company_name" type="text" autocomplete="organization" value="{{ old($errorField('company_name'), $saved['company_name'] ?? '') }}">@error($errorField('company_name'))<p class="nps-error" role="alert">{{ $message }}</p>@enderror</div>

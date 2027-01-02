@@ -1,0 +1,39 @@
+{
+  "cases": [
+    {
+      "width": 390,
+      "market": "GBP",
+      "country": "United Kingdom",
+      "dial": "+44",
+      "saved_options": 1,
+      "summary": "Pay \u00a327.30 & Place Order\n\u2192"
+    },
+    {
+      "width": 390,
+      "market": "USD",
+      "country": "United States",
+      "dial": "+1",
+      "saved_options": 1,
+      "summary": "Pay $45.20 & Place Order\n\u2192"
+    },
+    {
+      "width": 1440,
+      "market": "GBP",
+      "country": "United Kingdom",
+      "dial": "+44",
+      "saved_options": 1,
+      "summary": "Pay \u00a327.30 & Place Order\n\u2192"
+    },
+    {
+      "width": 1440,
+      "market": "USD",
+      "country": "United States",
+      "dial": "+1",
+      "saved_options": 1,
+      "summary": "Pay $45.20 & Place Order\n\u2192"
+    }
+  ],
+  "javascript_errors": [],
+  "external_hosts_blocked": [],
+  "fail": []
+}

@@ -3,6 +3,7 @@
 namespace App\Http\Requests\Storefront\Checkout;
 
 use Illuminate\Foundation\Http\FormRequest;
+use App\Services\Storefront\AddressGeography;
 use Illuminate\Validation\Rule;
 
 class PlaceOrderRequest extends FormRequest
@@ -21,7 +22,7 @@ class PlaceOrderRequest extends FormRequest
             'billing_first_name' => ['required_if:billing_same_as_shipping,0', 'nullable', 'string', 'min:2', 'max:120'],
             'billing_last_name' => ['required_if:billing_same_as_shipping,0', 'nullable', 'string', 'min:2', 'max:120'],
             'billing_email' => ['required_if:billing_same_as_shipping,0', 'nullable', 'email:rfc', 'max:255'],
-            'billing_country' => ['required_if:billing_same_as_shipping,0', 'nullable', 'string', Rule::exists('country_calling_codes', 'country_name')->where('is_active', true)],
+            'billing_country' => ['required_if:billing_same_as_shipping,0', 'nullable', 'string', app(AddressGeography::class)->checkoutCountryRule()],
             'billing_address_line_1' => ['required_if:billing_same_as_shipping,0', 'nullable', 'string', 'min:4', 'max:190'],
             'billing_address_line_2' => ['nullable', 'string', 'max:190'],
             'billing_city' => ['required_if:billing_same_as_shipping,0', 'nullable', 'string', 'min:2', 'max:120'],

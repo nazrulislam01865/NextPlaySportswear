@@ -5,9 +5,12 @@
     'regionValue' => '',
     'regionLabel' => null,
     'variant' => 'checkout',
+    'checkoutMarket' => false,
 ])
 @php
-    $countries = app(\App\Services\Storefront\AddressGeography::class)->countries();
+    $geography = app(\App\Services\Storefront\AddressGeography::class);
+    $countries = $checkoutMarket ? $geography->checkoutCountries(delivery: false) : $geography->countries();
+    $lockedCountry = $checkoutMarket && $countries->count() === 1;
     $countryValue = old($countryField, $countryValue);
     $regionValue = old($regionField, $regionValue);
     $isBulk = $variant === 'bulk';
@@ -22,9 +25,9 @@
 <div data-address-geography data-regions-url="{{ route('address.regions', ['iso' => '__ISO__']) }}" data-initial-region="{{ $regionValue }}" class="{{ $fieldClass }}" style="font-family:inherit">
     <label for="{{ $countryField }}" class="{{ $labelClass }}">Country <span class="{{ $isBulk ? 'bulk-quote-req' : 'text-brand-red' }}">*</span></label>
     <select id="{{ $countryField }}" name="{{ $countryField }}" class="{{ $selectClass }}" data-geo-country required style="font-family:var(--np-font-body,inherit)" autocomplete="country-name" aria-invalid="{{ $errors->has($countryField) ? 'true' : 'false' }}">
-        <option value="">Select country</option>
+        @unless($lockedCountry)<option value="">Select country</option>@endunless
         @foreach($countries as $country)
-            <option value="{{ $country->country_name }}" data-iso="{{ $country->iso_code }}" data-region-label="{{ $country->region_label }}" data-has-regions="{{ $country->has_regions ? 1 : 0 }}" @selected((string) $countryValue === (string) $country->country_name)>{{ $country->country_name }}</option>
+            <option value="{{ $country->country_name }}" data-iso="{{ $country->iso_code }}" data-region-label="{{ $country->region_label }}" data-has-regions="{{ $country->has_regions ? 1 : 0 }}" @selected($lockedCountry || (string) $countryValue === (string) $country->country_name)>{{ $country->country_name }}</option>
         @endforeach
     </select>
     @error($countryField)<p class="{{ $isBulk ? 'bulk-quote-field-error nps-error' : 'mt-2 text-xs font-semibold text-brand-red' }}" role="alert">{{ $message }}</p>@enderror

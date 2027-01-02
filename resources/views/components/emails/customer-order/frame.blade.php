@@ -4,10 +4,7 @@
     $brand = config('transactional_email.brand.name', 'NextPlay Sportswear');
     $site = rtrim((string) config('app.url'), '/');
     $siteLabel = preg_replace('/^www\./i', '', (string) parse_url($site, PHP_URL_HOST));
-    $logo = \App\Support\TransactionalMailBrand::headerLogoUrl();
-    if (! \App\Support\StorefrontBranding::hasCustomLogo() && str_ends_with((string) parse_url($logo, PHP_URL_PATH), '/images/logo.png')) {
-        $logo = $site.'/images/checkout-wordmark.png';
-    }
+    $logo = \App\Support\TransactionalMailBrand::headerLogoUrl($message);
     $logo = app(\App\Services\Email\CustomerOrderEmailData::class)->httpsImage($logo);
 @endphp
 <!doctype html>

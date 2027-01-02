@@ -28,7 +28,7 @@
     "isEntry": true
   },
   "resources/css/storefront.css": {
-    "file": "assets/storefront-3XoqFIYD.css",
+    "file": "assets/storefront-kA6OvQge.css",
     "name": "storefront",
     "names": [
       "storefront.css"
@@ -55,7 +55,7 @@
     "isEntry": true
   },
   "resources/js/storefront.js": {
-    "file": "assets/storefront-Ch_Z-HEp.js",
+    "file": "assets/storefront-DLMYWW4s.js",
     "name": "storefront",
     "src": "resources/js/storefront.js",
     "isEntry": true,

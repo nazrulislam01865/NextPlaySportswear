@@ -1,4 +1,4 @@
-/* Shared storefront chrome only. Content and admin layouts are unchanged. */
+/* Shared storefront chrome and its viewport-anchored sidebars. */
 .storefront-site-header.np-site-header.np-header-chrome {
     position: sticky !important;
     top: 0 !important;
@@ -29,8 +29,9 @@
    header is translated rather than resized, so it keeps its in-flow height and
    the page below never jumps. Scroll up restores everything. */
 @media (min-width: 981px) {
+    :root { --np-header-slide: .28s cubic-bezier(.4, 0, .2, 1); }
     .storefront-site-header.np-site-header.np-header-chrome {
-        transition: transform .28s cubic-bezier(.4, 0, .2, 1);
+        transition: transform var(--np-header-slide);
     }
     .storefront-site-header.np-site-header.np-header-chrome.is-nav-only {
         transform: translate3d(0, calc(-1 * var(--np-header-hide-offset, 0px)), 0);
@@ -41,4 +42,18 @@
 }
 @media (prefers-reduced-motion: reduce) {
     .storefront-site-header.np-site-header.np-header-chrome { transition: none; }
+}
+
+/* Only storefront rails attached to the moving header follow its timing.
+   Internal table/dialog headers and the mobile action dock do not. A catalogue
+   rail opts in only for header motion, not while the shopper pans its options. */
+@media (min-width: 981px) and (prefers-reduced-motion: no-preference) {
+    .storefront-clean-ui :is(
+        .np-filter-rail--following-header, .np-guide-sticky-nav, aside.lg\:sticky,
+        .np-review-price, .np-custom-order-card, .np-cart-summary, .np-checkout__summary,
+        .npq-added, .np-order-confirmation__payment, .np-direct-invoice__aside
+    ) {
+        transition: top var(--np-header-slide), max-height var(--np-header-slide);
+        overflow-anchor: none;
+    }
 }

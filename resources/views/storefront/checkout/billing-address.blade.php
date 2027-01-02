@@ -7,7 +7,7 @@
     $addressChoice = $oldChoice === 'saved' && old('saved_address_id')
         ? 'saved:'.old('saved_address_id')
         : old('address_choice', $savedId ? 'saved:'.$savedId : 'new');
-    $countries = app(\App\Services\Storefront\AddressGeography::class)->countries();
+    $countries = app(\App\Services\Storefront\AddressGeography::class)->checkoutCountries(delivery: false);
 @endphp
 <x-storefront.checkout.shell :seo="$seo" :steps="$steps" :current-step="$currentStep" :summary="$summary">
     <x-storefront.checkout.panel title="Billing address" description="Choose the address to appear on your invoice.">
@@ -29,8 +29,8 @@
                     <x-storefront.checkout.form-field label="Address line 2" name="address_line_2" :value="$billing['address_line_2'] ?? ''" full />
                     <x-storefront.checkout.form-field label="Town / City" name="city" :value="$billing['city'] ?? ''" required />
                     <x-storefront.checkout.form-field label="Postcode" name="postal_code" :value="$billing['postal_code'] ?? ''" required />
-                    <div class="nps-field nps-full"><label class="nps-label" for="country">Country / Region <span class="nps-required">*</span></label><select name="country" id="country"><option value="">Select country</option>
-@foreach($countries as $country)<option value="{{ $country->country_name }}" @selected(old('country', $billing['country'] ?? $ship['country'] ?? 'United Kingdom') === $country->country_name)>{{ $country->country_name }}</option>
+                    <div class="nps-field nps-full"><label class="nps-label" for="country">Country / Region <span class="nps-required">*</span></label><select name="country" id="country">@if(count($countries) !== 1)<option value="">Select country</option>@endif
+@foreach($countries as $country)<option value="{{ $country->country_name }}" @selected(count($countries) === 1 || old('country', $billing['country'] ?? $ship['country'] ?? 'United Kingdom') === $country->country_name)>{{ $country->country_name }}</option>
 @endforeach
 </select>
 @error('country')<p class="nps-error">{{ $message }}</p>

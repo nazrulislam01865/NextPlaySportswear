@@ -9,6 +9,7 @@ use App\Models\Product;
 use App\Models\User;
 use App\Support\MarketContext;
 use App\Services\Cart\CartService;
+use App\Services\Storefront\AddressGeography;
 use App\Services\Shipping\RuralAreaSurchargeService;
 use App\Services\Shipping\ShippingMethodService;
 use App\Services\Payments\PaymentMethodService;
@@ -35,6 +36,7 @@ class CheckoutService
 
     public function __construct(
         private readonly CartService $cart,
+        private readonly AddressGeography $geography,
         private readonly RuralAreaSurchargeService $ruralSurcharges,
         private readonly ShippingMethodService $shipping,
         private readonly PaymentMethodService $payments,
@@ -70,14 +72,16 @@ class CheckoutService
             session()->put(self::sessionKey(), $state);
         }
 
+        $addresses = $this->savedAddresses($user);
+
         return [
             'cart' => $cart,
             'state' => $state,
             'steps' => $this->steps(),
             'savedContact' => $this->savedContact($user),
-            'savedAddresses' => $this->savedAddresses($user),
-            'savedShippingAddresses' => $this->savedAddresses($user, 'shipping'),
-            'savedBillingAddresses' => $this->savedAddresses($user, 'billing'),
+            'savedAddresses' => $addresses,
+            'savedShippingAddresses' => array_values(array_filter($addresses, fn ($a) => in_array($a['type_raw'], ['shipping', 'both'], true))),
+            'savedBillingAddresses' => array_values(array_filter($addresses, fn ($a) => in_array($a['type_raw'], ['billing', 'both'], true))),
             'savedPaymentMethods' => $savedCardGateway ? $this->savedPaymentMethods($user) : [],
             'savedCardGateway' => $savedCardGateway,
             // Shipping is selected per product in the configurator and carried
@@ -147,7 +151,7 @@ class CheckoutService
 
             if (! ($saved['is_complete'] ?? false)) {
                 throw ValidationException::withMessages([
-                    'contact_choice' => 'Your saved contact is incomplete. Please enter the missing details once and save them to your account.',
+                    'contact_choice' => 'Enter contact details and a phone number for the selected shopping region. Your saved account details will not be changed.',
                 ]);
             }
 
@@ -158,7 +162,7 @@ class CheckoutService
                 'first_name' => $saved['first_name'],
                 'last_name' => $saved['last_name'],
                 'order_note' => Str::limit(trim((string) ($payload['order_note'] ?? '')), 1200, ''),
-                'shipment_plan' => in_array($payload['shipment_plan'] ?? 'separate', ['separate', 'together'], true) ? $payload['shipment_plan'] : 'separate',
+                'shipment_plan' => ($payload['shipment_plan'] ?? null) === 'together' ? 'together' : 'separate',
             ];
         } else {
             $information = [
@@ -168,9 +172,12 @@ class CheckoutService
                 'first_name' => trim((string) $payload['first_name']),
                 'last_name' => trim((string) $payload['last_name']),
                 'order_note' => Str::limit(trim((string) ($payload['order_note'] ?? '')), 1200, ''),
-                'shipment_plan' => in_array($payload['shipment_plan'] ?? 'separate', ['separate', 'together'], true) ? $payload['shipment_plan'] : 'separate',
+                'shipment_plan' => ($payload['shipment_plan'] ?? null) === 'together' ? 'together' : 'separate',
             ];
 
+            if (! $this->geography->allowsCheckoutPhone($information['phone'])) {
+                throw ValidationException::withMessages(['phone' => 'Enter a phone number for the selected shopping region.']);
+            }
             if ($user instanceof User && (bool) ($payload['save_to_account'] ?? false)) {
                 $user->forceFill([
                     'name' => trim($information['first_name'].' '.$information['last_name']) ?: $user->name,
@@ -248,11 +255,15 @@ class CheckoutService
             'tax_number' => trim((string) ($payload['invoice_tax_number'] ?? '')),
         ];
         if ((bool) ($payload['same_as_shipping'] ?? false)) {
+            $shipping = $this->state()['shipping_address']['address'] ?? [];
+            if (! $this->addressFitsMarket($shipping)) {
+                throw ValidationException::withMessages(['same_as_shipping' => 'Complete delivery for the selected shopping region first.']);
+            }
             $this->mergeState('billing_address', [
                 'invoice_details' => $invoiceDetails,
                 'same_as_shipping' => true,
                 'label' => 'Same as shipping address',
-                'address' => $this->state()['shipping_address']['address'] ?? [],
+                'address' => $shipping,
             ]);
 
             return;
@@ -856,7 +867,51 @@ class CheckoutService
             }
         }
 
+        // Ignore incompatible pending snapshots from older checkouts. Never turn a foreign
+        // street/postcode into a local address just by changing its country label.
+        if ($this->geography->restrictedCheckoutIso() === null) {
+            return $state;
+        }
+        if (isset($state['information']['phone']) && ! $this->geography->allowsCheckoutPhone($state['information']['phone'])) {
+            unset($state['information']['phone']);
+            $this->forgetDependentSteps($state, 'information');
+        }
+        foreach (['shipping_address', 'billing_address'] as $step) {
+            if (! isset($state[$step])) {
+                continue;
+            }
+            $primary = $this->storedCheckoutAddress($state[$step]['address'] ?? []);
+            if ($primary !== null) {
+                $state[$step]['address'] = $primary;
+                foreach ($state[$step]['shipments'] ?? [] as $index => $shipment) {
+                    $address = $this->storedCheckoutAddress($shipment['address'] ?? []);
+                    if ($address === null) {
+                        $primary = null;
+                        break;
+                    }
+                    $state[$step]['shipments'][$index]['address'] = $address;
+                }
+            }
+            if ($primary === null) {
+                unset($state[$step]);
+                $this->forgetDependentSteps($state, $step);
+            }
+        }
+
         return $state;
+    }
+
+    private function storedCheckoutAddress(array $address): ?array
+    {
+        $address['country'] = $this->geography->savedCountryName($address['country'] ?? null);
+
+        return $this->addressFitsMarket($address) ? $address : null;
+    }
+
+    private function addressFitsMarket(array $address): bool
+    {
+        return $this->geography->allowsCheckoutCountry($address['country'] ?? null)
+            && (blank($address['phone'] ?? null) || $this->geography->allowsCheckoutPhone($address['phone']));
     }
 
     private function mergeState(string $key, array $value): void
@@ -899,14 +954,17 @@ class CheckoutService
                 ->whereIn('type', [$purpose, 'both'])
                 ->first();
 
-            if ($saved instanceof CustomerAddress) {
-                return [
-                    'source' => 'saved',
-                    'saved_address_id' => $saved->id,
-                    'label' => $saved->company_name ?: $saved->formattedName(),
-                    'address' => $this->addressArrayFromModel($saved),
-                ];
+            $address = $saved ? $this->storedCheckoutAddress($this->addressArrayFromModel($saved)) : null;
+            if ($address === null) {
+                throw ValidationException::withMessages(['saved_address_id' => 'Choose an address for the selected shopping region.']);
             }
+
+            return [
+                'source' => 'saved',
+                'saved_address_id' => $saved->id,
+                'label' => $saved->company_name ?: $saved->formattedName(),
+                'address' => $address,
+            ];
         }
 
         $address = [
@@ -917,13 +975,19 @@ class CheckoutService
             'address_line_2' => trim((string) ($payload['address_line_2'] ?? '')),
             'city' => trim((string) ($payload['city'] ?? '')),
             'state' => trim((string) ($payload['state'] ?? '')),
-            'country' => trim((string) ($payload['country'] ?? 'United States')),
+            'country' => trim((string) ($payload['country'] ?? '')),
             'postal_code' => trim((string) ($payload['postal_code'] ?? '')),
             'phone' => trim((string) ($payload['phone'] ?? '')),
             'email' => Str::lower(trim((string) ($payload['email'] ?? ''))),
             'delivery_instruction' => trim((string) ($payload['delivery_instruction'] ?? '')),
         ];
 
+        if (! $this->geography->allowsCheckoutCountry($address['country'])) {
+            throw ValidationException::withMessages(['country' => 'Choose the country for the selected shopping region.']);
+        }
+        if (filled($address['phone']) && ! $this->geography->allowsCheckoutPhone($address['phone'])) {
+            throw ValidationException::withMessages(['phone' => 'Enter a phone number for the selected shopping region.']);
+        }
         if ($user instanceof User && (bool) ($payload['save_to_account'] ?? false)) {
             $type = $purpose === 'billing' ? 'billing' : 'shipping';
             $makeDefault = $user->customerAddresses()->whereIn('type', [$type, 'both'])->where('is_default', true)->doesntExist();
@@ -992,7 +1056,7 @@ class CheckoutService
         [$firstName, $lastName] = $this->splitName((string) $user->name);
 
         return [
-            'is_complete' => filled($user->email) && filled($user->phone) && filled($firstName) && filled($lastName),
+            'is_complete' => filled($user->email) && filled($user->phone) && $this->geography->allowsCheckoutPhone($user->phone) && filled($firstName) && filled($lastName),
             'email' => (string) $user->email,
             'phone' => (string) ($user->phone ?? ''),
             'first_name' => $firstName,
@@ -1011,7 +1075,7 @@ class CheckoutService
         ];
     }
 
-    private function savedAddresses(?User $user, ?string $purpose = null): array
+    private function savedAddresses(?User $user): array
     {
         if (! $user instanceof User) {
             return [];
@@ -1019,14 +1083,16 @@ class CheckoutService
 
         $query = $user->customerAddresses();
 
-        if (in_array($purpose, ['shipping', 'billing'], true)) {
-            $query->whereIn('type', [$purpose, 'both']);
+        if ($this->geography->restrictedCheckoutIso() !== null) {
+            $query->whereIn(DB::raw('UPPER(TRIM(country))'), $this->geography->savedCountryNames());
         }
 
         return $query
             ->latest('is_default')
             ->latest()
             ->get()
+            ->filter(fn (CustomerAddress $address) => blank($address->phone) || $this->geography->allowsCheckoutPhone($address->phone))
+            ->values()
             ->map(fn (CustomerAddress $address): array => [
                 'id' => $address->id,
                 'first_name' => $address->first_name,
@@ -1041,7 +1107,7 @@ class CheckoutService
                 'type_raw' => $address->type,
                 'is_default' => $address->is_default,
                 'postal_code' => $address->postal_code,
-                'country' => $address->country,
+                'country' => $this->geography->savedCountryName($address->country),
                 'city' => $address->city,
                 'state' => $address->state,
                 'lines' => array_filter([
@@ -1050,7 +1116,7 @@ class CheckoutService
                     $address->address_line_1,
                     $address->address_line_2,
                     trim($address->city . ', ' . $address->state . ' ' . $address->postal_code),
-                    $address->country,
+                    $this->geography->savedCountryName($address->country),
                     $address->phone ? 'Phone: '.$address->phone : null,
                 ]),
             ])

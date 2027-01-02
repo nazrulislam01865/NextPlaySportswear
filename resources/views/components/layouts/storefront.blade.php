@@ -130,7 +130,7 @@
         <link rel="stylesheet" href="{{ asset('css/nextplay-contact-artwork.css') }}?v=20261106a-central-type1">
     @endif
     @if(request()->routeIs('checkout.*', 'order.confirmation'))
-        <link rel="stylesheet" href="{{ asset('css/nextplay-checkout.css') }}?v=335e4533e6">
+        <link rel="stylesheet" href="{{ asset('css/nextplay-checkout.css') }}?v=b6f318fc0f">
         <script defer src="{{ asset('js/nextplay-checkout.js') }}?v=20261223-country-phone-v1"></script>
         <script defer src="{{ asset('js/nextplay-checkout-dropdown.js') }}?v=checkout-select-placement-1"></script>
         <link rel="stylesheet" href="{{ asset('css/nextplay-checkout-patches.css') }}?v=9fe0d4c616">
@@ -178,10 +178,10 @@
          loaded after legacy page CSS to avoid competing overrides. --}}
     @if(request()->routeIs('returns', 'payment-information', 'shipping', 'how-to-order', 'size-guide', 'artwork-guidelines'))
         <link rel="stylesheet" href="{{ asset('css/nextplay-content-sidebar-shared.css') }}?v=20261102sidebar-header-offset2">
-        <script defer src="{{ asset('js/nextplay-content-sidebar-offset.js') }}?v=20261230header-offset"></script>
+        <script defer src="{{ asset('js/nextplay-content-sidebar-offset.js') }}?v=8244a97d18"></script>
     @endif
     @if($isCustomerAccount)
-        <script defer src="{{ asset('js/nextplay-content-sidebar-offset.js') }}?v=20261230header-offset"></script>
+        <script defer src="{{ asset('js/nextplay-content-sidebar-offset.js') }}?v=8244a97d18"></script>
     @endif
     @if(request()->routeIs('payment-information'))
         <link rel="stylesheet" href="{{ asset('css/nextplay-payment-page.css') }}?v=20261103c">
@@ -205,7 +205,7 @@
     <x-storefront.header />
     @if(request()->routeIs('checkout.*', 'quote.request', 'cart.*'))
         <link rel="stylesheet" href="{{ asset('css/nextplay-sticky-summary.css') }}?v=20261031discount-sticky1">
-        <script defer src="{{ asset('js/nextplay-sticky-summary.js') }}?v=20261230header-offset"></script>
+        <script defer src="{{ asset('js/nextplay-sticky-summary.js') }}?v=fce07f7320"></script>
     @endif
     <x-storefront.toast-center />
 

@@ -309,6 +309,12 @@ final class CentralEmailService implements EmailService
     public function safelyQueue(
         EmailMessage $message
     ): bool {
+        if (! $this->enabled()) {
+            // Callers use this result for notification timestamps and outboxes.
+            // A deliberately disabled send is not a successful enqueue.
+            return false;
+        }
+
         try {
             $this->queue($message);
 

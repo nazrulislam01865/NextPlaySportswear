@@ -15,6 +15,7 @@ final class NavigationItem
 {
     /**
      * @param  Collection<int, self>  $childrenRecursive
+     * @param  list<array{heading: ?self, groups: Collection<int, self>}>|null  $selectedSportSections
      */
     public function __construct(
         public readonly string $label,
@@ -28,6 +29,7 @@ final class NavigationItem
         public readonly Collection $childrenRecursive,
         public readonly ?string $image_url = null,
         public readonly ?string $category_type = null,
+        public readonly ?array $selectedSportSections = null,
     ) {
     }
 
@@ -91,7 +93,7 @@ final class NavigationItem
      */
     public function menuChildren(): Collection
     {
-        if (! $this->isSportIndex()) {
+        if (! $this->isSportIndex() || $this->selectedSportSections !== null) {
             return $this->childrenRecursive;
         }
 
@@ -121,6 +123,10 @@ final class NavigationItem
      */
     public function sportSections(): array
     {
+        if ($this->selectedSportSections !== null) {
+            return $this->selectedSportSections;
+        }
+
         $sections = [];
         $shallow = collect();
         foreach ($this->menuChildren() as $root) {

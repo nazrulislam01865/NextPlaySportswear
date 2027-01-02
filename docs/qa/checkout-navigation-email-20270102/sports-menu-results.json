@@ -1,0 +1,48 @@
+{
+  "passed": [
+    {
+      "width": 1440,
+      "menus": [
+        "sports-accessories",
+        "training-wear",
+        "coaches",
+        "team-training",
+        "soccer",
+        "basketball",
+        "baseball"
+      ],
+      "browse": [
+        "sports-accessories",
+        "training-wear",
+        "coaches",
+        "team-training",
+        "soccer",
+        "basketball",
+        "baseball"
+      ]
+    },
+    {
+      "width": 390,
+      "menus": [
+        "sports-accessories",
+        "training-wear",
+        "coaches",
+        "team-training",
+        "soccer",
+        "basketball",
+        "baseball"
+      ],
+      "browse": [
+        "sports-accessories",
+        "training-wear",
+        "coaches",
+        "team-training",
+        "soccer",
+        "basketball",
+        "baseball"
+      ]
+    }
+  ],
+  "js_errors": [],
+  "external_requests_blocked": []
+}

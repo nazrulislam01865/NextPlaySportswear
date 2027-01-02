@@ -14,6 +14,7 @@ use App\Http\Requests\Storefront\Checkout\ReferralCheckoutRequest;
 use App\Http\Requests\Storefront\Checkout\ShippingAddressRequest;
 use App\Services\Checkout\CheckoutService;
 use App\Services\Referrals\ReferralOfferService;
+use App\Services\Storefront\AddressGeography;
 use App\Services\Payments\PaymentOrchestrator;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
@@ -60,6 +61,8 @@ class CheckoutController extends Controller
 
         $this->checkout->storeInformation([
             'contact_choice' => 'new',
+            // The referral form collects a single delivery address for the entire basket.
+            'shipment_plan' => 'together',
             'email' => $data['email'],
             'phone' => $data['phone'] ?? '',
             'first_name' => $data['first_name'],
@@ -181,7 +184,7 @@ class CheckoutController extends Controller
 
         $data = $request->validate([
             'postal_code' => ['required', 'string', 'min:3', 'max:30', 'regex:/^[A-Za-z0-9\-\s]+$/'],
-            'country' => ['required', 'string', 'max:120'],
+            'country' => ['required', 'string', 'max:120', app(AddressGeography::class)->checkoutCountryRule(delivery: true)],
             'city' => ['nullable', 'string', 'max:120'],
             'state' => ['nullable', 'string', 'max:120'],
         ]);
@@ -388,6 +391,20 @@ class CheckoutController extends Controller
 
     private function view(string $view, string $title, string $description, Request $request, string $currentStep): View
     {
+        // Validation redirects flash the submitted fields. Never redisplay a foreign
+        // street/postcode underneath the currently locked country (including stale tabs).
+        $old = $request->session()->getOldInput();
+        $geography = app(AddressGeography::class);
+        if ($old && $geography->restrictedCheckoutIso() !== null) {
+            $countries = [$old['country'] ?? null, $old['billing_country'] ?? null];
+            foreach ((array) ($old['shipments'] ?? []) as $shipment) {
+                $countries[] = $shipment['country'] ?? null;
+            }
+            if ((isset($old['market_currency']) && $old['market_currency'] !== \App\Support\MarketContext::current())
+                || collect($countries)->contains(fn ($country) => filled($country) && ! $geography->allowsCheckoutCountry($country))) {
+                $request->session()->forget('_old_input');
+            }
+        }
         $pageData = $this->checkout->pageData($request->user(), in_array($view, ['storefront.checkout.review', 'storefront.checkout.payment-method'], true));
         \Illuminate\Support\Facades\View::share('npCheckoutCartSummary', $pageData['summary'] ?? []);
 

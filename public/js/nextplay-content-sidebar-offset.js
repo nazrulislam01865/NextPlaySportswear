@@ -21,7 +21,7 @@
   requestSync();
   window.addEventListener('load', requestSync, { once: true });
   window.addEventListener('resize', requestSync, { passive: true });
-  window.addEventListener('np:header-offset', requestSync);
+  window.addEventListener('np:header-offset', sync);
   if (typeof ResizeObserver !== 'undefined') {
     new ResizeObserver(requestSync).observe(header);
   }

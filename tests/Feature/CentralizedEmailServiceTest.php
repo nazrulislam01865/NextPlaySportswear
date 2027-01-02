@@ -9,6 +9,7 @@ use App\Mail\TransactionalEmail;
 use App\Models\User;
 use App\Services\Email\CentralEmailService;
 use App\Services\Email\TransactionalEmailManager;
+use Illuminate\Auth\Events\Verified;
 use Illuminate\Foundation\Testing\RefreshDatabase;
 use Illuminate\Support\Facades\Mail;
 use Illuminate\Support\Facades\Queue;
@@ -22,6 +23,27 @@ class CentralizedEmailServiceTest extends TestCase
     public function test_email_contract_resolves_to_the_central_service(): void
     {
         $this->assertInstanceOf(CentralEmailService::class, app(EmailService::class));
+    }
+
+    public function test_disabled_delivery_does_not_mark_welcome_sent_and_reenable_can_queue_it_once(): void
+    {
+        config([
+            'transactional_email.enabled' => false,
+            'transactional_email.mailer' => 'array',
+            'transactional_email.delivery.mode' => 'queue',
+            'transactional_email.queue.enabled' => true,
+        ]);
+        Queue::fake();
+        $user = User::factory()->create(['role' => 'customer', 'is_active' => true, 'email_verified_at' => now()]);
+        event(new Verified($user));
+        $this->assertNull($user->fresh()->welcome_email_sent_at);
+        Queue::assertNothingPushed();
+
+        config(['transactional_email.enabled' => true]);
+        event(new Verified($user));
+        event(new Verified($user));
+        $this->assertNotNull($user->fresh()->welcome_email_sent_at);
+        Queue::assertPushed(SendTransactionalEmail::class, 1);
     }
 
     public function test_central_service_queues_one_provider_agnostic_email_job_when_queue_mode_is_explicit(): void

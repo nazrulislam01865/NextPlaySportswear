@@ -5,6 +5,7 @@ namespace App\Http\Requests\Storefront\Checkout;
 use App\Rules\CountryPhone;
 use App\Support\PhoneNumberPlan;
 use Illuminate\Foundation\Http\FormRequest;
+use App\Services\Storefront\AddressGeography;
 use Illuminate\Validation\Rule;
 
 class BillingAddressRequest extends FormRequest
@@ -58,9 +59,9 @@ class BillingAddressRequest extends FormRequest
             'address_line_2' => [$same || $usingSaved ? 'exclude' : 'nullable', 'string', 'max:190'],
             'city' => [$same || $usingSaved ? 'exclude' : 'required', 'string', 'min:2', 'max:120'],
             'state' => [$same || $usingSaved ? 'exclude' : 'nullable', 'string', 'max:120'],
-            'country' => [$same || $usingSaved ? 'exclude' : 'required', 'string', 'max:120', Rule::exists('country_calling_codes', 'country_name')->where('is_active', true)],
+            'country' => [$same || $usingSaved ? 'exclude' : 'required', 'string', 'max:120', app(AddressGeography::class)->checkoutCountryRule()],
             'postal_code' => [$same || $usingSaved ? 'exclude' : 'required', 'string', 'max:30', 'regex:/^[A-Za-z0-9\-\s]{3,30}$/'],
-            'phone' => [$same || $usingSaved ? 'exclude' : 'nullable', 'string', 'max:40', new CountryPhone()],
+            'phone' => [$same || $usingSaved ? 'exclude' : 'nullable', 'string', 'max:40', new CountryPhone(checkout: true)],
             'email' => [$same || $usingSaved ? 'exclude' : 'nullable', 'email:rfc', 'max:255'],
             'save_to_account' => [$same ? 'exclude' : 'nullable', 'boolean'],
         ];

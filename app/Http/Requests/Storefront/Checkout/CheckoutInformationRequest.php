@@ -39,7 +39,7 @@ class CheckoutInformationRequest extends FormRequest
             'contact_choice' => ['required', Rule::in(['saved', 'new'])],
             'shipment_plan' => ['required', Rule::in(['separate', 'together'])],
             'email' => [$usingSaved ? 'nullable' : 'required', 'email:rfc,dns', 'max:255'],
-            'phone' => [$usingSaved ? 'nullable' : 'required', 'string', 'max:40', new CountryPhone()],
+            'phone' => [$usingSaved ? 'nullable' : 'required', 'string', 'max:40', new CountryPhone(checkout: true)],
             'first_name' => [$usingSaved ? 'nullable' : 'required', 'string', 'min:2', 'max:120'],
             'last_name' => [$usingSaved ? 'nullable' : 'required', 'string', 'min:2', 'max:120'],
             'order_note' => ['nullable', 'string', 'max:1200'],

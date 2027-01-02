@@ -39,7 +39,7 @@ class AppServiceProvider extends ServiceProvider
         \App\Models\BulkQuoteMessage::observe(\App\Observers\BulkQuoteMessageFlowTrackObserver::class);
         \App\Models\Product::observe(\App\Observers\FlowTrackCatalogObserver::class);
         \App\Models\Category::observe(\App\Observers\FlowTrackCategoryObserver::class);
-        foreach ([\App\Models\Category::class, \App\Models\Menu::class, \App\Models\MenuItem::class] as $model) {
+        foreach ([\App\Models\Category::class, \App\Models\Menu::class, \App\Models\MenuItem::class, \App\Models\HomepageSection::class] as $model) {
             $model::observe(\App\Observers\StorefrontNavigationObserver::class);
         }
         \App\Models\User::observe(\App\Observers\FlowTrackCatalogObserver::class);

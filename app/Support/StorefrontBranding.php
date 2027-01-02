@@ -71,9 +71,9 @@ final class StorefrontBranding
         return filled(self::settings()['logo_path']);
     }
 
-    public static function logoPath(): ?string
+    public static function logoPath(bool $fresh = false): ?string
     {
-        return self::settings()['logo_path'];
+        return self::settings($fresh)['logo_path'];
     }
 
     public static function flushCache(): void
@@ -83,9 +83,9 @@ final class StorefrontBranding
     }
 
     /** @return array{logo_path:?string,footer_logo_path:?string,favicon_path:?string} */
-    private static function settings(): array
+    private static function settings(bool $fresh = false): array
     {
-        if (self::$memoized !== null) {
+        if (! $fresh && self::$memoized !== null) {
             return self::$memoized;
         }
 

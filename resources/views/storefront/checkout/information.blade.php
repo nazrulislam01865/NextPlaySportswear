@@ -6,7 +6,6 @@
     }
     $nameParts = preg_split('/\s+/', trim($name), 2);
     $currentPhone = old('phone', $info['phone'] ?? auth()->user()?->phone ?? '');
-    $callingCodes = \App\Models\CountryCallingCode::query()->active()->ordered()->get(['id', 'iso_code', 'country_name', 'dial_code']);
     $plan = old('shipment_plan', $info['shipment_plan'] ?? 'separate');
     $lines = $summary['fulfillment_lines'] ?? [];
     $latestProductionDays = collect($lines)->max(fn ($line) => (int) data_get($line, 'production.minimum_days', 0));
@@ -23,7 +22,7 @@
                 <x-storefront.checkout.form-field label="Email address" name="email" type="email" autocomplete="email" :value="$info['email'] ?? auth()->user()?->email" full required />
                 <div class="nps-field nps-full">
                     <label class="nps-label" for="checkout-phone-local">Phone number <span class="nps-required">*</span></label>
-                    <x-storefront.checkout.phone-control name="phone" id="checkout-phone-local" :value="$currentPhone" :calling-codes="$callingCodes" />
+                    <x-storefront.checkout.phone-control name="phone" id="checkout-phone-local" :value="$currentPhone" :checkout-market="true" />
                 </div>
             </div>
         </x-storefront.checkout.panel>

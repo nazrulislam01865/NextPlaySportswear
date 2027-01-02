@@ -8,6 +8,8 @@ use App\Models\User;
 use App\Support\AdminRbac;
 use Database\Seeders\EmailCustomizationSeeder;
 use Illuminate\Foundation\Testing\RefreshDatabase;
+use Illuminate\Support\Facades\Http;
+use Illuminate\Support\Facades\Queue;
 use Tests\TestCase;
 
 class EmailCustomizationAccessTest extends TestCase
@@ -216,16 +218,65 @@ class EmailCustomizationAccessTest extends TestCase
     public function test_admin_can_send_test_email(): void
     {
         $admin = User::factory()->create(['role' => 'super_admin', 'is_active' => true]);
+        $this->configureMailFixture();
+        Http::fake(['mail.example.test/*' => Http::response(['status' => 'accepted', 'message_id' => 'fixture-id'], 202)]);
 
         $response = $this->actingAs($admin, 'admin')->post(route('admin.email-customization.templates.send-test', 'delivery-estimate-updated'), [
-            'recipient_email' => 'admin.test@nextplay.com',
+            'recipient_email' => 'test-inbox@example.test',
             'sample_order' => 'np-12345',
             'use_sample_data' => '1',
             'use_published_version' => '1',
         ]);
 
         $response->assertRedirect(route('admin.email-customization.templates.preview', 'delivery-estimate-updated'));
-        $response->assertSessionHas('status');
+        $response->assertSessionHas('status', fn ($status) => str_contains($status, 'accepted'))
+            ->assertSessionHasNoErrors();
+        Http::assertSentCount(1);
+    }
+
+    public function test_admin_test_reports_failed_handoff_without_retrying_or_queuing_a_second_copy(): void
+    {
+        $this->configureMailFixture();
+        Http::fake(['mail.example.test/*' => Http::response(['error' => ['code' => 'external_sending_not_enabled']], 403)]);
+        Queue::fake();
+        $admin = User::factory()->create(['role' => 'super_admin', 'is_active' => true]);
+        $this->actingAs($admin, 'admin')->post(route('admin.email-customization.templates.send-test', 'delivery-estimate-updated'), [
+            'recipient_email' => 'test-inbox@example.test',
+        ])->assertRedirect(route('admin.email-customization.templates.preview', 'delivery-estimate-updated'))
+            ->assertSessionHasErrors('recipient_email')->assertSessionMissing('status');
+        Http::assertSentCount(1);
+        Queue::assertNothingPushed();
+    }
+
+    public function test_disabled_or_non_delivery_transport_cannot_claim_success_on_admin_test(): void
+    {
+        Http::preventStrayRequests();
+        Http::fake();
+        Queue::fake();
+        $admin = User::factory()->create(['role' => 'super_admin', 'is_active' => true]);
+        $this->actingAs($admin, 'admin');
+        foreach ([false, true] as $enabled) {
+            config(['transactional_email.enabled' => $enabled, 'transactional_email.mailer' => 'log']);
+            $this->post(route('admin.email-customization.templates.send-test', 'delivery-estimate-updated'), [
+                'recipient_email' => 'test-inbox@example.test',
+            ])->assertSessionHasErrors('recipient_email')->assertSessionMissing('status');
+        }
+        Queue::assertNothingPushed();
+        Http::assertNothingSent();
+    }
+
+    private function configureMailFixture(): void
+    {
+        Http::preventStrayRequests();
+        config([
+            'mail.from.address' => 'sender@example.test',
+            'mail.mailers.e2a' => ['transport' => 'e2a', 'api_key' => 'fixture-key',
+                'sender' => 'sender@example.test', 'api_url' => 'https://mail.example.test/v1'],
+            'transactional_email.enabled' => true,
+            'transactional_email.mailer' => 'e2a',
+            'transactional_email.delivery.mode' => 'queue',
+            'transactional_email.queue.enabled' => true,
+        ]);
     }
 
     public function test_preview_screen_renders_dynamic_template_blocks_and_holiday_notice(): void

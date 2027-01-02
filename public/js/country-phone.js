@@ -65,7 +65,7 @@
             const exactChoice = options.find(o => o.value === event.detail?.phoneChoice && matchesPrefix(o));
             const match = raw.startsWith('+') && (exactChoice || options.find(matchesPrefix));
             if (match) { dial.value = match.value; dial.dispatchEvent(new Event('np-select-sync')); }
-            field.value = match ? digits.slice(match.dataset.dial.length - 1) : digits;
+            field.value = match ? digits.slice(match.dataset.dial.length - 1) : (control.hasAttribute('data-region-phone') ? '' : digits);
             sync();
         });
         control.closest('form')?.addEventListener('submit', event => {

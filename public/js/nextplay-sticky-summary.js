@@ -12,7 +12,10 @@
       const published = Number.parseFloat(document.documentElement.style.getPropertyValue('--np-header-offset'));
       const offset = Math.ceil(Number.isFinite(published) ? published : (header?.getBoundingClientRect().height || 0)) + 14;
       document.documentElement.style.setProperty('--np-summary-sticky-top', `${offset}px`);
-      const available = Math.max(0, window.innerHeight - offset - 18);
+      // Decide whether it fits with the full header. Otherwise a borderline
+      // panel jumps between sticky and normal flow whenever the header slides.
+      const fullHeight = Math.ceil(header?.getBoundingClientRect().height || 0);
+      const available = Math.max(0, window.innerHeight - fullHeight - 14 - 18);
       panels.forEach((panel) => {
         // Too-tall sidebars must use document scrolling rather than be clipped.
         const disable = panel.getBoundingClientRect().height > available || window.innerWidth <= 825;
@@ -24,7 +27,7 @@
       frame = requestAnimationFrame(update);
     };
     window.addEventListener('resize', schedule, { passive: true });
-    window.addEventListener('np:header-offset', schedule);
+    window.addEventListener('np:header-offset', update);
     if ('ResizeObserver' in window) {
       const observer = new ResizeObserver(schedule);
       if (header) observer.observe(header);

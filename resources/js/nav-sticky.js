@@ -4,7 +4,7 @@ export function setupSmartStorefrontHeader() {
     if (!header || header.dataset.npStickyBound) return;
     header.dataset.npStickyBound = '1';
 
-    let lastY = Math.max(0, window.scrollY);
+    let directionAnchor = Math.max(0, window.scrollY);
     let frame = 0;
     const compact = 'is-compact';
     const desktop = window.matchMedia('(min-width:981px)');
@@ -17,7 +17,6 @@ export function setupSmartStorefrontHeader() {
     header.after(reserve);
     let expandedHeight = header.getBoundingClientRect().height;
     let compactReserve = 0;
-    let directionAnchor = lastY;
     const navOnly = 'is-nav-only';
     const navRow = header.querySelector('[data-nph-nav]');
     let publishedOffset = null;
@@ -62,7 +61,7 @@ export function setupSmartStorefrontHeader() {
     const mobileSurfaceOpen = () => !!header.querySelector(
         'dialog[open], details[open], [data-header-action][aria-expanded="true"], [data-storefront-search-suggest] input:focus'
     );
-    const resetDirection = () => { lastY = directionAnchor = Math.max(0, window.scrollY); };
+    const resetDirection = () => { directionAnchor = Math.max(0, window.scrollY); };
     // Desktop: hide the announcement + logo/search rows on scroll down and keep only the
     // navigation row stuck. The header keeps its in-flow height (it is translated, not
     // resized), so the page below never jumps.
@@ -74,6 +73,7 @@ export function setupSmartStorefrontHeader() {
             header.style.setProperty('--np-header-hide-offset', Math.floor(navRow.offsetTop) + 'px');
         }
         header.classList.toggle(navOnly, value);
+        resetDirection();
         publishHeaderOffset();
         hideableRows().forEach(el => { if (value) el.setAttribute('inert', ''); else el.removeAttribute('inert'); });
     };
@@ -90,12 +90,19 @@ export function setupSmartStorefrontHeader() {
     const update = () => {
         frame = 0;
         const y = Math.max(0, window.scrollY);
-        const delta = y - lastY;
         if (desktop.matches) {
             setCompact(false);
-            if (y < 120 || delta < -4) setNavOnly(false);
-            else if (delta > 4 && !openSurface()) setNavOnly(true);
-            if (Math.abs(delta) > 4 || y < 120) lastY = y;
+            // Small trackpad reversals must not move the entire header and
+            // sticky sidebars. Count sustained travel from the last turn.
+            if (header.classList.contains(navOnly)) {
+                directionAnchor = Math.max(directionAnchor, y);
+                if (y < 120 || directionAnchor - y >= 64) setNavOnly(false);
+            } else if (y < 120 || openSurface()) {
+                directionAnchor = y;
+            } else {
+                directionAnchor = Math.min(directionAnchor, y);
+                if (y - directionAnchor >= 64) setNavOnly(true);
+            }
             return;
         }
         setNavOnly(false);
@@ -110,7 +117,6 @@ export function setupSmartStorefrontHeader() {
             directionAnchor = Math.min(directionAnchor, y);
             if (y > Math.max(105, expandedHeight) && y - directionAnchor >= 24) setCompact(true);
         }
-        lastY = y;
     };
     addEventListener('scroll', () => {
         if (!frame) frame = requestAnimationFrame(update);

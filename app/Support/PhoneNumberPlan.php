@@ -49,11 +49,11 @@ final class PhoneNumberPlan
     }
 
     /** Older callers post a single formatted international value. Check it too. */
-    public static function acceptsInternational(string $value): bool
+    public static function acceptsInternational(string $value, ?CountryCallingCode $country = null): bool
     {
         if (! preg_match('/\A\+[0-9][0-9 ().-]*\z/D', $value)) return false;
         $full = '+'.preg_replace('/[^0-9]/', '', $value);
-        foreach (self::active() as $code) {
+        foreach ($country ? [$country] : self::active() as $code) {
             if (str_starts_with($full, $code->dial_code) && self::accepts($code, substr($full, strlen($code->dial_code)))) return true;
         }
         return false;

@@ -1,0 +1,22 @@
+{
+  "cases": [
+    {
+      "market": "GBP",
+      "width": 390,
+      "country": "United Kingdom",
+      "split_billing": "separate saved at review",
+      "cart_items": 2,
+      "gateway": "fixture only, no order attempted"
+    },
+    {
+      "market": "USD",
+      "width": 1440,
+      "country": "United States",
+      "split_billing": "separate saved at review",
+      "cart_items": 2,
+      "gateway": "fixture only, no order attempted"
+    }
+  ],
+  "page_errors": [],
+  "external_hosts_blocked": []
+}

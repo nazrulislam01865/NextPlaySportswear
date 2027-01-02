@@ -1,0 +1,194 @@
+[
+  {
+    "screen": "contact.internal-alert",
+    "configured": "bundled",
+    "viewport": 390,
+    "url": "https://nextplay.example.test/images/checkout-wordmark.png",
+    "bounds": {
+      "x": 37,
+      "y": 50,
+      "width": 160,
+      "height": 34
+    }
+  },
+  {
+    "screen": "contact.internal-alert",
+    "configured": "bundled",
+    "viewport": 1280,
+    "url": "https://nextplay.example.test/images/checkout-wordmark.png",
+    "bounds": {
+      "x": 383,
+      "y": 71,
+      "width": 160,
+      "height": 34
+    }
+  },
+  {
+    "screen": "customer.password-reset",
+    "configured": "bundled",
+    "viewport": 390,
+    "url": "https://nextplay.example.test/images/checkout-wordmark.png",
+    "bounds": {
+      "x": 37,
+      "y": 50,
+      "width": 160,
+      "height": 34
+    }
+  },
+  {
+    "screen": "customer.password-reset",
+    "configured": "bundled",
+    "viewport": 1280,
+    "url": "https://nextplay.example.test/images/checkout-wordmark.png",
+    "bounds": {
+      "x": 383,
+      "y": 71,
+      "width": 160,
+      "height": 34
+    }
+  },
+  {
+    "screen": "customer.registration-code",
+    "configured": "bundled",
+    "viewport": 390,
+    "url": "https://nextplay.example.test/images/checkout-wordmark.png",
+    "bounds": {
+      "x": 53,
+      "y": 65,
+      "width": 160,
+      "height": 34
+    }
+  },
+  {
+    "screen": "customer.registration-code",
+    "configured": "bundled",
+    "viewport": 1280,
+    "url": "https://nextplay.example.test/images/checkout-wordmark.png",
+    "bounds": {
+      "x": 357,
+      "y": 65,
+      "width": 160,
+      "height": 34
+    }
+  },
+  {
+    "screen": "order.customer-placed",
+    "configured": "bundled",
+    "viewport": 390,
+    "url": "https://nextplay.example.test/images/checkout-wordmark.png",
+    "bounds": {
+      "x": 37,
+      "y": 50,
+      "width": 160,
+      "height": 34
+    }
+  },
+  {
+    "screen": "order.customer-placed",
+    "configured": "bundled",
+    "viewport": 1280,
+    "url": "https://nextplay.example.test/images/checkout-wordmark.png",
+    "bounds": {
+      "x": 383,
+      "y": 71,
+      "width": 160,
+      "height": 34
+    }
+  },
+  {
+    "screen": "contact.internal-alert",
+    "configured": "uploaded",
+    "viewport": 390,
+    "url": "https://nextplay.example.test/media/branding/NextPlay%20header.png",
+    "bounds": {
+      "x": 37,
+      "y": 50,
+      "width": 160,
+      "height": 34
+    }
+  },
+  {
+    "screen": "contact.internal-alert",
+    "configured": "uploaded",
+    "viewport": 1280,
+    "url": "https://nextplay.example.test/media/branding/NextPlay%20header.png",
+    "bounds": {
+      "x": 383,
+      "y": 71,
+      "width": 160,
+      "height": 34
+    }
+  },
+  {
+    "screen": "customer.password-reset",
+    "configured": "uploaded",
+    "viewport": 390,
+    "url": "https://nextplay.example.test/media/branding/NextPlay%20header.png",
+    "bounds": {
+      "x": 37,
+      "y": 50,
+      "width": 160,
+      "height": 34
+    }
+  },
+  {
+    "screen": "customer.password-reset",
+    "configured": "uploaded",
+    "viewport": 1280,
+    "url": "https://nextplay.example.test/media/branding/NextPlay%20header.png",
+    "bounds": {
+      "x": 383,
+      "y": 71,
+      "width": 160,
+      "height": 34
+    }
+  },
+  {
+    "screen": "customer.registration-code",
+    "configured": "uploaded",
+    "viewport": 390,
+    "url": "https://nextplay.example.test/media/branding/NextPlay%20header.png",
+    "bounds": {
+      "x": 53,
+      "y": 65,
+      "width": 160,
+      "height": 34
+    }
+  },
+  {
+    "screen": "customer.registration-code",
+    "configured": "uploaded",
+    "viewport": 1280,
+    "url": "https://nextplay.example.test/media/branding/NextPlay%20header.png",
+    "bounds": {
+      "x": 357,
+      "y": 65,
+      "width": 160,
+      "height": 34
+    }
+  },
+  {
+    "screen": "order.customer-placed",
+    "configured": "uploaded",
+    "viewport": 390,
+    "url": "https://nextplay.example.test/media/branding/NextPlay%20header.png",
+    "bounds": {
+      "x": 37,
+      "y": 50,
+      "width": 160,
+      "height": 34
+    }
+  },
+  {
+    "screen": "order.customer-placed",
+    "configured": "uploaded",
+    "viewport": 1280,
+    "url": "https://nextplay.example.test/media/branding/NextPlay%20header.png",
+    "bounds": {
+      "x": 383,
+      "y": 71,
+      "width": 160,
+      "height": 34
+    }
+  }
+]

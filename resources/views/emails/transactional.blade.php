@@ -12,9 +12,11 @@
                 <table role="presentation" width="100%" cellspacing="0" cellpadding="0" border="0" style="max-width:640px;background:#ffffff;border-radius:18px;overflow:hidden;border:1px solid #e2e8f0;">
                     <tr>
                         <td style="padding:24px 28px;background:#0f2b4d;color:#ffffff;">
-                            <div style="font-size:12px;letter-spacing:1.6px;text-transform:uppercase;font-weight:700;color:#cbd5e1;">
-                                {{ config('transactional_email.brand.name', 'NextPlay Sportswear') }}
-                            </div>
+                            <table role="presentation" cellspacing="0" cellpadding="0" border="0">
+                                <tr><td bgcolor="#ffffff" style="padding:8px;background-color:#ffffff;">
+                                    <img src="{{ \App\Support\TransactionalMailBrand::headerLogoUrl($emailMessage) }}" alt="{{ config('transactional_email.brand.name', 'NextPlay Sportswear') }}" width="160" style="display:block;width:auto;max-width:160px;max-height:42px;height:auto;border:0;">
+                                </td></tr>
+                            </table>
                             <div style="margin-top:8px;font-size:28px;line-height:1.25;font-weight:800;">
                                 {{ $emailMessage->heading }}
                             </div>

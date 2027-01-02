@@ -111,7 +111,7 @@ final class RegionalBenefitsIntegrationTest extends TestCase
             self::assertSame($expected[$currency]['reward'],(float)$totals['reward_discount']);
             self::assertSame($expected[$currency]['total'],(float)$totals['total']);
             $svc=app(CheckoutService::class);
-            $info=['email'=>$customer->email,'first_name'=>'Test','last_name'=>'Buyer','phone'=>'+12025550123','shipment_plan'=>'together'];
+            $info=['email'=>$customer->email,'first_name'=>'Test','last_name'=>'Buyer','phone'=>$currency==='GBP'?'+447000000000':'+12025550123','shipment_plan'=>'together'];
             $svc->storeInformation($info,$customer);
             $svc->storeShippingAddress($info+['address_choice'=>'new','address_line_1'=>'1 Example Street',
                 'city'=>$currency==='GBP'?'London':'Boston','state'=>'MA',

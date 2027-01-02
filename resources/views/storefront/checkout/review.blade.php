@@ -6,7 +6,7 @@
     $shipments = $state['shipping_address']['shipments'] ?? [];
     $bill = $state['billing_address']['address'] ?? [];
     $same = (bool) old('billing_same_as_shipping', $state['billing_address']['same_as_shipping'] ?? true);
-    $countries = app(\App\Services\Storefront\AddressGeography::class)->countries();
+    $countries = app(\App\Services\Storefront\AddressGeography::class)->checkoutCountries(delivery: false);
     $address = ($same ? $ship : $bill) ?: $ship;
     $first = $same ? ($ship['first_name'] ?? $info['first_name'] ?? '') : ($bill['first_name'] ?? '');
     $last = $same ? ($ship['last_name'] ?? $info['last_name'] ?? '') : ($bill['last_name'] ?? '');
@@ -54,11 +54,11 @@
 
         <x-storefront.checkout.panel title="2. Billing details (payer)" description="This is the cardholder and billing address for payment.">
             <label class="np-checkout__checkbox np-checkout__billing-use"><input type="checkbox" data-use-shipping-address @checked($same)><span><strong>Use Shipment 1 address</strong><small>Same as {{ trim(($ship['first_name'] ?? '').' '.($ship['last_name'] ?? '')) }}'s delivery address ({{ $ship['city'] ?? '' }} {{ $ship['postal_code'] ?? '' }})</small></span></label>
-            <div class="np-checkout__billing-grid" data-billing-fields data-primary-address="{{ json_encode([ 'billing_first_name' => $ship['first_name'] ?? $info['first_name'] ?? '', 'billing_last_name' => $ship['last_name'] ?? $info['last_name'] ?? '', 'billing_email' => $info['email'] ?? '', 'billing_country' => $ship['country'] ?? 'United Kingdom', 'billing_address_line_1' => $ship['address_line_1'] ?? '', 'billing_address_line_2' => $ship['address_line_2'] ?? '', 'billing_city' => $ship['city'] ?? '', 'billing_postal_code' => $ship['postal_code'] ?? '' ], JSON_HEX_APOS | JSON_HEX_QUOT | JSON_HEX_TAG | JSON_HEX_AMP) }}">
+            <div class="np-checkout__billing-grid" data-billing-fields data-primary-address="{{ json_encode([ 'billing_first_name' => $ship['first_name'] ?? $info['first_name'] ?? '', 'billing_last_name' => $ship['last_name'] ?? $info['last_name'] ?? '', 'billing_email' => $info['email'] ?? '', 'billing_country' => $ship['country'] ?? '', 'billing_address_line_1' => $ship['address_line_1'] ?? '', 'billing_address_line_2' => $ship['address_line_2'] ?? '', 'billing_city' => $ship['city'] ?? '', 'billing_postal_code' => $ship['postal_code'] ?? '' ], JSON_HEX_APOS | JSON_HEX_QUOT | JSON_HEX_TAG | JSON_HEX_AMP) }}">
                 <x-storefront.checkout.form-field label="First name" name="billing_first_name" :value="$first" required />
                 <x-storefront.checkout.form-field label="Last name" name="billing_last_name" :value="$last" required />
                 <x-storefront.checkout.form-field label="Email address" name="billing_email" type="email" :value="$email" required />
-                <div class="nps-field"><label class="nps-label" for="billing_country">Country / Region <span class="nps-required">*</span></label><select id="billing_country" name="billing_country" data-nps-dropdown="country" required><option value="">Select country</option>@foreach($countries as $country)<option value="{{ $country->country_name }}" @selected(old('billing_country', $address['country'] ?? 'United Kingdom') === $country->country_name)>{{ $country->country_name }}</option>@endforeach</select>@error('billing_country')<p class="nps-error" role="alert">{{ $message }}</p>@enderror</div>
+                <div class="nps-field"><label class="nps-label" for="billing_country">Country / Region <span class="nps-required">*</span></label><select id="billing_country" name="billing_country" data-nps-dropdown="country" required>@if(count($countries) !== 1)<option value="">Select country</option>@endif @foreach($countries as $country)<option value="{{ $country->country_name }}" @selected(count($countries) === 1 || old('billing_country', $address['country'] ?? 'United Kingdom') === $country->country_name)>{{ $country->country_name }}</option>@endforeach</select>@error('billing_country')<p class="nps-error" role="alert">{{ $message }}</p>@enderror</div>
                 <x-storefront.checkout.form-field label="Address line 1" name="billing_address_line_1" :value="$address['address_line_1'] ?? ''" required />
                 <x-storefront.checkout.form-field label="Address line 2" name="billing_address_line_2" :value="$address['address_line_2'] ?? ''" />
                 <x-storefront.checkout.form-field label="Town / City" name="billing_city" :value="$address['city'] ?? ''" required />

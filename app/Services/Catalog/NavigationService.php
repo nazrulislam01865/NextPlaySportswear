@@ -5,6 +5,7 @@ namespace App\Services\Catalog;
 use App\Models\Category;
 use App\Models\Menu;
 use App\Models\MenuItem;
+use App\Services\Storefront\ShopBySportService;
 use App\Support\PublicMedia;
 use App\Support\PublicUrl;
 use App\ViewModels\Catalog\NavigationItem;
@@ -110,6 +111,12 @@ class NavigationService
                 ->reject(fn (NavigationItem $node): bool => $explicitCategories->has($node->category))
                 ->partition(fn (NavigationItem $node): bool => $node->category_type === 'sport');
 
+            $selectedSections = null;
+            $picks = $this->snapshot()['header-sport-picks'];
+            if ($picks !== null) {
+                [$sports, $selectedSections] = $this->selectedSportGroups($item->childrenRecursive, $picks);
+            }
+
             if ($sports->isNotEmpty()) {
                 $collections->prepend(new NavigationItem(
                     label: 'Shop by Sport',
@@ -121,6 +128,7 @@ class NavigationService
                     target: $item->target,
                     css_class: '',
                     childrenRecursive: $sports->values(),
+                    selectedSportSections: $selectedSections,
                 ));
             }
 
@@ -154,6 +162,45 @@ class NavigationService
         }
 
         return $this->runtimeHeaderNavigation = $projected;
+    }
+
+    /**
+     * Project the ordered picks from the already public, menu-visible tree.
+     * Keep their real descendants/links. Contiguous picks from one collection
+     * retain its heading on desktop without reordering another collection's pick.
+     *
+     * @param  Collection<int, NavigationItem>  $roots
+     * @param  list<string>  $slugs
+     * @return array{Collection<int, NavigationItem>, list<array{heading: ?NavigationItem, groups: Collection<int, NavigationItem>}>}
+     */
+    private function selectedSportGroups(Collection $roots, array $slugs): array
+    {
+        if ($slugs === []) {
+            return [collect(), []];
+        }
+
+        $found = [];
+        $wanted = array_flip($slugs);
+        $visit = function (NavigationItem $node, ?NavigationItem $heading) use (&$visit, &$found, $wanted): void {
+            if (isset($wanted[$node->category])) $found[$node->category] = [$node, $heading];
+            foreach ($node->childrenRecursive as $child) $visit($child, $heading ?? $node);
+        };
+        foreach ($roots as $root) $visit($root, null);
+
+        $sports = collect();
+        $sections = [];
+        foreach ($slugs as $slug) {
+            if (! isset($found[$slug])) continue;
+            [$sport, $heading] = $found[$slug];
+            $sports->push($sport);
+            $last = array_key_last($sections);
+            if ($last === null || $sections[$last]['heading'] !== $heading) {
+                $sections[] = ['heading' => $heading, 'groups' => collect()];
+            }
+            $sections[array_key_last($sections)]['groups']->push($sport);
+        }
+
+        return [$sports, $sections];
     }
 
     /** @param Collection<int, NavigationItem> $menu */
@@ -197,7 +244,7 @@ class NavigationService
         $revision = $cached[self::REVISION_KEY];
         $snapshot = $cached[self::SNAPSHOT_KEY];
         if (is_string($revision) && is_array($snapshot) && ($snapshot['revision'] ?? null) === $revision
-            && is_array($snapshot['menus'] ?? null)) {
+            && is_array($snapshot['menus'] ?? null) && array_key_exists('header-sport-picks', $snapshot['menus'])) {
             return $this->runtimeSnapshot = $snapshot['menus'];
         }
 
@@ -219,6 +266,16 @@ class NavigationService
         foreach (self::LOCATIONS as $location) {
             $menu = $menus->get($location);
             $result[$location] = $this->buildPayload($location, $menu, $items->get($menu?->id, collect()));
+        }
+
+        $result['header-sport-picks'] = null;
+        if (collect($result['header-primary'])->contains(fn (array $item): bool => $this->isShopNavigationItem($item))) {
+            $ids = ShopBySportService::selectedExplorerIds();
+            if ($ids !== null) {
+                $rows = $this->categoryRows();
+                $result['header-sport-picks'] = collect($ids)->map(fn (int $id) => $rows->get($id)['slug'] ?? null)
+                    ->filter(fn ($slug) => $slug !== null)->values()->all();
+            }
         }
 
         if ($share) {

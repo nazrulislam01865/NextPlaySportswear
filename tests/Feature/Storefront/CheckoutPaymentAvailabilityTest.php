@@ -241,11 +241,11 @@ class CheckoutPaymentAvailabilityTest extends TestCase
         ])->assertSessionHasNoErrors();
 
         $checkout = app(CheckoutService::class);
-        $info = ['email' => $user->email, 'first_name' => 'Test', 'last_name' => 'Buyer', 'phone' => '+447000000000', 'shipment_plan' => 'together'];
+        $info = ['email' => $user->email, 'first_name' => 'Test', 'last_name' => 'Buyer', 'phone' => $currency === 'GBP' ? '+447000000000' : '+12025550123', 'shipment_plan' => 'together'];
         $checkout->storeInformation($info, $user);
         $checkout->storeShippingAddress($info + [
             'address_choice' => 'new', 'address_line_1' => '1 Example Street',
-            'city' => 'London', 'country' => 'United Kingdom', 'postal_code' => 'E1 1AA',
+            'city' => $currency === 'GBP' ? 'London' : 'Boston', 'country' => $currency === 'GBP' ? 'United Kingdom' : 'United States', 'postal_code' => $currency === 'GBP' ? 'E1 1AA' : '02108',
         ], $user);
     }
 

@@ -24,7 +24,7 @@
     $firstName = $firstName !== '' ? $firstName : 'there';
     $supportUrl = $emailMessage->actionUrl ?: route('contact');
     $theme = config('transactional_email.design');
-    $logoUrl = \App\Support\TransactionalMailBrand::headerLogoUrl();
+    $logoUrl = \App\Support\TransactionalMailBrand::headerLogoUrl($emailMessage);
     $lockUrl = \App\Support\TransactionalMailBrand::lockIconUrl();
 @endphp
 <body style="margin:0;padding:0;width:100%;background-color:{{ $theme['background'] }};color:{{ $theme['text'] }};font-family:{{ $theme['font'] }};">

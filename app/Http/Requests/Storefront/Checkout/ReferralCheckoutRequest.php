@@ -5,6 +5,7 @@ namespace App\Http\Requests\Storefront\Checkout;
 use App\Rules\CountryPhone;
 use App\Support\PhoneNumberPlan;
 use Illuminate\Foundation\Http\FormRequest;
+use App\Services\Storefront\AddressGeography;
 use Illuminate\Validation\Rule;
 
 final class ReferralCheckoutRequest extends FormRequest
@@ -26,7 +27,7 @@ final class ReferralCheckoutRequest extends FormRequest
             'city' => trim((string) $this->input('city')),
             'state' => trim((string) $this->input('state')),
             'postal_code' => trim((string) $this->input('postal_code')),
-            'country' => trim((string) $this->input('country', 'United Kingdom')),
+            'country' => trim((string) $this->input('country', '')),
             'phone' => $this->input('phone'),
             'billing_same_as_shipping' => $this->boolean('billing_same_as_shipping'),
         ]);
@@ -34,8 +35,6 @@ final class ReferralCheckoutRequest extends FormRequest
 
     public function rules(): array
     {
-        
-        
         $sameBilling = $this->boolean('billing_same_as_shipping');
         $accountEmail = strtolower(trim((string) $this->user()?->email));
 
@@ -48,8 +47,8 @@ final class ReferralCheckoutRequest extends FormRequest
             'city' => ['required', 'string', 'min:2', 'max:120'],
             'state' => ['nullable', 'string', 'max:120'],
             'postal_code' => ['required', 'string', 'max:30', 'regex:/^[A-Za-z0-9\-\s]{3,30}$/'],
-            'country' => ['required', 'string', 'max:120', Rule::exists('country_calling_codes', 'country_name')->where('is_active', true)],
-            'phone' => ['required', 'string', 'max:40', new CountryPhone()],
+            'country' => ['required', 'string', 'max:120', app(AddressGeography::class)->checkoutCountryRule()],
+            'phone' => ['required', 'string', 'max:40', new CountryPhone(checkout: true)],
             'delivery_preference' => ['required', Rule::in(['standard', 'express'])],
             'payment_method' => ['required', 'string', 'max:160', 'regex:/^[a-z0-9]+(?:-[a-z0-9]+)*$/'],
             'billing_same_as_shipping' => ['nullable', 'boolean'],
@@ -60,7 +59,7 @@ final class ReferralCheckoutRequest extends FormRequest
             'billing_city' => [$sameBilling ? 'exclude' : 'required', 'string', 'min:2', 'max:120'],
             'billing_state' => [$sameBilling ? 'exclude' : 'nullable', 'string', 'max:120'],
             'billing_postal_code' => [$sameBilling ? 'exclude' : 'required', 'string', 'max:30', 'regex:/^[A-Za-z0-9\-\s]{3,30}$/'],
-            'billing_country' => [$sameBilling ? 'exclude' : 'required', 'string', 'max:120', Rule::exists('country_calling_codes', 'country_name')->where('is_active', true)],
+            'billing_country' => [$sameBilling ? 'exclude' : 'required', 'string', 'max:120', app(AddressGeography::class)->checkoutCountryRule()],
             'terms' => ['accepted'],
         ];
     }

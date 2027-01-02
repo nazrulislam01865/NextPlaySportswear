@@ -3,11 +3,13 @@
 namespace Tests\Feature\Storefront;
 
 use App\Models\Category;
+use App\Models\HomepageSection;
 use App\Models\Menu;
 use App\Models\Product;
 use App\Models\User;
-use Illuminate\Http\UploadedFile;
 use App\Services\Catalog\NavigationService;
+use App\Support\HomepageSectionRegistry;
+use Illuminate\Http\UploadedFile;
 use Illuminate\Support\Facades\Cache;
 use Illuminate\Support\Facades\DB;
 use Tests\TestCase;
@@ -54,7 +56,11 @@ class SharedNavigationSnapshotTest extends TestCase
         $first = $this->fresh()->storefrontMenus()['header_navigation'];
         $this->assertSame('Departments', $first->firstWhere('route_name', 'categories.index')->label);
         $this->assertStringEndsWith('/media/shirt.jpg', $first->firstWhere('category', 'qa-shirt')->image_url);
-        $this->assertCount(4, DB::getQueryLog(), 'Cold cache: menus, items, category media and next publication boundary.');
+        $cold = collect(DB::getQueryLog());
+        $this->assertCount(1, $cold->filter(fn ($q) => str_contains($q['query'], 'from "homepage_sections"')),
+            'One cold lookup loads both sports selection sources.');
+        $this->assertCount(4, $cold->reject(fn ($q) => str_contains($q['query'], 'from "homepage_sections"')),
+            'Existing cold-cache budget: menus, items, category media and next publication boundary.');
         $this->travel(2)->days();
         DB::flushQueryLog();
         $warm = $this->fresh()->storefrontMenus()['header_navigation'];
@@ -83,6 +89,63 @@ class SharedNavigationSnapshotTest extends TestCase
         $this->assertFalse($this->fresh()->headerNavigation()->contains('category', 'qa-shirt'));
         $item->delete();
         $this->assertFalse($this->fresh()->headerNavigation()->contains('route_name', 'categories.index'));
+    }
+
+    public function test_saved_sports_match_browse_categories_in_both_header_menus_and_refresh_after_commit(): void
+    {
+        $uniforms = $this->category('sports-uniforms', ['category_type' => 'sport']);
+        $accessories = $this->category('accessories');
+        $fan = $this->category('fan-event-gear', ['category_type' => 'sport']);
+        $unused = $this->category('event-giveaways', ['parent_id' => $fan->id]);
+        $chosen = collect(['baseball', 'basketball', 'soccer', 'team-training', 'coaches', 'training-wear', 'sports-accessories'])
+            ->map(fn ($slug, $i) => $this->category($slug, ['parent_id' => $i < 5 ? $uniforms->id : $accessories->id]));
+        $shirts = $this->category('baseball-shirts', ['parent_id' => $chosen[0]->id]);
+        $this->category('baseball-sleeves', ['parent_id' => $shirts->id]);
+        $hidden = $this->category('hidden-from-menu', ['is_visible_in_menu' => false]);
+        $save = function ($key, $picks) {
+            $this->patch(route('admin.homepage.sections.update', $key), [
+                'settings' => ['selection_mode' => 'manual'], 'is_active' => 1,
+                'items' => $picks->map(fn ($c) => ['category_id' => $c->id])->values()->all(),
+            ])->assertRedirect()->assertSessionHasNoErrors();
+        };
+        $header = fn () => $this->fresh()->headerNavigation()->firstWhere('label', 'Shop by Sport');
+        $this->actingAs(User::factory()->create(['role' => 'super_admin', 'is_active' => true]), 'admin');
+        $header(); // Warm the old automatic taxonomy.
+        $save('shop_by_sport', $chosen);
+        $this->assertSame($chosen->pluck('slug')->all(), $header()->menuChildren()->pluck('category')->all());
+
+        $key = HomepageSectionRegistry::CATEGORY_EXPLORER_SPORTS;
+        $order = $chosen->reverse()->values();
+        $save($key, $order);
+        $response = $this->get(route('categories.index'))->assertOk();
+        $this->assertSame($order->pluck('id')->all(), array_column($response->viewData('explorer')['sports'], 'id'));
+        $dom = new \DOMDocument();
+        $dom->loadHTML('<meta charset="utf-8">'.$response->getContent(), LIBXML_NOERROR | LIBXML_NOWARNING);
+        $x = new \DOMXPath($dom);
+        $desktop = '//div[@aria-label="Shop by Sport submenu"]';
+        $mobile = '//section[h2[normalize-space(.)="Shop by Sport"]]';
+        foreach ([$desktop.'//a[@class="nph-menu__group-label"]', $mobile.'/*/span[contains(@class,"nph-drawer__row-name")]'] as $path) {
+            $this->assertSame($order->pluck('name')->all(), collect($x->query($path))->map(fn ($e) => trim($e->textContent))->all());
+        }
+        $this->assertEquals(1, $x->evaluate('count('.$desktop.'//a[@href="'.route('categories.show', $shirts->slug).'"])'));
+        $this->assertEquals(0, $x->evaluate('count('.$desktop.'//a[@href="'.route('categories.show', $unused->slug).'"])'));
+
+        DB::enableQueryLog();
+        DB::flushQueryLog();
+        $this->assertSame($order->pluck('slug')->all(), $header()->menuChildren()->pluck('category')->all());
+        $this->assertCount(0, DB::getQueryLog(), 'A warm menu must not query homepage configuration or category rows.');
+
+        $previousRevision = Cache::get('catalog.navigation.v14.revision');
+        DB::beginTransaction();
+        HomepageSection::where('key', $key)->firstOrFail()->update(['items' => [['category_id' => $unused->id]]]);
+        DB::rollBack();
+        $this->assertSame($previousRevision, Cache::get('catalog.navigation.v14.revision'));
+        $this->assertSame($order->pluck('slug')->all(), $header()->menuChildren()->pluck('category')->all());
+
+        $save($key, collect([$hidden]));
+        $this->assertNull($header(), 'Explicit menu visibility stays authoritative; never substitute unselected categories.');
+        $save($key, collect());
+        $this->assertSame($chosen->pluck('slug')->all(), $header()->menuChildren()->pluck('category')->all());
     }
 
     public function test_real_admin_bulk_import_and_unrelated_product_changes_handle_the_shared_snapshot(): void

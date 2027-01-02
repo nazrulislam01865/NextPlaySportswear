@@ -4550,9 +4550,10 @@ const setupCatalogStickyFilterRails = () => {
             : (header ? Math.max(0, header.getBoundingClientRect().bottom) : 0);
         return Math.min(window.innerHeight - 48, Math.max(margin, bottom + margin));
     };
-    const setOffset = (state, offset) => {
+    const setOffset = (state, offset, headerMotion = false) => {
         const next = clamp(offset, state.minimum, state.maximum);
         if (state.offset === next) return;
+        state.rail.classList.toggle('np-filter-rail--following-header', headerMotion);
         state.offset = next;
         state.rail.style.setProperty('--np-catalog-filter-sticky-top', `${next}px`);
     };
@@ -4566,7 +4567,7 @@ const setupCatalogStickyFilterRails = () => {
             if (!rail.isConnected) return;
             if (!desktop.matches) {
                 rail.style.removeProperty('--np-catalog-filter-sticky-top');
-                rail.classList.remove('np-filter-rail--long', 'np-filter-rail--compact');
+                rail.classList.remove('np-filter-rail--long', 'np-filter-rail--compact', 'np-filter-rail--following-header');
                 grid?.style.removeProperty('min-height');
                 state.offset = null;
                 return;
@@ -4576,7 +4577,7 @@ const setupCatalogStickyFilterRails = () => {
             state.minimum = Math.min(top, bottom - height);
             rail.classList.toggle('np-filter-rail--long', state.minimum < top);
             rail.classList.toggle('np-filter-rail--compact', state.minimum === top);
-            setOffset(state, state.offset === null || state.followHeader ? top : state.offset);
+            setOffset(state, state.offset === null || state.followHeader ? top : state.offset, state.followHeader);
             state.followHeader = false;
 
             // A short result list must still have enough page length to
@@ -4665,7 +4666,7 @@ const setupCatalogStickyFilterRails = () => {
     // A rail resting at the top follows the header; a panned one keeps its place.
     window.addEventListener('np:header-offset', () => {
         states.forEach((state) => { state.followHeader = state.offset === state.maximum; });
-        scheduleMeasure();
+        measure();
     });
     if ('ResizeObserver' in window) {
         const observer = new ResizeObserver(scheduleMeasure);

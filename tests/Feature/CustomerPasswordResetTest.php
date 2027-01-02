@@ -217,6 +217,7 @@ class CustomerPasswordResetTest extends TestCase
         // The email must use the same logo uploaded for the storefront header.
         config()->set('app.url', 'https://nextplay.example.test');
         config()->set('filesystems.disks.public.url', '/media');
+        \Illuminate\Support\Facades\Storage::fake('public')->put('branding/active-header-logo.png', file_get_contents(public_path('images/checkout-wordmark.png')));
         StorefrontBrandingSetting::query()->create([
             'logo_path' => 'branding/active-header-logo.png',
         ]);

@@ -9,6 +9,9 @@ use App\Http\Requests\Admin\UpdateEmailTemplateRequest;
 use App\Http\Requests\Admin\UpdateEmailVisibilityRequest;
 use App\Models\EmailGlobalBranding;
 use App\Models\EmailTemplate;
+use App\Services\Email\CentralEmailService;
+use App\Services\Email\EmailCustomizationEngine;
+use App\Services\Email\MailDeliveryConfiguration;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\Storage;
@@ -478,8 +481,9 @@ class EmailCustomizationController extends Controller
     public function sendTest(
         Request $request,
         string $template,
-        \App\Services\Email\EmailCustomizationEngine $engine,
-        \App\Services\Email\CentralEmailService $emailService
+        EmailCustomizationEngine $engine,
+        CentralEmailService $emailService,
+        MailDeliveryConfiguration $configuration,
     ): RedirectResponse {
         $request->validate([
             'recipient_email' => ['required', 'email'],
@@ -498,17 +502,24 @@ class EmailCustomizationController extends Controller
         $recipientEmail = (string) $request->input('recipient_email');
         $message = $engine->buildEmailMessage($emailTemplate, $branding, $context, $recipientEmail);
 
+        $preview = redirect()->route('admin.email-customization.templates.preview', $emailTemplate->key);
+        if (! $emailService->enabled()) {
+            return $preview->withErrors(['recipient_email' => 'Transactional email is disabled. No test email was sent.']);
+        }
+        try {
+            $configuration->assertReady($configuration->mailerName(), requireDelivery: true, inspectBackupSettings: false);
+        } catch (\RuntimeException $exception) {
+            // Configuration errors are fixed diagnostic strings, never SMTP replies or credentials.
+            return $preview->withErrors(['recipient_email' => $exception->getMessage()]);
+        }
         try {
             $emailService->sendNow($message);
-            $msg = "Test email for '{$emailTemplate->name}' sent successfully to {$recipientEmail}.";
-        } catch (\Throwable $e) {
-            // In environments without live outbound SMTP (e.g. local dev), queue safely and inform user
-            $emailService->queue($message);
-            $msg = "Test email for '{$emailTemplate->name}' prepared and queued for delivery to {$recipientEmail}.";
+        } catch (\Throwable) {
+            // A timeout can occur after handoff. Never submit a second copy just
+            // to display a success banner, or expose the transport's raw error.
+            return $preview->withErrors(['recipient_email' => 'The mail provider did not confirm acceptance. Check its delivery log before retrying.']);
         }
 
-        return redirect()
-            ->route('admin.email-customization.templates.preview', $emailTemplate->key)
-            ->with('status', $msg);
+        return $preview->with('status', "The mail transport accepted the test email for {$recipientEmail}. Check the inbox or spam folder to confirm delivery.");
     }
 }

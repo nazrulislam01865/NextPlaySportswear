@@ -113,9 +113,21 @@ final class RegionalReferralLifecycleTest extends TestCase
         $response=$this->get(route('checkout.referral'));
         self::assertSame(200,$response->status(), 'Referral checkout redirect: '.$response->headers->get('Location').' / '.session('status').' / '.json_encode(session('errors')?->all()));
         $svc = app(CheckoutService::class);
-        $info=['email'=>$friend->email,'first_name'=>'New','last_name'=>'Customer','phone'=>'+447000000000','shipment_plan'=>'together'];
-        $svc->storeInformation($info,$friend);
-        $svc->storeShippingAddress($info+['address_choice'=>'new','address_line_1'=>'1 Example Street','city'=>'London','country'=>'United Kingdom','postal_code'=>'E1 1AA'],$friend);
+        $uk = $market === 'GBP';
+        $country = $uk ? 'United Kingdom' : 'United States';
+        $postal = $uk ? 'E1 1AA' : '02108';
+        $city = $uk ? 'London' : 'Boston';
+        $this->post(route('checkout.referral.store'), [
+            'market_currency' => $market, 'first_name' => 'New', 'last_name' => 'Customer', 'email' => $friend->email,
+            'phone' => $uk ? '+447000000000' : '+12025550123', 'country' => $country,
+            'address_line_1' => '1 Example Street', 'city' => $city, 'postal_code' => $postal,
+            'billing_same_as_shipping' => '0', 'billing_first_name' => 'New', 'billing_last_name' => 'Customer',
+            'billing_country' => $country, 'billing_city' => $city, 'billing_address_line_1' => '2 Example Street',
+            'billing_postal_code' => $postal, 'delivery_preference' => 'standard',
+            'payment_method' => $response->viewData('paymentOptions')[0]['code'], 'terms' => '1',
+        ])->assertSessionHasNoErrors()->assertRedirect(route('checkout.review'));
+        self::assertSame($country, data_get($svc->state(), 'shipping_address.address.country'));
+        self::assertSame('2 Example Street', data_get($svc->state(), 'billing_address.address.address_line_1'));
         $key=$svc->pageData($friend,reviewing:true)['orderIdempotencyKey'];
         $post=['market_currency'=>$market,'idempotency_key'=>$key,'billing_same_as_shipping'=>1,'payment_method'=>'stripe','terms'=>1,'confirm_details'=>1];
         $this->post(route('checkout.place-order.submit'),$post)->assertSessionHasNoErrors()->assertRedirect('https://payment.example.test/session/referred');

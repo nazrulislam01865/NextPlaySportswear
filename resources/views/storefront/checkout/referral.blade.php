@@ -28,7 +28,7 @@
                     <section class="np-referral-checkout-panel">
                         <div class="np-referral-checkout-panel__heading"><h2>Contact</h2><p>We'll send your order confirmation to this email address.</p></div>
                         <label class="np-referral-field np-referral-field--full">Email address <span>*</span><input type="email" name="email" value="{{ auth()->user()?->email }}" autocomplete="email" readonly required><small>This referral is tied to the new account that claimed the link.</small></label>
-                        <div class="np-referral-field np-referral-field--full"><label for="referral-phone">Phone number <span>*</span></label><x-storefront.checkout.phone-control name="phone" id="referral-phone" :value="old('phone', $shipping['phone'] ?? auth()->user()?->phone)" /></div>
+                        <div class="np-referral-field np-referral-field--full"><label for="referral-phone">Phone number <span>*</span></label><x-storefront.checkout.phone-control :checkout-market="true" name="phone" id="referral-phone" :value="old('phone', $shipping['phone'] ?? auth()->user()?->phone)" /></div>
                     </section>
 
                     <section class="np-referral-checkout-panel">
@@ -40,7 +40,7 @@
                             <label class="np-referral-field">Apartment, suite, etc. (optional)<input type="text" name="address_line_2" value="{{ old('address_line_2', $shipping['address_line_2'] ?? '') }}" placeholder="Apartment, suite, etc." autocomplete="address-line2"></label>
                             <label class="np-referral-field">City / Town <span>*</span><input type="text" name="city" value="{{ old('city', $shipping['city'] ?? '') }}" placeholder="City or town" autocomplete="address-level2" required></label>
                             <label class="np-referral-field">Postcode <span>*</span><input type="text" name="postal_code" value="{{ old('postal_code', $shipping['postal_code'] ?? '') }}" placeholder="Postcode" autocomplete="postal-code" required></label>
-                            <x-storefront.address-geography variant="referral" country-field="country" region-field="state" :country-value="old('country', $shipping['country'] ?? 'United Kingdom')" :region-value="old('state', $shipping['state'] ?? '')" />
+                            <x-storefront.address-geography variant="referral" :checkout-market="true" country-field="country" region-field="state" :country-value="old('country', $shipping['country'] ?? 'United Kingdom')" :region-value="old('state', $shipping['state'] ?? '')" />
                         </div>
                     </section>
 
@@ -81,7 +81,7 @@
                                 <label class="np-referral-field">Address line 2<input type="text" name="billing_address_line_2" value="{{ old('billing_address_line_2') }}"></label>
                                 <label class="np-referral-field">City / Town <span>*</span><input type="text" name="billing_city" value="{{ old('billing_city') }}"></label>
                                 <label class="np-referral-field">Postcode <span>*</span><input type="text" name="billing_postal_code" value="{{ old('billing_postal_code') }}"></label>
-                            <x-storefront.address-geography variant="referral" country-field="billing_country" region-field="billing_state" :country-value="old('billing_country', 'United Kingdom')" :region-value="old('billing_state', '')" />
+                            <x-storefront.address-geography variant="referral" :checkout-market="true" country-field="billing_country" region-field="billing_state" :country-value="old('billing_country', 'United Kingdom')" :region-value="old('billing_state', '')" />
                             </div>
                         </div>
                     </section>

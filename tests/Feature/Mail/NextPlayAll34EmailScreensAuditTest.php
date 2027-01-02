@@ -19,6 +19,7 @@ class NextPlayAll34EmailScreensAuditTest extends TestCase
         parent::setUp();
         config()->set('app.url', 'https://nextplay.example.test');
         config()->set('filesystems.disks.public.url', '/media');
+        \Illuminate\Support\Facades\Storage::fake('public')->put('branding/current-website-logo.png', file_get_contents(public_path('images/checkout-wordmark.png')));
         StorefrontBrandingSetting::query()->create(['logo_path' => 'branding/current-website-logo.png']);
         StorefrontBranding::flushCache();
     }

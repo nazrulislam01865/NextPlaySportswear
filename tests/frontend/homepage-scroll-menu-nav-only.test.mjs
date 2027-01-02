@@ -47,6 +47,27 @@ test('opening a desktop mega menu keeps the nav-only header (NPQA-0007)', () => 
     assert.equal(h.navOnly(), true);
 });
 
+test('small desktop scroll reversals leave the header and dependent Price Summary settled', () => {
+    const h = desktopHeader();
+    h.scroll(1200);
+    assert.equal(h.navOnly(), true);
+    for (const y of [1192, 1164, 1184, 1200, 1153, 1183, 1200]) {
+        h.scroll(y);
+        assert.equal(h.navOnly(), true);
+    }
+    // Slow, intentional scrolling still counts, even in single-pixel deltas.
+    for (let y = 1199; y >= 1120; y--) h.scroll(y);
+    assert.equal(h.navOnly(), false);
+    for (const y of [1140, 1156, 1136, 1120, 1167]) {
+        h.scroll(y);
+        assert.equal(h.navOnly(), false);
+    }
+    for (let y = 1168; y <= 1200; y++) h.scroll(y);
+    assert.equal(h.navOnly(), true);
+    h.scroll(0);
+    assert.equal(h.navOnly(), false);
+});
+
 test('menu open keeps nav-only header stable while scrolling further down', () => {
     const h = desktopHeader();
     h.scroll(600); h.scroll(1500);

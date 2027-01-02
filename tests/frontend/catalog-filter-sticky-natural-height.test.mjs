@@ -12,6 +12,7 @@ assert.ok(begin >= 0 && end > begin);
 const initializer = `${source.slice(begin, end)}\nsetupCatalogStickyFilterRails();`;
 
 function makeHarness(initialHeight = 1200, viewport = 900, resultHeight = 6000) {
+    let headerHeight = 112;
     let height = initialHeight;
     let desktop = true;
     const styles = new Map();
@@ -52,13 +53,14 @@ function makeHarness(initialHeight = 1200, viewport = 900, resultHeight = 6000) 
     };
     const document = {
         querySelectorAll: () => [rail],
-        querySelector: () => ({ getBoundingClientRect: () => ({ bottom: 112 }) }),
+        querySelector: () => ({ getBoundingClientRect: () => ({ bottom: headerHeight }) }),
     };
     class ResizeObserver { constructor(fn) { resizeHandler = fn; } observe() {} }
     window.ResizeObserver = ResizeObserver;
     vm.runInNewContext(initializer, { window, document, ResizeObserver, Math, Number });
     return {
         rail, window, gridStyle,
+        changeHeader(height) { headerHeight = height; handlers.get('np:header-offset')(); },
         stickyTop: () => Number.parseFloat(styles.get('--np-catalog-filter-sticky-top')),
         grow(size) { height = size; resizeHandler(); },
         wheelFilter(deltaY) { handlers.get('rail:wheel')({ deltaY, deltaMode: 0, ctrlKey: false }); },
@@ -88,6 +90,18 @@ test('deliberate wheel navigation over long filters reveals bottom without neste
     h.wheelFilter(1800);
     h.wheelProducts(100);
     assert.equal(h.stickyTop(), 128, 'product browsing must reset filter to top');
+});
+
+test('a resting filter tracks header motion while manual filter panning remains immediate', () => {
+    const h = makeHarness(1400);
+    h.changeHeader(42);
+    assert.equal(h.stickyTop(), 58);
+    assert.equal(h.rail.classList.contains('np-filter-rail--following-header'), true);
+    h.wheelFilter(80);
+    assert.equal(h.stickyTop(), -22);
+    assert.equal(h.rail.classList.contains('np-filter-rail--following-header'), false);
+    h.changeHeader(112);
+    assert.equal(h.stickyTop(), -22, 'opening the header must not reset the chosen filter position');
 });
 
 test('an expanded filter retains its sticky rail; mobile removes desktop offset', () => {

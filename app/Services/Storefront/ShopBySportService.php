@@ -56,7 +56,7 @@ class ShopBySportService
      */
     public function homepageIds(array $section): array
     {
-        $configured = $this->itemIds($section['items'] ?? []);
+        $configured = self::itemIds($section['items'] ?? []);
         $manual = match ($section['settings']['selection_mode'] ?? null) {
             'manual' => true, 'automatic' => false, default => $configured !== [],
         };
@@ -97,20 +97,8 @@ class ShopBySportService
     /** Independent manual picks override; an enabled empty slot inherits Find Your Game. */
     public function explorerCategories(bool $withCardMedia): array
     {
-        try {
-            $saved = HomepageSection::query()->where('key', HomepageSectionRegistry::CATEGORY_EXPLORER_SPORTS)
-                ->first(['key','items','settings','is_active']);
-        } catch (QueryException $exception) {
-            if (Schema::hasTable('homepage_sections')) throw $exception;
-            $saved = null;
-        }
-        if ($saved && ! $saved->is_active) return [];
-
-        $ids = $this->itemIds($saved?->items ?? []);
-        $manual = match ($saved?->settings['selection_mode'] ?? null) {
-            'manual' => true, 'automatic' => false, default => $ids !== [],
-        };
-        if ($manual && $ids) {
+        $ids = self::selectedExplorerIds();
+        if ($ids !== null) {
             return $this->catalog->explorerSports($ids, $withCardMedia);
         }
 
@@ -119,8 +107,40 @@ class ShopBySportService
         return $this->catalog->explorerSports($this->homepageIds($home), $withCardMedia);
     }
 
+    /**
+     * Shared manual selection for Browse Categories and its header shortcut.
+     * Null means no explicit picks (keep the surface's automatic presentation).
+     * An empty list is authoritative: the section is off or explicitly empty.
+     *
+     * @return list<int>|null
+     */
+    public static function selectedExplorerIds(): ?array
+    {
+        try {
+            $sections = HomepageSection::query()
+                ->whereIn('key', [HomepageSectionRegistry::CATEGORY_EXPLORER_SPORTS, 'shop_by_sport'])
+                ->get(['key', 'items', 'settings', 'is_active'])->keyBy('key');
+        } catch (QueryException $exception) {
+            if (Schema::hasTable('homepage_sections')) throw $exception;
+            return null;
+        }
+
+        foreach ([HomepageSectionRegistry::CATEGORY_EXPLORER_SPORTS, 'shop_by_sport'] as $key) {
+            if (! $row = $sections->get($key)) continue;
+            if (! $row->is_active) return [];
+            $ids = self::itemIds($row->items ?? []);
+            $manual = match ($row->settings['selection_mode'] ?? null) {
+                'manual' => true, 'automatic' => false, default => $ids !== [],
+            };
+            // Clearing the independent list restores inheritance.
+            if ($manual && ($ids !== [] || $key === 'shop_by_sport')) return $ids;
+        }
+
+        return null;
+    }
+
     /** @return list<int> */
-    private function itemIds(array $items): array
+    private static function itemIds(array $items): array
     {
         return collect($items)->pluck('category_id')->map(fn ($id): int => (int) $id)
             ->filter(fn ($id): bool => $id > 0)->unique()->values()->all();
