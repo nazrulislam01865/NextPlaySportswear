@@ -91,7 +91,7 @@
                         @endforeach
                     </ul>
                     @if($isCurrent && $proof->status === 'pending_review')
-                        <form method="POST" action="{{ route('account.artwork.approve', $proof) }}" onsubmit="return window.confirm('Approve this artwork version for production? This action cannot be undone.');">@csrf
+                        <form method="POST" id="np-artwork-approve-form" action="{{ route('account.artwork.approve', $proof) }}">@csrf
                             <input type="hidden" name="confirm" value="1">
                             <button type="submit" class="np-artwork-button np-artwork-button--primary np-artwork-button--block"><x-storefront.account.icon name="check-circle" :size="20" /> Approve Artwork</button>
                         </form>
@@ -114,4 +114,80 @@
             </aside>
         </div>
     </div>
+
+    @if($isCurrent && $proof->status === 'pending_review')
+    <dialog class="np-approve-dialog" id="np-artwork-approve-dialog" aria-labelledby="np-approve-title" aria-describedby="np-approve-desc">
+        <div class="np-approve-dialog__body">
+            <span class="np-approve-dialog__badge" aria-hidden="true"><x-storefront.account.icon name="check-circle" :size="30" /></span>
+            <h2 id="np-approve-title">Approve this artwork?</h2>
+            <p id="np-approve-desc">You're approving <strong>{{ $proof->design_name }}</strong> (version v{{ $proof->version }}) for order #{{ $proof->order->order_number }}.</p>
+            <ul class="np-approve-dialog__facts">
+                <li><x-storefront.account.icon name="check-circle" :size="18" /> Your design is locked in and moves toward production.</li>
+                <li><x-storefront.account.icon name="clock" :size="18" /> Production starts once the remaining order requirements are met.</li>
+                <li><x-storefront.account.icon name="alert" :size="18" /> Approval is final. Later changes are not guaranteed, so please check colors, names, numbers and sizing first.</li>
+            </ul>
+            <label class="np-approve-dialog__check"><input type="checkbox" id="np-approve-ack"> <span>I've reviewed the proof and everything looks correct.</span></label>
+        </div>
+        <div class="np-approve-dialog__foot">
+            <button type="button" class="np-approve-dialog__btn" data-approve-cancel>Keep Reviewing</button>
+            <button type="button" class="np-approve-dialog__btn np-approve-dialog__btn--primary" data-approve-confirm disabled><x-storefront.account.icon name="check-circle" :size="19" /> <span>Yes, Approve Artwork</span></button>
+        </div>
+    </dialog>
+    <style>
+        .np-approve-dialog { width: min(28rem, calc(100% - 2rem)); max-height: calc(100dvh - 2rem); padding: 0; border: 1px solid #e3e9f2; border-radius: 12px; background: #fff; color: var(--np-color-primary, #051e44); box-shadow: 0 24px 60px rgba(5, 30, 68, .28); font-family: var(--np-font-body, inherit); overflow: auto; }
+        .np-approve-dialog::backdrop { background: rgba(5, 30, 68, .55); backdrop-filter: blur(2px); }
+        .np-approve-dialog[open] { animation: np-approve-in .18s ease-out; }
+        @keyframes np-approve-in { from { opacity: 0; transform: translateY(8px) scale(.98); } to { opacity: 1; transform: none; } }
+        .np-approve-dialog__body { padding: 28px 28px 8px; text-align: center; }
+        .np-approve-dialog__badge { display: inline-grid; place-items: center; width: 60px; height: 60px; margin-bottom: 14px; border-radius: 50%; background: color-mix(in srgb, var(--np-color-secondary, #CF5D38) 13%, #fff); color: var(--np-color-secondary, #CF5D38); }
+        .np-approve-dialog h2 { margin: 0 0 8px; font-size: 1.35rem; font-weight: 700; letter-spacing: -.01em; color: var(--np-color-primary, #051e44); }
+        .np-approve-dialog__body > p { margin: 0 0 16px; color: #4a5f80; font-size: .95rem; line-height: 1.5; }
+        .np-approve-dialog__facts { list-style: none; margin: 0 0 16px; padding: 12px 14px; display: grid; gap: 10px; text-align: left; border: 1px solid #e3e9f2; border-radius: 8px; background: #f7f9fc; font-size: .875rem; line-height: 1.45; color: #314d77; }
+        .np-approve-dialog__facts li { display: flex; gap: 10px; align-items: flex-start; }
+        .np-approve-dialog__facts svg { flex: none; margin-top: 1px; color: #647c9e; }
+        .np-approve-dialog__facts li:last-child svg { color: var(--np-color-secondary, #CF5D38); }
+        .np-approve-dialog__check { display: flex; gap: 10px; align-items: flex-start; text-align: left; font-size: .9rem; line-height: 1.4; cursor: pointer; }
+        .np-approve-dialog__check input { flex: none; width: 18px; height: 18px; margin-top: 1px; accent-color: var(--np-color-secondary, #CF5D38); }
+        .np-approve-dialog__foot { display: flex; gap: 10px; padding: 18px 28px 24px; }
+        .np-approve-dialog__btn { flex: 1 1 0; display: inline-flex; align-items: center; justify-content: center; gap: 8px; min-height: 46px; padding: 0 14px; border: 1px solid #d6e0ec; border-radius: 6px; background: #fff; color: var(--np-color-primary, #051e44); font: 600 .95rem var(--np-font-body, inherit); cursor: pointer; transition: background .15s, border-color .15s, opacity .15s; }
+        .np-approve-dialog__btn:hover { border-color: var(--np-color-secondary, #CF5D38); color: var(--np-color-secondary, #CF5D38); }
+        .np-approve-dialog__btn--primary { flex-grow: 1.4; background: var(--np-color-secondary, #CF5D38); border-color: var(--np-color-secondary, #CF5D38); color: #fff; }
+        .np-approve-dialog__btn--primary:hover { background: var(--np-color-secondary-hover, #b44c2a); border-color: var(--np-color-secondary-hover, #b44c2a); color: #fff; }
+        .np-approve-dialog__btn:disabled { opacity: .5; cursor: not-allowed; }
+        .np-approve-dialog__btn:disabled:hover { border-color: var(--np-color-secondary, #CF5D38); background: var(--np-color-secondary, #CF5D38); color: #fff; }
+        .np-approve-dialog :focus-visible { outline: 2px solid var(--np-color-secondary, #CF5D38); outline-offset: 2px; }
+        html:has(.np-approve-dialog:modal) { overflow: hidden; }
+        @media (max-width: 30rem) { .np-approve-dialog__body { padding: 22px 18px 6px; } .np-approve-dialog__foot { flex-direction: column-reverse; padding: 16px 18px 20px; } }
+        @media (prefers-reduced-motion: reduce) { .np-approve-dialog[open] { animation: none; } }
+    </style>
+    <script>
+        (function () {
+            var form = document.getElementById('np-artwork-approve-form');
+            var dialog = document.getElementById('np-artwork-approve-dialog');
+            if (!form || !dialog || typeof dialog.showModal !== 'function') { return; }
+            var ack = dialog.querySelector('#np-approve-ack');
+            var confirmBtn = dialog.querySelector('[data-approve-confirm]');
+            var opener = null;
+            form.addEventListener('submit', function (event) {
+                if (form.dataset.confirmed === '1') { return; }
+                event.preventDefault();
+                opener = document.activeElement;
+                ack.checked = false; confirmBtn.disabled = true;
+                dialog.showModal();
+                ack.focus();
+            });
+            ack.addEventListener('change', function () { confirmBtn.disabled = !ack.checked; });
+            dialog.querySelector('[data-approve-cancel]').addEventListener('click', function () { dialog.close(); });
+            dialog.addEventListener('click', function (event) { if (event.target === dialog) { dialog.close(); } });
+            dialog.addEventListener('close', function () { if (opener && form.dataset.confirmed !== '1') { opener.focus(); } });
+            confirmBtn.addEventListener('click', function () {
+                if (!ack.checked || form.dataset.confirmed === '1') { return; }
+                form.dataset.confirmed = '1';
+                confirmBtn.disabled = true;
+                confirmBtn.querySelector('span').textContent = 'Approving…';
+                form.submit();
+            });
+        })();
+    </script>
+    @endif
 </x-storefront.account.page>

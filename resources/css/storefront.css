@@ -19125,8 +19125,7 @@ html.np-catalog-filters-open body { overflow: hidden; }
     background: rgb(var(--np-color-secondary-rgb) / .06);
 }
 
-.storefront-clean-ui .np-product-signal-button svg,
-.storefront-clean-ui .np-product-share-menu svg {
+.storefront-clean-ui .np-product-signal-button svg {
     width: 1rem;
     height: 1rem;
     fill: none;
@@ -19138,36 +19137,150 @@ html.np-catalog-filters-open body { overflow: hidden; }
 
 .storefront-clean-ui .np-product-share-wrapper { position: relative; }
 
-.storefront-clean-ui .np-product-share-menu {
-    position: absolute;
-    top: calc(100% + .5rem);
-    left: 0;
-    z-index: 50;
-    width: 14rem;
-    overflow: hidden;
+.storefront-clean-ui .np-product-share-modal {
+    /* Teleported to <body>, outside .np-product-detail-prototype where this token is defined. */
+    --np-product-card-border: #dfe6ef;
+    position: fixed;
+    inset: 0;
+    z-index: 130;
+    display: grid;
+    place-items: center;
+    overflow-y: auto;
+    background: rgba(15, 23, 42, .72);
+    padding: 1rem;
+}
+
+.storefront-clean-ui .np-product-share-modal__dialog {
+    position: relative;
+    width: min(100%, 40rem);
+    max-height: calc(100dvh - 2rem);
+    overflow-y: auto;
     border: 1px solid var(--np-product-card-border);
     border-radius: .6rem;
     background: #fff;
-    padding: .4rem;
-    box-shadow: var(--np-product-shadow);
+    padding: 1.5rem;
+    font-family: var(--np-font-body);
+    color: var(--np-color-text);
 }
 
-.storefront-clean-ui .np-product-share-menu button {
-    display: flex;
-    width: 100%;
+.storefront-clean-ui .np-product-share-modal__title {
+    margin: 0;
+    padding-right: 2.5rem;
+    color: var(--np-color-primary);
+    font-size: 1.6rem;
+    font-weight: 800;
+    line-height: 1.2;
+}
+
+.storefront-clean-ui .np-product-share-modal__description {
+    margin: .6rem 0 1.1rem;
+    color: var(--np-color-muted);
+    font-size: var(--nps-small);
+}
+
+.storefront-clean-ui .np-product-share-modal__close {
+    position: absolute;
+    top: .9rem;
+    right: .9rem;
+    display: inline-flex;
+    width: 2.25rem;
+    height: 2.25rem;
     align-items: center;
-    gap: calc(var(--np-button-unit) * 0.65);
-    border: 0;
-    border-radius: .4rem;
+    justify-content: center;
+    border: 1px solid transparent;
+    border-radius: .45rem;
     background: transparent;
-    padding: calc(var(--np-button-unit) * 0.65) calc(var(--np-button-unit) * 0.7);
-    color: var(--np-color-text);
+    color: var(--np-color-muted);
+}
+
+.storefront-clean-ui .np-product-share-modal__close:hover,
+.storefront-clean-ui .np-product-share-modal__close:focus-visible {
+    border-color: var(--np-product-card-border);
+    color: var(--np-color-primary);
+}
+
+.storefront-clean-ui .np-product-share-modal__grid {
+    display: grid;
+    grid-template-columns: repeat(5, minmax(0, 1fr));
+    gap: .6rem;
+}
+
+.storefront-clean-ui .np-product-share-modal__tile {
+    display: flex;
+    min-width: 0;
+    flex-direction: column;
+    align-items: center;
+    justify-content: center;
+    gap: .5rem;
+    border: 1px solid var(--np-product-card-border);
+    border-radius: .55rem;
+    background: #fff;
+    padding: .85rem .4rem;
+    color: var(--np-color-primary);
+    font-family: var(--np-font-body);
     font-size: var(--nps-eyebrow);
     font-weight: 700;
-    text-align: left;
+    line-height: 1.2;
+    text-align: center;
+    overflow-wrap: anywhere;
+    transition: border-color .16s ease, color .16s ease, background-color .16s ease;
 }
 
-.storefront-clean-ui .np-product-share-menu button:hover { background: var(--np-product-soft-bg); color: var(--np-color-primary); }
+.storefront-clean-ui .np-product-share-modal__tile:hover,
+.storefront-clean-ui .np-product-share-modal__tile:focus-visible {
+    border-color: var(--np-color-secondary);
+    color: var(--np-color-secondary);
+    background: rgb(var(--np-color-secondary-rgb) / .06);
+}
+
+.storefront-clean-ui .np-product-share-modal svg {
+    width: 1.6rem;
+    height: 1.6rem;
+    flex: none;
+}
+
+.storefront-clean-ui .np-product-share-modal__close svg { width: 1.1rem; height: 1.1rem; }
+
+.storefront-clean-ui .np-product-share-modal__icon-stroke {
+    fill: none;
+    stroke: currentColor;
+    stroke-width: 1.8;
+    stroke-linecap: round;
+    stroke-linejoin: round;
+}
+
+.storefront-clean-ui .np-product-share-modal__label {
+    display: block;
+    margin: 1.1rem 0 .4rem;
+    color: var(--np-color-primary);
+    font-size: var(--nps-small);
+    font-weight: 800;
+}
+
+.storefront-clean-ui .np-product-share-modal__input {
+    width: 100%;
+    min-width: 0;
+    border: 1px solid var(--np-product-card-border);
+    border-radius: .55rem;
+    background: #fff;
+    padding: .75rem .9rem;
+    color: var(--np-color-text);
+    font-family: var(--np-font-body);
+    font-size: var(--nps-small);
+    text-overflow: ellipsis;
+}
+
+.storefront-clean-ui .np-product-share-modal__input:focus-visible { border-color: var(--np-color-secondary); outline: 0; }
+
+@media (max-width: 640px) {
+    .storefront-clean-ui .np-product-share-modal__grid { grid-template-columns: repeat(3, minmax(0, 1fr)); }
+    .storefront-clean-ui .np-product-share-modal__dialog { padding: 1.15rem; }
+}
+
+@media (max-width: 359px) {
+    .storefront-clean-ui .np-product-share-modal__grid { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+}
+
 .storefront-clean-ui .np-product-saved-note { margin-top: .5rem; color: var(--np-color-muted); font-size: var(--nps-eyebrow); }
 .storefront-clean-ui .np-product-saved-note a { color: var(--np-color-primary); font-weight: 800; }
 
@@ -21379,7 +21492,6 @@ html.np-product-preview-open body { overflow: hidden; }
     }
     .storefront-clean-ui .np-product-share-wrapper > .np-product-signal-button { width: 100%; height: 100%; }
     .storefront-clean-ui .np-product-signal-button svg { flex-shrink: 0; }
-    .storefront-clean-ui .np-product-share-menu { width: min(14rem, calc(100vw - 40px)); }
     .storefront-clean-ui .np-product-detail-prototype .np-product-summary { font-size: var(--nps-caption); line-height: 1.55; }
 
     .storefront-clean-ui .np-product-feature-strip { grid-template-columns: 1fr 1fr; }

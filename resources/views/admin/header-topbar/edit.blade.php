@@ -1,4 +1,4 @@
-<x-layouts.admin title="Header & Top Bar Settings" :storefront-url="route('home')">
+<x-layouts.admin title="Header, Top Bar & Footer Settings" :storefront-url="route('home')">
     @php
         $enabled = static fn (string $key): bool => (bool) old($key, $settings[$key] ?? false);
         $value = static fn (string $key): mixed => old($key, $settings[$key] ?? '');
@@ -154,6 +154,158 @@
                     <input id="topbar-gap" class="admin-input" name="links_gap_px" type="number" min="4" max="40" step="1" placeholder="Use current spacing" value="{{ $value('links_gap_px') }}" @disabled(! $canManage)>
                     @error('links_gap_px')<p class="mt-1 text-xs font-bold text-red-600">{{ $message }}</p>@enderror
                 </div>
+            </div>
+        </section>
+
+        <section class="rounded-3xl border border-slate-200 bg-white shadow-card">
+            <div class="border-b border-slate-200 p-5 sm:p-6">
+                <p class="text-xs font-black uppercase tracking-[.18em] text-brand-red">Header</p>
+                <h2 class="mt-2 text-xl font-black text-brand-ink">Search boxes</h2>
+                <p class="mt-2 text-sm text-slate-500">Navigation links themselves are managed under Menus (Primary header navigation). Leave a field empty to restore its default.</p>
+            </div>
+            <div class="grid gap-5 p-5 sm:p-6 lg:grid-cols-2">
+                <div>
+                    <label class="admin-label" for="hdr-search">Desktop search placeholder</label>
+                    <input id="hdr-search" class="admin-input" name="header_search_placeholder" type="text" maxlength="80" value="{{ $value('header_search_placeholder') }}" @disabled(! $canManage)>
+                    
+                    @error('header_search_placeholder')<p class="mt-1 text-xs font-bold text-red-600">{{ $message }}</p>@enderror
+                </div>
+                <div>
+                    <label class="admin-label" for="drawer-search">Mobile menu search placeholder</label>
+                    <input id="drawer-search" class="admin-input" name="drawer_search_placeholder" type="text" maxlength="80" value="{{ $value('drawer_search_placeholder') }}" @disabled(! $canManage)>
+                    
+                    @error('drawer_search_placeholder')<p class="mt-1 text-xs font-bold text-red-600">{{ $message }}</p>@enderror
+                </div>
+            </div>
+        </section>
+
+        <section class="rounded-3xl border border-slate-200 bg-white shadow-card">
+            <div class="border-b border-slate-200 p-5 sm:p-6">
+                <p class="text-xs font-black uppercase tracking-[.18em] text-brand-red">Header</p>
+                <h2 class="mt-2 text-xl font-black text-brand-ink">Account dropdown and mobile menu links</h2>
+                <p class="mt-2 text-sm text-slate-500">Show, hide or rename the built-in links. A mobile link is also skipped automatically when the same page is already in your header menu. Leave a label empty to restore its default.</p>
+            </div>
+            @foreach(collect(\App\Services\Storefront\HeaderTopbarService::ACCOUNT_LINKS)->groupBy(fn ($v) => $v[0]) as $group => $links)
+                <div class="space-y-3 border-b border-slate-100 p-5 last:border-0 sm:p-6">
+                    <h3 class="text-sm font-black text-brand-ink">{{ $group }}</h3>
+                    @foreach(\App\Services\Storefront\HeaderTopbarService::ACCOUNT_LINKS as $key => [$g, $default])
+                        @continue($g !== $group)
+                        <div class="grid items-center gap-3 rounded-xl border border-slate-200 bg-slate-50 p-3 sm:grid-cols-[auto_1fr]">
+                            <label class="flex items-center gap-2 text-xs font-bold text-slate-600">
+                                <input type="hidden" name="{{ $key }}_enabled" value="0">
+                                <input type="checkbox" name="{{ $key }}_enabled" value="1" class="h-4 w-4 rounded border-slate-300 text-brand-red focus:ring-brand-red" @checked($enabled($key.'_enabled')) @disabled(! $canManage)> Show
+                            </label>
+                            <div>
+                                <input class="admin-input" name="{{ $key }}_label" type="text" maxlength="40" placeholder="{{ $default }}" aria-label="{{ $default }} link label" value="{{ $value($key.'_label') }}" @disabled(! $canManage)>
+                                @error($key.'_label')<p class="mt-1 text-xs font-bold text-red-600">{{ $message }}</p>@enderror
+                            </div>
+                        </div>
+                    @endforeach
+                </div>
+            @endforeach
+        </section>
+
+        <section class="rounded-3xl border border-slate-200 bg-white shadow-card">
+            <div class="border-b border-slate-200 p-5 sm:p-6">
+                <p class="text-xs font-black uppercase tracking-[.18em] text-brand-red">Footer</p>
+                <h2 class="mt-2 text-xl font-black text-brand-ink">Footer text and headings</h2>
+                <p class="mt-2 text-sm text-slate-500">Links inside each footer column are managed under Menus (Footer · Shop / Sports / Support / Company). Social icons are in Storefront Branding. Leave a field empty to restore its default.</p>
+            </div>
+            <div class="grid gap-5 p-5 sm:p-6 lg:grid-cols-2">
+                <div class="lg:col-span-2">
+                    <label class="admin-label" for="footer-description">Footer description</label>
+                    <textarea id="footer-description" class="admin-input" name="footer_description" rows="2" maxlength="300" @disabled(! $canManage)>{{ $value('footer_description') }}</textarea>
+                    @error('footer_description')<p class="mt-1 text-xs font-bold text-red-600">{{ $message }}</p>@enderror
+                </div>
+                <div>
+                    <label class="admin-label" for="footer-copyright">Text after “© year Store name.”</label>
+                    <input id="footer-copyright" class="admin-input" name="footer_copyright" type="text" maxlength="120" value="{{ $value('footer_copyright') }}" @disabled(! $canManage)>
+                    
+                    @error('footer_copyright')<p class="mt-1 text-xs font-bold text-red-600">{{ $message }}</p>@enderror
+                </div>
+<div></div>
+                <div>
+                    <label class="admin-label" for="footer-title-shop">Column heading · Shop</label>
+                    <input id="footer-title-shop" class="admin-input" name="footer_title_shop" type="text" maxlength="40" value="{{ $value('footer_title_shop') }}" @disabled(! $canManage)>
+                    
+                    @error('footer_title_shop')<p class="mt-1 text-xs font-bold text-red-600">{{ $message }}</p>@enderror
+                </div>
+                <div>
+                    <label class="admin-label" for="footer-title-sports">Column heading · Sports</label>
+                    <input id="footer-title-sports" class="admin-input" name="footer_title_sports" type="text" maxlength="40" value="{{ $value('footer_title_sports') }}" @disabled(! $canManage)>
+                    
+                    @error('footer_title_sports')<p class="mt-1 text-xs font-bold text-red-600">{{ $message }}</p>@enderror
+                </div>
+                <div>
+                    <label class="admin-label" for="footer-title-support">Column heading · Support</label>
+                    <input id="footer-title-support" class="admin-input" name="footer_title_support" type="text" maxlength="40" value="{{ $value('footer_title_support') }}" @disabled(! $canManage)>
+                    
+                    @error('footer_title_support')<p class="mt-1 text-xs font-bold text-red-600">{{ $message }}</p>@enderror
+                </div>
+                <div>
+                    <label class="admin-label" for="footer-title-company">Column heading · Company</label>
+                    <input id="footer-title-company" class="admin-input" name="footer_title_company" type="text" maxlength="40" value="{{ $value('footer_title_company') }}" @disabled(! $canManage)>
+                    
+                    @error('footer_title_company')<p class="mt-1 text-xs font-bold text-red-600">{{ $message }}</p>@enderror
+                </div>
+            </div>
+        </section>
+
+        <section class="rounded-3xl border border-slate-200 bg-white shadow-card">
+            <div class="border-b border-slate-200 p-5 sm:p-6">
+                <p class="text-xs font-black uppercase tracking-[.18em] text-brand-red">Footer</p>
+                <h2 class="mt-2 text-xl font-black text-brand-ink">Built-in Support column links</h2>
+                <p class="mt-2 text-sm text-slate-500">These links are added to the Support column automatically. Hide or rename them here.</p>
+            </div>
+            <div class="space-y-4 p-5 sm:p-6">
+                @foreach([
+                    ['key' => 'footer_track_quote', 'title' => 'Track Bulk Quote'],
+                    ['key' => 'footer_payment_link', 'title' => 'Make a payment (only when direct invoices are enabled)'],
+                    ['key' => 'footer_artwork_guidelines', 'title' => 'Artwork Guidelines'],
+                ] as $row)
+                    <div class="grid items-end gap-4 rounded-xl border border-slate-200 bg-slate-50 p-4 sm:grid-cols-[auto_1fr]">
+                        <label class="flex cursor-pointer items-center gap-3 text-sm font-bold text-brand-ink">
+                            <input type="hidden" name="{{ $row['key'] }}_enabled" value="0">
+                            <input type="checkbox" name="{{ $row['key'] }}_enabled" value="1" class="h-4 w-4 rounded border-slate-300 text-brand-red focus:ring-brand-red" @checked($enabled($row['key'].'_enabled')) @disabled(! $canManage)>
+                            Show · {{ $row['title'] }}
+                        </label>
+                        <div>
+                            <label class="admin-label" for="{{ $row['key'] }}-label">Link label</label>
+                            <input id="{{ $row['key'] }}-label" class="admin-input" name="{{ $row['key'] }}_label" type="text" maxlength="40" value="{{ $value($row['key'].'_label') }}" @disabled(! $canManage)>
+                            @error($row['key'].'_label')<p class="mt-1 text-xs font-bold text-red-600">{{ $message }}</p>@enderror
+                        </div>
+                    </div>
+                @endforeach
+            </div>
+        </section>
+
+        @php
+            $legalRows = old('footer_legal_links', $settings['footer_legal_links'] ?? []);
+            $legalRows = array_pad(array_values((array) $legalRows), \App\Services\Storefront\HeaderTopbarService::LEGAL_LINK_SLOTS, ['label' => '', 'url' => '', 'enabled' => false]);
+        @endphp
+        <section class="rounded-3xl border border-slate-200 bg-white shadow-card">
+            <div class="border-b border-slate-200 p-5 sm:p-6">
+                <p class="text-xs font-black uppercase tracking-[.18em] text-brand-red">Footer</p>
+                <h2 class="mt-2 text-xl font-black text-brand-ink">Bottom legal links</h2>
+                <p class="mt-2 text-sm text-slate-500">Links beside the copyright line. Use a full https:// address or a site path such as /privacy-policy. Empty rows are ignored; clear a row to remove it.</p>
+            </div>
+            <div class="space-y-3 p-5 sm:p-6">
+                @foreach($legalRows as $i => $row)
+                    <div class="grid items-center gap-3 rounded-xl border border-slate-200 bg-slate-50 p-3 sm:grid-cols-[auto_1fr_2fr]">
+                        <label class="flex items-center gap-2 text-xs font-bold text-slate-600">
+                            <input type="hidden" name="footer_legal_links[{{ $i }}][enabled]" value="0">
+                            <input type="checkbox" name="footer_legal_links[{{ $i }}][enabled]" value="1" class="h-4 w-4 rounded border-slate-300 text-brand-red focus:ring-brand-red" @checked(! empty($row['enabled'])) @disabled(! $canManage)> Show
+                        </label>
+                        <div>
+                            <input class="admin-input" name="footer_legal_links[{{ $i }}][label]" type="text" maxlength="40" placeholder="Label" aria-label="Legal link {{ $i + 1 }} label" value="{{ $row['label'] ?? '' }}" @disabled(! $canManage)>
+                            @error("footer_legal_links.$i.label")<p class="mt-1 text-xs font-bold text-red-600">{{ $message }}</p>@enderror
+                        </div>
+                        <div>
+                            <input class="admin-input" name="footer_legal_links[{{ $i }}][url]" type="text" maxlength="500" placeholder="/privacy-policy or https://…" aria-label="Legal link {{ $i + 1 }} URL" value="{{ $row['url'] ?? '' }}" @disabled(! $canManage)>
+                            @error("footer_legal_links.$i.url")<p class="mt-1 text-xs font-bold text-red-600">{{ $message }}</p>@enderror
+                        </div>
+                    </div>
+                @endforeach
             </div>
         </section>
 

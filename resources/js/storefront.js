@@ -223,6 +223,11 @@ const createProductSocialActions = (socialConfig = {}) => ({
     wishlistBusy: false,
     shareBusy: false,
     shareOpen: false,
+    shareCopied: false,
+    shareCopiedTimer: null,
+    shareTrigger: null,
+    shareScrollLocked: false,
+    shareScrollValue: '',
     socialStatus: '',
 
     initProductSocial() {
@@ -387,6 +392,57 @@ const createProductSocialActions = (socialConfig = {}) => ({
         if (!this.shareBusy) this.shareOpen = !this.shareOpen;
     },
 
+    closeShare() {
+        this.shareOpen = false;
+    },
+
+    shareFocusable() {
+        const dialog = document.getElementById(this.shareMenuId());
+        if (!dialog) return [];
+        return Array.from(dialog.querySelectorAll('button, [href], input, [tabindex]:not([tabindex="-1"])'))
+            .filter((element) => !element.disabled && element.getClientRects().length > 0);
+    },
+
+    // Called after shareOpen changes: move focus in, lock scroll, and restore both on close.
+    syncShareModal(open) {
+        const body = document.body;
+        if (open) {
+            this.shareTrigger = document.activeElement;
+            if (!this.shareScrollLocked) {
+                this.shareScrollLocked = true;
+                this.shareScrollValue = body.style.overflow;
+                body.style.overflow = 'hidden';
+            }
+            const first = document.getElementById(`${this.shareMenuId()}-close`);
+            first?.focus();
+            return;
+        }
+
+        if (this.shareScrollLocked) {
+            this.shareScrollLocked = false;
+            body.style.overflow = this.shareScrollValue || '';
+        }
+        if (this.shareTrigger) {
+            this.shareTrigger.focus?.();
+            this.shareTrigger = null;
+        }
+    },
+
+    trapShareFocus(event) {
+        const items = this.shareFocusable();
+        if (!items.length) return;
+        const first = items[0];
+        const last = items[items.length - 1];
+        const active = document.activeElement;
+        if (event.shiftKey && (active === first || !items.includes(active))) {
+            event.preventDefault();
+            last.focus();
+        } else if (!event.shiftKey && (active === last || !items.includes(active))) {
+            event.preventDefault();
+            first.focus();
+        }
+    },
+
     nativeShareAvailable() {
         return typeof navigator.share === 'function';
     },
@@ -427,7 +483,10 @@ const createProductSocialActions = (socialConfig = {}) => ({
                 if (!copied) throw new Error('Copy failed');
             }
 
-            this.shareOpen = false;
+            // Keep the modal open and confirm inside the Copy tile for a moment.
+            this.shareCopied = true;
+            clearTimeout(this.shareCopiedTimer);
+            this.shareCopiedTimer = setTimeout(() => { this.shareCopied = false; }, 2000);
             this.announceSocial('Product link copied', 'success', 'Share');
         } catch (error) {
             this.announceSocial('The product link could not be copied.', 'error', 'Share unavailable');
@@ -445,6 +504,10 @@ const createProductSocialActions = (socialConfig = {}) => ({
             destination = `https://wa.me/?text=${encodedText}`;
         } else if (channel === 'facebook') {
             destination = `https://www.facebook.com/sharer/sharer.php?u=${encodedUrl}`;
+        } else if (channel === 'linkedin') {
+            destination = `https://www.linkedin.com/sharing/share-offsite/?url=${encodedUrl}`;
+        } else if (channel === 'telegram') {
+            destination = `https://t.me/share/url?url=${encodedUrl}&text=${encodeURIComponent(payload.text)}`;
         } else if (channel === 'x') {
             destination = `https://twitter.com/intent/tweet?text=${encodeURIComponent(payload.text)}&url=${encodedUrl}`;
         } else if (channel === 'email') {

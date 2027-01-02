@@ -1,3 +1,4 @@
+@php($acctLinks = app(\App\Services\Storefront\HeaderTopbarService::class)->settings())
 <div class="np-head-row" data-header-main-row>
     <div class="site-container np-head-shell">
         <button type="button" class="np-mobile-menu-toggle np-head-drawer-trigger" data-np-drawer-toggle aria-label="Open navigation" aria-expanded="false" aria-controls="storefront-mobile-menu"><x-storefront.menu.action-icon name="menu" /></button>
@@ -9,7 +10,7 @@
             <form class="np-head-search np-catalog-search-shell" action="{{ route('products.index') }}" method="GET" role="search" aria-label="Product search" data-header-search data-header-analytics="header_search_submit" data-header-analytics-label="product_search">
                 <x-storefront.menu.action-icon name="search" />
                 <label for="site-product-search" class="sr-only">Search products and categories</label>
-                <input class="np-catalog-search-input" id="site-product-search" type="search" name="q" value="{{ request('q') }}" aria-controls="site-product-suggestions" autocomplete="off" placeholder="Search products, sports or product codes…">
+                <input class="np-catalog-search-input" id="site-product-search" type="search" name="q" value="{{ request('q') }}" aria-controls="site-product-suggestions" autocomplete="off" placeholder="{{ app(\App\Services\Storefront\HeaderTopbarService::class)->settings()['header_search_placeholder'] }}">
                 <button class="np-catalog-search-submit" type="submit">Search</button>
             </form>
             <div id="site-product-suggestions" class="np-head-suggestions hidden" data-storefront-search-suggestions role="listbox" aria-label="Product suggestions"></div>
@@ -26,9 +27,9 @@
                     @else
                         <div class="np-head-signin"><a href="{{ $accountHref }}">Sign in</a> / <a href="{{ route('register') }}">Register</a></div>
                     @endif
-                    <a class="np-head-panel-link" href="{{ route('account.orders.index') }}">My Orders</a>
-                    <a class="np-head-panel-link" href="{{ route('orders.track') }}">Track Order</a>
-                    <a class="np-head-panel-link" href="{{ route('account.bulk-quotes.index') }}">Saved Quotes</a>
+                    @if($acctLinks['acct_orders_enabled'])<a class="np-head-panel-link" href="{{ route('account.orders.index') }}">{{ $acctLinks['acct_orders_label'] }}</a>@endif
+                    @if($acctLinks['acct_track_enabled'])<a class="np-head-panel-link" href="{{ route('orders.track') }}">{{ $acctLinks['acct_track_label'] }}</a>@endif
+                    @if($acctLinks['acct_quotes_enabled'])<a class="np-head-panel-link" href="{{ route('account.bulk-quotes.index') }}">{{ $acctLinks['acct_quotes_label'] }}</a>@endif
                     @if($customerAuthenticated)
                         <form method="POST" action="{{ route('logout') }}">@csrf<button class="np-head-panel-link" type="submit">Sign out</button></form>
                     @endif

@@ -104,6 +104,32 @@ class ShippingAddressRequest extends FormRequest
         ];
     }
 
+    public function after(): array
+    {
+        return [function ($validator): void {
+            $allowed = app(\App\Services\Storefront\AddressGeography::class)->marketCountry()?->country_name;
+            if ($allowed === null) {
+                return;
+            }
+            $message = "Delivery is only available to {$allowed} for your selected shopping region. Change the region to ship elsewhere.";
+            $countries = ['country' => $this->input('country')];
+            foreach ((array) $this->input('shipments', []) as $i => $shipment) {
+                $countries["shipments.$i.country"] = is_array($shipment) ? ($shipment['country'] ?? null) : null;
+            }
+            foreach ($countries as $field => $country) {
+                if (filled($country) && $country !== $allowed && ! $validator->errors()->has($field)) {
+                    $validator->errors()->add($field, $message);
+                }
+            }
+            if ($this->input('address_choice') === 'saved' && $this->input('saved_address_id')) {
+                $saved = CustomerAddress::query()->where('user_id', $this->user()?->id)->find($this->input('saved_address_id'));
+                if ($saved && $saved->country !== $allowed) {
+                    $validator->errors()->add('saved_address_id', $message);
+                }
+            }
+        }];
+    }
+
     public function messages(): array
     {
         return [

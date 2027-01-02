@@ -5,8 +5,9 @@
     $items = $summary['items'] ?? [];
     $shipments = $saved['shipments'] ?? [];
     $count = $together ? 1 : count($items);
-    $countries = app(\App\Services\Storefront\AddressGeography::class)->countries();
-    $callingCodes = $countries;
+    $callingCodes = app(\App\Services\Storefront\AddressGeography::class)->countries();
+    // Delivery is limited to the country of the selected shopping region (UK → United Kingdom only).
+    $countries = app(\App\Services\Storefront\AddressGeography::class)->checkoutCountries();
     $savedShippingAddresses = $savedShippingAddresses ?? [];
 
 @endphp

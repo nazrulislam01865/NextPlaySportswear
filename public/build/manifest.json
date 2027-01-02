@@ -10,7 +10,7 @@
     "isDynamicEntry": true
   },
   "resources/css/admin.css": {
-    "file": "assets/admin-Bp5SBv8j.css",
+    "file": "assets/admin-cH5voCPb.css",
     "name": "admin",
     "names": [
       "admin.css"
@@ -28,7 +28,7 @@
     "isEntry": true
   },
   "resources/css/storefront.css": {
-    "file": "assets/storefront-DanYw8EI.css",
+    "file": "assets/storefront-3XoqFIYD.css",
     "name": "storefront",
     "names": [
       "storefront.css"
@@ -55,7 +55,7 @@
     "isEntry": true
   },
   "resources/js/storefront.js": {
-    "file": "assets/storefront-DkW5hNYs.js",
+    "file": "assets/storefront-Ch_Z-HEp.js",
     "name": "storefront",
     "src": "resources/js/storefront.js",
     "isEntry": true,

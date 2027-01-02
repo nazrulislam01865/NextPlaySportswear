@@ -13,6 +13,24 @@ class HeaderTopbarService
     public const DEFAULT_MARQUEE_SPEED = 45;
     public const MIN_MARQUEE_SPEED = 15;
     public const MAX_MARQUEE_SPEED = 150;
+    public const DEFAULT_LEGAL_LINKS = [
+        ['label' => 'Privacy', 'url' => '/privacy-policy', 'enabled' => true],
+        ['label' => 'Terms', 'url' => '/terms-conditions', 'enabled' => true],
+        ['label' => 'Cookies', 'url' => '/cookie-policy', 'enabled' => true],
+        ['label' => 'Accessibility', 'url' => '/accessibility', 'enabled' => true],
+    ];
+    public const LEGAL_LINK_SLOTS = 6;
+    /** Built-in account dropdown and mobile drawer links: key => [admin group, default label]. */
+    public const ACCOUNT_LINKS = [
+        'acct_orders' => ['Account dropdown', 'My Orders'],
+        'acct_track' => ['Account dropdown', 'Track Order'],
+        'acct_quotes' => ['Account dropdown', 'Saved Quotes'],
+        'drawer_wishlist' => ['Mobile menu', 'Wishlist'],
+        'drawer_help' => ['Mobile menu', 'Help & Support'],
+        'drawer_cart' => ['Mobile menu', 'Cart'],
+        'drawer_contact' => ['Mobile menu', 'Contact Us'],
+        'drawer_register' => ['Mobile menu', 'Create an account'],
+    ];
 
     /** @return array<string, mixed> */
     public function defaults(): array
@@ -43,19 +61,51 @@ class HeaderTopbarService
             'background_color' => '',
             'text_color' => '',
             'links_gap_px' => null,
-        ];
+            // Header search boxes.
+            'header_search_placeholder' => 'Search products, sports or product codes…',
+            'drawer_search_placeholder' => 'Search products or sports…',
+            // Footer copy, column headings and built-in links.
+            'footer_description' => 'Custom sportswear, apparel, accessories, and promotional products for teams, schools, businesses, and events.',
+            'footer_copyright' => 'All rights reserved.',
+            'footer_title_shop' => 'Shop',
+            'footer_title_sports' => 'Sports',
+            'footer_title_support' => 'Support',
+            'footer_title_company' => 'Company',
+            'footer_track_quote_enabled' => true,
+            'footer_track_quote_label' => 'Track Bulk Quote',
+            'footer_payment_link_enabled' => true,
+            'footer_payment_link_label' => 'Make a payment',
+            'footer_artwork_guidelines_enabled' => true,
+            'footer_artwork_guidelines_label' => 'Artwork Guidelines',
+            'footer_legal_links' => self::DEFAULT_LEGAL_LINKS,
+        ] + $this->accountLinkDefaults();
+    }
+
+    /** @return array<string, mixed> */
+    private function accountLinkDefaults(): array
+    {
+        $defaults = [];
+        foreach (self::ACCOUNT_LINKS as $key => [, $label]) {
+            $defaults[$key.'_enabled'] = true;
+            $defaults[$key.'_label'] = $label;
+        }
+
+        return $defaults;
     }
 
     /** @return array<string, mixed> */
     public function settings(): array
     {
-        return Cache::remember(self::CACHE_KEY, 3600, function (): array {
+        // Cache only what was saved; defaults are merged on every read so keys added in a
+        // later release resolve immediately instead of waiting for a stale cache to expire.
+        $saved = Cache::remember(self::CACHE_KEY.'.saved', 3600, function (): array {
             $record = StorefrontPageSetting::query()->where('page_key', self::PAGE_KEY)->first();
-            $saved = is_array($record?->content) ? $record->content : [];
 
-            // Only known keys are allowed to reach the storefront view.
-            return array_replace($this->defaults(), array_intersect_key($saved, $this->defaults()));
+            return is_array($record?->content) ? $record->content : [];
         });
+
+        // Only known keys are allowed to reach the storefront view.
+        return array_replace($this->defaults(), array_intersect_key($saved, $this->defaults()));
     }
 
     /** @param array<string, mixed> $validated */
@@ -75,6 +125,19 @@ class HeaderTopbarService
             $settings[$key] = trim((string) ($settings[$key] ?? ''));
         }
 
+        foreach (['header_search_placeholder', 'drawer_search_placeholder', 'footer_description', 'footer_copyright',
+            'footer_title_shop', 'footer_title_sports', 'footer_title_support', 'footer_title_company',
+            'footer_track_quote_label', 'footer_payment_link_label', 'footer_artwork_guidelines_label'] as $key) {
+            $settings[$key] = trim((string) ($validated[$key] ?? '')) !== '' ? trim((string) $validated[$key]) : $defaults[$key];
+        }
+
+        foreach (array_keys(self::ACCOUNT_LINKS) as $key) {
+            $label = trim((string) ($validated[$key.'_label'] ?? ''));
+            $settings[$key.'_label'] = $label !== '' ? $label : $defaults[$key.'_label'];
+        }
+
+        $settings['footer_legal_links'] = $this->normalizeLegalLinks($validated['footer_legal_links'] ?? []);
+
         $settings['announcement_marquee_speed'] = $this->marqueeSpeed($settings);
         $settings['links_gap_px'] = filled($settings['links_gap_px']) ? (int) $settings['links_gap_px'] : null;
 
@@ -88,8 +151,28 @@ class HeaderTopbarService
         );
 
         Cache::forget(self::CACHE_KEY);
+        Cache::forget(self::CACHE_KEY.'.saved');
 
         return $record;
+    }
+
+    /**
+     * Rows without both a label and a URL are dropped, so an admin clears a link by emptying it.
+     *
+     * @return list<array{label: string, url: string, enabled: bool}>
+     */
+    public function normalizeLegalLinks(mixed $rows): array
+    {
+        $links = [];
+        foreach (is_array($rows) ? $rows : [] as $row) {
+            $label = trim((string) ($row['label'] ?? ''));
+            $url = trim((string) ($row['url'] ?? ''));
+            if ($label !== '' && $url !== '') {
+                $links[] = ['label' => $label, 'url' => $url, 'enabled' => (bool) ($row['enabled'] ?? false)];
+            }
+        }
+
+        return array_slice($links, 0, self::LEGAL_LINK_SLOTS);
     }
 
     /** Clamp the stored speed so a bad saved value can never freeze or blur the ticker. */

@@ -1,10 +1,13 @@
 @php
+    // Copy, headings and built-in links are managed in Admin → Storefront → Header & Top Bar.
+    $footerSettings = app(\App\Services\Storefront\HeaderTopbarService::class)->settings();
     $columns = [
-        ['title' => 'Shop', 'key' => 'footer_shop'],
-        ['title' => 'Sports', 'key' => 'footer_sports'],
-        ['title' => 'Support', 'key' => 'footer_support'],
-        ['title' => 'Company', 'key' => 'footer_company'],
+        ['title' => $footerSettings['footer_title_shop'], 'key' => 'footer_shop'],
+        ['title' => $footerSettings['footer_title_sports'], 'key' => 'footer_sports'],
+        ['title' => $footerSettings['footer_title_support'], 'key' => 'footer_support'],
+        ['title' => $footerSettings['footer_title_company'], 'key' => 'footer_company'],
     ];
+    $footerLegalLinks = collect($footerSettings['footer_legal_links'])->filter(fn ($link) => ! empty($link['enabled']));
     $footerPaymentMethods = $footerPaymentMethods ?? [];
     $stripeMethods = collect($footerPaymentMethods)->filter(fn ($method) => strtolower(trim($method['provider'])) === 'stripe');
     $isStripeMark = fn ($method) => \App\Support\PaymentMarkBrand::resolve($method['name'], $method['provider'], $method['code']) === 'stripe';
@@ -21,7 +24,7 @@
                 <a href="{{ route('home') }}" class="mb-4 flex min-w-0 items-center gap-3 font-display text-xl font-bold uppercase text-white sm:text-2xl" aria-label="{{ config('storefront.name') }} home">
                     <x-storefront.brand-logo variant="footer" />
                 </a>
-                <p class="text-sm leading-6">Custom sportswear, apparel, accessories, and promotional products for teams, schools, businesses, and events.</p>
+                <p class="text-sm leading-6">{{ $footerSettings['footer_description'] }}</p>
                 @if(!empty($footerSocialLinks))
                     <nav class="mt-4 flex flex-wrap items-center" aria-label="Follow us on social media">
                         @foreach($footerSocialLinks as $network => $url)
@@ -59,15 +62,15 @@
                                 <li><a href="{{ route('categories.index') }}">Browse Categories</a></li>
                             @endif
                         @endforelse
-                        @if($column['key'] === 'footer_support' && !collect($storefrontMenus[$column['key']] ?? [])->contains(fn ($item) => $item->resolvedUrl() === route('quote.guest.track')))
-                            <li><a href="{{ route('quote.guest.track') }}" class="hover:text-white">Track Bulk Quote</a></li>
+                        @if($column['key'] === 'footer_support' && $footerSettings['footer_track_quote_enabled'] && !collect($storefrontMenus[$column['key']] ?? [])->contains(fn ($item) => $item->resolvedUrl() === route('quote.guest.track')))
+                            <li><a href="{{ route('quote.guest.track') }}" class="hover:text-white">{{ $footerSettings['footer_track_quote_label'] }}</a></li>
                         @endif
-                        @if($column['key'] === 'footer_support' && config('direct-invoices.enabled') && !collect($storefrontMenus[$column['key']] ?? [])->contains(fn ($item) => $item->resolvedUrl() === route('direct-invoices.lookup')))
-                            <li><a href="{{ route('direct-invoices.lookup') }}" class="hover:text-white">Make a payment</a></li>
+                        @if($column['key'] === 'footer_support' && $footerSettings['footer_payment_link_enabled'] && config('direct-invoices.enabled') && !collect($storefrontMenus[$column['key']] ?? [])->contains(fn ($item) => $item->resolvedUrl() === route('direct-invoices.lookup')))
+                            <li><a href="{{ route('direct-invoices.lookup') }}" class="hover:text-white">{{ $footerSettings['footer_payment_link_label'] }}</a></li>
                         @endif
                         {{-- Keep this helpful guide visible even when footer links are admin managed. --}}
-                        @if($column['key'] === 'footer_support' && !collect($storefrontMenus[$column['key']] ?? [])->contains(fn ($item) => parse_url($item->resolvedUrl(), PHP_URL_PATH) === parse_url(route('artwork-guidelines'), PHP_URL_PATH)))
-                            <li><a href="{{ route('artwork-guidelines') }}" class="hover:text-white">Artwork Guidelines</a></li>
+                        @if($column['key'] === 'footer_support' && $footerSettings['footer_artwork_guidelines_enabled'] && !collect($storefrontMenus[$column['key']] ?? [])->contains(fn ($item) => parse_url($item->resolvedUrl(), PHP_URL_PATH) === parse_url(route('artwork-guidelines'), PHP_URL_PATH)))
+                            <li><a href="{{ route('artwork-guidelines') }}" class="hover:text-white">{{ $footerSettings['footer_artwork_guidelines_label'] }}</a></li>
                         @endif
                     </ul>
                 </div>
@@ -75,7 +78,7 @@
         </div>
 
         <div class="mt-8 flex flex-col gap-4 border-t border-white/10 pt-5 text-xs text-slate-400 lg:flex-row lg:items-center">
-            <span class="text-center lg:text-left">© {{ date('Y') }} {{ config('storefront.name') }}. All rights reserved.</span>
+            <span class="text-center lg:text-left">© {{ date('Y') }} {{ config('storefront.name') }}. {{ $footerSettings['footer_copyright'] }}</span>
 
             <div class="flex flex-col items-center gap-4 lg:ml-auto lg:flex-row lg:justify-end lg:gap-6">
                 @if(count($footerPaymentMethods) > 0)
@@ -103,12 +106,13 @@
                     </div>
                 @endif
 
-                <span class="flex flex-wrap justify-center gap-3 lg:justify-end">
-                    <a href="{{ route('privacy') }}">Privacy</a>
-                    <a href="{{ route('terms') }}">Terms</a>
-                    <a href="{{ route('cookies') }}">Cookies</a>
-                    <a href="{{ route('accessibility') }}">Accessibility</a>
-                </span>
+                @if($footerLegalLinks->isNotEmpty())
+                    <span class="flex flex-wrap justify-center gap-3 lg:justify-end">
+                        @foreach($footerLegalLinks as $legalLink)
+                            <a href="{{ $legalLink['url'] }}">{{ $legalLink['label'] }}</a>
+                        @endforeach
+                    </span>
+                @endif
             </div>
         </div>
     </div>
